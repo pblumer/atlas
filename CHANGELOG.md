@@ -121,6 +121,15 @@ _Changed_ / _Removed_ for each version.
   row's ⋯ menu, after *Open* (ADR-0559).
 
 ### Fixed
+- **A product bound to a content source can be saved from the Console again.** Every save of
+  a bound product was refused with 409 and reported as "Somebody else changed this product",
+  in its home catalogue as in any other. The binding records when each page was copied in Unix
+  nanoseconds, which a JavaScript number cannot hold exactly, so the form sent the binding back
+  a few hundred nanoseconds off and the server read that as an attempt to change it. The form
+  no longer sends the binding (a save without one keeps the stored binding), the server treats
+  two copy times as the same when they are the same double, so other JSON clients' read-modify-write
+  succeeds as well, and the form now shows "somebody else changed it" only for a stale revision
+  and the server's own reason for every other refusal.
 - **An agent at its bound is listed as an agent's incident.** A container parked at its
   `maxIterations` or `tokenBudget` was listed and filtered as a `timer` incident, and the
   resolve dialog asked for retries that resolving ignores. It is now of the kind `agent`

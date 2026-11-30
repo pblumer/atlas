@@ -1125,6 +1125,13 @@ export function productBody(f, { productID, homeCatalog, langs, stored }) {
     kind: f.get("kind") || "",
     icon: f.get("icon") || "",
     descriptions: bound ? was.descriptions : descriptions,
+    // The binding itself is never sent back. It is the server's (only linking,
+    // refreshing and unlinking write it), a save that leaves it out keeps the
+    // stored one, and the copy this page holds is not the stored one: its copy
+    // times are Unix nanoseconds, past what a JavaScript number holds exactly, so
+    // echoing them claimed a binding a few hundred nanoseconds off and every save
+    // of a bound product was refused as a conflict.
+    contentSource: undefined,
     approval: approvalFrom(f),
     category: cg.key, categoryTexts: cg.texts,
     productGroup: pg.key, productGroupTexts: pg.texts,
@@ -3501,7 +3508,12 @@ function wire({ api, apiBytes, toast, view }, cat, items, byID, langs, procIDs, 
         // returns to the catalogue rather than reopening this form, and the message
         // says so — telling somebody their form was refreshed when it was closed
         // sends them looking for a change that is not on the screen.
-        if (err.status === 409) {
+        //
+        // Only the stale revision is that case. The same status also refuses a
+        // product whose catalogue is maintained in another system, and a bound
+        // product's supplied fields; those are not somebody else's edit, and
+        // reloading would not change them, so the server's own sentence is shown.
+        if (err.status === 409 && /changed since it was read/.test(err.message || "")) {
           toast("Somebody else changed this product while you were editing it. " +
             "Nothing was saved — the page now shows their version, so open the " +
             "product again and reapply your change.", "err");
