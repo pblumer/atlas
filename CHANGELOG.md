@@ -140,6 +140,14 @@ _Changed_ / _Removed_ for each version.
   row's ⋯ menu, after *Open* (ADR-0559).
 
 ### Fixed
+- **Saving a product keeps when it was created.** `POST /api/v1/catalog-products` took a
+  product's `createdAt` from the request body, so every save could move it: a caller that left
+  it out reset it to now, one that stated another time set that, and the Console's form, which
+  sends the stored record back, rounded it, because Unix nanoseconds are past what a JavaScript
+  number holds exactly. The creation time is now the server's, as `updatedAt` is and as the
+  catalogue import already had it: stamped from its clock when a product is created and kept on
+  every later save, whatever the body says. The MCP tool `atlas_save_catalog_product` no longer
+  offers the field.
 - **A fact sheet names the product's own catalogue.** Where a person reaches several
   catalogues, a product's fact sheet showed the brand mark, release and date of the
   highest-ranked catalogue, also for a product of another one. It now shows the mark of the

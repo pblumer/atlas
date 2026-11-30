@@ -603,9 +603,6 @@ func (s *Service) HandleSaveItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := s.now()
-	if in.CreatedAt == 0 {
-		in.CreatedAt = now
-	}
 	in.UpdatedAt = now
 
 	// A product is referenced by several catalogues and changed through exactly
@@ -702,6 +699,20 @@ func (s *Service) HandleSaveItem(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		in.Revision = prev.Revision + 1
+		// When a product came to exist is the server's, as updatedAt is and as the
+		// import has it: stamped from the clock when the product is created and
+		// kept from then on, whatever the body says. A save replaces what the
+		// product says, not its history. Taken from the body, it moved with every
+		// save — reset to now by a caller that left it out, set to anything by one
+		// that stated it, and rounded by every client that decodes JSON numbers as
+		// doubles, the Console's form among them: Unix nanoseconds are past the 2^53
+		// a double holds exactly. A product stored without one has no history to
+		// keep and is stamped on its next save, as if it were created then.
+		if prevOK && prev.CreatedAt != 0 {
+			in.CreatedAt = prev.CreatedAt
+		} else {
+			in.CreatedAt = now
+		}
 
 		opErr = s.store.SaveItem(in)
 	})
