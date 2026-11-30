@@ -2074,8 +2074,15 @@ function appearanceCard(cat, me, enforced) {
   const theme = cat.theme || {};
   const accent = theme.accent || "";
   const logoURL = `/api/v1/catalogs/${encodeURIComponent(cat.id)}/logo`;
-  const summary = accent || theme.typeface || theme.layout
-    ? [accent, theme.typeface, theme.layout].filter(Boolean).join(", ")
+  const titles = theme.shopTitle || {};
+  const titled = Object.values(titles).some((v) => v && v.trim());
+  // One box per language the catalogue is kept in, and one for any language a
+  // title was stored in that the catalogue has since dropped — otherwise that
+  // title could be neither seen nor taken away here.
+  const titleLangs = [...new Set([...(cat.languages || []), ...Object.keys(titles)])];
+  if (!titleLangs.length) titleLangs.push("de");
+  const summary = accent || theme.typeface || theme.layout || titled
+    ? [accent, theme.typeface, theme.layout, titled ? "own shop title" : ""].filter(Boolean).join(", ")
     : "the instance's";
 
   if (!mayTheme(me, enforced)) {
@@ -2116,9 +2123,21 @@ function appearanceCard(cat, me, enforced) {
           <option value=""${theme.layout ? "" : " selected"}>Cascade &mdash; headings, then groups, then products</option>
           <option value="tiles"${theme.layout === "tiles" ? " selected" : ""}>Tiles &mdash; one row of tiles per catalogue, with icons and search</option>
         </select></label>
+        <fieldset class="field" style="border:0; padding:0; margin:0">
+          <legend>Shop title</legend>
+          ${titleLangs.map((l) => `<label class="row" style="gap:8px; align-items:center; margin:0 0 6px">
+            <span class="muted" style="min-width:3em">${esc(l.toUpperCase())}</span>
+            <input name="shoptitle-${esc(l)}" data-lang="${esc(l)}" value="${esc(titles[l] || "")}"
+              maxlength="120" autocomplete="off" style="flex:1"
+              placeholder="Empty: this catalogue's name, or &laquo;Shop&raquo; beside other catalogues">
+          </label>`).join("")}
+          <span class="muted" style="display:block; margin:4px 0 0">The heading beside the brand
+            mark. Where a person reaches several catalogues, the shop shows the title of the
+            highest-ranked one.</span>
+        </fieldset>
         <div class="row">
           <button class="btn" type="submit">Save appearance</button>
-          ${accent || theme.typeface || theme.layout
+          ${accent || theme.typeface || theme.layout || titled
     ? `<button class="btn neutral" type="button" data-act="theme-clear">Wear the instance's</button>` : ""}
         </div>
       </form>
@@ -2828,10 +2847,16 @@ function wireAppearance({ api, toast, view }, id, reload) {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
+    const shopTitle = {};
+    for (const input of form.querySelectorAll("input[data-lang]")) {
+      const v = input.value.trim();
+      if (v) shopTitle[input.dataset.lang] = v;
+    }
     putTheme({
       accent: String(f.get("accent") || "").trim().toLowerCase(),
       typeface: String(f.get("typeface") || ""),
       layout: String(f.get("layout") || ""),
+      shopTitle,
     });
   });
 
@@ -2881,7 +2906,7 @@ function wireAppearance({ api, toast, view }, id, reload) {
     if (b.dataset.act === "theme-clear") {
       // Both fields, not a missing body: the server stores what it is given, so
       // two empty strings are how an appearance is taken away.
-      putTheme({ accent: "", typeface: "", layout: "" });
+      putTheme({ accent: "", typeface: "", layout: "", shopTitle: {} });
       return;
     }
 

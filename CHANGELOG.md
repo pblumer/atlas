@@ -99,6 +99,14 @@ _Changed_ / _Removed_ for each version.
   process outside the model also receives (ADR-0559, amendment of 2026-11-25).
 
 ### Changed
+- **The shop's heading can be named, and says "Shop" when it shows several catalogues.** A
+  catalogue's appearance now has a shop title per language, set in the Console beside the
+  accent colour and layout or with `shopTitle` on `PUT /api/v1/catalogs/{id}/theme`; the shop
+  shows the title of the catalogue whose appearance it wears, the highest-ranked. Without one,
+  a shop of one catalogue carries that catalogue's name, and a shop of several says "Shop":
+  it used to print the top-ranked catalogue's name above every catalogue's row, which read as
+  though the others belonged to it
+  ([ADR-0522](docs/adr/0522-several-catalogues-per-person.md)).
 - **An agent sees its own run from the second round on.** A round used to be put to the model
   as a fresh prompt listing what earlier tool calls returned. It is now put as the run
   happened: the first prompt, the model's own earlier turns unchanged, and each result

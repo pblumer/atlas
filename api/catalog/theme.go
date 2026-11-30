@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/pblumer/atlas/api/httpapi"
 )
@@ -41,6 +43,43 @@ type Theme struct {
 	// "tiles" (a start page of tiles, one row of them per catalogue, and a page per
 	// product). Empty is the cascade, as every catalogue was before the field.
 	Layout string `json:"layout,omitempty"`
+	// ShopTitle is the heading the shop shows beside its mark, per language tag
+	// (ADR-0522, amendment of 2026-11-30). Like Layout it is read from the
+	// catalogue whose theme the shop wears — with several catalogues the
+	// highest-ranked — and it names the shop rather than this catalogue. Empty is
+	// the rule without it: the catalogue's own name when it is the only one the
+	// reader reaches, "Shop" when there are several.
+	ShopTitle map[string]string `json:"shopTitle,omitempty"`
+}
+
+// ShopTitleMax is the longest shop title, in characters. A heading longer than
+// this no longer fits beside the mark on a phone, and nothing longer is a title.
+const ShopTitleMax = 120
+
+// IsZero reports whether the theme sets nothing, so the catalogue wears the
+// instance's appearance. A method and not a comparison with Theme{}: a map
+// field makes the struct incomparable.
+func (t Theme) IsZero() bool {
+	return t.Accent == "" && t.Typeface == "" && t.Layout == "" && len(t.ShopTitle) == 0
+}
+
+// normalise trims what a caller typed and drops a language left empty, so an
+// empty box clears that language instead of storing a blank heading — which the
+// shop would draw as no heading at all.
+func (t *Theme) normalise() {
+	t.Accent = strings.ToLower(strings.TrimSpace(t.Accent))
+	t.Typeface = strings.TrimSpace(t.Typeface)
+	t.Layout = strings.TrimSpace(t.Layout)
+	var titles map[string]string
+	for lang, text := range t.ShopTitle {
+		if text = strings.TrimSpace(text); text != "" {
+			if titles == nil {
+				titles = make(map[string]string, len(t.ShopTitle))
+			}
+			titles[strings.TrimSpace(lang)] = text
+		}
+	}
+	t.ShopTitle = titles
 }
 
 // Layouts are the shop layouts a catalogue may choose.
@@ -78,6 +117,20 @@ func (t Theme) Valid() error {
 		return fmt.Errorf("catalog: %q is not a shop layout; choose one of %s",
 			t.Layout, strings.Join(Layouts, ", "))
 	}
+	for lang, text := range t.ShopTitle {
+		if !ValidLanguageTag(lang) {
+			return fmt.Errorf("catalog: %q is not a language tag; a shop title is kept "+
+				"per tag like \"de\", \"en\" or \"de-CH\"", lang)
+		}
+		if n := utf8.RuneCountInString(text); n > ShopTitleMax {
+			return fmt.Errorf("catalog: the shop title for %q is %d characters long; "+
+				"at most %d fit beside the mark", lang, n, ShopTitleMax)
+		}
+		if strings.IndexFunc(text, unicode.IsControl) >= 0 {
+			return fmt.Errorf("catalog: the shop title for %q contains a control "+
+				"character; a heading is one line of text", lang)
+		}
+	}
 	return nil
 }
 
@@ -100,9 +153,7 @@ func (s *Service) HandleSetTheme(w http.ResponseWriter, r *http.Request) {
 		httpapi.Error(w, http.StatusBadRequest, "malformed JSON body: "+err.Error())
 		return
 	}
-	in.Accent = strings.ToLower(strings.TrimSpace(in.Accent))
-	in.Typeface = strings.TrimSpace(in.Typeface)
-	in.Layout = strings.TrimSpace(in.Layout)
+	in.normalise()
 	if err := in.Valid(); err != nil {
 		httpapi.Error(w, http.StatusBadRequest, err.Error())
 		return

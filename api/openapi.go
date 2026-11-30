@@ -1603,9 +1603,10 @@ func (s *Server) apiRoutes() []apiRoute {
 			resp: jsonBody("The saved product", tObject())}},
 
 		{"PUT", "/api/v1/catalogs/{id}/theme", s.catalogs.HandleSetTheme, apiOp{
-			summary: "Set or clear a catalogue's appearance: the source accent colour, one of the shipped typefaces and the shop layout (`cascade`, the default, or `tiles`: one row of tiles per catalogue with icons, a category menu and search). Administration rather than catalogue maintenance; an empty body restores the instance brand", tag: "Catalogue", role: RoleAdmin,
+			summary: "Set or clear a catalogue's appearance: the source accent colour, one of the shipped typefaces and the shop layout (`cascade`, the default, or `tiles`: one row of tiles per catalogue with icons, a category menu and search) and `shopTitle`, the shop's heading per language tag (at most 120 characters; empty shows the catalogue's name, or \"Shop\" where a person reaches several catalogues). Administration rather than catalogue maintenance; an empty body restores the instance brand", tag: "Catalogue", role: RoleAdmin,
 			req: jsonBody("Theme", schemaObj(map[string]any{
 				"accent": tString(), "typeface": tString(), "layout": tString(),
+				"shopTitle": tObject(),
 			})),
 			resp: jsonBody("The updated catalogue", tObject())}},
 		{"GET", "/api/v1/catalogs/{id}/logo", s.catalogs.HandleGetLogo, apiOp{
