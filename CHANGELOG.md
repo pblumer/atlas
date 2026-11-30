@@ -140,6 +140,11 @@ _Changed_ / _Removed_ for each version.
   row's ⋯ menu, after *Open* (ADR-0559).
 
 ### Fixed
+- **A fact sheet names the product's own catalogue.** Where a person reaches several
+  catalogues, a product's fact sheet showed the brand mark, release and date of the
+  highest-ranked catalogue, also for a product of another one. It now shows the mark of the
+  catalogue the product comes from and the release it was taken from, on screen and in the
+  copied text ([#1755](https://github.com/pblumer/atlas/issues/1755)).
 - **A product bound to a content source can be saved from the Console again.** Every save of
   a bound product was refused with 409 and reported as "Somebody else changed this product",
   in its home catalogue as in any other. The binding records when each page was copied in Unix

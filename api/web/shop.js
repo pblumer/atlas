@@ -2989,6 +2989,17 @@ function offeringParts(rel, item, group) {
 // reader deciding on it asks — what the offering is, what always comes with it,
 // what can be added. It is written to be copied or printed and handed on, so it
 // says nothing the release does not carry, as the panel does not.
+// ownRelease is the release a product was taken from (state.releaseOf), not the
+// merged one the page reads (ADR-0522). The merged release carries the id, date and
+// catalogue of the highest-ranked catalogue, so a fact sheet that named those for
+// a product of another catalogue printed somebody else's mark and a release the
+// product is not in. The parts and every map keyed by product already come from
+// the product's own release; only these three fields need it.
+function ownRelease(rel, item) {
+  const id = (state.releaseOf || {})[item.id];
+  return (id && (state.newest || []).find((r) => r.id === id)) || rel;
+}
+
 function factsheet(rel, item) {
   const included = offeringParts(rel, item, 'includes');
   const optional = offeringParts(rel, item, 'options');
@@ -2999,18 +3010,21 @@ function factsheet(rel, item) {
     descriptionView(p, t('factsheet.noDescription')));
   const section = (title, body) => el('section', { class: 'factsheet-section' }, el('h4', {}, title), body);
   const copied = el('span', { class: 'muted factsheet-copied', role: 'status' });
-  // The catalogue's own mark, as the page header carries it, so a printed sheet
-  // says whose it is; it removes itself where the catalogue has none.
-  const logo = state.catalog ? el('img', {
+  // The mark of the catalogue the product comes from, so a printed sheet says whose
+  // it is — with several catalogues not necessarily the one the page header wears
+  // (#1755). It removes itself where that catalogue has none.
+  const own = ownRelease(rel, item);
+  const catalogId = (own && own.catalogId) || (state.catalog && state.catalog.id) || '';
+  const logo = catalogId ? el('img', {
     class: 'factsheet-logo', alt: '', 'aria-hidden': 'true',
-    src: `/api/v1/catalogs/${encodeURIComponent(state.catalog.id)}/logo`,
+    src: `/api/v1/catalogs/${encodeURIComponent(catalogId)}/logo`,
   }) : null;
   if (logo) logo.addEventListener('error', () => logo.remove());
   // Which release the sheet describes: a printed sheet outlives the screen it was
   // printed from, and the catalogue goes on changing.
-  const version = rel && rel.id
-    ? `${t('factsheet.version')}: ${rel.createdAt ? new Date(rel.createdAt / 1e6).toLocaleDateString(locale) : ''}${
-      rel.createdAt ? ' \u00b7 ' : ''}${rel.id}`
+  const version = own && own.id
+    ? `${t('factsheet.version')}: ${own.createdAt ? new Date(own.createdAt / 1e6).toLocaleDateString(locale) : ''}${
+      own.createdAt ? ' \u00b7 ' : ''}${own.id}`
     : '';
   return el('div', { class: 'card factsheet' },
     el('div', { class: 'factsheet-head' },
@@ -3045,8 +3059,9 @@ function factsheet(rel, item) {
 // sections in the same order, a service's name above its description.
 function factsheetText(rel, item) {
   const lines = [textOf(item.texts, item.id), ''];
-  if (rel && rel.id) {
-    lines.push(`${t('factsheet.version')}: ${rel.createdAt ? `${new Date(rel.createdAt / 1e6).toLocaleDateString(locale)} \u00b7 ` : ''}${rel.id}`, '');
+  const own = ownRelease(rel, item);
+  if (own && own.id) {
+    lines.push(`${t('factsheet.version')}: ${own.createdAt ? `${new Date(own.createdAt / 1e6).toLocaleDateString(locale)} \u00b7 ` : ''}${own.id}`, '');
   }
   const block = (title, parts) => {
     if (!parts.length) return;
