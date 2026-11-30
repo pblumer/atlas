@@ -28,13 +28,14 @@ import (
 // itemFieldsAbsentFromTheSchema are the record's fields a caller may not write,
 // each with the reason it is not an omission.
 //
-// One entry, and it earns its place: updatedAt is assigned by the server on every
-// write. A caller cannot set it, and a schema advertising it would invite an agent
-// to send a value that is discarded — unlike createdAt beside it, which a caller
-// creating a product may still state and which the schema therefore names (on an
-// existing product the server keeps the stored one).
+// updatedAt and createdAt are assigned by the server: the one on every write, the
+// other when the product is created and kept from then on. A caller cannot set
+// either, and a schema advertising them would invite an agent to send a value that
+// is discarded.
 var itemFieldsAbsentFromTheSchema = map[string]string{
 	"updatedAt": "the server stamps it on every write; a caller cannot set it",
+	"createdAt": "the server stamps it when the product is created and keeps it on every later " +
+		"save; a caller cannot set it, so leaving it out clears nothing",
 	"contentSource": "written by the content tools alone (link, refresh, unlink); a save carries " +
 		"the stored binding whatever it is sent, so leaving it out clears nothing",
 	"rich": "the source's layout, written by link and refresh alone; a save keeps the stored one " +

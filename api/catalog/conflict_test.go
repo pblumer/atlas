@@ -197,9 +197,11 @@ func TestAnImportedProductCarriesARevision(t *testing.T) {
 }
 
 // TestSavingAProductKeepsTheStoredCreationTime: a save replaces what a product
-// says, not when it came to exist. The creation time is the store's, as the import
-// already has it, and a body cannot move it — not by stating another one, not by
-// leaving it out, and not by echoing it back the way a JavaScript client does.
+// says, not when it came to exist. The creation time is the server's, as the import
+// already has it: stamped from its clock when the product is created, whatever the
+// body says, and kept from then on — a body cannot move it, not by stating another
+// one, not by leaving it out, and not by echoing it back the way a JavaScript
+// client does.
 //
 // The last is how this was found. The Console's form sends the stored record back,
 // and createdAt is Unix nanoseconds, past the 2^53 a double holds exactly, so the
@@ -220,11 +222,17 @@ func TestSavingAProductKeepsTheStoredCreationTime(t *testing.T) {
 		func(p *httpapi.Principal) bool { return p != nil && p.HasRole("admin") })
 	home := homeCatalog(t, s)
 
-	first := saveItem(t, s, `{"id":"vpn","homeCatalog":"`+home+`","state":"draft","texts":{"de":"VPN"}}`)
+	// Creating the product: the creation time is the server's clock, even when the
+	// body states one — here a date long past, as a caller recreating a product
+	// might send.
+	first := saveItem(t, s, `{"id":"vpn","homeCatalog":"`+home+`","state":"draft","texts":{"de":"VPN"},"createdAt":42}`)
 	if first.Code != http.StatusOK {
 		t.Fatalf("first save = %d (%s)", first.Code, first.Body)
 	}
 	created := decode[Item](t, first).CreatedAt
+	if created == 42 || created < 1_793_875_220_367_684_543 {
+		t.Fatalf("a new product's createdAt = %d: taken from the body, not the server's clock", created)
+	}
 	if int64(float64(created)) == created {
 		t.Fatalf("createdAt %d is one a double holds; the test proves nothing", created)
 	}
