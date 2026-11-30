@@ -108,6 +108,11 @@ var catalogGates = []handlerGate{
 	{name: "HandleSetLogo", kind: gated, want: http.StatusNotFound, method: "PUT",
 		contentType: "image/png", body: "\x89PNG\r\n\x1a\n" + "body", id: true},
 	{name: "HandleDeleteLogo", kind: gated, want: http.StatusNotFound, method: "DELETE", id: true},
+	// The shop's mark, on the brand mark's gate (ADR-0522, amendment of 2026-11-30).
+	{name: "HandleGetShopLogo", kind: gated, want: http.StatusNotFound, method: "GET", id: true},
+	{name: "HandleSetShopLogo", kind: gated, want: http.StatusNotFound, method: "PUT",
+		contentType: "image/png", body: "\x89PNG\r\n\x1a\n" + "body", id: true},
+	{name: "HandleDeleteShopLogo", kind: gated, want: http.StatusNotFound, method: "DELETE", id: true},
 	// A product's picture, gated on the product's home catalogue. The bytes are a
 	// real PNG for the reason the logo's are: what the outsider must meet is the
 	// gate and not the format check.

@@ -125,6 +125,8 @@ var catalogueWritesOpen = map[string]string{
 	"PUT /api/v1/catalogs/{id}/theme":                    "the appearance is an administrator's (ADR-0316) and a document carries none",
 	"PUT /api/v1/catalogs/{id}/logo":                     "the appearance is an administrator's (ADR-0316) and a document carries none",
 	"DELETE /api/v1/catalogs/{id}/logo":                  "the appearance is an administrator's (ADR-0316) and a document carries none",
+	"PUT /api/v1/catalogs/{id}/shop-logo":                "the appearance is an administrator's (ADR-0316) and a document carries none",
+	"DELETE /api/v1/catalogs/{id}/shop-logo":             "the appearance is an administrator's (ADR-0316) and a document carries none",
 	"DELETE /api/v1/catalogs/{id}/maintainer":            "the take-back itself",
 }
 

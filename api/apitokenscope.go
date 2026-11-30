@@ -381,6 +381,7 @@ var apiShopReach = append(append([]string(nil), apiTasksReach...),
 	"GET /api/v1/catalog-products/{id}/content",
 	"GET /api/v1/catalog-products/{id}/content-images/{image}",
 	"GET /api/v1/catalogs/{id}/logo",
+	"GET /api/v1/catalogs/{id}/shop-logo",
 	// Ordering, following and changing their orders, and a customer's actions on a
 	// position they hold.
 	"POST /api/v1/orders",

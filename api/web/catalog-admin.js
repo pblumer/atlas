@@ -2074,8 +2074,16 @@ function appearanceCard(cat, me, enforced) {
   const theme = cat.theme || {};
   const accent = theme.accent || "";
   const logoURL = `/api/v1/catalogs/${encodeURIComponent(cat.id)}/logo`;
-  const summary = accent || theme.typeface || theme.layout
-    ? [accent, theme.typeface, theme.layout].filter(Boolean).join(", ")
+  const shopLogoURL = `/api/v1/catalogs/${encodeURIComponent(cat.id)}/shop-logo`;
+  const titles = theme.shopTitle || {};
+  const titled = Object.values(titles).some((v) => v && v.trim());
+  // One box per language the catalogue is kept in, and one for any language a
+  // title was stored in that the catalogue has since dropped — otherwise that
+  // title could be neither seen nor taken away here.
+  const titleLangs = [...new Set([...(cat.languages || []), ...Object.keys(titles)])];
+  if (!titleLangs.length) titleLangs.push("de");
+  const summary = accent || theme.typeface || theme.layout || titled
+    ? [accent, theme.typeface, theme.layout, titled ? "own shop title" : ""].filter(Boolean).join(", ")
     : "the instance's";
 
   if (!mayTheme(me, enforced)) {
@@ -2116,9 +2124,21 @@ function appearanceCard(cat, me, enforced) {
           <option value=""${theme.layout ? "" : " selected"}>Cascade &mdash; headings, then groups, then products</option>
           <option value="tiles"${theme.layout === "tiles" ? " selected" : ""}>Tiles &mdash; one row of tiles per catalogue, with icons and search</option>
         </select></label>
+        <fieldset class="field" style="border:0; padding:0; margin:0">
+          <legend>Shop title</legend>
+          ${titleLangs.map((l) => `<label class="row" style="gap:8px; align-items:center; margin:0 0 6px">
+            <span class="muted" style="min-width:3em">${esc(l.toUpperCase())}</span>
+            <input name="shoptitle-${esc(l)}" data-lang="${esc(l)}" value="${esc(titles[l] || "")}"
+              maxlength="120" autocomplete="off" style="flex:1"
+              placeholder="Empty: this catalogue's name, or &laquo;Shop&raquo; beside other catalogues">
+          </label>`).join("")}
+          <span class="muted" style="display:block; margin:4px 0 0">The heading beside the brand
+            mark. Where a person reaches several catalogues, the shop shows the title of the
+            highest-ranked one.</span>
+        </fieldset>
         <div class="row">
           <button class="btn" type="submit">Save appearance</button>
-          ${accent || theme.typeface || theme.layout
+          ${accent || theme.typeface || theme.layout || titled
     ? `<button class="btn neutral" type="button" data-act="theme-clear">Wear the instance's</button>` : ""}
         </div>
       </form>
@@ -2134,6 +2154,23 @@ function appearanceCard(cat, me, enforced) {
           aria-label="Choose a brand mark">
         <button class="btn neutral" type="button" data-act="logo-upload">Upload</button>
         <button class="btn ghost danger" type="button" data-act="logo-remove">Remove</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin:18px 0 0; max-width:640px">
+      <h4 style="margin:0 0 10px">Shop logo</h4>
+      <p class="muted" style="margin:0 0 8px">Shown beside the shop title in the shop's
+        header. Where a person reaches several catalogues, the shop shows the logo of the
+        highest-ranked one. Without one, the shop shows the brand mark above, then the
+        instance's.</p>
+      <p><img class="cat-shoplogo" src="${esc(shopLogoURL)}" alt=""
+        style="max-height:64px; max-width:240px" hidden></p>
+      <p class="muted cat-shoplogo-none" hidden>No shop logo; the brand mark stands in.</p>
+      <div class="row">
+        <input type="file" class="shoplogo-file" accept="image/png,image/svg+xml"
+          aria-label="Choose a shop logo">
+        <button class="btn neutral" type="button" data-act="shoplogo-upload">Upload</button>
+        <button class="btn ghost danger" type="button" data-act="shoplogo-remove">Remove</button>
       </div>
     </div>`,
   };
@@ -2828,18 +2865,26 @@ function wireAppearance({ api, toast, view }, id, reload) {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
+    const shopTitle = {};
+    for (const input of form.querySelectorAll("input[data-lang]")) {
+      const v = input.value.trim();
+      if (v) shopTitle[input.dataset.lang] = v;
+    }
     putTheme({
       accent: String(f.get("accent") || "").trim().toLowerCase(),
       typeface: String(f.get("typeface") || ""),
       layout: String(f.get("layout") || ""),
+      shopTitle,
     });
   });
 
   // The mark. Its presence is not a field on the catalogue, so the image itself is
   // the answer: it loads or it 404s, and the note below it says which.
-  const img = view.querySelector(".cat-logo");
-  const none = view.querySelector(".cat-logo-none");
-  if (img) {
+  // The brand mark and the shop logo, the same way.
+  for (const cls of ["cat-logo", "cat-shoplogo"]) {
+    const img = view.querySelector(`.${cls}`);
+    const none = view.querySelector(`.${cls}-none`);
+    if (!img) continue;
     const has = () => { img.hidden = false; none.hidden = true; };
     const hasNot = () => { img.hidden = true; none.hidden = false; };
     img.addEventListener("load", has);
@@ -2881,19 +2926,26 @@ function wireAppearance({ api, toast, view }, id, reload) {
     if (b.dataset.act === "theme-clear") {
       // Both fields, not a missing body: the server stores what it is given, so
       // two empty strings are how an appearance is taken away.
-      putTheme({ accent: "", typeface: "", layout: "" });
+      putTheme({ accent: "", typeface: "", layout: "", shopTitle: {} });
       return;
     }
 
-    if (b.dataset.act === "logo-upload") {
-      const file = view.querySelector(".logo-file").files[0];
+    // Two marks under one set of rules: the brand mark and the shop logo.
+    const marks = {
+      "logo-upload": ["logo", ".logo-file"], "logo-remove": ["logo"],
+      "shoplogo-upload": ["shop-logo", ".shoplogo-file"], "shoplogo-remove": ["shop-logo"],
+    };
+    const [markPath, markFile] = marks[b.dataset.act] || [];
+
+    if (markFile) {
+      const file = view.querySelector(markFile).files[0];
       if (!file) { toast("Choose a PNG or SVG first", "err"); return; }
       b.disabled = true;
       try {
         // No size check here. The server carries the limit, it is configurable, and
         // a number copied into this page would be a second copy that goes stale
         // silently — its refusal names the actual figure.
-        const res = await fetch(`/api/v1/catalogs/${encodeURIComponent(id)}/logo`, {
+        const res = await fetch(`/api/v1/catalogs/${encodeURIComponent(id)}/${markPath}`, {
           method: "PUT", body: file,
           headers: { "Content-Type": file.type || "application/octet-stream" },
         });
@@ -2909,10 +2961,10 @@ function wireAppearance({ api, toast, view }, id, reload) {
       return;
     }
 
-    if (b.dataset.act === "logo-remove") {
+    if (markPath) {
       b.disabled = true;
       try {
-        await api("DELETE", `/api/v1/catalogs/${encodeURIComponent(id)}/logo`);
+        await api("DELETE", `/api/v1/catalogs/${encodeURIComponent(id)}/${markPath}`);
         toast("Removed");
         reload();
       } catch (err) { toast(err.message, "err"); } finally { b.disabled = false; }

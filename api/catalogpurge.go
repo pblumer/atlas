@@ -706,6 +706,9 @@ func (s *Server) deletePurged(sc purgeScope, at int64) error {
 			if err = s.catalogStore.ClearLogo(id); err != nil {
 				return
 			}
+			if err = s.catalogStore.ClearShopLogo(id); err != nil {
+				return
+			}
 			if err = s.catalogStore.DeleteCatalog(id); err != nil {
 				return
 			}

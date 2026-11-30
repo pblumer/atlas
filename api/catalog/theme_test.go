@@ -143,3 +143,57 @@ func TestEveryTypefaceIsARealStack(t *testing.T) {
 		}
 	}
 }
+
+// TestAShopTitleIsKeptPerLanguage: the heading beside the shop's mark is set by
+// whoever sets the appearance (ADR-0522, amendment of 2026-11-30). What was typed
+// is trimmed, and a language left empty is dropped rather than stored blank —
+// a blank heading is what the shop would otherwise draw.
+func TestAShopTitleIsKeptPerLanguage(t *testing.T) {
+	s := serviceWithAdmin(t)
+	cat := makeCatalog(t, s, user("usr_owner"))
+
+	rec := as(t, s.HandleSetTheme, admin(), "PUT",
+		`{"shopTitle":{"de":"  IT-Shop Bund ","en":"IT shop","fr":"   "}}`, "id", cat.ID)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("set = %d (%s)", rec.Code, rec.Body)
+	}
+	got := decode[Catalog](t, as(t, s.HandleGetCatalog, admin(), "GET", "", "id", cat.ID))
+	want := map[string]string{"de": "IT-Shop Bund", "en": "IT shop"}
+	if len(got.Theme.ShopTitle) != len(want) {
+		t.Fatalf("shopTitle = %v, want %v", got.Theme.ShopTitle, want)
+	}
+	for k, v := range want {
+		if got.Theme.ShopTitle[k] != v {
+			t.Errorf("shopTitle[%s] = %q, want %q", k, got.Theme.ShopTitle[k], v)
+		}
+	}
+
+	// Every box left empty takes the title away, and the theme is empty again.
+	as(t, s.HandleSetTheme, admin(), "PUT", `{"shopTitle":{"de":"","en":" "}}`, "id", cat.ID)
+	got = decode[Catalog](t, as(t, s.HandleGetCatalog, admin(), "GET", "", "id", cat.ID))
+	if !got.Theme.IsZero() {
+		t.Fatalf("theme = %+v, want it empty", got.Theme)
+	}
+}
+
+// TestAShopTitleThatIsNoHeadingIsRefused: a tag that is not a language, a title
+// too long to stand beside the mark, and a second line are each refused with a
+// reason rather than stored.
+func TestAShopTitleThatIsNoHeadingIsRefused(t *testing.T) {
+	s := serviceWithAdmin(t)
+	cat := makeCatalog(t, s, user("usr_owner"))
+	for name, body := range map[string]string{
+		"no language tag": `{"shopTitle":{"deutsch!":"Shop"}}`,
+		"too long":        `{"shopTitle":{"de":"` + strings.Repeat("x", ShopTitleMax+1) + `"}}`,
+		"two lines":       `{"shopTitle":{"de":"IT\nShop"}}`,
+	} {
+		if rec := as(t, s.HandleSetTheme, admin(), "PUT", body, "id", cat.ID); rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: code = %d (%s), want 400", name, rec.Code, rec.Body)
+		}
+	}
+	// Exactly at the limit is a title.
+	ok := `{"shopTitle":{"de":"` + strings.Repeat("ä", ShopTitleMax) + `"}}`
+	if rec := as(t, s.HandleSetTheme, admin(), "PUT", ok, "id", cat.ID); rec.Code != http.StatusOK {
+		t.Errorf("a title of %d characters: code = %d (%s), want 200", ShopTitleMax, rec.Code, rec.Body)
+	}
+}

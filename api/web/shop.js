@@ -5639,8 +5639,9 @@ function filedUnder(item, field) {
   return ((item || {})[field] || '').trim();
 }
 
-// The brand mark, and the order it is looked for in: the catalogue's own, then
-// the operator's, then none at all.
+// The brand mark, and the order it is looked for in: the shop mark the
+// catalogue's appearance sets (ADR-0522, amendment of 2026-11-30), then the
+// catalogue's own brand mark, then the operator's, then none at all.
 //
 // Nothing in the catalogue record says whether a mark exists — the file on the
 // server is the fact, and a second copy of that fact is a second copy to be wrong
@@ -5654,6 +5655,8 @@ function filedUnder(item, field) {
 // catalogue with the name of the engine underneath it.
 const INSTANCE_MARK = '/api/v1/settings/logo';
 let mark = null;
+// markChain is what is left to try after the source being shown fails, in order.
+let markChain = [];
 
 function renderMark() {
   // No catalogue and no sign-in to make: nothing to show a mark for.
@@ -5667,12 +5670,14 @@ function renderMark() {
   if (!mark) {
     // Rendered through an <img> and never inlined, so a script inside an uploaded
     // SVG has no context to run in; the server serves it sandboxed as well.
-    // Decorative: the heading beside it already names the catalogue, so a screen
-    // reader that announced the mark too would read it twice.
+    // Decorative: the heading beside it already names the catalogue, or the shop
+    // where there are several, so a screen reader that announced the mark too
+    // would read it twice.
     mark = el('img', { class: 'mark', alt: '', 'aria-hidden': 'true' });
     mark.addEventListener('error', () => {
-      if (mark.src.endsWith(INSTANCE_MARK)) mark.hidden = true;
-      else mark.src = INSTANCE_MARK;
+      const next = markChain.shift();
+      if (next) mark.src = next;
+      else mark.hidden = true;
     });
   }
   // Assigning src re-requests the image, and render runs on every repaint — so it
@@ -5681,9 +5686,9 @@ function renderMark() {
   if (mark.dataset.for !== want) {
     mark.dataset.for = want;
     mark.hidden = false;
-    mark.src = state.catalog
-      ? `/api/v1/catalogs/${encodeURIComponent(state.catalog.id)}/logo`
-      : INSTANCE_MARK;
+    const at = state.catalog ? `/api/v1/catalogs/${encodeURIComponent(state.catalog.id)}` : '';
+    markChain = at ? [`${at}/logo`, INSTANCE_MARK] : [];
+    mark.src = at ? `${at}/shop-logo` : INSTANCE_MARK;
   }
   return mark;
 }
@@ -6262,6 +6267,24 @@ function startRefresh() {
 // Back in view after a while: read now rather than at the next tick.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
+// pageTitle is the heading beside the mark.
+//
+// A title the appearance sets comes first: it is the administrator naming the
+// shop, and it is read like the layout, from the catalogue whose theme the page
+// wears (ADR-0522, amendment of 2026-11-30). Without one, a shop that shows one
+// catalogue is that catalogue and wears its name; a shop that shows several is
+// none of them — the top-ranked one's name over every row read as though the
+// other catalogues were part of it ("Microsoft 365: Kommunikation und
+// Telefonie" above a row "Microsoft 365 für Mitarbeitende") — so it says "Shop".
+function pageTitle() {
+  const shop = t('portal.title');
+  if (!state.catalog) return shop;
+  const own = textOf((state.catalog.theme || {}).shopTitle, '');
+  if (own) return own;
+  if (state.catalogs.length > 1) return shop;
+  return textOf(state.catalog.texts, shop);
+}
+
 function render() {
   const root = document.getElementById('app');
   if (!root) return;
@@ -6272,7 +6295,7 @@ function render() {
     el('header', {},
       el('div', { class: 'brand' },
         renderMark(),
-        el('h1', {}, state.catalog ? textOf(state.catalog.texts, t('portal.title')) : t('portal.title'))),
+        el('h1', {}, pageTitle())),
       el('div', { class: 'headright' },
         // The way back. This page is reached from Atlas' own menu and from a link in
         // a mail, and it is a page of its own rather than a view of the shell — so
