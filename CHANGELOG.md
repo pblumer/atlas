@@ -99,6 +99,14 @@ _Changed_ / _Removed_ for each version.
   process outside the model also receives (ADR-0559, amendment of 2026-11-25).
 
 ### Changed
+- **A product's description is shown formatted in the shop.** A product's plain description
+  is rendered as Markdown on the product page and on its fact sheet: headings, bullet and
+  numbered lists, quotes, bold, italic, links and code. The shop uses the console's closed
+  renderer (ADR-0250), which escapes the source first, so HTML in a description is shown as
+  text and never runs; a line break stays a line break, so descriptions written as plain
+  text read as before. The fact sheet's copy keeps the Markdown source. A description taken
+  from a content source is drawn as before
+  ([ADR-0250](docs/adr/0250-documentation-is-markdown.md)).
 - **The shop's heading and logo can be named, and the heading says "Shop" when it shows
   several catalogues.** A catalogue's appearance now has a shop title per language, set in
   the Console beside the accent colour and layout or with `shopTitle` on

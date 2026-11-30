@@ -107,3 +107,32 @@ func TestThePanelActuallyDrawsTheDescriptionAndThePicture(t *testing.T) {
 			"carries is stored and never seen")
 	}
 }
+
+// TestAPlainDescriptionIsMarkdown: a product's plain description is rendered by
+// the closed Markdown renderer (ADR-0250) on the product page and the fact sheet,
+// both of which draw it through descriptionView. Product managers wrote headings,
+// lists and emphasis into it, and the shop printed the hashes and asterisks.
+func TestAPlainDescriptionIsMarkdown(t *testing.T) {
+	src := readWeb(t, "shop.js")
+	if !strings.Contains(src, "import { renderMarkdown } from './markdown.js';") {
+		t.Fatal("shop.js no longer imports the closed Markdown renderer")
+	}
+	view := webRegion(t, src, "function descriptionView(", "\n}")
+	if !strings.Contains(view, "renderMarkdown(text)") {
+		t.Error("a plain description is no longer rendered as Markdown")
+	}
+	// The rich description of a content source stays data drawn as text nodes.
+	if strings.Index(view, "richBlocks(") > strings.Index(view, "renderMarkdown(") {
+		t.Error("a rich description is no longer drawn before the plain one is considered")
+	}
+	// The fact sheet draws the offering and its parts through the same view.
+	sheet := webRegion(t, src, "function factsheet(", "\n}")
+	if strings.Count(sheet, "descriptionView(") < 2 {
+		t.Error("the fact sheet no longer draws its descriptions through descriptionView")
+	}
+	css := readWeb(t, "shop.html")
+	if !strings.Contains(css, ".product-description.md { white-space:normal; }") {
+		t.Error("the rendered description keeps pre-line, which doubles every break " +
+			"between the renderer's blocks")
+	}
+}

@@ -122,6 +122,22 @@ has (`heading`, `codeBlock`, indented `text`); inline emphasis needs run-based l
 breaking — per-run widths and a font switch mid-line — which is a change to the writer,
 not to this renderer.
 
+### Amendment 2026-11-30 — a product's plain description in the shop
+
+A catalogue product's plain description (`descriptions`, per language) is the same kind
+of prose with the same split between author and reader: a product manager writes it, and
+a customer reads it in the shop and on the product's fact sheet, which is printed and
+handed on. Product managers wrote headings, lists and emphasis into it, and the shop
+printed the hashes and asterisks. The shop now renders it with this module. A rich
+description from a content source (ADR-0491) is unchanged: it is already structured data,
+drawn as text nodes.
+
+The shop otherwise assigns no markup at all, because an uploaded SVG mark must never be
+inlined (ADR-0316). The renderer's output is the one exception, held by a test that
+allows exactly one assignment and requires it to come from `renderMarkdown`. The
+clipboard copy of a fact sheet keeps the Markdown source, which survives being pasted
+into a mail better than the flattened prose of `markdownToPlain`.
+
 ### Consequences
 
 - **Positive:** a work instruction reaches the person doing the work as the structure its
