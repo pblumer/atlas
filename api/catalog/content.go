@@ -1072,9 +1072,24 @@ func sameBinding(a, b *ContentSource) bool {
 	}
 	for lang, p := range a.Pages {
 		q, ok := b.Pages[lang]
-		if !ok || p.Ref != q.Ref || p.Version != q.Version || p.FetchedAt != q.FetchedAt {
+		if !ok || p.Ref != q.Ref || p.Version != q.Version || !sameMoment(p.FetchedAt, q.FetchedAt) {
 			return false
 		}
 	}
 	return true
+}
+
+// sameMoment reports whether two copy times are the same moment as a client can
+// state it.
+//
+// A copy time is Unix nanoseconds, around 1.8e18 — past the 2^53 where a float64
+// stops holding every integer, the trap [Item.Revision] documents for UpdatedAt.
+// Every client that decodes JSON numbers as doubles, the Console's browser among
+// them, sends a binding it read back a few hundred nanoseconds off. Compared
+// exactly, that read as an attempt to change the binding and refused every save of
+// every bound product. So two moments are the same when they are the same double:
+// the tolerance is that rounding (256 ns at today's clock), not a window — a
+// refresh, which is what this comparison exists to notice, is seconds apart.
+func sameMoment(a, b int64) bool {
+	return a == b || float64(a) == float64(b)
 }

@@ -1,6 +1,8 @@
 package api
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -195,6 +197,32 @@ func TestABoundProductsSuppliedFieldsAreReadOnly(t *testing.T) {
 	}
 	if !strings.Contains(admin, "if (!was.contentSource) await savePicture(") {
 		t.Error("a bound product's save still sends a picture")
+	}
+	// The binding is left out of the body: the page's copy holds its copy times as
+	// JavaScript numbers, which cannot carry Unix nanoseconds exactly, and echoing
+	// them refused every save of a bound product as a conflict.
+	if !strings.Contains(body, "contentSource: undefined,") {
+		t.Error("productBody sends a bound product's binding back")
+	}
+}
+
+// TestTheProductFormNamesOnlyAStaleRevisionAsSomebodyElsesChange: the product form
+// tells a person somebody else changed the product only for the conflict that
+// means that — the stale revision — and recognises it by the server's sentence.
+// Every other 409 (a catalogue maintained elsewhere, a bound product's supplied
+// fields) is shown in the server's words, because a reload would not change it.
+func TestTheProductFormNamesOnlyAStaleRevisionAsSomebodyElsesChange(t *testing.T) {
+	admin := readWeb(t, "catalog-admin.js")
+	const phrase = "changed since it was read"
+	if !strings.Contains(admin, `err.status === 409 && /`+phrase+`/.test(err.message || "")`) {
+		t.Fatal("the product form reads every 409 as somebody else's change")
+	}
+	src, err := os.ReadFile(filepath.Join("catalog", "service.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(src), phrase) {
+		t.Errorf("the server's stale-revision refusal no longer says %q, which the Console matches", phrase)
 	}
 }
 
