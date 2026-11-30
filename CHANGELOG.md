@@ -12,6 +12,44 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-11-30
+
+**An agent's work is on the record, and it runs within bounds.** Every call a process makes to a
+language model leaves a fact with the instance — the model that answered, why it stopped, its
+tokens and what the element's calls add up to — read with `GET /api/v1/instances/{key}/agent-runs`,
+the MCP tool `atlas_instance_agent_runs` and the replay's new **Agent** tab. A model can bound an
+agent by rounds, by tokens and by the time one call may take; at a bound the container parks on an
+incident of the kind `agent`. An agent sees its own run as it happened from the second round on,
+starts its conversation over once it has grown long, and can be held to an answer of a declared
+shape (ADR-0566, ADR-0567).
+
+**A process can call a tool of any MCP server.** The Worker Type *MCP tool* makes such a server a
+Worker and one of its tools a service task, also as one of an agent's tools. Only the tools a
+Worker lists are called, and the list is empty until somebody fills it (ADR-0568).
+
+**A pool can stand for a process that is already deployed.** In the Modeler a pool is *modelled
+here*, a *reference* or an *external party*; a reference can show the deployed process inside it,
+a message flow names the message it carries, and the drawing is compared with what is deployed in
+hints that never block a deploy. `POST /api/v1/collaboration-check` answers the same (ADR-0559).
+
+**The shop formats a product's description and can carry its own title and logo.** A plain
+description is rendered as Markdown through the closed renderer, and a shop of several catalogues
+is headed "Shop" (ADR-0250, ADR-0522).
+
+0.30.0 replaces 0.29.0 in place: logs and state written by 0.29.0 are read unchanged, and no record
+that 0.29.0 wrote is encoded differently. The log gained one record, so the step is one-way, and
+three things differ for whoever runs it:
+
+- **Do not roll back to 0.29.0 once an agent has run.** The new `AgentRun` record has no case in
+  0.29.0, which skips it on replay: an agent's record, and the rounds and tokens its bounds are
+  weighed against, would be gone from the state that 0.29.0 rebuilds.
+- **An agent-driven ad-hoc subprocess that states no `maxIterations` now parks after 25 rounds.**
+  This holds for models already deployed, because a deployment is recompiled on start. Rounds a
+  run made before the upgrade are not on the record and are not counted. A model that needs more
+  states `maxIterations`; resolving the incident grants another 25.
+- **A custom worker built on `worker.RunAiTask` must be changed.** The function now returns an
+  `Outcome` instead of a map, so such a worker no longer compiles against 0.30.0 unchanged.
+
 ### Added
 - **A process can call a tool of any MCP server.** The new Worker Type *MCP tool* makes a
   Model Context Protocol server a Worker and one of its tools a service task: the task names
@@ -19692,7 +19730,8 @@ Not for production use.
 - Recovery replays the log from genesis; log compaction / snapshotting is not
   yet implemented (Milestone 4).
 
-[Unreleased]: https://github.com/pblumer/atlas/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/pblumer/atlas/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/pblumer/atlas/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/pblumer/atlas/compare/v0.28.1...v0.29.0
 [0.28.1]: https://github.com/pblumer/atlas/compare/v0.28.0...v0.28.1
 [0.28.0]: https://github.com/pblumer/atlas/compare/v0.27.1...v0.28.0
