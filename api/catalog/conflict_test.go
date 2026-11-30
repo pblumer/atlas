@@ -237,13 +237,17 @@ func TestSavingAProductKeepsTheStoredCreationTime(t *testing.T) {
 		t.Fatal(err)
 	}
 	echoed["state"] = "active"
+	// The revision would make the later saves stale ones; this is about the
+	// creation time, so each save replaces unconditionally.
+	delete(echoed, "revision")
 	body, _ := json.Marshal(echoed)
 
-	for name, b := range map[string]string{
-		"echoed through a double": string(body),
-		"left out":                `{"id":"vpn","homeCatalog":"` + home + `","state":"active","texts":{"de":"VPN"}}`,
-		"stated as another time":  `{"id":"vpn","homeCatalog":"` + home + `","state":"active","texts":{"de":"VPN"},"createdAt":42}`,
+	for _, c := range []struct{ name, body string }{
+		{"echoed through a double", string(body)},
+		{"left out", `{"id":"vpn","homeCatalog":"` + home + `","state":"active","texts":{"de":"VPN"}}`},
+		{"stated as another time", `{"id":"vpn","homeCatalog":"` + home + `","state":"active","texts":{"de":"VPN"},"createdAt":42}`},
 	} {
+		name, b := c.name, c.body
 		rec := saveItem(t, s, b)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("%s: save = %d (%s)", name, rec.Code, rec.Body)
