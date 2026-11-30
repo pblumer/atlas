@@ -188,3 +188,34 @@ func TestARichDescriptionIsDrawnAsTextAndNeverAsMarkup(t *testing.T) {
 		t.Error("an alignment reaches a style attribute without being one of the known ones")
 	}
 }
+
+// TestTheFactSheetNamesTheProductsOwnCatalogue (#1755): with several catalogues
+// (ADR-0522) the merged release carries the id, date and catalogue of the
+// highest-ranked one. The fact sheet's mark and version line come from the
+// release the product was taken from, so a printed sheet does not carry another
+// catalogue's mark or name a release the product is not in.
+func TestTheFactSheetNamesTheProductsOwnCatalogue(t *testing.T) {
+	src := readWeb(t, "shop.js")
+	own := webRegion(t, src, "function ownRelease(", "\n}")
+	if !strings.Contains(own, "state.releaseOf") || !strings.Contains(own, "state.newest") {
+		t.Fatal("ownRelease no longer finds the product's release among the newest releases")
+	}
+	for name, region := range map[string]string{
+		"fact sheet":        webRegion(t, src, "function factsheet(", "\n}"),
+		"copied fact sheet": webRegion(t, src, "function factsheetText(", "\n}"),
+	} {
+		if !strings.Contains(region, "ownRelease(rel, item)") {
+			t.Errorf("the %s no longer reads the product's own release", name)
+		}
+		if strings.Contains(region, "rel.id") || strings.Contains(region, "rel.createdAt") {
+			t.Errorf("the %s names the merged release, which is the top-ranked catalogue's", name)
+		}
+	}
+	sheet := webRegion(t, src, "function factsheet(", "\n}")
+	if strings.Contains(sheet, "state.catalog.id)}/logo") {
+		t.Error("the fact sheet's mark is the top-ranked catalogue's again")
+	}
+	if !strings.Contains(sheet, "own.catalogId") {
+		t.Error("the fact sheet's mark no longer comes from the product's own catalogue")
+	}
+}
