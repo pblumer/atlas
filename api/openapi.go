@@ -1617,6 +1617,14 @@ func (s *Server) apiRoutes() []apiRoute {
 			req: &bodySpec{mediaType: "image/png", desc: "PNG or SVG bytes (Content-Type sets the format)", schema: map[string]any{"type": "string", "format": "binary"}}}},
 		{"DELETE", "/api/v1/catalogs/{id}/logo", s.catalogs.HandleDeleteLogo, apiOp{
 			summary: "Remove a catalogue's brand mark, so the shop falls back to the operator's", tag: "Catalogue", role: RoleAdmin, status: http.StatusNoContent}},
+		{"GET", "/api/v1/catalogs/{id}/shop-logo", s.catalogs.HandleGetShopLogo, apiOp{
+			summary: "The mark the shop's header shows when this is the catalogue whose appearance the shop wears (the highest-ranked one a person reaches); 404 when it has none, and for a catalogue you may not read. Without it the shop shows the catalogue's brand mark, then the operator's", tag: "Catalogue", role: roleAny,
+			resp: &bodySpec{mediaType: "image/png", desc: "Shop mark (PNG or SVG)", schema: map[string]any{"type": "string", "format": "binary"}}}},
+		{"PUT", "/api/v1/catalogs/{id}/shop-logo", s.catalogs.HandleSetShopLogo, apiOp{
+			summary: "Upload the shop's mark for this catalogue — raw PNG or SVG body, max 512 KiB. Administration, like the appearance it belongs to", tag: "Catalogue", role: RoleAdmin, status: http.StatusNoContent,
+			req: &bodySpec{mediaType: "image/png", desc: "PNG or SVG bytes (Content-Type sets the format)", schema: map[string]any{"type": "string", "format": "binary"}}}},
+		{"DELETE", "/api/v1/catalogs/{id}/shop-logo", s.catalogs.HandleDeleteShopLogo, apiOp{
+			summary: "Remove the shop's mark for this catalogue, so the shop falls back to the catalogue's brand mark and then the operator's", tag: "Catalogue", role: RoleAdmin, status: http.StatusNoContent}},
 		{"POST", "/api/v1/catalogs/{id}/import", s.catalogs.HandleImport, apiOp{
 			summary: "Derive catalogue drafts from an ArchiMate model: Products and Business Services become products, compositions become integral parts and aggregations optional ones. Nothing becomes orderable, and a product already stored is left as it is", tag: "Catalogue", role: RoleProductManager,
 			req:  jsonBody("An ArchiMate Open Exchange document", tObject()),

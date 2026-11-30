@@ -5639,8 +5639,9 @@ function filedUnder(item, field) {
   return ((item || {})[field] || '').trim();
 }
 
-// The brand mark, and the order it is looked for in: the catalogue's own, then
-// the operator's, then none at all.
+// The brand mark, and the order it is looked for in: the shop mark the
+// catalogue's appearance sets (ADR-0522, amendment of 2026-11-30), then the
+// catalogue's own brand mark, then the operator's, then none at all.
 //
 // Nothing in the catalogue record says whether a mark exists — the file on the
 // server is the fact, and a second copy of that fact is a second copy to be wrong
@@ -5654,6 +5655,8 @@ function filedUnder(item, field) {
 // catalogue with the name of the engine underneath it.
 const INSTANCE_MARK = '/api/v1/settings/logo';
 let mark = null;
+// markChain is what is left to try after the source being shown fails, in order.
+let markChain = [];
 
 function renderMark() {
   // No catalogue and no sign-in to make: nothing to show a mark for.
@@ -5672,8 +5675,9 @@ function renderMark() {
     // would read it twice.
     mark = el('img', { class: 'mark', alt: '', 'aria-hidden': 'true' });
     mark.addEventListener('error', () => {
-      if (mark.src.endsWith(INSTANCE_MARK)) mark.hidden = true;
-      else mark.src = INSTANCE_MARK;
+      const next = markChain.shift();
+      if (next) mark.src = next;
+      else mark.hidden = true;
     });
   }
   // Assigning src re-requests the image, and render runs on every repaint — so it
@@ -5682,9 +5686,9 @@ function renderMark() {
   if (mark.dataset.for !== want) {
     mark.dataset.for = want;
     mark.hidden = false;
-    mark.src = state.catalog
-      ? `/api/v1/catalogs/${encodeURIComponent(state.catalog.id)}/logo`
-      : INSTANCE_MARK;
+    const at = state.catalog ? `/api/v1/catalogs/${encodeURIComponent(state.catalog.id)}` : '';
+    markChain = at ? [`${at}/logo`, INSTANCE_MARK] : [];
+    mark.src = at ? `${at}/shop-logo` : INSTANCE_MARK;
   }
   return mark;
 }

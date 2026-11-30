@@ -99,10 +99,13 @@ _Changed_ / _Removed_ for each version.
   process outside the model also receives (ADR-0559, amendment of 2026-11-25).
 
 ### Changed
-- **The shop's heading can be named, and says "Shop" when it shows several catalogues.** A
-  catalogue's appearance now has a shop title per language, set in the Console beside the
-  accent colour and layout or with `shopTitle` on `PUT /api/v1/catalogs/{id}/theme`; the shop
-  shows the title of the catalogue whose appearance it wears, the highest-ranked. Without one,
+- **The shop's heading and logo can be named, and the heading says "Shop" when it shows
+  several catalogues.** A catalogue's appearance now has a shop title per language, set in
+  the Console beside the accent colour and layout or with `shopTitle` on
+  `PUT /api/v1/catalogs/{id}/theme`, and a shop logo of its own beside the brand mark
+  (`/api/v1/catalogs/{id}/shop-logo`, PNG or SVG, an administrator's). The shop shows the
+  title and logo of the catalogue whose appearance it wears, the highest-ranked; without a
+  shop logo it shows that catalogue's brand mark, then the operator's. Without one,
   a shop of one catalogue carries that catalogue's name, and a shop of several says "Shop":
   it used to print the top-ranked catalogue's name above every catalogue's row, which read as
   though the others belonged to it

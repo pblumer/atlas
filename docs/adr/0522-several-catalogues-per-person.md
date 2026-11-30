@@ -59,7 +59,10 @@ Chosen option: **2**.
   appearance sets (`Theme.ShopTitle`, per language, administrator-set like the rest of
   the theme). Without one it carries the catalogue's name only when that is the only
   catalogue; a shop of several is headed "Shop", because the top-ranked name over every
-  row read as though the others belonged to it (amended 2026-11-30). Publishing still refuses a rank tie, which keeps that answer
+  row read as though the others belonged to it. The header's mark likewise comes first
+  from the top-ranked catalogue's shop logo (`/api/v1/catalogs/{id}/shop-logo`, stored
+  beside the brand mark and set by an administrator), then from its brand mark, then
+  from the operator's (amended 2026-11-30). Publishing still refuses a rank tie, which keeps that answer
   deterministic.
 - Placing a basket groups it by the release each product came from and places one
   order per release, each with its own products, the parts they are made of, their

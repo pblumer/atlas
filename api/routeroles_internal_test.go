@@ -201,6 +201,9 @@ var wantAdminRoutes = []string{
 	// back to a browser.
 	"PUT /api/v1/catalogs/{id}/logo",
 	"DELETE /api/v1/catalogs/{id}/logo",
+	// The shop's mark, on the brand mark's gate for the brand mark's reasons.
+	"PUT /api/v1/catalogs/{id}/shop-logo",
+	"DELETE /api/v1/catalogs/{id}/shop-logo",
 	// Deleting a catalogue or a product for good, and reading what that would take
 	// with it (ADR-0469). It deletes orders and takes holds out of the
 	// inventory — the evidence a product manager maintains a catalogue around, not
