@@ -30,8 +30,9 @@ import (
 //
 // One entry, and it earns its place: updatedAt is assigned by the server on every
 // write. A caller cannot set it, and a schema advertising it would invite an agent
-// to send a value that is discarded — unlike createdAt beside it, which a replace
-// really does reset and which the schema therefore names.
+// to send a value that is discarded — unlike createdAt beside it, which a caller
+// creating a product may still state and which the schema therefore names (on an
+// existing product the server keeps the stored one).
 var itemFieldsAbsentFromTheSchema = map[string]string{
 	"updatedAt": "the server stamps it on every write; a caller cannot set it",
 	"contentSource": "written by the content tools alone (link, refresh, unlink); a save carries " +

@@ -1,10 +1,14 @@
 package catalog
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"testing"
+
+	"github.com/pblumer/atlas/api/httpapi"
+	"github.com/pblumer/atlas/api/runloop"
 )
 
 // Saving a product is a full replace: the record that arrives is the record that
@@ -188,6 +192,70 @@ func TestAnImportedProductCarriesARevision(t *testing.T) {
 	for _, it := range items {
 		if it.Revision == 0 {
 			t.Errorf("imported product %q is at revision 0, so its first change cannot be guarded", it.ID)
+		}
+	}
+}
+
+// TestSavingAProductKeepsTheStoredCreationTime: a save replaces what a product
+// says, not when it came to exist. The creation time is the store's, as the import
+// already has it, and a body cannot move it — not by stating another one, not by
+// leaving it out, and not by echoing it back the way a JavaScript client does.
+//
+// The last is how this was found. The Console's form sends the stored record back,
+// and createdAt is Unix nanoseconds, past the 2^53 a double holds exactly, so the
+// browser returned it a few hundred nanoseconds off and every save from the Console
+// rewrote the product's creation time with the rounded copy.
+func TestSavingAProductKeepsTheStoredCreationTime(t *testing.T) {
+	store, err := NewStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	quit := make(chan struct{})
+	loop := runloop.New(quit)
+	go loop.Run()
+	t.Cleanup(func() { close(quit) })
+	// A real clock: past 2^53, and not a value a double holds.
+	n := int64(1_793_875_220_367_684_543)
+	s := New(loop, store, func() int64 { n++; return n },
+		func(p *httpapi.Principal) bool { return p != nil && p.HasRole("admin") })
+	home := homeCatalog(t, s)
+
+	first := saveItem(t, s, `{"id":"vpn","homeCatalog":"`+home+`","state":"draft","texts":{"de":"VPN"}}`)
+	if first.Code != http.StatusOK {
+		t.Fatalf("first save = %d (%s)", first.Code, first.Body)
+	}
+	created := decode[Item](t, first).CreatedAt
+	if int64(float64(created)) == created {
+		t.Fatalf("createdAt %d is one a double holds; the test proves nothing", created)
+	}
+
+	// What a browser sends back: the stored record with every number through a
+	// float64, the way the Console's form builds its body.
+	raw, _ := json.Marshal(decode[Item](t, first))
+	var echoed map[string]any
+	if err := json.Unmarshal(raw, &echoed); err != nil {
+		t.Fatal(err)
+	}
+	echoed["state"] = "active"
+	body, _ := json.Marshal(echoed)
+
+	for name, b := range map[string]string{
+		"echoed through a double": string(body),
+		"left out":                `{"id":"vpn","homeCatalog":"` + home + `","state":"active","texts":{"de":"VPN"}}`,
+		"stated as another time":  `{"id":"vpn","homeCatalog":"` + home + `","state":"active","texts":{"de":"VPN"},"createdAt":42}`,
+	} {
+		rec := saveItem(t, s, b)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: save = %d (%s)", name, rec.Code, rec.Body)
+		}
+		if got := decode[Item](t, rec).CreatedAt; got != created {
+			t.Errorf("%s: createdAt answered %d, want %d", name, got, created)
+		}
+		var stored Item
+		var ok bool
+		loop.Do(func() { stored, ok, err = store.Item("vpn") })
+		if err != nil || !ok || stored.CreatedAt != created {
+			t.Errorf("%s: stored createdAt %d (ok=%v, err=%v), want %d", name, stored.CreatedAt, ok, err, created)
 		}
 	}
 }

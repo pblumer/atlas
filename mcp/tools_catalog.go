@@ -276,8 +276,9 @@ func catalogItemProps() map[string]any {
 		"productGroupTexts": objectProp("The product group per language tag, exactly as " +
 			"`categoryTexts` is the heading's — same key-and-wording split, same all-or-nothing " +
 			"rule at publication. See that property."),
-		"createdAt": integerProp("When the product was first stored. Send back what you read: the " +
-			"write is a replace, so omitting it resets the creation date to now."),
+		"createdAt": integerProp("When the product was first stored, in Unix nanoseconds. Read only " +
+			"when the product is CREATED, and optional then (left out, it is now). On an existing " +
+			"product the stored value is kept whatever is sent, so omitting it changes nothing."),
 		"revision": integerProp("THE REVISION YOU READ, as a precondition. When set, the write is " +
 			"refused with a conflict unless the stored product is still on it — which is what " +
 			"makes a read-modify-write safe against a second maintainer, who would otherwise be " +
