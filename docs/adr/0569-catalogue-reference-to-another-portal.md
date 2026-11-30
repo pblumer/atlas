@@ -1,4 +1,4 @@
-# ADR-DRAFT: A catalogue may carry a reference, an entry that sends the reader to another portal and is never ordered in Atlas
+# ADR-0569: A catalogue may carry a reference, an entry that sends the reader to another portal and is never ordered in Atlas
 
 - **Status:** Proposed
 - **Implementation:** Not started
