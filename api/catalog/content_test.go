@@ -510,6 +510,21 @@ func TestABoundProductRoundTrippedThroughADoubleIsSaved(t *testing.T) {
 	if got := saved.ContentSource.Pages["de"].FetchedAt; got != fetched {
 		t.Fatalf("stored fetchedAt = %d, want %d", got, fetched)
 	}
+	// The same holds for an import. The Console's export reads the document through
+	// JSON.parse before it saves the file, so a document exported from here and
+	// imported again carries every copy time rounded the same way, and the import
+	// checks a bound product with the rule the single save uses.
+	exported, _ := json.Marshal(saved)
+	var em map[string]any
+	_ = json.Unmarshal(exported, &em)
+	product, _ := json.Marshal(em)
+	if code, out := importDoc(t, b.s, b.owner, `{"products":[`+string(product)+`]}`); code != http.StatusOK {
+		t.Fatalf("re-import after a double round trip = %d %v", code, out)
+	}
+	if got := b.item(t, "vpn").ContentSource.Pages["de"].FetchedAt; got != fetched {
+		t.Fatalf("fetchedAt after the import = %d, want %d", got, fetched)
+	}
+	saved = b.item(t, "vpn")
 	// A binding that names another moment is still a change, and still refused:
 	// the tolerance is the double's rounding, not a window.
 	m = map[string]any{}
