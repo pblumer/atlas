@@ -16,6 +16,7 @@
 // otherwise reach a customer, who cannot act on a review signal.
 
 import { applyAccent } from './theme.js';
+import { renderMarkdown } from './markdown.js';
 import { drawIcon } from './shop-icons.js';
 
 const STRINGS = {
@@ -1442,14 +1443,31 @@ function richText(blocks) {
 // descriptionView is what a product says about itself: its rich description where
 // the release carries one, its plain description otherwise, and nothing at all
 // where it has neither — or, given a fallback, that sentence.
+//
+// The plain description is Markdown, rendered by the console's one closed renderer
+// (markdown.js, ADR-0250). Product managers wrote headings, lists and emphasis into
+// it, and the shop printed the hashes and asterisks. The renderer escapes every
+// character of the source before it parses and builds every tag itself, with an
+// allowlist for link targets, so its output is the one string this page assigns as
+// markup: what a product manager writes still cannot become script in a customer's
+// browser. A soft line break stays a line break, so a description written as plain
+// text before reads as it did.
 function descriptionView(item, fallback) {
   const rich = richOf(item);
   if (rich) return el('div', { class: 'product-description rich' }, richBlocks(item.id, rich));
-  if (descriptionOf(item)) return el('p', { class: 'product-description' }, descriptionOf(item));
+  const text = descriptionOf(item);
+  if (text) {
+    const box = el('div', { class: 'product-description md' });
+    box.innerHTML = renderMarkdown(text);
+    return box;
+  }
   return fallback ? el('p', { class: 'muted' }, fallback) : null;
 }
 
-// descriptionText is descriptionView as text, for the clipboard.
+// descriptionText is descriptionView as text, for the clipboard. A plain
+// description goes as its Markdown source: the markers are how a list or a
+// heading survives being pasted into a mail, where the flattened prose of
+// markdownToPlain would lose them.
 function descriptionText(item) {
   const rich = richOf(item);
   return rich ? richText(rich) : descriptionOf(item);

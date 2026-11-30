@@ -2483,7 +2483,10 @@ function productForm(it, cat, langs, procIDs, formList, items, dir, people, apps
           <i>is</i>, for somebody who read the name and is still not sure. Optional:
           most products do not need one. Written in one language and not another it
           still publishes, and the reader of the other language is shown the one that
-          exists rather than an empty panel.</span>
+          exists rather than an empty panel. Markdown is shown formatted in the shop and
+          on the fact sheet: headings (<code>#</code>), lists (<code>-</code>,
+          <code>1.</code>), <code>**bold**</code>, <code>*italic*</code>,
+          <code>[links](https://…)</code> and <code>&#96;code&#96;</code>.</span>
         ${bound ? `<div class="bound-fields">${langs.map((l) => `<div class="langbox"><span
           class="langtag">${esc(l)}</span><pre class="bound-text" data-bound-desc="${esc(l)}"></pre></div>`).join("")}</div>
           ${boundNote("content.readonly")}`

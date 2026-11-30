@@ -222,11 +222,27 @@ func TestPortalMarkCascadeStopsAtTheOperator(t *testing.T) {
 	}
 	// An uploaded SVG is scriptable. It is safe in an <img> and in nothing else, so
 	// the page must never put those bytes into the document.
-	for _, forbidden := range []string{"innerHTML", "insertAdjacentHTML"} {
+	//
+	// One assignment of markup is allowed, and only one: a product's plain
+	// description rendered by the closed Markdown renderer (markdown.js, ADR-0250),
+	// whose contract is output that is safe to assign as markup. Every other use of
+	// an HTML sink — and any second one of these — fails here, so a mark can still
+	// never reach the document as markup.
+	for _, forbidden := range []string{"insertAdjacentHTML", "outerHTML", "DOMParser", "createContextualFragment"} {
 		if strings.Contains(src, forbidden) {
 			t.Errorf("shop.js uses %s; a mark is rendered through an <img> and never "+
 				"inlined, or an uploaded SVG's script runs in the page", forbidden)
 		}
+	}
+	if n := strings.Count(src, "innerHTML"); n != 1 {
+		t.Errorf("shop.js uses innerHTML %d times; the one allowed use is a product "+
+			"description rendered by markdown.js, and a mark is rendered through an "+
+			"<img> and never inlined, or an uploaded SVG's script runs in the page", n)
+	}
+	if !strings.Contains(webRegion(t, src, "function descriptionView(", "\n}"),
+		".innerHTML = renderMarkdown(") {
+		t.Error("shop.js assigns markup that does not come from markdown.js; only the " +
+			"closed renderer's output may be assigned as markup")
 	}
 }
 
