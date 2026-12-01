@@ -12,6 +12,38 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+## [0.31.0] — 2026-12-01
+
+**A hold is a position, not a product.** The inventory keyed what somebody holds by person and
+product, so a product ordered twice was one hold: the second grant replaced the first, "My
+services" said 1×, and giving back one of two Power Platform environments ended the record of
+both. A hold is now keyed by its position — the order and, within it, the variant — and a return
+ends that position in the inventory, the entitlement history and the event feed. "My services"
+counts the positions somebody holds and offers a *Return* for each of them (ADR-0570).
+
+0.31.0 replaces 0.30.0 in place: logs written by 0.30.0 are read unchanged, and so is the
+state, which the first start rewrites once. That rewrite, and a marker that revocations now
+carry, make the step one-way, and four things differ for whoever runs it:
+
+- **Do not roll back to 0.30.0 once 0.31.0 has started.** The first start moves every hold to
+  its position key in one synced batch. 0.30.0 looks a hold up under the product key, so it
+  would list the holds but find none of them to end, and a grant it wrote would stand beside
+  the moved hold instead of replacing it; 0.31.0 does not move that key a second time. A
+  revocation 0.31.0 writes names one position, and 0.30.0 replays it as one of the whole
+  product.
+- **A hold the old key already overwrote is not brought back.** Where somebody was granted the
+  same product twice before the upgrade, the store keeps the newer hold only; the first is in
+  the log, not in the state. Reconciliation (adopt) or a fresh grant of the position records it
+  again. A store replayed from an empty directory by 0.31.0 finds both holds, so for such a
+  person it can differ from a store upgraded in place.
+- **A shop command task that addresses a person by product is refused when the person holds the
+  product through two orders.** It answers `SHOP_COMMAND_REFUSED` instead of acting on the
+  newest grant; a model that has to handle the case catches that error (ADR-0521).
+- **Go code built against the engine or the state store must be changed.**
+  `engine.Processor.RevokeEntitlementWithOutcome` is replaced by `RevokeHoldWithOutcome`, which
+  names the position, and `state.Tx.EndEntitlementRow` by `EndEntitlementRows`, which returns
+  every hold it ended. `GET /api/v1/inventory` lists a product held through two orders twice.
+
 ### Fixed
 - **Giving back one of two positions ends that one only.** The inventory recorded a hold per
   person and product, so a product ordered twice was one hold: the second grant replaced the
@@ -19750,7 +19782,8 @@ Not for production use.
 - Recovery replays the log from genesis; log compaction / snapshotting is not
   yet implemented (Milestone 4).
 
-[Unreleased]: https://github.com/pblumer/atlas/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/pblumer/atlas/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/pblumer/atlas/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/pblumer/atlas/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/pblumer/atlas/compare/v0.28.1...v0.29.0
 [0.28.1]: https://github.com/pblumer/atlas/compare/v0.28.0...v0.28.1
