@@ -113,10 +113,11 @@ const (
 	invHeld = "held"
 	// invKeep is an entitlement already recorded with a *better* origin: ordered or
 	// adopted. This is the one that must never be written, and the reason the load
-	// reads the inventory at all. GrantEntitlement replaces, so writing legacy over
-	// an ordered right would silently discard the order that produced it and the
-	// approval behind it — the single most destructive thing a load could do, and
-	// invisible afterwards.
+	// reads the inventory at all. Writing legacy beside an ordered right would
+	// record the person as holding the product twice, once on knowledge worse than
+	// the order that produced it — and before holds were keyed by position
+	// (ADR-draft-entitlement-per-position) it replaced the ordered right outright,
+	// discarding the order and the approval behind it.
 	invKeep = "keep"
 	// invNoSubject is an observation whose subject resolves to no account.
 	invNoSubject = "no-subject"

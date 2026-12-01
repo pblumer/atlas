@@ -8,6 +8,7 @@ import (
 	"github.com/pblumer/atlas/api/catalog"
 	"github.com/pblumer/atlas/api/httpapi"
 	"github.com/pblumer/atlas/model"
+	"github.com/pblumer/atlas/state"
 )
 
 // The three things a person may do about a disagreement
@@ -142,15 +143,48 @@ func (s *Server) handleRevokeDiscrepancy(w http.ResponseWriter, r *http.Request)
 		// target system does not have the right and as far as anybody can tell
 		// never did. The row records the end of a *claim*, which is all this
 		// handler's own comment says it decides (ADR-0346).
-		at, by := s.now(), principalID(r)
-		s.do(func() {
-			s.proc.RevokeEntitlement(rec.Principal, rec.ItemID, at, model.EndCorrected, by)
-		})
-		if err := s.drive(); err != nil {
-			return fmt.Errorf("revoke: remove the entitlement: %w", err)
-		}
-		return nil
+		return s.correctHolds(rec.Principal, rec.ItemID, s.now(), principalID(r))
 	})
+}
+
+// correctHolds ends every position principal holds of itemID as corrected.
+//
+// Every position, because the finding is about the product: the target system
+// does not have it at all, so no hold of it is true. Each by its own revocation,
+// because the event feed publishes the hold an event ended and an event that ended
+// several could publish only one (ADR-draft-entitlement-per-position). The holds
+// are read off the loop (ADR-0239); one granted between the read and the
+// revocation stays, which is a fresh claim the next reconciliation compares again.
+func (s *Server) correctHolds(principal, itemID string, at int64, by string) error {
+	holds, err := s.holdsOf(principal, func(v *model.EntitlementValue) bool { return v.ItemID == itemID })
+	if err != nil {
+		return fmt.Errorf("revoke: read what %s holds: %w", principal, err)
+	}
+	s.do(func() {
+		for _, h := range holds {
+			s.proc.RevokeHold(h.Principal, h.ItemID, h.OrderID, h.VariantID, at, model.EndCorrected, by)
+		}
+	})
+	if err := s.drive(); err != nil {
+		return fmt.Errorf("revoke: remove the entitlement: %w", err)
+	}
+	return nil
+}
+
+// holdsOf reads the holds of one principal that keep says to keep, off the loop:
+// one person's inventory is a prefix scan, and ADR-0239 puts scans off the loop
+// whatever their expected size.
+func (s *Server) holdsOf(principal string, keep func(*model.EntitlementValue) bool) ([]model.EntitlementValue, error) {
+	var out []model.EntitlementValue
+	err := s.readOffLoop(func(rv *state.ReadView, _ defIndex) error {
+		return rv.EntitlementsOf(principal, func(v *model.EntitlementValue) error {
+			if keep(v) {
+				out = append(out, *v)
+			}
+			return nil
+		})
+	})
+	return out, err
 }
 
 // handleDeprovisionDiscrepancy runs the product's deprovisioning process against

@@ -120,6 +120,17 @@ type EntitlementHistoryValue struct {
 	// the other end of the story EndedBy closes. Empty where no approval was
 	// recorded.
 	ApprovedBy string
+
+	// Exact is set on a revocation that names one position — the hold of OrderID
+	// and VariantID — rather than the whole product
+	// (ADR-draft-entitlement-per-position). It says what the event asks to end,
+	// so it is meaningful on the event and never set on a stored row.
+	//
+	// Unset is the whole product, and that is not a default chosen for
+	// convenience: every revocation written before positions were keyed decodes
+	// to it, and those named the product because a principal could then hold it
+	// only once. Replaying them must end what they ended.
+	Exact bool
 }
 
 // Overdue reports how long past its promised end the hold was still recorded, in
@@ -154,7 +165,13 @@ func (v *EntitlementHistoryValue) encode(dst []byte) []byte {
 	dst = appendString(dst, v.VariantID)
 	dst = appendString(dst, v.OrderID)
 	dst = appendString(dst, v.EndedBy)
-	return appendString(dst, v.ApprovedBy)
+	dst = appendString(dst, v.ApprovedBy)
+	// Last, after every string, so a record written before it decodes as the whole
+	// product — which is what it meant.
+	if v.Exact {
+		dst = append(dst, 1)
+	}
+	return dst
 }
 
 func (v *EntitlementHistoryValue) decode(src []byte) error {
@@ -191,6 +208,7 @@ func (v *EntitlementHistoryValue) decode(src []byte) error {
 		}
 		*into, rest = s, next
 	}
+	v.Exact = len(rest) > 0 && rest[0] == 1
 	return nil
 }
 

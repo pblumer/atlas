@@ -52,8 +52,8 @@ const (
 	cfElementTermination     columnFamily = 0x27 // elTerm:<procDefKey>:<piKey>:<elementId> → int64 count
 	cfElementTerminationAgg  columnFamily = 0x28 // elTermAgg:<procDefKey>:<elementId> → int64 cumulative terminations (merge)
 	cfInstanceByElement      columnFamily = 0x29 // piByEl:<procDefKey>:<elementId>:<piKey>:<elKey> → nil
-	cfEntitlement            columnFamily = 0x2A // ent:<principal>:0x00:<itemId> → EntitlementValue (ADR-0312)
-	cfEntitlementHistory     columnFamily = 0x2B // entHist:<principal>:0x00:<endedAt>:<itemId> → EntitlementHistoryValue (ADR-0346)
+	cfEntitlement            columnFamily = 0x2A // ent:<principal>:0x00:<itemId>:0x00:<orderId>:0x00:<variantId> → EntitlementValue (ADR-0312, ADR-draft-entitlement-per-position)
+	cfEntitlementHistory     columnFamily = 0x2B // entHist:<principal>:0x00:<endedAt>:<itemId>[:0x00:<orderId>:0x00:<variantId>] → EntitlementHistoryValue (ADR-0346)
 	cfTriggerReceipt         columnFamily = 0x2C // trigRcpt:<source>:0x00:<triggerId> → instanceKey(8) at(8) (ADR-0425)
 	cfActionOutcome          columnFamily = 0x2D // actOut:<order>:0x00:<position>:0x00:<commandId> → ActionOutcomeValue (ADR-0429)
 	cfFeed                   columnFamily = 0x2E // feed:0x00:<partition>:<position> → kind(1) at(8) value; feed:0x01:<partition> → pruned through (ADR-0429 §5)
@@ -809,32 +809,56 @@ func entitlementHistoryPrefix(principal string) []byte {
 	return append(out, 0x00)
 }
 
+// entitlementItemPrefix bounds every position one principal holds of one item.
+//
+// The trailing 0x00 is what keeps an item id that prefixes another — "vpn" and
+// "vpn-admin" — from scanning the other's positions into its own answer, exactly
+// as the separator after the principal does one level up.
+func entitlementItemPrefix(principal, itemID string) []byte {
+	out := append(entitlementPrefix(principal), itemID...)
+	return append(out, 0x00)
+}
+
+// keyEntitlement keys one position one principal holds.
+//
+// A hold used to be keyed by (principal, item), so the second of two Power
+// Platform environments replaced the first and giving one back deleted the
+// record of both (ADR-draft-entitlement-per-position). A position is what an
+// order line is: the order, and within it the variant (ADR-0384 keys a line by
+// item and variant, so the pair is unique inside one order). A hold nothing
+// ordered — adopted, legacy — has no order, and is keyed by its variant alone.
+//
+// The item stays the first component after the principal, so "what of this item
+// does Alice hold" is still a prefix read and "what does Alice hold" still comes
+// back in item order.
+func keyEntitlement(principal, itemID, orderID, variantID string) []byte {
+	out := append(entitlementItemPrefix(principal, itemID), orderID...)
+	out = append(out, 0x00)
+	return append(out, variantID...)
+}
+
 // keyEntitlementHistory keys one ended hold.
 //
 // The end time comes before the item id, which is the difference between this
-// family and the inventory and the whole reason it is a separate one. An
-// entitlement key is (principal, item) because holding the same item twice is one
-// entitlement; a history row is an *event*, so the same person holding the same
-// product in 2024 and again in 2026 is two rows and must be. Ordering by end time
-// is also what the questions asked here need: "everything since January" is a
-// range scan, and "what did they hold in March" is bounded from below by it.
+// family and the inventory and the whole reason it is a separate one. A history
+// row is an *event*, so the same person holding the same product in 2024 and
+// again in 2026 is two rows and must be. Ordering by end time is also what the
+// questions asked here need: "everything since January" is a range scan, and
+// "what did they hold in March" is bounded from below by it.
 //
-// Big-endian, so byte order is time order. Two holds of different items ending in
-// the same nanosecond are separated by the trailing item id; two holds of the
-// *same* item ending in the same nanosecond cannot occur, because one principal
-// holds one item once (keyEntitlement) and the single writer (invariant I3) gives
-// each revocation its own moment.
-func keyEntitlementHistory(principal string, endedAt int64, itemID string) []byte {
+// Big-endian, so byte order is time order. The position follows the item, because
+// two positions of one product can end in the same nanosecond — a revocation of a
+// whole product ends every position it has in one event — and two facts must not
+// share one key. Rows written before positions were keyed end at the item id;
+// they are never rewritten, and they cannot collide with a row that carries a
+// position.
+func keyEntitlementHistory(principal string, endedAt int64, itemID, orderID, variantID string) []byte {
 	out := appendBE64(entitlementHistoryPrefix(principal), uint64(endedAt))
-	return append(out, itemID...)
-}
-
-// keyEntitlement keys one thing one principal holds. Holding the same item twice
-// is one entitlement, not two: whether a service may be held more than once is a
-// property of the service, and where it is, the variant is what distinguishes the
-// two — which is a per-variant key and a migration, named as such in the record.
-func keyEntitlement(principal, itemID string) []byte {
-	return append(entitlementPrefix(principal), itemID...)
+	out = append(out, itemID...)
+	out = append(out, 0x00)
+	out = append(out, orderID...)
+	out = append(out, 0x00)
+	return append(out, variantID...)
 }
 
 // keyScopeTrigger keys one armed event-subprocess trigger under the scope it is

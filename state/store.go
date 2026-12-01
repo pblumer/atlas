@@ -17,6 +17,7 @@
 package state
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -147,6 +148,14 @@ func Open(dir string, opts ...Option) (*Store, error) {
 	if err := s.backfillScopeTriggerIndexIfNeeded(); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("state: backfill scope-trigger index: %w", err)
+	}
+	// A hold is keyed by its position since ADR-draft-entitlement-per-position. A
+	// store written before keys it by product, and a key the reads no longer form
+	// is a hold nobody can find or end — so each is rewritten once, from the value
+	// it carries, before the processor reads one.
+	if err := s.migrateEntitlementPositionsIfNeeded(); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("state: key entitlements by position: %w", err)
 	}
 	// MI history was introduced after the existing replay trail. Only a
 	// provably empty store may advertise the v1 projection as complete;
@@ -589,6 +598,59 @@ func (s *Store) backfillRuntimeCountersIfNeeded() error {
 		}
 	}
 	if err := b.Set(keyMeta(metaRuntimeCountersV1), []byte{1}, nil); err != nil {
+		return err
+	}
+	return b.Commit(pebble.Sync)
+}
+
+// metaEntitlementPositionsV1 marks that every hold is keyed by its position
+// (ADR-draft-entitlement-per-position).
+const metaEntitlementPositionsV1 = "entitlement_positions_v1"
+
+// migrateEntitlementPositionsIfNeeded rewrites every hold written under the
+// product key — (principal, item) — to its position key, computed from the value
+// it carries, then records that it has done so. Old and new are written in one
+// atomic, synced batch, so a crash mid-migration leaves the store as it was and
+// the next open re-runs it.
+//
+// It cannot merge or split anything: under the product key a principal held an
+// item at most once, so each old key becomes exactly one new key. What it cannot
+// do is bring back a position the product key overwrote — the second grant of the
+// same item replaced the first, and the first is in the log, not in state. The
+// record says so, and says what an operator does about it.
+func (s *Store) migrateEntitlementPositionsIfNeeded() error {
+	if _, ok, err := getCopy(s.db, keyMeta(metaEntitlementPositionsV1)); err != nil || ok {
+		return err
+	}
+	type move struct{ from, to, raw []byte }
+	var moves []move
+	if err := s.scanPrefix([]byte{byte(cfEntitlement)}, func(k, raw []byte) error {
+		v, err := model.DecodeValue(model.VTEntitlement, raw)
+		if err != nil {
+			return err
+		}
+		e := v.(*model.EntitlementValue)
+		to := keyEntitlement(e.Principal, e.ItemID, e.OrderID, e.VariantID)
+		if !bytes.Equal(k, to) {
+			moves = append(moves, move{
+				from: append([]byte(nil), k...), to: to, raw: append([]byte(nil), raw...),
+			})
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	b := s.db.NewBatch()
+	defer b.Close()
+	for _, m := range moves {
+		if err := b.Delete(m.from, nil); err != nil {
+			return err
+		}
+		if err := b.Set(m.to, m.raw, nil); err != nil {
+			return err
+		}
+	}
+	if err := b.Set(keyMeta(metaEntitlementPositionsV1), []byte{1}, nil); err != nil {
 		return err
 	}
 	return b.Commit(pebble.Sync)
@@ -1580,19 +1642,32 @@ func (q queries) Entitlements(fn func(v *model.EntitlementValue) error) error {
 	})
 }
 
-// Entitlement reads whether one principal holds one item. A point read, because
-// "do you already have this" is asked once per product on a catalogue page and a
-// scan per product would make the page cost the inventory.
+// Entitlement reads whether one principal holds one item, and if so the hold that
+// answers it best. A read of that one item's positions rather than of the whole
+// inventory, because "do you already have this" is asked once per product and a
+// scan per product would make the question cost the inventory.
+//
+// A principal can hold several positions of one item
+// (ADR-draft-entitlement-per-position). Where they disagree about where the
+// knowledge came from, the best origin answers — ordered before adopted before
+// legacy — because the caller asking is deciding whether a weaker source may
+// write over it, and the answer has to be "no" while anything better stands.
 func (q queries) Entitlement(principal, itemID string) (*model.EntitlementValue, bool, error) {
-	raw, ok, err := getCopy(q.r, keyEntitlement(principal, itemID))
-	if err != nil || !ok {
-		return nil, ok, err
-	}
-	v, err := model.DecodeValue(model.VTEntitlement, raw)
-	if err != nil {
+	var best *model.EntitlementValue
+	err := q.scanPrefix(entitlementItemPrefix(principal, itemID), func(_, raw []byte) error {
+		v, err := model.DecodeValue(model.VTEntitlement, raw)
+		if err != nil {
+			return err
+		}
+		if e := v.(*model.EntitlementValue); best == nil || e.Origin < best.Origin {
+			best = e
+		}
+		return nil
+	})
+	if err != nil || best == nil {
 		return nil, false, err
 	}
-	return v.(*model.EntitlementValue), true, nil
+	return best, true, nil
 }
 
 // EntitlementHistoryOf calls fn with every hold one principal has ended, most

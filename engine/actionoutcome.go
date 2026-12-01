@@ -58,18 +58,18 @@ func (p *Processor) GrantEntitlementWithOutcome(v model.EntitlementValue, outcom
 	})
 }
 
-// RevokeEntitlementWithOutcome is RevokeEntitlement for a revocation that ends a
-// return, with the return's outcome in the same batch.
-func (p *Processor) RevokeEntitlementWithOutcome(principal, itemID string, at int64,
+// RevokeHoldWithOutcome is RevokeHold for a revocation that ends a return, with
+// the return's outcome in the same batch.
+func (p *Processor) RevokeHoldWithOutcome(principal, itemID, orderID, variantID string, at int64,
 	reason model.HoldEnd, by string, outcome model.ActionOutcomeValue) {
 
 	p.queue = append(p.queue, Command{
 		ValueType: model.VTEntitlementHistory,
 		Intent:    model.IntentEntitlementRevoked,
-		Value: inflightValue{entitlementEnd: model.EntitlementHistoryValue{
-			Principal: principal, ItemID: itemID,
-			EndedAt: at, EndedReason: reason, EndedBy: by,
-		}, actionOutcome: outcome},
+		Value: inflightValue{
+			entitlementEnd: holdEnd(principal, itemID, orderID, variantID, at, reason, by),
+			actionOutcome:  outcome,
+		},
 	})
 }
 

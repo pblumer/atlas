@@ -2149,14 +2149,17 @@ func New(proc *engine.Processor, store *state.Store, dataDir string, opts ...Opt
 		// reconciliation found the target system does not have — goes through
 		// handleRevokeDiscrepancy and says so there, because the two rows assert
 		// different things (ADR-0346).
-		func(principal, itemID string, at int64, by string, outcome order.Outcome) error {
+		func(r order.Revocation) error {
+			// The position, not the product: the recipient may hold the same
+			// product through another order, and that hold stays
+			// (ADR-draft-entitlement-per-position).
 			s.do(func() {
-				if outcome.Set() {
-					s.proc.RevokeEntitlementWithOutcome(principal, itemID, at, model.EndReturned, by,
-						outcomeValue(outcome, orderTriggerSource))
+				if r.Outcome.Set() {
+					s.proc.RevokeHoldWithOutcome(r.Principal, r.ItemID, r.OrderID, r.VariantID, r.At,
+						model.EndReturned, r.By, outcomeValue(r.Outcome, orderTriggerSource))
 					return
 				}
-				s.proc.RevokeEntitlement(principal, itemID, at, model.EndReturned, by)
+				s.proc.RevokeHold(r.Principal, r.ItemID, r.OrderID, r.VariantID, r.At, model.EndReturned, r.By)
 			})
 			return s.drive()
 		},

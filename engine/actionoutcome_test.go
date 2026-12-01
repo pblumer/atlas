@@ -122,7 +122,7 @@ func TestAGrantCarriesTheOutcomeOfItsProvision(t *testing.T) {
 		Since: 1000, Origin: model.OriginOrdered}, provision)
 	ret := provision
 	ret.CommandID, ret.Action, ret.Effect, ret.EventType, ret.At = "order:ord_1:vpn:deprovision:1", "deprovision", "deprovision", "vpn.deprovision.completed", 2000
-	p.RevokeEntitlementWithOutcome("usr_ada", "vpn", 2000, model.EndReturned, "usr_ada", ret)
+	p.RevokeHoldWithOutcome("usr_ada", "vpn", "ord_1", "", 2000, model.EndReturned, "usr_ada", ret)
 	nobody := provision
 	nobody.CommandID = "order:ord_2:vpn:provision:1"
 	nobody.OrderID = "ord_2"
