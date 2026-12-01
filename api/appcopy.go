@@ -412,6 +412,41 @@ func copySourceTree(files []sourceFile, name string, ids copyIDs) ([]sourceFile,
 	return out, shared, nil
 }
 
+// preparedCopy is the copy's tree as the import's writer takes it: parsed, with what its
+// processes need of the installation and the constants it offers, and the models the
+// copy shares with its source.
+type preparedCopy struct {
+	man     sourceManifest
+	byPath  map[string][]byte
+	shared  []string
+	needs   []sourceNeed
+	unread  []string
+	offered []heldConstant
+}
+
+// prepareCopyTree rewrites the source's tree for the copy and reads it back as an
+// import reads an uploaded one, so the copy is held to every check a tree is. It
+// compiles the processes to name their needs, so it runs off the run loop.
+func prepareCopyTree(files []sourceFile, name string, ids copyIDs) (preparedCopy, error) {
+	var tree preparedCopy
+	files, shared, err := copySourceTree(files, name, ids)
+	if err != nil {
+		return tree, err
+	}
+	if tree.man, tree.byPath, err = parseSourceTree(files); err != nil {
+		return tree, err
+	}
+	sources := make([]needSource, 0, len(tree.man.Processes))
+	for _, p := range tree.man.Processes {
+		sources = append(sources, needSource{ID: p.ID, XML: tree.byPath[p.Path]})
+	}
+	tree.needs, tree.unread = needsOf(sources)
+	// parseSourceTree has read the constants already; reading them again cannot fail.
+	tree.offered, _ = treeConstants(tree.man, tree.byPath)
+	tree.shared = shared
+	return tree, nil
+}
+
 // appCopyResult is the answer of a copy: the import result of the copy's tree —
 // what was created, the needs, the constants set or not — plus where it came from,
 // the id each artifact took and the models the copy shares with its source.
@@ -526,26 +561,12 @@ func (s *Server) handleCopyApplication(w http.ResponseWriter, r *http.Request) {
 		writeCopyError(w, err)
 		return
 	}
-	files, shared, err := copySourceTree(files, name, ids)
+	tree, err := prepareCopyTree(files, name, ids)
 	if err != nil {
 		httpapi.Error(w, http.StatusInternalServerError, "copy application: "+err.Error())
 		return
 	}
-	man, byPath, err := parseSourceTree(files)
-	if err != nil {
-		httpapi.Error(w, http.StatusInternalServerError, "copy application: "+err.Error())
-		return
-	}
-	sources := make([]needSource, 0, len(man.Processes))
-	for _, p := range man.Processes {
-		sources = append(sources, needSource{ID: p.ID, XML: byPath[p.Path]})
-	}
-	needs, unread := needsOf(sources)
-	offered, err := treeConstants(man, byPath)
-	if err != nil {
-		httpapi.Error(w, http.StatusInternalServerError, "copy application: "+err.Error())
-		return
-	}
+	man, byPath := tree.man, tree.byPath
 
 	caller := s.sourceCallerFor(r)
 	// The copy proposes nothing to the capability map: a realization whose capability
@@ -570,8 +591,8 @@ func (s *Server) handleCopyApplication(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if res, applyErr = s.applySourceTree(man, byPath, caller, decide); applyErr == nil {
-			res.Needs = s.answerNeedsOnLoop(res.ApplicationID, needs, pendingConstants(res, offered))
-			res.NeedsUnread = unread
+			res.Needs = s.answerNeedsOnLoop(res.ApplicationID, tree.needs, pendingConstants(res, tree.offered))
+			res.NeedsUnread = tree.unread
 		}
 	})
 	if applyErr != nil {
@@ -579,7 +600,7 @@ func (s *Server) handleCopyApplication(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpapi.JSON(w, http.StatusOK, appCopyResult{
-		sourceImportResult: res, SourceID: src.ID, IDs: ids.refs(), SharedModels: shared,
+		sourceImportResult: res, SourceID: src.ID, IDs: ids.refs(), SharedModels: tree.shared,
 	})
 }
 
