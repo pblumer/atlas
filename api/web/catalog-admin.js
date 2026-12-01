@@ -1246,6 +1246,7 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
   const drafts = offered.filter((iid) => byID[iid] && byID[iid].state !== "active").length;
   const missing = offered.filter((iid) => !byID[iid]).length;
   const bound = offered.filter((iid) => byID[iid] && byID[iid].contentSource).length;
+  const share = referenceShare(offered, byID);
   const edges = cat.edges || [];
   const pending = unpublished && unpublished.released
     ? (unpublished.added || []).length + (unpublished.removed || []).length + (unpublished.changed || []).length
@@ -1274,9 +1275,14 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
     `${offered.length} offered`,
     drafts ? `${drafts} not active` : "",
     missing ? `${missing} not defined` : "",
+    share.refs ? referenceShareText(share) : "",
   ], `<p>Create a product, or offer one that another catalogue already maintains. A
       product is edited through its <b>home catalogue</b>; every catalogue that offers it
       shows the same record.</p>
+    ${share.refs ? `<p data-reference-share><b>${esc(referenceShareText(share))}.</b> A
+      reference leads to another portal and is never ordered here. Nothing limits how many a
+      catalogue lists, but a catalogue made mostly of references has become a list of links:
+      worth asking whether some of them are things Atlas could fulfil.</p>` : ""}
     <p>Everything offered here is orderable once this catalogue is published — a product
       in <b>draft</b> or <b>withdrawn</b> state is not.</p>
     <p>Tick products in the first column to export only those (section
@@ -1864,6 +1870,33 @@ function unpublishedCard(diff, langs) {
   </div>`;
 }
 
+// referenceShare counts the references among the products a catalogue offers and
+// defines (ADR-0569). Offered ids no product answers to are left out of both counts:
+// they are neither a reference nor anything else, and the row says so already.
+export function referenceShare(offered, byID) {
+  const defined = (offered || []).filter((iid) => (byID || {})[iid]);
+  const refs = defined.filter((iid) => byID[iid].kind === "reference").length;
+  const of = defined.length;
+  return { refs, of, percent: of ? Math.round((refs / of) * 100) : 0 };
+}
+
+// referenceShareText says the share in words, for the section's one-line summary.
+export function referenceShareText(share) {
+  const what = share.refs === 1 ? "1 reference" : `${share.refs} references`;
+  return `${what} to other portals (${share.percent} %)`;
+}
+
+// referenceHost is the host a reference leads to, as the shop shows it, or "" where
+// its address is not one the shop would open.
+function referenceHost(it) {
+  try {
+    const u = new URL(((it || {}).reference || {}).url || "");
+    return u.protocol === "https:" ? u.hostname : "";
+  } catch {
+    return "";
+  }
+}
+
 function productRow(it, iid, langs, canAssemble) {
   if (!it) {
     return `<tr><td></td><td>${esc(iid)}</td><td colspan="3" class="muted">offered but not defined —
@@ -1872,14 +1905,17 @@ function productRow(it, iid, langs, canAssemble) {
   }
   const ap = it.approval || {};
   const kind = APPROVAL_KINDS.find((k) => k.id === ap.kind) || APPROVAL_KINDS[0];
-  return `<tr>
+  const ref = it.kind === "reference";
+  return `<tr${ref ? ' class="reference-row"' : ""}>
     <td><input type="checkbox" class="export-pick" value="${esc(it.id)}"
       aria-label="Export ${esc(textOf(it.texts, langs, it.id))}"></td>
     <td>${esc(textOf(it.texts, langs, it.id))}${it.contentSource
-    ? ` <span class="pill" title="${esc(t("content.pillTitle"))}">${esc(t("content.pill"))}</span>` : ""}<div class="muted">${esc(it.id)}</div></td>
+    ? ` <span class="pill" title="${esc(t("content.pillTitle"))}">${esc(t("content.pill"))}</span>` : ""}${ref
+    ? ' <span class="pill" title="Obtained in another portal and never ordered here (ADR-0569)">Reference</span>' : ""}<div class="muted">${esc(it.id)}</div></td>
     <td>${esc((STATES.find((s) => s.id === it.state) || {}).name || it.state || "—")}</td>
     <td>${esc(kind.name)}${ap.ref ? ` <span class="muted">(${esc(ap.ref)})</span>` : ""}</td>
-    <td>${esc(it.lifecycleProcess || it.provisionProcess || "—")}</td>
+    <td>${ref ? `<span class="muted">leads to</span> ${esc(referenceHost(it) || "—")}`
+    : esc(it.lifecycleProcess || it.provisionProcess || "—")}</td>
     <td class="row-actions"><button class="btn ghost" data-act="edit" data-id="${esc(it.id)}">edit</button>
       ${canAssemble && !(it && it.kind === "reference")
     ? `<button class="btn ghost" data-act="assemble" data-id="${esc(it.id)}">assemble</button>` : ""}

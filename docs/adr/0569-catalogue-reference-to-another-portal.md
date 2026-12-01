@@ -1,7 +1,7 @@
 # ADR-0569: A catalogue may carry a reference, an entry that sends the reader to another portal and is never ordered in Atlas
 
 - **Status:** Accepted
-- **Implementation:** Partial
+- **Implementation:** Landed
 - **Date:** 2026-11-30
 - **Deciders:** requested 2026-11-30 by the maintainer, who asked whether a catalogue can list a product that consists only of a link to another web portal. Accepted by the maintainer on 2026-12-01.
 - **Open question:** whether following a reference must leave a trace — who left the shop for which portal, and when. This record decides that it leaves none: the shop opens the address and Atlas records nothing, because a reference grants nothing and an inventory row for it would claim a right nobody holds. If the catalogue owner needs to know how often a reference is used, or an audit needs to show that a person was pointed to the right portal, a count or a log event would be needed, and neither is designed here. Nobody has asked for it yet.
@@ -249,7 +249,12 @@ The first slice landed the server, the shop and the agent surface:
   or the form *Relate two products* refuses an edge to or from a reference with the reason
   publishing gives, writing nothing.
 
-Not yet built from § 6: the share of references on the catalogue screen.
+- **Catalogue screen** — the products section says how many of the products it offers are
+  references and what share that is, in its folded summary and beside the list, and marks each
+  reference in the list with the host it leads to in place of a process. Nothing refuses a
+  catalogue made mostly of references.
+
+Everything this record decides is built. What stays open is the open question above.
 
 ### Consequences
 

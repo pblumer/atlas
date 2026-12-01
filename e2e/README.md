@@ -613,6 +613,12 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   product's information, each an inline SVG with no glyph beside it and a name for screen
   readers; their stroke is the shop's accent and follows a catalogue theme's.
 
+- **`catalog-reference-share.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
+  the **share of references** on the catalogue screen. The products section says how many
+  of its products are references and what share that is, in its summary and beside the
+  list, in the singular for one; each reference is marked in the list with the host it
+  leads to; and a catalogue without references says nothing about them.
+
 - **`catalog-reference-edges.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
   a **reference stands alone** in the structure. The construction kit offers no reference
   as a part, lists one recorded earlier so it can be taken out and refuses to keep it, a
