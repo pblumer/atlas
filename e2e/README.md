@@ -832,6 +832,13 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   to send it empty and sends its answers; and a product whose return only an operator gives
   is not offered for return. Loads the real `shop.html` with only the network replaced.
 
+- **`shop-position-return.spec.mjs`** ([ADR-draft-entitlement-per-position](../docs/adr/draft-entitlement-per-position.md)):
+  **giving back one of two positions** of a product. Somebody holding two environments of one
+  product sees "2×" in "My services", no row X (it would have to pick one), and under the
+  entry's events one row per position, each with its own "Return"; two positions whose order
+  forms gave them the same name are told apart by their order. Returning one posts to that
+  order's line and no other. Loads the real `shop.html` with only the network replaced.
+
 - **`shop-config-answers.spec.mjs`** ([ADR-0358](../docs/adr/0358-order-line-configuration.md)):
   the **answers an order carries**. An order form asks one question of each kind the form
   editor offers — text, number, checkbox, one choice, several choices — and the order the

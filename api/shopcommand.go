@@ -132,26 +132,41 @@ func shopCommandResult(d *compiler.ConnectorTaskDetail, commandID string) job.Co
 // heldPosition finds the order and position through which recipient holds product, from
 // the inventory. held is false when they hold none, or hold it without an order — an
 // adopted or legacy right, which no order can be asked about.
+//
+// A recipient who holds the product through two orders is refused rather than
+// answered with one of them: a command addressed by person and product cannot say
+// which environment it means, and picking one is how the wrong one is reset
+// (ADR-draft-entitlement-per-position, as ADR-0384 refuses a product an order
+// carries twice).
 func (s *Server) heldPosition(recipient, product string) (orderID, position string, held bool, err error) {
 	if recipient == "" {
 		return "", "", false, refusedCommand("the task resolved no recipient; it commands what a person holds, by their account id")
 	}
-	err = s.readOffLoop(func(rv *state.ReadView, _ defIndex) error {
-		return rv.EntitlementsOf(recipient, func(v *model.EntitlementValue) error {
-			if v.ItemID != product || v.OrderID == "" || held {
-				return nil
-			}
-			orderID, position, held = v.OrderID, v.ItemID, true
-			if v.VariantID != "" {
-				position = v.ItemID + "#" + v.VariantID
-			}
-			return nil
-		})
+	holds, err := s.holdsOf(recipient, func(v *model.EntitlementValue) bool {
+		return v.ItemID == product && v.OrderID != ""
 	})
 	if err != nil {
 		return "", "", false, fmt.Errorf("read the inventory of the recipient: %w", err)
 	}
-	return orderID, position, held, nil
+	switch len(holds) {
+	case 0:
+		return "", "", false, nil
+	case 1:
+	default:
+		orders := make([]string, 0, len(holds))
+		for _, h := range holds {
+			orders = append(orders, h.OrderID)
+		}
+		return "", "", false, refusedCommand("the recipient holds %s through %d orders (%s), and a command "+
+			"addressed by person and product cannot tell which is meant; name the order and the position",
+			product, len(holds), strings.Join(orders, ", "))
+	}
+	h := holds[0]
+	position = h.ItemID
+	if h.VariantID != "" {
+		position = h.ItemID + "#" + h.VariantID
+	}
+	return h.OrderID, position, true, nil
 }
 
 // applicationOf is the portable key of the application the process definition was

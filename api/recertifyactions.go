@@ -14,7 +14,6 @@ import (
 	"github.com/pblumer/atlas/api/httpapi"
 	"github.com/pblumer/atlas/api/order"
 	"github.com/pblumer/atlas/model"
-	"github.com/pblumer/atlas/state"
 )
 
 // The two things a reviewer may say about one right
@@ -225,7 +224,7 @@ func (e errReturnRefused) Unwrap() error { return e.err }
 // inventory. Only a right no order stands behind — adopted, legacy, or one whose
 // order retention has deleted — takes the catalogue's deprovisioning directly.
 func (s *Server) revokeCertifiedRight(row recertifyRow, by string) (string, error) {
-	held, ok, err := s.heldRight(row.Principal, row.ItemID)
+	held, ok, err := s.heldRight(row.Principal, row.ItemID, row.OrderID, row.VariantID)
 	if err != nil {
 		return "", fmt.Errorf("revoke: read what %s holds: %w", row.Principal, err)
 	}
@@ -329,7 +328,9 @@ func (s *Server) returnOrderedRight(held model.EntitlementValue, by, reason stri
 	return true, nil
 }
 
-// heldRight reads what the inventory records for this pair, if anything.
+// heldRight reads what the inventory records for this position, if anything: the
+// hold the row was asked about, by its order and variant, and not another position
+// of the same product (ADR-draft-entitlement-per-position).
 //
 // One person's holdings are a prefix scan, so this is cheap — but a scan is still a
 // scan, and ADR-0239 puts scans off the loop whatever their expected size. The
@@ -337,18 +338,12 @@ func (s *Server) returnOrderedRight(held model.EntitlementValue, by, reason stri
 // there is anything to deprovision, and a right that disappears between this read
 // and the process starting produces a deprovisioning that finds nothing, which is
 // what a deprovisioning does about a right that is not there.
-func (s *Server) heldRight(principal, itemID string) (model.EntitlementValue, bool, error) {
-	var (
-		held  model.EntitlementValue
-		found bool
-	)
-	err := s.readOffLoop(func(rv *state.ReadView, _ defIndex) error {
-		return rv.EntitlementsOf(principal, func(v *model.EntitlementValue) error {
-			if v.ItemID == itemID {
-				held, found = *v, true
-			}
-			return nil
-		})
+func (s *Server) heldRight(principal, itemID, orderID, variantID string) (model.EntitlementValue, bool, error) {
+	holds, err := s.holdsOf(principal, func(v *model.EntitlementValue) bool {
+		return v.ItemID == itemID && v.OrderID == orderID && v.VariantID == variantID
 	})
-	return held, found, err
+	if err != nil || len(holds) == 0 {
+		return model.EntitlementValue{}, false, err
+	}
+	return holds[0], true, nil
 }

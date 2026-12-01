@@ -12,6 +12,26 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+### Fixed
+- **Giving back one of two positions ends that one only.** The inventory recorded a hold per
+  person and product, so a product ordered twice was one hold: the second grant replaced the
+  first, "My services" said 1×, and returning one of two Power Platform environments deleted the
+  record of both. A hold is now keyed by its position — the order and the variant — and a return
+  ends that position in the inventory, the history and the event feed, leaving every other
+  position standing. An existing store is rewritten to the new key once when it opens; a hold
+  the old key had already overwritten is not brought back and is recovered by reconciliation
+  (ADR-draft-entitlement-per-position).
+- **Each position in "My services" can be given back on its own.** Under an entry's events every
+  held position has its own *Return*, the count shows how many positions somebody holds, and two
+  positions whose order forms gave them the same name carry their order number. The row's X is
+  offered only where there is a single position; with more it would have to choose one.
+
+### Changed
+- **A command addressed by person and product refuses a product held twice.** A shop command
+  task that names a recipient and a product, and finds the product held through two orders, is
+  refused with `SHOP_COMMAND_REFUSED` instead of acting on whichever grant was newest
+  (ADR-draft-entitlement-per-position).
+
 ## [0.30.0] — 2026-11-30
 
 **An agent's work is on the record, and it runs within bounds.** Every call a process makes to a

@@ -296,7 +296,7 @@ func purgeDistinct(in []string) []string {
 }
 
 // purgeHold is one hold the purge takes out of the inventory.
-type purgeHold struct{ principal, item string }
+type purgeHold struct{ principal, item, order, variant string }
 
 // purgeWork is the engine half of a purge: the running instances it cancels and
 // the holds it removes.
@@ -364,7 +364,8 @@ func (s *Server) workOf(sc purgeScope) (purgeWork, error) {
 		}
 		return rv.Entitlements(func(v *model.EntitlementValue) error {
 			if sc.products[v.ItemID] || (v.OrderID != "" && sc.orders[v.OrderID]) {
-				w.holds = append(w.holds, purgeHold{principal: v.Principal, item: v.ItemID})
+				w.holds = append(w.holds, purgeHold{principal: v.Principal, item: v.ItemID,
+					order: v.OrderID, variant: v.VariantID})
 			}
 			return nil
 		})
@@ -589,8 +590,11 @@ func (s *Server) stopPurgedWork(w purgeWork, by string, at int64) error {
 				s.proc.CancelInstance(k)
 			}
 		}
+		// Each hold by its position: a purged order ends the holds it granted, not
+		// the same product held through an order that stays
+		// (ADR-draft-entitlement-per-position).
 		for _, h := range w.holds {
-			s.proc.RevokeEntitlement(h.principal, h.item, at, model.EndCorrected, by)
+			s.proc.RevokeHold(h.principal, h.item, h.order, h.variant, at, model.EndCorrected, by)
 		}
 	})
 	return s.drive()

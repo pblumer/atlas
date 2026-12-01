@@ -4516,10 +4516,11 @@ function orderNote(o, e) {
 
 // lineItem is one position of an order, as "my services" lists it under the
 // Marktleistung it belongs to: its light, its name and status, why it waits or
-// was refused, and what can be done to it — give it back, withdraw it, correct its
-// details — with the open tasks of the processes working it beneath. The actions a
-// held position offers are not here but in the entry's own row of actions
-// (entryActions), where they are found without reading every position.
+// was refused, and what can be done to it — withdraw it, correct its details —
+// with the open tasks of the processes working it beneath. The actions a held
+// position offers, its return among them, are not here but in the entry's own row
+// of actions (entryActions), where they are found without reading every position
+// and without opening the older orders they came with.
 function lineItem(o, l) {
   return el('li', {},
     el('span', { class: `dot ${l.status}` }),
@@ -4532,11 +4533,6 @@ function lineItem(o, l) {
       ? el('span', { class: 'muted' }, ` (${t('portal.blockedBy')}: ${l.blockedBy.join(', ')})`) : null,
     l.reason ? el('span', { class: 'muted' }, ` (${t('portal.reason')}: ${l.reason})`) : null,
     amendedNote(l),
-    !o.held && returnable(o, l)
-      ? el('button', {
-        class: 'linkish', disabled: state.busy, onclick: () => giveBack(o, l),
-      }, state.busy ? t('portal.returning') : t('portal.return'))
-      : null,
     !o.held && withdrawable(l)
       ? el('button', {
         class: 'linkish', disabled: state.busy, onclick: () => withdrawLine(o, l),
@@ -5303,22 +5299,35 @@ function entryMatches(rel, e, st) {
 
 // entryActions are the actions a held position of the entry offers — the
 // intermediate events its lifecycle process listens for, a larger mailbox, a
-// password reset — as buttons, each named after the part it acts on where that is
-// not the Marktleistung itself, or where there is more than one, and after the name
-// its order form gave it (positionName), so two Team Sites are told apart by their
-// own names; with the open action's form beneath.
+// password reset — and its return, as buttons, each named after the part it acts on
+// where that is not the Marktleistung itself, or where there is more than one, and
+// after the name its order form gave it (positionName), so two Team Sites are told
+// apart by their own names; with the open action's form beneath.
+//
+// Every position is a hold of its own (ADR-draft-entitlement-per-position), so each
+// can be given back on its own here, beside what else can be asked of it. Where two
+// positions would read the same — two environments answered «Developer» on the
+// first field of their form — the order they came with is added, because a button
+// that does not say which one it acts on is a button nobody can press safely.
 function entryActions(e) {
   askLineActions(e.refs);
   askPositionNames(e.refs);
   const held = e.refs.filter((r) => !r.order.held
-    && (state.lineActions.get(`${r.order.id}|${lineKey(r.line)}`) || []).length);
+    && ((state.lineActions.get(`${r.order.id}|${lineKey(r.line)}`) || []).length || returnable(r.order, r.line)));
   if (!held.length) return null;
+  const labels = held.map((r) => positionLabel(r.line));
+  const twice = (label) => labels.filter((l) => l === label).length > 1;
   return el('section', { class: 'svc-section svc-actions' },
     el('h4', {}, t('services.actions')),
-    held.map((r) => el('div', { class: 'svc-action-row' },
+    held.map((r, i) => el('div', { class: 'svc-action-row', 'data-position': `${r.order.id}|${lineKey(r.line)}` },
       r.line.itemId !== e.id || held.length > 1 || positionName(r.line)
-        ? el('span', { class: 'muted' }, `${positionLabel(r.line)}:`) : null,
+        ? el('span', { class: 'muted' }, `${twice(labels[i]) ? `${labels[i]} \u00b7 ${r.order.id}` : labels[i]}:`) : null,
       actionButtons(r.order, r.line),
+      returnable(r.order, r.line)
+        ? el('button', {
+          class: 'linkish svc-return', disabled: state.busy, onclick: () => giveBack(r.order, r.line),
+        }, state.busy ? t('portal.returning') : t('portal.return'))
+        : null,
       actionSentNote(r.order, r.line),
       actionPanel(r.order, r.line))));
 }
@@ -5499,7 +5508,10 @@ function renderServicesList(rel, shown, open, lineOf) {
   const nameOf = (id) => textOf((by[id] || {}).texts, id);
   const row = ({ e, st }) => {
     const found = e.mine ? lineOf.get(e.id) : null;
-    const can = found && returnable(found.order, found.line);
+    // The row's X gives back the one position there is. Where somebody holds more
+    // than one, it would have to pick, so it is not offered: each position is given
+    // back on its own under the entry's actions (ADR-draft-entitlement-per-position).
+    const can = found && st.n <= 1 && returnable(found.order, found.line);
     const entry = e.mine ? state.heldEntry.get(e.id) : null;
     const newest = e.refs[0] && e.refs[0].order;
     const orderID = (entry && entry.orderId) || (found && found.order.id) || (newest && newest.id) || '';

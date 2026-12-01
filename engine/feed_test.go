@@ -51,7 +51,7 @@ func TestTheFeedIsFoldedFromTheFactsAndRebuiltFromTheLog(t *testing.T) {
 		Since: 1000, Origin: model.OriginOrdered}, provision)
 	ret := provision
 	ret.CommandID, ret.Action, ret.Effect, ret.EventType, ret.At = "order:ord_1:vpn:deprovision:1", "deprovision", "deprovision", "vpn.deprovision.completed", 2000
-	p1.RevokeEntitlementWithOutcome("usr_ada", "vpn", 2000, model.EndReturned, "usr_ada", ret)
+	p1.RevokeHoldWithOutcome("usr_ada", "vpn", "ord_1", "", 2000, model.EndReturned, "usr_ada", ret)
 	if err := p1.RunUntilIdle(); err != nil {
 		t.Fatalf("RunUntilIdle: %v", err)
 	}
