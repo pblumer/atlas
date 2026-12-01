@@ -613,6 +613,13 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   product's information, each an inline SVG with no glyph beside it and a name for screen
   readers; their stroke is the shop's accent and follows a catalogue theme's.
 
+- **`catalog-reference-form.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
+  the product editor while the kind is a **reference**. The order fields and the
+  *How it is fulfilled* section are hidden, state, window, picture and address stay, and
+  the list of what publishing needs asks for an address instead of two processes;
+  choosing another kind shows them again with nothing cleared; a hidden field that still
+  holds a value is named, and *Clear these fields* empties them.
+
 - **`shop-reference.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
   a **reference to another portal** in the shop. In the cascade its row is marked
   *External portal* with the target host and carries a link instead of a basket control,

@@ -238,12 +238,14 @@ The first slice landed the server, the shop and the agent surface:
 - **Agents** — `atlas_save_catalog_product` declares `kind: "reference"` and `reference`.
 - **Console** — the product editor offers the kind *Reference to another portal (Verweis)* and
   a field for the address, with one box per declared language; the save sends `reference` for
-  a reference alone and drops it for every other kind.
+  a reference alone and drops it for every other kind. While the kind is a reference it hides
+  the cost, service level, repeatability, shapes, approval, eligible groups, order form and the
+  whole *How it is fulfilled* section, and its list of what publishing needs asks for an https
+  address instead of two processes. Hiding clears nothing: a note names every hidden field that
+  still holds a value, with a button *Clear these fields* that empties them on request.
 
-Not yet built from § 6: hiding the process, action, approval, variant, form, target and policy
-fields while the kind is a reference — until then the form shows them and publishing refuses
-each one that is filled — the structure view's refusal of an edge to a reference at the moment
-it is drawn, and the share of references on the catalogue screen.
+Not yet built from § 6: the structure view's refusal of an edge to a reference at the moment it
+is drawn, and the share of references on the catalogue screen.
 
 ### Consequences
 
