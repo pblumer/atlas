@@ -157,6 +157,7 @@ func Publish(in Input) (Release, []Problem) {
 	checkCatalogs(in, byID, add)
 	checkItems(in, add)
 	checkEdges(in, byID, add)
+	checkReferenceEdges(in, byID, add)
 	structuredRelease := checkStructure(in, byID, add)
 
 	// Both graphs must be acyclic. Structure is checked over containment alone;
@@ -343,6 +344,13 @@ func checkSubject(in Input, add func(Problem)) {
 func checkItems(in Input, add func(Problem)) {
 	items := append([]Item(nil), in.Items...)
 	sort.Slice(items, func(a, b int) bool { return items[a].ID < items[b].ID })
+	// The declared languages a reference's per-language addresses are checked
+	// against. Without a subject there is nothing to check them against, and
+	// checkSubject has already said so.
+	var languages []string
+	if subject, ok := subjectCatalog(in); ok {
+		languages = subject.Languages
+	}
 
 	for _, it := range items {
 		if it.State != StateActive {
@@ -358,7 +366,13 @@ func checkItems(in Input, add func(Problem)) {
 			add(Problem{Item: it.ID, Message: "has no name in any language; " +
 				"the shop would show its id, and there is nothing to fall back to"})
 		}
-		checkBindings(it, add)
+		// A reference owes no lifecycle, because it is never ordered: it is held to
+		// checkReference instead, which refuses every binding (ADR-0569). Every
+		// other item owes its lifecycle exactly as before.
+		if !it.IsReference() {
+			checkBindings(it, add)
+		}
+		checkReference(it, languages, add)
 		checkIcon(it, add)
 		switch it.Approval.Kind {
 		case KindFixed, KindRole:
@@ -695,6 +709,11 @@ func schedule(in Input) [][]string {
 
 	all := make([]string, 0, len(in.Items))
 	for _, it := range in.Items {
+		// A reference is never ordered, so it has no place in the schedule an
+		// order follows (ADR-0569 § 3).
+		if it.IsReference() {
+			continue
+		}
 		all = append(all, it.ID)
 		indeg[it.ID] = 0
 	}
@@ -947,6 +966,7 @@ func freeze(items []Item) []Item {
 		// copied from, and the recheck reads it to decide whether it may still be
 		// shown.
 		it.ContentSource = it.ContentSource.Copy()
+		it.Reference = it.Reference.Copy()
 		out[i] = it
 	}
 	sort.Slice(out, func(a, b int) bool { return out[a].ID < out[b].ID })
@@ -982,7 +1002,10 @@ func copyTexts(in map[string]string) map[string]string {
 func itemsWithoutApproval(items []Item) []string {
 	var free []string
 	for _, it := range items {
-		if it.Approval.Kind == KindNone {
+		// A reference asks no approval because nobody orders it; listing it here
+		// would tell the approver report's reader that something is handed out
+		// unchecked when nothing is handed out at all.
+		if it.Approval.Kind == KindNone && !it.IsReference() {
 			free = append(free, it.ID)
 		}
 	}

@@ -238,12 +238,28 @@ func catalogItemProps() map[string]any {
 				"nameTexts":    map[string]any{"type": "object", "description": "The name per language tag"},
 				"deliveryDays": map[string]any{"type": "integer", "minimum": 1, "maximum": 365},
 			}},
-		"kind": map[string]any{"type": "string", "enum": []any{"", "offering", "service"},
+		"kind": map[string]any{"type": "string", "enum": []any{"", "offering", "service", "reference"},
 			"description": "What it is in a STRUCTURED catalogue (ADR-0524): " +
 				"\"offering\" for a Marktleistung, the whole a person orders, assembled from services like " +
 				"a house from bricks; \"service\" for one brick, with its own lifecycle process, provisioned " +
 				"autonomously and ordered only as part of a Marktleistung. Leave it empty outside a " +
-				"structured catalogue, where the level is read off the graph."},
+				"structured catalogue, where the level is read off the graph. \"reference\" (Verweis, " +
+				"ADR-0569) is valid in EVERY catalogue: an entry obtained in ANOTHER PORTAL, found in the " +
+				"shop like a product and NEVER ORDERED here — the shop opens `reference.url` instead. A " +
+				"reference carries no process, operations, actions, variants, approval rule (other than " +
+				"none), configuration form, targets, maxDays, multipleAllowed, commandedBy, orderableBy, " +
+				"eligible, price or service level, and no edge may touch it; publishing refuses each. In a " +
+				"structured catalogue it names a category and a product group like a Marktleistung."},
+		"reference": map[string]any{"type": "object",
+			"description": "Where a product of kind \"reference\" sends the reader, and set on no other " +
+				"kind: {url, urls}. `url` is required: an ABSOLUTE HTTPS address with a host, no user " +
+				"information, no whitespace, at most 2048 bytes — a save refuses anything else with 400 " +
+				"and stores the address normalised. `urls` optionally overrides it per declared language " +
+				"tag, for a portal with one address per language. The server never fetches it.",
+			"properties": map[string]any{
+				"url":  stringProp("The https address the shop opens"),
+				"urls": map[string]any{"type": "object", "description": "An https address per language tag, overriding url"},
+			}},
 		"icon": map[string]any{"type": "string", "enum": productIconEnum(),
 			"description": "The symbol the shop's tile layout draws on the product's tile and " +
 				"page — a NAME the shop carries, not a picture. Empty draws a parcel. Publishing " +

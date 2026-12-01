@@ -376,6 +376,12 @@ func (s *Service) place(orderer, recipient, id string, rel catalog.Release, req 
 		if stray = directServiceIn(rel, req.Items, has); stray != "" {
 			return
 		}
+		// A reference is obtained in another portal and never ordered here
+		// (ADR-0569 § 3). Checked on what was asked for, like the stray service
+		// above; no edge reaches a reference, so the expansion below never adds one.
+		if stray = referenceIn(rel, req.Items); stray != "" {
+			return
+		}
 		ordered := rel.Expand(req.Items)
 		if len(ordered) == 0 {
 			// Nothing the release carries was asked for. An order with no lines is

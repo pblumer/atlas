@@ -105,6 +105,16 @@
   button.secondary { background:var(--surface); color:var(--text); border:1px solid var(--border-strong);
                      border-radius:8px; padding:6px 12px; font:inherit; cursor:pointer; margin-top:8px; }
   button.primary:disabled, button.secondary:disabled { opacity:.55; cursor:default; }
+  /* A reference (ADR-0569) leads to another portal: a link, drawn as the way out it
+     is, with the host it leads to beside the words. */
+  a.sq.ref-open { display:inline-flex; align-items:center; justify-content:center;
+                  text-decoration:none; color:var(--accent); }
+  a.ref-button { display:inline-flex; align-items:baseline; gap:8px; flex-wrap:wrap;
+                 background:var(--accent); color:var(--accent-ink); border:1px solid var(--accent);
+                 border-radius:8px; padding:7px 14px; margin-top:8px; text-decoration:none; }
+  a.ref-button:hover { background:var(--accent-hover); border-color:var(--accent-hover); }
+  a.ref-button .ref-host { font-size:12px; opacity:.85; overflow-wrap:anywhere; }
+  .ref-mark { color:var(--muted); font-size:12px; }
   .empty { background:var(--surface); border:1px dashed var(--border-strong); border-radius:10px;
            padding:24px; text-align:center; }
   .empty p { margin:4px 0; }

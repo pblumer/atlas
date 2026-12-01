@@ -153,6 +153,11 @@ func fulfilmentProblems(items []Item, look ProcessLookup) []FulfilmentProblem {
 	seenApproval := map[string]bool{}
 	var rest []FulfilmentProblem
 	for _, it := range items {
+		// A reference is never ordered, so no order of it can park anywhere
+		// (ADR-0569 § 3).
+		if it.IsReference() {
+			continue
+		}
 		if p := ApprovalProcessFor(it); p != "" && !seenApproval[p] {
 			seenApproval[p] = true
 			rest = append(rest, bindingProblems("", "", "approval", p, look)...)

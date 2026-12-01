@@ -155,6 +155,9 @@ const STRINGS = {
     'act.back': '< zurück',
     'act.discard': 'Auftrag löschen',
     'act.toBasket': 'In den Warenkorb >',
+    'ref.mark': 'Externes Portal',
+    'ref.open': 'Zum Portal',
+    'ref.note': 'Wird in einem anderen Portal bezogen und hier nicht bestellt. Der Link öffnet das Portal in einem neuen Fenster.',
     'act.place': 'bestellen >',
     'act.cancelLines': 'Leistung(en) kündigen',
     'act.changeLine': 'Leistung mutieren',
@@ -443,6 +446,9 @@ const STRINGS = {
     'act.back': '< back',
     'act.discard': 'Discard order',
     'act.toBasket': 'Add to basket >',
+    'ref.mark': 'External portal',
+    'ref.open': 'Go to portal',
+    'ref.note': 'Obtained in another portal and not ordered here. The link opens the portal in a new window.',
     'act.place': 'order >',
     'act.cancelLines': 'Cancel service(s)',
     'act.changeLine': 'Change service',
@@ -729,6 +735,9 @@ const STRINGS = {
     'act.back': '< retour',
     'act.discard': 'Supprimer la commande',
     'act.toBasket': 'Ajouter au panier >',
+    'ref.mark': 'Portail externe',
+    'ref.open': 'Vers le portail',
+    'ref.note': 'S’obtient sur un autre portail et ne se commande pas ici. Le lien ouvre le portail dans une nouvelle fenêtre.',
     'act.place': 'commander >',
     'act.cancelLines': 'Résilier la ou les prestations',
     'act.changeLine': 'Modifier la prestation',
@@ -1014,6 +1023,9 @@ const STRINGS = {
     'act.back': '< indietro',
     'act.discard': 'Eliminare l’ordine',
     'act.toBasket': 'Aggiungere al carrello >',
+    'ref.mark': 'Portale esterno',
+    'ref.open': 'Al portale',
+    'ref.note': 'Si ottiene in un altro portale e non si ordina qui. Il link apre il portale in una nuova finestra.',
     'act.place': 'ordinare >',
     'act.cancelLines': 'Disdire la o le prestazioni',
     'act.changeLine': 'Modificare la prestazione',
@@ -2782,6 +2794,57 @@ function windowNote(item) {
   return w.until ? `${t('window.until')} ${day(w.until)}` : null;
 }
 
+// --- References (ADR-0569) ---------------------------------------------------
+//
+// A reference is an entry obtained in another portal. The shop lists it where a
+// person looks for it — the cascade, the tiles, the search — and opens it instead of
+// putting it in a basket: it is never ordered here, and the server refuses an order
+// that names one.
+
+function isReference(item) { return !!item && item.kind === 'reference'; }
+
+// referenceTarget is the address a reference opens in the language this page is
+// read in, or null where the release carries none the shop may open.
+//
+// The server stores and publishes only absolute https addresses without user
+// information. It is checked again here because this is where an address becomes
+// an href, and a page that trusted whatever it was handed would open whatever an
+// older release or another writer put there.
+function referenceTarget(item) {
+  const ref = (item && item.reference) || {};
+  const raw = pickText(ref.urls || {}, locale) || ref.url || '';
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:' || !u.hostname || u.username || u.password) return null;
+    return u;
+  } catch {
+    return null;
+  }
+}
+
+// referenceLink is the way to the portal: a link rather than a button, so the
+// browser shows where it leads, with the host beside the words, and a new window
+// without an opener or a referrer. compact draws it at the size of a row's controls.
+function referenceLink(item, compact) {
+  const u = referenceTarget(item);
+  // Nothing to open: a row already says what the item is (referenceMark), and a
+  // panel says it once more rather than drawing a control that leads nowhere.
+  if (!u) return compact ? null : el('span', { class: 'muted' }, t('ref.mark'));
+  const label = `${t('ref.open')} (${u.hostname})`;
+  return el('a', {
+    class: compact ? 'sq ref-open' : 'ref-open ref-button',
+    href: u.href, target: '_blank', rel: 'noopener noreferrer',
+    title: label, 'aria-label': label,
+  }, compact ? '\u2197' : [`${t('ref.open')} \u2197`, el('span', { class: 'ref-host' }, u.hostname)]);
+}
+
+// referenceMark is what a row says about a reference: that it leads elsewhere, and
+// where.
+function referenceMark(item) {
+  const u = referenceTarget(item);
+  return el('span', { class: 'ref-mark' }, u ? `${t('ref.mark')} \u00b7 ${u.hostname}` : t('ref.mark'));
+}
+
 // toggle renders the mockups' square −/+ control.
 //
 // Integral parts get a disabled "−": they are in, and they cannot be taken out.
@@ -2789,6 +2852,10 @@ function windowNote(item) {
 // as a decomposition — the point of the screen — while saying they are not a
 // choice.
 function toggle(release, id, integral) {
+  // A reference is opened, never put in a basket — whoever is reading, signed in
+  // or not, may follow it.
+  const ref = itemsById(release)[id];
+  if (isReference(ref)) return referenceLink(ref, true);
   const inIt = inBasketNow(release, id);
   // A basket that cannot be submitted is the control-that-fails this mode is
   // meant to avoid: filling one and finding no way out teaches somebody the page
@@ -2928,6 +2995,16 @@ function infoPanel(rel, item) {
   // This is not the panel branching on which column was clicked — a product with
   // no parts simply has two empty lists and shows neither line. It reads the same
   // two fields for everything, which is why the panel stays one thing.
+  // A reference says what it is and where it leads, and nothing about ordering:
+  // no price, approval or repeatability, because none of them exists here.
+  if (isReference(item)) {
+    return el('div', { class: 'card' },
+      el('h3', {}, textOf(item.texts, item.id)),
+      productPicture(item.id),
+      descriptionView(item),
+      el('p', { class: 'muted' }, t('ref.note')),
+      referenceLink(item, false));
+  }
   const carried = namesOf(rel, (((rel || {}).includes || {})[item.id]) || []);
   const offered = namesOf(rel, (((rel || {}).options || {})[item.id]) || []);
   // A product with parts opens as its fact sheet instead.
@@ -3276,9 +3353,11 @@ function renderSearch(rel, by) {
             render();
           },
           lead: [starButton(it.id), cellIcon(it)],
-          meta: where
-            ? el('span', {}, `${t('find.where')} ${where}`)
-            : null,
+          meta: [
+            isReference(it) ? referenceMark(it) : null,
+            where ? el('span', {}, `${t('find.where')} ${where}`) : null,
+          ],
+          trail: isReference(it) ? referenceLink(it, true) : null,
         });
       })));
 }
@@ -3386,6 +3465,7 @@ function renderCatalogue() {
         state.step = state.offering ? 3 : 2;
         render();
       },
+      meta: isReference(by[o.id]) ? referenceMark(by[o.id]) : null,
       trail: [starButton(o.id), toggle(rel, o.id, o.integral), infoButton(o.id)],
     })));
 
@@ -3480,6 +3560,7 @@ function tile(rel, item) {
   },
   productIcon(item),
   el('span', { class: 'tile-text' },
+    isReference(item) ? el('span', { class: 'tile-kind' }, t('ref.mark')) : null,
     parts > 1 ? el('span', { class: 'tile-kind' }, t('tile.package')) : null,
     el('span', { class: 'tile-name' }, textOf(item.texts, item.id)),
     parts > 1 ? el('span', { class: 'tile-parts' }, fill(t('tile.parts'), parts)) : null));
@@ -3594,10 +3675,14 @@ function renderProductPage(rel, item) {
       // with it, who approves, price — fold in the narrow column beside it, where
       // they take the room of their headings until a reader opens one.
       el('div', { class: 'page-main' },
+        // For a reference the way to the portal is what the page is for, so it
+        // stands above the description rather than folded beside it.
+        isReference(item) ? el('p', {}, referenceLink(item, false)) : null,
         descriptionView(item) ? el('h3', { class: 'page-heading' }, t('page.details')) : null,
         descriptionView(item)),
       el('div', { class: 'page-side' },
-        section(t('page.summary'), false, el('p', {}, whoLabel())),
+        // Nobody orders a reference, so there is nobody to order it for.
+        isReference(item) ? null : section(t('page.summary'), false, el('p', {}, whoLabel())),
         included.length || optional.length
           ? section(t('page.scope'), true,
             included.length ? el('p', {}, el('strong', {}, t('page.included'))) : null,
@@ -3609,8 +3694,11 @@ function renderProductPage(rel, item) {
             optional.length ? el('ul', {}, optional.map((o) => el('li', {}, partButton(o)))) : null,
             el('p', { class: 'muted' }, t('page.form')))
           : null,
-        section(t('page.approval'), false, el('p', {}, approval)),
-        section(t('page.more'), false,
+        isReference(item)
+          ? section(t('ref.mark'), true, el('p', {}, t('ref.note')))
+          : null,
+        isReference(item) ? null : section(t('page.approval'), false, el('p', {}, approval)),
+        isReference(item) ? null : section(t('page.more'), false,
           el('p', { class: 'muted' }, `${t('info.price')}: ${item.price ? item.price : t('price.none')}`),
           el('p', { class: 'muted' },
             `${t('info.repeatable')}: ${item.multipleAllowed ? t('info.yes') : t('info.no')}`),
@@ -5964,7 +6052,8 @@ function renderActions() {
   // first, so one button says "this one, and on to the order".
   const pageItem = !state.inBasket && state.productPage && state.release && tileLayout()
     ? itemsById(state.release)[state.productPage] : null;
-  const adds = !!(pageItem && orderableNow(pageItem) && !state.basket.has(pageItem.id));
+  const adds = !!(pageItem && !isReference(pageItem) && orderableNow(pageItem)
+    && !state.basket.has(pageItem.id));
   return el('div', { class: 'actions' },
     el('button', {
       class: 'secondary',

@@ -359,3 +359,21 @@ test("a product nobody described carries nothing", async ({ page }) => {
 
   expect(body.descriptions).toEqual({});
 });
+
+test("a reference carries its address, and every other kind drops it", async ({ page }) => {
+  // ADR-0569: only a product of kind "reference" opens an address, and publishing
+  // refuses one anywhere else — so the form sends it for a reference alone.
+  const stored = { kind: "reference",
+    reference: { url: "https://old.example.org/", urls: { it: "https://portal.example.org/it" } } };
+  const body = await build(page, {
+    kind: "reference", "ref-url": " https://portal.example.org/ ",
+    "ref-url-de": "", "ref-url-fr": "https://portal.example.org/fr", state: "active",
+  }, stored, ["de", "fr"]);
+  expect(body.kind).toBe("reference");
+  expect(body.reference, "trimmed; an address for a language this catalogue does not declare survives")
+    .toEqual({ url: "https://portal.example.org/", urls: { it: "https://portal.example.org/it", fr: "https://portal.example.org/fr" } });
+
+  const changed = await build(page, { kind: "offering", "ref-url": "https://portal.example.org/" }, stored, ["de", "fr"]);
+  expect(changed.kind).toBe("offering");
+  expect(changed.reference, "dropped once the product is no longer a reference").toBeUndefined();
+});

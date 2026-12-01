@@ -39,6 +39,27 @@ func directServiceIn(rel catalog.Release, selected []string, held map[string]boo
 	return ""
 }
 
+// referenceIn names the first reference a selection asks for, in a sentence the
+// orderer can act on, or returns "" when it asks for none (ADR-0569 § 3).
+func referenceIn(rel catalog.Release, selected []string) string {
+	ref := make(map[string]bool, len(rel.Items))
+	for _, it := range rel.Items {
+		if it.IsReference() {
+			ref[it.ID] = true
+		}
+	}
+	if len(ref) == 0 {
+		return ""
+	}
+	for _, id := range selected {
+		if ref[id] {
+			return id + " is a reference to another portal and is not ordered here; " +
+				"open it in the shop to go to the portal where it is obtained"
+		}
+	}
+	return ""
+}
+
 func partOfAsked(rel catalog.Release, id string, asked map[string]bool) bool {
 	for whole := range asked {
 		if slices.Contains(rel.Includes[whole], id) || slices.Contains(rel.Options[whole], id) {

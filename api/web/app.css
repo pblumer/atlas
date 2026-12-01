@@ -717,6 +717,14 @@ main { padding: 22px; max-width: 1120px; margin: 0 auto; }
 .form-group-body > .wide,
 .form-group-body > .form-sec-hint,
 .form-group-body > .row { grid-column: 1 / -1; }
+/* The fields a reference never needs (ADR-0569), grouped so the kind can hide them
+   together. The group draws no box of its own: its fields stay in the grid of the
+   section they belong to, as if the wrapper were not there. */
+.order-only { display: contents; }
+.form-group-body > .order-only > .wide,
+.form-group-body > .order-only > .row { grid-column: 1 / -1; }
+.reference-leftovers { border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 12px; }
+.reference-leftovers ul { margin: 4px 0 8px; padding-left: 20px; }
 /* The product's picture in its editor: bounded here rather than by the file, because
    what was uploaded is what is served. contain and not cover — a crop would cut the
    top off somebody's product. */

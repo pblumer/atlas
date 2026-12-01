@@ -77,6 +77,7 @@ th{color:var(--muted);font-weight:600}
   <a href="#katalog-aufbauen"><span data-l="de">Einen Katalog aufbauen</span><span data-l="en">Building a catalogue</span></a>
   <a href="#mehrere-kataloge"><span data-l="de">Mehrere Kataloge</span><span data-l="en">Several catalogues</span></a>
   <a href="#produkte"><span data-l="de">Produkte und Services abbilden</span><span data-l="en">Modelling products and services</span></a>
+  <a href="#verweis"><span data-l="de">Verweise auf andere Portale</span><span data-l="en">References to other portals</span></a>
   <a href="#genehmigung"><span data-l="de">Genehmigungen</span><span data-l="en">Approvals</span></a>
   <a href="#prozesse"><span data-l="de">Die Prozesse zum Produkt</span><span data-l="en">The product's processes</span></a>
   <a href="#wiki-inhalt"><span data-l="de">Inhalt aus dem Wiki</span><span data-l="en">Content from the wiki</span></a>
@@ -245,6 +246,45 @@ th{color:var(--muted);font-weight:600}
     declare it personal data, publishing warns and names the answer and the process; the release is still made. If a
     field names nobody – a cost centre, a vehicle type – set <code>personal</code> = <code>false</code> under
     <i>Custom properties</i> in the form editor, and the warning for that field goes away.</p>
+</section>
+
+<section id="verweis">
+  <h2 data-l="de">Verweise auf andere Portale</h2><h2 data-l="en">References to other portals</h2>
+  <p data-l="de">Nicht alles wird über Atlas bestellt. Ein Mobilabo, eine Reise oder eine Weiterbildung bezieht man
+    vielleicht in einem anderen Portal. Damit man es trotzdem im Shop findet, legt man dafür einen <b>Verweis</b> an:
+    ein Produkt mit <code>kind</code> = <code>reference</code> und einer Adresse unter <code>reference.url</code>.
+    Der Shop zeigt den Verweis in der Kaskade, als Kachel und in der Suche, kennzeichnet ihn als <i>Externes
+    Portal</i> mit dem Zielhost und öffnet die Adresse in einem neuen Fenster. In den Warenkorb kommt er nie; eine
+    Bestellung, die ihn nennt, wird abgewiesen.</p>
+  <p data-l="en">Not everything is ordered through Atlas. A mobile subscription, a trip or a course may be obtained in
+    another portal. So that it is still found in the shop, create a <b>reference</b> for it: a product with
+    <code>kind</code> = <code>reference</code> and an address under <code>reference.url</code>. The shop shows the
+    reference in the cascade, as a tile and in the search, marks it as <i>External portal</i> with the target host and
+    opens the address in a new window. It never enters the basket; an order that names it is refused.</p>
+  <ul>
+    <li data-l="de">Die Adresse ist eine absolute <code>https</code>-Adresse ohne Benutzerangaben, höchstens 2048 Zeichen
+      lang. Unter <code>reference.urls</code> kann man pro Katalogsprache eine eigene Adresse angeben. Atlas ruft die
+      Adresse nie selbst auf und prüft nicht, ob sie erreichbar ist.</li>
+    <li data-l="en">The address is an absolute <code>https</code> address without user information, at most 2048
+      characters long. <code>reference.urls</code> may give an address of its own per catalogue language. Atlas never
+      fetches the address and does not check that it can be reached.</li>
+    <li data-l="de">Ein Verweis verspricht nichts, was Atlas halten müsste: keine Prozesse, keine Genehmigung (ausser
+      <code>none</code>), keine Varianten, kein Bestellformular, keine Zielsysteme, keine Zielgruppe
+      (<code>eligible</code>), keinen Preis und keine Servicestufe. Er steht allein, ohne Kanten zu anderen Produkten.
+      Die Veröffentlichung weist jedes dieser Felder einzeln ab.</li>
+    <li data-l="en">A reference promises nothing Atlas would have to keep: no processes, no approval (other than
+      <code>none</code>), no variants, no order form, no target systems, no audience (<code>eligible</code>), no price
+      and no service level. It stands alone, with no edges to other products. Publishing refuses each of these fields
+      on its own.</li>
+    <li data-l="de">In einem strukturierten Katalog nennt ein Verweis wie eine Marktleistung eine Kategorie und eine
+      Produktgruppe.</li>
+    <li data-l="en">In a structured catalogue a reference names a category and a product group, like a
+      Marktleistung.</li>
+    <li data-l="de">Die Adresse wird mit dem Release eingefroren. Zieht das andere Portal um, veröffentlicht man den
+      Katalog neu.</li>
+    <li data-l="en">The address is frozen with the release. When the other portal moves, publish the catalogue
+      again.</li>
+  </ul>
 </section>
 
 <section id="genehmigung">

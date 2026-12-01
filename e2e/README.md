@@ -613,6 +613,27 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   product's information, each an inline SVG with no glyph beside it and a name for screen
   readers; their stroke is the shop's accent and follows a catalogue theme's.
 
+- **`catalog-reference-edges.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
+  a **reference stands alone** in the structure. The construction kit offers no reference
+  as a part, lists one recorded earlier so it can be taken out and refuses to keep it, a
+  reference has no kit of its own, and the form *Relate two products* refuses a reference
+  with the reason and writes nothing.
+
+- **`catalog-reference-form.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
+  the product editor while the kind is a **reference**. The order fields and the
+  *How it is fulfilled* section are hidden, state, window, picture and address stay, and
+  the list of what publishing needs asks for an address instead of two processes;
+  choosing another kind shows them again with nothing cleared; a hidden field that still
+  holds a value is named, and *Clear these fields* empties them.
+
+- **`shop-reference.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
+  a **reference to another portal** in the shop. In the cascade its row is marked
+  *External portal* with the target host and carries a link instead of a basket control,
+  in the page's language, into a new window without an opener or a referrer; an address
+  that is not https is never put into an href; its info panel says where it leads and
+  nothing about ordering; its tile is marked, its page leads to the portal and the bottom
+  row puts nothing in the basket.
+
 - **`shop-loading.spec.mjs`**: the shop **while it loads**, against a catalogue route
   that answers only when the test lets it. It says "Loading the shop …", and not that
   no catalogue is assigned, until the first load has finished, on the catalogue and on

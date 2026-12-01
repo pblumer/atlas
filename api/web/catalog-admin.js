@@ -1123,6 +1123,9 @@ export function productBody(f, { productID, homeCatalog, langs, stored }) {
     ...was,
     id: productID, homeCatalog, state: f.get("state"), texts,
     kind: f.get("kind") || "",
+    // Only a reference opens an address; on any other kind it is dropped, because
+    // publishing refuses it there (ADR-0569).
+    reference: referenceFrom(f, langs || [], was.reference),
     icon: f.get("icon") || "",
     descriptions: bound ? was.descriptions : descriptions,
     // The binding itself is never sent back. It is the server's (only linking,
@@ -1878,7 +1881,8 @@ function productRow(it, iid, langs, canAssemble) {
     <td>${esc(kind.name)}${ap.ref ? ` <span class="muted">(${esc(ap.ref)})</span>` : ""}</td>
     <td>${esc(it.lifecycleProcess || it.provisionProcess || "—")}</td>
     <td class="row-actions"><button class="btn ghost" data-act="edit" data-id="${esc(it.id)}">edit</button>
-      ${canAssemble ? `<button class="btn ghost" data-act="assemble" data-id="${esc(it.id)}">assemble</button>` : ""}
+      ${canAssemble && !(it && it.kind === "reference")
+    ? `<button class="btn ghost" data-act="assemble" data-id="${esc(it.id)}">assemble</button>` : ""}
       <button class="btn ghost danger" data-act="drop" data-id="${esc(it.id)}">remove</button></td>
   </tr>`;
 }
@@ -1906,12 +1910,15 @@ function assembleKit(pid, offered, byID, langs, edges) {
   // A thing cannot be part of itself, so it is not among its own parts. The row
   // would be refused on save anyway; offering it and then refusing it is a worse
   // screen than never offering it.
-  const parts = offered.filter((i) => i !== pid);
   const standing = (other) => {
     const e = (edges || []).find((x) =>
       x.from === pid && x.to === other && STRUCTURE_IDS.includes(x.kind));
     return e ? e.kind : "none";
   };
+  // Nor is a reference (ADR-0569): it is obtained in another portal and is part of
+  // nothing. One already recorded as a part is still listed, so it can be taken out.
+  const isRef = (i) => ((byID[i] || {}).kind) === "reference";
+  const parts = offered.filter((i) => i !== pid && (!isRef(i) || standing(i) !== "none"));
   // A cell carries the control and not the word above it. The column says which
   // answer it is, once, and repeating that in every cell cost the table about 180px
   // of width — which is the difference between a kit that fits beside the product
@@ -1944,6 +1951,22 @@ function assembleKit(pid, offered, byID, langs, edges) {
       <button class="btn neutral" type="button" data-act="assemble-cancel">Cancel</button>
     </div>
   </form>`;
+}
+
+// referenceEdgeRefusal says why an edge may not be recorded because one of its ends
+// is a reference (ADR-0569 § 2), or returns "" when neither is. The reason is the
+// one publishing gives; saying it here is saying it while the person still knows
+// which choice they just made, instead of in a list of problems at publish.
+export function referenceEdgeRefusal(edge, byID, nameOf) {
+  const name = nameOf || ((i) => i);
+  const isRef = (i) => ((byID || {})[i] || {}).kind === "reference";
+  const ref = isRef(edge.from) ? edge.from : (isRef(edge.to) ? edge.to : "");
+  if (!ref) return "";
+  const other = ref === edge.from ? edge.to : edge.from;
+  const kind = (EDGE_KINDS.find((k) => k.id === edge.kind) || {}).name || edge.kind;
+  return `${name(ref)} is a reference to another portal and cannot be joined to ${name(other)} ` +
+    `(${kind}): a reference stands alone, because it is never ordered, provisioned or held. ` +
+    "Nothing was saved.";
 }
 
 // contains reports whether `whole` already carries `part`, directly or through
@@ -2348,6 +2371,7 @@ function publishNeeds(form) {
   const firstName = form.querySelector('[name^="t-"]');
   const life = val("lifecycleProcess");
   const kind = val("akind");
+  if (val("kind") === "reference") return referenceNeeds(form, val, firstName);
   const needs = [
     { sec: "shows", field: "id", what: "an id", ok: val("id") !== "" },
     { sec: "shows", field: firstName ? firstName.name : "", what: "a name in at least one language",
@@ -2434,6 +2458,14 @@ function rememberSection(key, open) {
 function productForm(it, cat, langs, procIDs, formList, items, dir, people, apps) {
   const v = it || { state: "draft", approval: { kind: "none" }, texts: {} };
   const ap = v.approval || {};
+  // A reference (ADR-0569) is never ordered, so the fields that say how an order is
+  // priced, approved and fulfilled are hidden while the kind is one. Hidden, not
+  // removed: a value one of them still holds is still saved, and the note under the
+  // address names it, so nothing is cleared without somebody choosing to.
+  const refHidden = v.kind === "reference" ? " hidden" : "";
+  // A whole section the kind hides is marked on itself rather than wrapped: the
+  // form's section rules select a section as a direct child of the form.
+  const orderOnlyGroup = (html, hidden) => html.replace("<details ", `<details data-order-only${hidden} `);
   // Bound to a content source, the description, the keywords and the picture are the
   // source's: drawn read-only, filled in as text after the form is in the page
   // (fillBoundFields), and changed by refreshing or unlinking in the panel above.
@@ -2501,12 +2533,17 @@ function productForm(it, cat, langs, procIDs, formList, items, dir, people, apps
           A <b>Marktleistung</b> is the whole somebody orders, assembled from services like a
           house from bricks; it carries the category and product group. A <b>service</b> is one
           brick: its own lifecycle process, no parts, no heading, ordered only as part of a
-          Marktleistung.</span>
+          Marktleistung. A <b>reference</b> (Verweis) is obtained in another portal: the shop
+          lists it and opens its address instead of ordering it, in every catalogue
+          (ADR-0569).</span>
         <select name="kind">
           <option value="" ${!v.kind ? "selected" : ""}>&mdash; not declared</option>
           <option value="offering" ${v.kind === "offering" ? "selected" : ""}>Marktleistung</option>
           <option value="service" ${v.kind === "service" ? "selected" : ""}>Service</option>
+          <option value="reference" ${v.kind === "reference" ? "selected" : ""}>Reference to another portal (Verweis)</option>
         </select></label>
+      ${referenceField(v.reference, langs)}
+      <div class="field wide reference-leftovers" hidden aria-live="polite"></div>
       <label class="field wide">Icon
         <span class="muted" style="display:block; margin:2px 0 6px">The symbol the shop's
           tile layout draws on this product's tile and page. A name, not a picture: the
@@ -2568,6 +2605,7 @@ function productForm(it, cat, langs, procIDs, formList, items, dir, people, apps
       `)}
       ${group("offer", "What is offered",
     "Its cost, its shapes and its picture: what somebody choosing it compares.", `
+      <div class="order-only"${refHidden}>
       <label class="field wide">Cost
         <span class="muted" style="display:block; margin:2px 0 6px">Written as you want it
           read — <code>CHF 1'200.&ndash;</code>, <code>49.&ndash; / Monat</code>,
@@ -2596,6 +2634,7 @@ function productForm(it, cat, langs, procIDs, formList, items, dir, people, apps
           shape, which is most of them.</span>
         ${variantRows(v.variants, langs)}
         <button type="button" class="btn ghost" data-add-shape>Add a shape</button></div>
+      </div>
       <div class="field wide">Picture
         <span class="muted" style="display:block; margin:2px 0 6px">A photograph of the
           thing or the vendor's mark, shown to whoever is choosing — PNG, JPEG or SVG.
@@ -2636,6 +2675,7 @@ function productForm(it, cat, langs, procIDs, formList, items, dir, people, apps
       <label class="field">State<select name="state">
         ${STATES.map((s) => opt(s.id, v.state || "draft", `${s.name} — ${s.what}`)).join("")}
       </select></label>
+      <div class="order-only"${refHidden}>
       <label class="field">Approval<select name="akind">
         ${approvalKindOptions(ap, opt)}
       </select></label>
@@ -2654,8 +2694,9 @@ function productForm(it, cat, langs, procIDs, formList, items, dir, people, apps
           ${v.configForm && !formList.some((f) => f.id === v.configForm)
     ? opt(v.configForm, v.configForm, `${v.configForm} (no such form)`) : ""}
         </select></label>
+      </div>
       `)}
-      ${group("fulfil", "How it is fulfilled",
+      ${orderOnlyGroup(group("fulfil", "How it is fulfilled",
     "The processes that grant and revoke it, how long a right lasts, and what it is called " +
     "in the systems that hold it.", `
       <label class="field">Provisioned by${procSelect("provisionProcess", v.provisionProcess)}</label>
@@ -2708,7 +2749,7 @@ function productForm(it, cat, langs, procIDs, formList, items, dir, people, apps
           is attributed to neither.</span>
         <textarea name="targets" rows="3" spellcheck="false"
           placeholder="ad:CN=VPN-Users">${esc(targetLines(v.targets))}</textarea></label>
-      `)}
+      `), refHidden)}
       ${maintainersNote(cat, dir)}
       <div class="row">
         <button class="btn" type="submit" data-publish="no">Save Draft</button>
@@ -3233,6 +3274,9 @@ function wire({ api, apiBytes, toast, view }, cat, items, byID, langs, procIDs, 
       // publish rule and the reason to apply it now is the reader: at this moment
       // they know which choice they just made, and at publish they have a list of
       // problems about a catalogue they have since edited.
+      const nameOfRef = (i) => textOf((byID[i] || {}).texts, langs, i);
+      const refused = chosen.map((e) => referenceEdgeRefusal(e, byID, nameOfRef)).find(Boolean);
+      if (refused) { toast(refused, "err"); return; }
       const looped = chosen.find((e) => contains(kept, e.to, pid));
       if (looped) {
         const nameOf = (i) => textOf((byID[i] || {}).texts, langs, i);
@@ -3364,6 +3408,9 @@ function wire({ api, apiBytes, toast, view }, cat, items, byID, langs, procIDs, 
       const f = new FormData(e.target);
       const from = f.get("from"), to = f.get("to"), kind = f.get("kind");
       if (from === to) { toast("A product cannot relate to itself", "err"); return; }
+      const refused = referenceEdgeRefusal({ from, to, kind }, byID,
+        (i) => textOf((byID[i] || {}).texts, langs, i));
+      if (refused) { toast(refused, "err"); return; }
       const have = cat.edges || [];
       // An incompatibility is symmetric, so the mirror of one already recorded is
       // the same fact said backwards rather than a second one. Added anyway it
@@ -3382,6 +3429,19 @@ function wire({ api, apiBytes, toast, view }, cat, items, byID, langs, procIDs, 
   function wireProductForm() {
     // The list of what publishing needs, kept current while the form is filled in.
     const pform = editor.querySelector(".product-form");
+    // The kind reference hides the order fields and names those still filled
+    // (ADR-0569). Wired before the publish list, so a button the note draws is
+    // there by the time anything reads the form.
+    if (pform) {
+      const update = () => showReference(pform);
+      pform.addEventListener("input", update);
+      pform.addEventListener("change", update);
+      pform.addEventListener("click", (e) => {
+        if (!e.target.closest("[data-clear-order-fields]")) return;
+        clearOrderFields(pform);
+      });
+      update();
+    }
     const needsBox = editor.querySelector(".publish-needs");
     if (pform && needsBox) {
       const refresh = () => { needsBox.innerHTML = publishNeedsHTML(publishNeeds(pform)); };
@@ -3586,6 +3646,138 @@ function wire({ api, apiBytes, toast, view }, cat, items, byID, langs, procIDs, 
 // A name and a delivery time in working days. The per-language names are drawn only
 // for a catalogue with more than one language; a name in a language the catalogue
 // does not declare survives a save made here, as the texts do.
+
+// ---------- A reference's address (ADR-0569) ----------
+//
+// The https address a reference opens, and optionally one per declared language for
+// a portal that keeps one address per language. The server refuses anything but an
+// absolute https address and stores it normalised; an address for a language this
+// catalogue does not declare survives a save made here, as the texts do.
+
+function referenceField(ref, langs) {
+  const v = ref || {};
+  const per = langs.length > 1 ? `<span class="muted" style="display:block; margin:8px 0 6px">Per
+      language, optional &mdash; leave a box empty and that language opens the address above.</span>
+    ${langFields("ref-url", langs, v.urls, { placeholder: "https://…" })}` : "";
+  return `<div class="field wide" data-reference>Portal address (only for a reference)
+    <span class="muted" style="display:block; margin:2px 0 6px">Where the shop sends the reader
+      of a reference: an absolute <code>https</code> address. The shop shows the host beside the
+      link and opens it in a new window; Atlas never fetches it. Ignored for every other kind.</span>
+    <input name="ref-url" value="${esc(v.url || "")}" autocomplete="off" spellcheck="false"
+      placeholder="https://portal.example.org/">
+    ${per}</div>`;
+}
+
+// REFERENCE_PROMISES are the fields publishing refuses on a reference, each with
+// the words the form labels it by: the Console's copy of the server's promisedBy
+// (api/catalog/reference.go), read off the body a save would post.
+const REFERENCE_PROMISES = [
+  ["provisionProcess", "Provisioned by", (b) => !!b.provisionProcess],
+  ["deprovisionProcess", "Revoked by", (b) => !!b.deprovisionProcess],
+  ["lifecycleProcess", "Lifecycle process", (b) => !!b.lifecycleProcess],
+  ["actions", "Actions of the lifecycle process", (b) => (b.actions || []).length > 0],
+  ["variants", "Orderable shapes", (b) => (b.variants || []).length > 0],
+  ["approval", "Approval", (b) => !!b.approval && ((b.approval.kind && b.approval.kind !== "none") || !!b.approval.ref)],
+  ["configForm", "Details the orderer fills in", (b) => !!b.configForm],
+  ["targets", "Known in the target systems as", (b) => (b.targets || []).length > 0],
+  ["maxDays", "How long the right may last", (b) => !!b.maxDays],
+  ["multipleAllowed", "May be held more than once", (b) => !!b.multipleAllowed],
+  ["commandedBy", "Applications whose processes may command it", (b) => (b.commandedBy || []).length > 0],
+  ["orderableBy", "Applications whose processes may order it", (b) => (b.orderableBy || []).length > 0],
+  ["eligible", "Who may receive it", (b) => (b.eligible || []).length > 0],
+  ["price", "Cost", (b) => !!b.price],
+  ["serviceLevel", "Service level", (b) => !!b.serviceLevel],
+];
+
+// referenceLeftovers names the order fields a body still fills although it is a
+// reference — what a product brings along from an earlier kind. Empty for a body
+// that is not a reference.
+export function referenceLeftovers(body) {
+  if (!body || body.kind !== "reference") return [];
+  return REFERENCE_PROMISES.filter(([, , filled]) => filled(body)).map(([field, label]) => ({ field, label }));
+}
+
+// formLeftovers reads the leftovers off the form as it stands, through the same
+// productBody a save posts, so the two cannot disagree about what is filled.
+function formLeftovers(form) {
+  const langs = [...form.querySelectorAll('[name^="t-"]')].map((el) => el.name.slice(2));
+  return referenceLeftovers(productBody(new FormData(form), {
+    productID: "", homeCatalog: "", langs, stored: {},
+  }));
+}
+
+// referenceNeeds is what a reference needs to be published, in place of the
+// lifecycle a product needs: an https address, and no order field left filled.
+function referenceNeeds(form, val, firstName) {
+  const left = formLeftovers(form);
+  return [
+    { sec: "shows", field: "id", what: "an id", ok: val("id") !== "" },
+    { sec: "shows", field: firstName ? firstName.name : "", what: "a name in at least one language",
+      ok: [...form.querySelectorAll('[name^="t-"]')].some((el) => el.value.trim() !== "") },
+    { sec: "order", field: "state", what: "the state Active (a draft is saved but never published)",
+      ok: val("state") === "active" },
+    { sec: "filing", field: "ref-url", what: "an https address for the portal it leads to",
+      ok: /^https:\/\/[^/\s]+/i.test(val("ref-url")) },
+    { sec: "filing", field: "ref-url", what: "no order field left from an earlier kind",
+      ok: left.length === 0 },
+  ];
+}
+
+// showReference hides or shows the order fields with the kind, and says which of
+// them still hold a value while they are hidden, with a button that empties them.
+// It never empties them by itself: a kind chosen by mistake and chosen back must
+// find the product as it was.
+export function showReference(form) {
+  if (!form) return;
+  const kindEl = form.elements.namedItem("kind");
+  const isRef = !!kindEl && kindEl.value === "reference";
+  for (const box of form.querySelectorAll(".order-only, [data-order-only]")) box.hidden = isRef;
+  const note = form.querySelector(".reference-leftovers");
+  if (!note) return;
+  const left = isRef ? formLeftovers(form) : [];
+  note.hidden = left.length === 0;
+  note.innerHTML = left.length === 0 ? "" : `<p class="publish-needs-head">This reference still
+      carries ${left.length === 1 ? "an order field" : `${left.length} order fields`} from an earlier
+      kind, hidden while it is a reference and refused when it is published:</p>
+    <ul>${left.map((l) => `<li>${esc(l.label)}</li>`).join("")}</ul>
+    <button type="button" class="btn ghost small" data-clear-order-fields>Clear these fields</button>`;
+}
+
+// clearOrderFields empties every control the kind reference hides — the one way the
+// order fields are cleared, and only because somebody pressed the button for it.
+export function clearOrderFields(form) {
+  for (const box of form.querySelectorAll(".order-only, [data-order-only]")) {
+    for (const el of box.querySelectorAll("input, select, textarea")) {
+      if (el.type === "checkbox" || el.type === "radio") el.checked = false;
+      else if (el.type === "file") continue;
+      else if (el.tagName === "SELECT") {
+        const none = [...el.options].find((o) => o.value === "none") || [...el.options].find((o) => o.value === "");
+        el.value = none ? none.value : "";
+      } else if (el.name === "maxDays") el.value = "0";
+      else el.value = "";
+    }
+  }
+  const akind = form.elements.namedItem("akind");
+  if (akind) akind.dispatchEvent(new Event("change", { bubbles: true }));
+  form.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+// referenceFrom reads the address back, and only for a reference. An empty address
+// is sent as typed, so the publish refuses it with its reason instead of this form
+// dropping the reference silently.
+export function referenceFrom(f, langs, was) {
+  if (f.get("kind") !== "reference") return undefined;
+  const urls = { ...((was && was.urls) || {}) };
+  if (langs.length > 1) {
+    for (const l of langs) {
+      const val = String(f.get(`ref-url-${l}`) || "").trim();
+      if (val) urls[l] = val; else delete urls[l];
+    }
+  }
+  const out = { url: String(f.get("ref-url") || "").trim() };
+  if (Object.keys(urls).length) out.urls = urls;
+  return out;
+}
 
 function serviceLevelField(sl, langs) {
   const v = sl || {};
