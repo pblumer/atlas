@@ -191,6 +191,7 @@ const STRINGS = {
     'action.sending': 'Wird gesendet …',
     'action.sent': 'Angefordert:',
     'action.change': 'Ändern',
+    'action.gone': 'Keine Ereignisse mehr möglich',
     'info.price': 'Kosten',
     'price.none': 'Der Katalog nennt keine Kosten.',
     'cat.none': 'Ohne Kategorie',
@@ -478,6 +479,7 @@ const STRINGS = {
     'action.sending': 'Sending …',
     'action.sent': 'Requested:',
     'action.change': 'Change',
+    'action.gone': 'No more events can be asked of it',
     'info.price': 'Cost',
     'price.none': 'The catalogue names no cost.',
     'cat.none': 'Without a category',
@@ -763,6 +765,7 @@ const STRINGS = {
     'action.sending': 'Envoi …',
     'action.sent': 'Demandé :',
     'action.change': 'Modifier',
+    'action.gone': 'Plus aucun événement possible',
     'info.price': 'Coût',
     'price.none': 'Le catalogue n’indique aucun coût.',
     'cat.none': 'Sans catégorie',
@@ -1047,6 +1050,7 @@ const STRINGS = {
     'action.sending': 'Invio …',
     'action.sent': 'Richiesto:',
     'action.change': 'Modificare',
+    'action.gone': 'Nessun evento più possibile',
     'info.price': 'Costo',
     'price.none': 'Il catalogo non indica alcun costo.',
     'cat.none': 'Senza categoria',
@@ -4591,10 +4595,15 @@ function newCommandId() {
 // Each position is asked once per load (state.actionsAsked, cleared by load). What
 // an earlier load found stays drawn until the new answer arrives, so the buttons
 // do not blink out while a refresh asks again.
+//
+// A position given back (or being given back) is asked too: its actions stay in
+// view, greyed out (lineGone), so the reader sees what the product offered and that
+// it offers nothing more — rather than buttons the server then refuses with a 409,
+// which is what a cached answer from while it was held used to draw.
 function askLineActions(refs) {
   const asks = [];
   for (const { order: o, line: l } of refs) {
-    if (o.held || l.status !== 'done' || !l.lifecycleProcess) continue;
+    if (o.held || !(l.status === 'done' || lineGone(l)) || !l.lifecycleProcess) continue;
     const ref = `${o.id}|${lineKey(l)}`;
     if (state.actionsAsked.has(ref)) continue;
     state.actionsAsked.add(ref);
@@ -4610,18 +4619,29 @@ function askLineActions(refs) {
   if (asks.length) Promise.all(asks).then(() => render());
 }
 
+// lineGone is a position that was held and is given back, or on its way back: no
+// action can be asked of it any more (the server answers 409, heldRefusal), whatever
+// an answer read while it was still held said.
+function lineGone(line) {
+  return line.status === 'returning' || line.status === 'returned' || line.status === 'returnFailed';
+}
+
 function actionButtons(order, line) {
   const list = state.lineActions.get(`${order.id}|${lineKey(line)}`) || [];
+  // The position's own status decides first: the cached answer may be from a load
+  // before the return, when every button was still available.
+  const gone = line.status !== 'done';
   return list.map((a) => el('button', {
     class: 'linkish',
     'data-action': a.key,
-    disabled: state.busy || !a.available,
-    title: a.available ? '' : (a.why || ''),
+    disabled: state.busy || gone || !a.available,
+    title: gone ? `${t(`status.${line.status}`)} \u2013 ${t('action.gone')}` : (a.available ? '' : (a.why || '')),
     onclick: () => openAction(order, line, a),
   }, actionLabel(a)));
 }
 
 function openAction(order, line, action) {
+  if (line.status !== 'done') return;
   if (action.form) {
     harvest();
     const k = actingKey(order.id, lineKey(line), action.key);
@@ -4637,6 +4657,9 @@ function openAction(order, line, action) {
 
 // actionPanel is the open action's form, under the position it belongs to.
 function actionPanel(order, line) {
+  // A form opened while the position was held closes once it is given back: what
+  // it would send can no longer be asked.
+  if (line.status !== 'done') return null;
   const list = state.lineActions.get(`${order.id}|${lineKey(line)}`) || [];
   const action = list.find((a) => a.form && state.acting === actingKey(order.id, lineKey(line), a.key));
   if (!action) return null;
