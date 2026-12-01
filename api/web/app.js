@@ -5092,7 +5092,7 @@ async function renameProject(id, current, reload) {
 }
 
 // copyApplication copies an application into a new one on this server
-// (ADR-draft-application-copy) and opens the copy. The copy's processes and forms
+// (ADR-0571) and opens the copy. The copy's processes and forms
 // take ids of their own; its decisions share the source's models, which the toast
 // says, because a change to such a model changes both applications.
 async function copyApplication(id, current) {

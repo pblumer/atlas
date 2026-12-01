@@ -243,7 +243,7 @@ func TestHeldConstantsTools(t *testing.T) {
 
 // TestCopyApplicationTool copies an application through the tool: a dry run writes
 // nothing, the copy is a new application whose process carries the suffixed id
-// (ADR-draft-application-copy).
+// (ADR-0571).
 func TestCopyApplicationTool(t *testing.T) {
 	atlas := newAtlas(t)
 	created := callOne(t, atlas, "atlas_create_application", map[string]any{"name": "MCP Vorlage"})

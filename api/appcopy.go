@@ -18,7 +18,7 @@ import (
 	"github.com/pblumer/atlas/api/importplan"
 )
 
-// Copying an application inside one server (ADR-draft-application-copy).
+// Copying an application inside one server (ADR-0571).
 //
 // Export and import cannot do it: an import finds its application by the portable
 // key, and a process, form or decision reference is one record per id on the whole

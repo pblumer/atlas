@@ -1,4 +1,4 @@
-# ADR-DRAFT: Copying an application on the same server
+# ADR-0571: Copying an application on the same server
 
 - **Status:** Accepted
 - **Implementation:** Landed

@@ -475,7 +475,7 @@ func authoringTools() []Tool {
 		},
 		{
 			Name: "atlas_copy_application",
-			Description: "Copy a process application into a new one on this server (ADR-draft-application-copy). " +
+			Description: "Copy a process application into a new one on this server (ADR-0571). " +
 				"The copy gets the given name, a new portable key, and every process and form under its id plus one " +
 				"suffix (idSuffix, else the first free of _copy, _copy2, …), with the references between them " +
 				"rewritten — a call activity calls the copy's process, a user task opens the copy's form. Decision " +

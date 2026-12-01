@@ -2282,7 +2282,7 @@ dataset of up to 50 000 cases":
 - 🔲 Element comments / annotations.
 - 🚧 Projects/folders to organize diagrams (draft/deployment listing grows a tree): projects exist ([ADR-0034](docs/adr/0034-projects-and-artifacts.md), [ADR-0128](docs/adr/0128-process-applications.md)); nested folders do not.
 - ✅ **Copying an application on the same server**
-  ([ADR-draft-application-copy](docs/adr/draft-application-copy.md)):
+  ([ADR-0571](docs/adr/0571-application-copy.md)):
   `POST /api/v1/applications/{id}/copy`, `atlas_copy_application` and *Copy application…* create
   an independent copy — processes and forms under suffixed ids with their references rewritten,
   decision references pointing at the same models.

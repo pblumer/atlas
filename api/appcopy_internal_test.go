@@ -14,7 +14,7 @@ import (
 	"github.com/pblumer/atlas/api/capability"
 )
 
-// The pure halves of copying an application (ADR-draft-application-copy): which ids
+// The pure halves of copying an application (ADR-0571): which ids
 // the copy takes, and how its processes and its tree are rewritten to them.
 
 func TestRewriteCopyBPMN(t *testing.T) {

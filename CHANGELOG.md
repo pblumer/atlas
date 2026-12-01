@@ -22,7 +22,7 @@ _Changed_ / _Removed_ for each version.
   answer names those shared models. Information models, realizations and, for an administrator,
   constants travel; releases, deployments, instances and members stay with the source. Export and
   import could not do this, because an import finds its application by the portable key and every
-  id is one record per server (ADR-draft-application-copy).
+  id is one record per server (ADR-0571).
 
 ### Fixed
 

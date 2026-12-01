@@ -11,7 +11,7 @@ import (
 	"github.com/pblumer/atlas/api"
 )
 
-// Copying an application inside one server (ADR-draft-application-copy): the copy is
+// Copying an application inside one server (ADR-0571): the copy is
 // a new application with its own key, and every process and form gets an id of its
 // own, with the references between them rewritten, so the copy and its source can
 // be changed, published and deleted independently. Decision references are new
