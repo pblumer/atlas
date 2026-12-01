@@ -12,6 +12,20 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+## [0.32.0] — 2026-12-01
+
+**A catalogue can point elsewhere, and an application can be copied.** A product of the new
+kind `reference` (*Verweis*) lists an offer that is obtained in another portal: the shop finds
+it like any product and opens its https address instead of ordering it (ADR-0569). An
+application can be copied on the same server, with its processes, forms and the references
+between them following the copy (ADR-0571). The shop no longer offers the events of a position
+that is being given back or has been given back.
+
+0.32.0 replaces 0.31.0 in place. Neither the log nor the state changes, so a store written by
+0.31.0 is read unchanged. A rollback to 0.31.0 is safe as long as no catalogue holds a
+reference: 0.31.0 does not know the kind and refuses to publish a catalogue that names it, so
+remove references before stepping back.
+
 ### Added
 
 - **A catalogue can list a reference to another portal.** A product of kind `reference` (*Verweis*) carries an https address in `reference.url`, optionally one per catalogue language in `reference.urls`, and no lifecycle: the shop lists it in the cascade, as a tile and in the search, marks it *Externes Portal* with the target host, and opens the address in a new window instead of putting it in the basket. A save refuses an address that is not an absolute https address without user information and stores it normalised; publishing proves it again, refuses every field that would promise something Atlas keeps — processes, actions, variants, an approval rule, an order form, targets, `eligible`, a price, a service level — and any edge that touches a reference, and in a structured catalogue files it under a category and a product group like a Marktleistung. An order naming a reference is refused, and references stay out of the schedule, the list of products without approval and the fulfilment report. The Console's product editor offers the kind and the address and, for a reference, hides the order fields and names any that still hold a value, the structure kit and the pairwise form refuse an edge to a reference when it is drawn, the catalogue screen shows how many of its products are references, `atlas_save_catalog_product` declares the new fields, and the shop handbook has a section `#verweis` (ADR-0569).
@@ -19800,7 +19814,8 @@ Not for production use.
 - Recovery replays the log from genesis; log compaction / snapshotting is not
   yet implemented (Milestone 4).
 
-[Unreleased]: https://github.com/pblumer/atlas/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/pblumer/atlas/compare/v0.32.0...HEAD
+[0.32.0]: https://github.com/pblumer/atlas/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/pblumer/atlas/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/pblumer/atlas/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/pblumer/atlas/compare/v0.28.1...v0.29.0
