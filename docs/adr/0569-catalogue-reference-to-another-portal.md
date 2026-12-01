@@ -244,8 +244,12 @@ The first slice landed the server, the shop and the agent surface:
   address instead of two processes. Hiding clears nothing: a note names every hidden field that
   still holds a value, with a button *Clear these fields* that empties them on request.
 
-Not yet built from § 6: the structure view's refusal of an edge to a reference at the moment it
-is drawn, and the share of references on the catalogue screen.
+- **Structure** — the construction kit offers no reference as a part (one recorded earlier is
+  still listed, so it can be taken out), a reference has no kit of its own, and saving the kit
+  or the form *Relate two products* refuses an edge to or from a reference with the reason
+  publishing gives, writing nothing.
+
+Not yet built from § 6: the share of references on the catalogue screen.
 
 ### Consequences
 

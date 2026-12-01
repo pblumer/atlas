@@ -1881,7 +1881,8 @@ function productRow(it, iid, langs, canAssemble) {
     <td>${esc(kind.name)}${ap.ref ? ` <span class="muted">(${esc(ap.ref)})</span>` : ""}</td>
     <td>${esc(it.lifecycleProcess || it.provisionProcess || "—")}</td>
     <td class="row-actions"><button class="btn ghost" data-act="edit" data-id="${esc(it.id)}">edit</button>
-      ${canAssemble ? `<button class="btn ghost" data-act="assemble" data-id="${esc(it.id)}">assemble</button>` : ""}
+      ${canAssemble && !(it && it.kind === "reference")
+    ? `<button class="btn ghost" data-act="assemble" data-id="${esc(it.id)}">assemble</button>` : ""}
       <button class="btn ghost danger" data-act="drop" data-id="${esc(it.id)}">remove</button></td>
   </tr>`;
 }
@@ -1909,12 +1910,15 @@ function assembleKit(pid, offered, byID, langs, edges) {
   // A thing cannot be part of itself, so it is not among its own parts. The row
   // would be refused on save anyway; offering it and then refusing it is a worse
   // screen than never offering it.
-  const parts = offered.filter((i) => i !== pid);
   const standing = (other) => {
     const e = (edges || []).find((x) =>
       x.from === pid && x.to === other && STRUCTURE_IDS.includes(x.kind));
     return e ? e.kind : "none";
   };
+  // Nor is a reference (ADR-0569): it is obtained in another portal and is part of
+  // nothing. One already recorded as a part is still listed, so it can be taken out.
+  const isRef = (i) => ((byID[i] || {}).kind) === "reference";
+  const parts = offered.filter((i) => i !== pid && (!isRef(i) || standing(i) !== "none"));
   // A cell carries the control and not the word above it. The column says which
   // answer it is, once, and repeating that in every cell cost the table about 180px
   // of width — which is the difference between a kit that fits beside the product
@@ -1947,6 +1951,22 @@ function assembleKit(pid, offered, byID, langs, edges) {
       <button class="btn neutral" type="button" data-act="assemble-cancel">Cancel</button>
     </div>
   </form>`;
+}
+
+// referenceEdgeRefusal says why an edge may not be recorded because one of its ends
+// is a reference (ADR-0569 § 2), or returns "" when neither is. The reason is the
+// one publishing gives; saying it here is saying it while the person still knows
+// which choice they just made, instead of in a list of problems at publish.
+export function referenceEdgeRefusal(edge, byID, nameOf) {
+  const name = nameOf || ((i) => i);
+  const isRef = (i) => ((byID || {})[i] || {}).kind === "reference";
+  const ref = isRef(edge.from) ? edge.from : (isRef(edge.to) ? edge.to : "");
+  if (!ref) return "";
+  const other = ref === edge.from ? edge.to : edge.from;
+  const kind = (EDGE_KINDS.find((k) => k.id === edge.kind) || {}).name || edge.kind;
+  return `${name(ref)} is a reference to another portal and cannot be joined to ${name(other)} ` +
+    `(${kind}): a reference stands alone, because it is never ordered, provisioned or held. ` +
+    "Nothing was saved.";
 }
 
 // contains reports whether `whole` already carries `part`, directly or through
@@ -3254,6 +3274,9 @@ function wire({ api, apiBytes, toast, view }, cat, items, byID, langs, procIDs, 
       // publish rule and the reason to apply it now is the reader: at this moment
       // they know which choice they just made, and at publish they have a list of
       // problems about a catalogue they have since edited.
+      const nameOfRef = (i) => textOf((byID[i] || {}).texts, langs, i);
+      const refused = chosen.map((e) => referenceEdgeRefusal(e, byID, nameOfRef)).find(Boolean);
+      if (refused) { toast(refused, "err"); return; }
       const looped = chosen.find((e) => contains(kept, e.to, pid));
       if (looped) {
         const nameOf = (i) => textOf((byID[i] || {}).texts, langs, i);
@@ -3385,6 +3408,9 @@ function wire({ api, apiBytes, toast, view }, cat, items, byID, langs, procIDs, 
       const f = new FormData(e.target);
       const from = f.get("from"), to = f.get("to"), kind = f.get("kind");
       if (from === to) { toast("A product cannot relate to itself", "err"); return; }
+      const refused = referenceEdgeRefusal({ from, to, kind }, byID,
+        (i) => textOf((byID[i] || {}).texts, langs, i));
+      if (refused) { toast(refused, "err"); return; }
       const have = cat.edges || [];
       // An incompatibility is symmetric, so the mirror of one already recorded is
       // the same fact said backwards rather than a second one. Added anyway it

@@ -613,6 +613,12 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   product's information, each an inline SVG with no glyph beside it and a name for screen
   readers; their stroke is the shop's accent and follows a catalogue theme's.
 
+- **`catalog-reference-edges.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
+  a **reference stands alone** in the structure. The construction kit offers no reference
+  as a part, lists one recorded earlier so it can be taken out and refuses to keep it, a
+  reference has no kit of its own, and the form *Relate two products* refuses a reference
+  with the reason and writes nothing.
+
 - **`catalog-reference-form.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
   the product editor while the kind is a **reference**. The order fields and the
   *How it is fulfilled* section are hidden, state, window, picture and address stay, and
