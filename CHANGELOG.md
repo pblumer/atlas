@@ -12,6 +12,10 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+### Added
+
+- **A catalogue can list a reference to another portal.** A product of kind `reference` (*Verweis*) carries an https address in `reference.url`, optionally one per catalogue language in `reference.urls`, and no lifecycle: the shop lists it in the cascade, as a tile and in the search, marks it *Externes Portal* with the target host, and opens the address in a new window instead of putting it in the basket. A save refuses an address that is not an absolute https address without user information and stores it normalised; publishing proves it again, refuses every field that would promise something Atlas keeps — processes, actions, variants, an approval rule, an order form, targets, `eligible`, a price, a service level — and any edge that touches a reference, and in a structured catalogue files it under a category and a product group like a Marktleistung. An order naming a reference is refused, and references stay out of the schedule, the list of products without approval and the fulfilment report. The Console's product editor offers the kind and the address, `atlas_save_catalog_product` declares the new fields, and the shop handbook has a section `#verweis` (ADR-0569).
+
 ## [0.31.0] — 2026-12-01
 
 **A hold is a position, not a product.** The inventory keyed what somebody holds by person and

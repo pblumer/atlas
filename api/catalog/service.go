@@ -602,6 +602,16 @@ func (s *Service) HandleSaveItem(w http.ResponseWriter, r *http.Request) {
 		httpapi.Error(w, http.StatusBadRequest, "a product needs an id")
 		return
 	}
+	// A reference's address reaches every reader of the shop, so a malformed one is
+	// refused where it is written, and a valid one is stored in the form the shop
+	// will open — what the Console shows after the save is what a reader is sent to
+	// (ADR-0569 § 4). Publishing proves it again for drafts written another way.
+	ref, refErr := normaliseReference(in.Reference)
+	if refErr != nil {
+		httpapi.Error(w, http.StatusBadRequest, refErr.Error())
+		return
+	}
+	in.Reference = ref
 	now := s.now()
 	in.UpdatedAt = now
 

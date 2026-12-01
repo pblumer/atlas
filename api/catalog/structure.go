@@ -33,10 +33,11 @@ func checkStructure(in Input, byID map[string]Item, add func(Problem)) bool {
 
 	for _, it := range items {
 		switch it.Kind {
-		case "", ItemOffering, ItemService:
+		case "", ItemOffering, ItemService, ItemReference:
 		default:
 			add(Problem{Item: it.ID, Message: "names kind " + quote(string(it.Kind)) +
-				"; an item is a Marktleistung (\"offering\") or a service (\"service\")"})
+				"; an item is a Marktleistung (\"offering\"), a service (\"service\") " +
+				"or a reference to another portal (\"reference\")"})
 		}
 	}
 
@@ -77,6 +78,8 @@ func checkStructure(in Input, byID map[string]Item, add func(Problem)) bool {
 			checkOffering(it, byID, wholes[it.ID], parts[it.ID], includes[it.ID], add)
 		case ItemService:
 			checkService(it, byID, wholes[it.ID], parts[it.ID], add)
+		case ItemReference:
+			checkFiledReference(it, add)
 		}
 	}
 	return true
@@ -129,6 +132,23 @@ func checkService(it Item, byID map[string]Item, wholes, parts []string, add fun
 		described(it.CategoryTexts) || described(it.ProductGroupTexts) {
 		add(Problem{Item: it.ID, Message: "is a service and carries a category or product " +
 			"group; headings belong to the Marktleistung, and the shop never reads them on a part"})
+	}
+}
+
+// checkFiledReference holds a reference in a structured catalogue to the headings a
+// Marktleistung carries: it sits in the cascade beside the Marktleistungen, at the
+// level a person orders from, so the shop files it the same way (ADR-0569 § 2).
+// That it stands alone in the graph is checkReferenceEdges', in every catalogue.
+func checkFiledReference(it Item, add func(Problem)) {
+	if strings.TrimSpace(it.Category) == "" {
+		add(Problem{Item: it.ID, Message: "is a reference that names no category; " +
+			"a structured catalogue files every reference under a category and a product " +
+			"group, beside the Marktleistungen"})
+	}
+	if strings.TrimSpace(it.ProductGroup) == "" {
+		add(Problem{Item: it.ID, Message: "is a reference that names no product group; " +
+			"a structured catalogue files every reference under a category and a product " +
+			"group, beside the Marktleistungen"})
 	}
 }
 

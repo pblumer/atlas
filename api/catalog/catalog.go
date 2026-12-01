@@ -502,6 +502,11 @@ type Item struct {
 	// frozen into a release like every other field, so a release says which pages
 	// its content was copied from and when.
 	ContentSource *ContentSource `json:"contentSource,omitempty"`
+	// Reference is where an item of kind [ItemReference] sends the reader, and is
+	// set on such an item and on no other (ADR-0569). A reference is found in the
+	// shop like any product and is never ordered here: the address is the whole of
+	// what it offers.
+	Reference *Reference `json:"reference,omitempty"`
 	// Revision is optimistic concurrency, the same field and the same rule the
 	// capability map uses: a write that states a revision is refused when the
 	// stored record has moved past it, rather than silently overwriting somebody
@@ -540,7 +545,51 @@ const (
 	// provisions autonomously, has no parts, carries no heading, and is ordered
 	// only as part of a Marktleistung — included, or ticked as an option.
 	ItemService ItemKind = "service"
+	// ItemReference is a Verweis: an entry obtained in another portal, which the
+	// shop lists so that it is found where a person looks, and opens instead of
+	// ordering (ADR-0569). It binds no lifecycle, asks no approval, is part of
+	// nothing and is never held. It is valid in every catalogue, structured or not.
+	ItemReference ItemKind = "reference"
 )
+
+// IsReference reports whether the item is a reference to another portal rather
+// than something Atlas fulfils.
+func (it Item) IsReference() bool { return it.Kind == ItemReference }
+
+// FiledUnderHeadings reports whether a structured catalogue files an item of this
+// kind under a category and a product group: the Marktleistung a person orders,
+// and the reference that sits beside it in the cascade (ADR-0569 § 2).
+func (k ItemKind) FiledUnderHeadings() bool { return k == ItemOffering || k == ItemReference }
+
+// Reference is the address a reference opens (ADR-0569 § 1).
+//
+// One address with optional per-language overrides rather than one per language
+// required, because most portals choose the language themselves, and a catalogue
+// declaring three languages should not have to enter the same address three times.
+type Reference struct {
+	// URL is the address the shop opens. Required, and an absolute https address
+	// (see [ReferenceAddress]).
+	URL string `json:"url"`
+	// URLs overrides URL for a language tag, for a portal that keeps one address
+	// per language. A language without an entry opens URL.
+	URLs map[string]string `json:"urls,omitempty"`
+}
+
+// Copy returns a reference that shares nothing with r, so that a release cannot
+// be reached by an edit to the catalogue it was published from.
+func (r *Reference) Copy() *Reference {
+	if r == nil {
+		return nil
+	}
+	out := &Reference{URL: r.URL}
+	if r.URLs != nil {
+		out.URLs = make(map[string]string, len(r.URLs))
+		for lang, u := range r.URLs {
+			out.URLs[lang] = u
+		}
+	}
+	return out
+}
 
 // EdgeKind distinguishes the two questions an edge can answer. They are different
 // questions and were conflated in the record this implements: structure says what

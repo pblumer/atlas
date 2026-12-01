@@ -39,7 +39,8 @@ type CapabilityLookup interface {
 	CapabilityHeading(key string) (CapabilityHeading, bool, error)
 }
 
-// HeadingProblems holds every Marktleistung of a structured release to the register:
+// HeadingProblems holds every Marktleistung and every reference (ADR-0569) of a
+// structured release to the register:
 // its category names a capability, its product group names one, the category
 // requires the product group, and neither is deprecated. A release that is not
 // structured is not asked anything — its headings are words, as ADR-0360 decided.
@@ -58,7 +59,7 @@ func HeadingProblems(rel Release, caps CapabilityLookup) []Problem {
 	}
 	read := cachedLookup(caps)
 	for _, it := range rel.Items {
-		if it.Kind != ItemOffering {
+		if !it.Kind.FiledUnderHeadings() {
 			continue
 		}
 		category, catOK := headingRecord(it, "category", it.Category, read, &problems)
@@ -100,7 +101,7 @@ func headingRecord(it Item, label, key string, read func(string) (CapabilityHead
 	return CapabilityHeading{}, false
 }
 
-// WordHeadings gives each Marktleistung's headings a wording in every declared
+// WordHeadings gives each Marktleistung's and reference's headings a wording in every declared
 // language the product left unworded, taken from the capability's name. The
 // product's own wording wins: the register keeps one name, and a catalogue offered
 // in French says its heading in French. Called on a release's frozen items after
@@ -127,7 +128,7 @@ func WordHeadings(items []Item, languages []string, caps CapabilityLookup) {
 		return texts
 	}
 	for i := range items {
-		if items[i].Kind != ItemOffering {
+		if !items[i].Kind.FiledUnderHeadings() {
 			continue
 		}
 		items[i].CategoryTexts = word(items[i].Category, items[i].CategoryTexts)

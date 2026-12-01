@@ -1123,6 +1123,9 @@ export function productBody(f, { productID, homeCatalog, langs, stored }) {
     ...was,
     id: productID, homeCatalog, state: f.get("state"), texts,
     kind: f.get("kind") || "",
+    // Only a reference opens an address; on any other kind it is dropped, because
+    // publishing refuses it there (ADR-0569).
+    reference: referenceFrom(f, langs || [], was.reference),
     icon: f.get("icon") || "",
     descriptions: bound ? was.descriptions : descriptions,
     // The binding itself is never sent back. It is the server's (only linking,
@@ -2501,12 +2504,16 @@ function productForm(it, cat, langs, procIDs, formList, items, dir, people, apps
           A <b>Marktleistung</b> is the whole somebody orders, assembled from services like a
           house from bricks; it carries the category and product group. A <b>service</b> is one
           brick: its own lifecycle process, no parts, no heading, ordered only as part of a
-          Marktleistung.</span>
+          Marktleistung. A <b>reference</b> (Verweis) is obtained in another portal: the shop
+          lists it and opens its address instead of ordering it, in every catalogue
+          (ADR-0569).</span>
         <select name="kind">
           <option value="" ${!v.kind ? "selected" : ""}>&mdash; not declared</option>
           <option value="offering" ${v.kind === "offering" ? "selected" : ""}>Marktleistung</option>
           <option value="service" ${v.kind === "service" ? "selected" : ""}>Service</option>
+          <option value="reference" ${v.kind === "reference" ? "selected" : ""}>Reference to another portal (Verweis)</option>
         </select></label>
+      ${referenceField(v.reference, langs)}
       <label class="field wide">Icon
         <span class="muted" style="display:block; margin:2px 0 6px">The symbol the shop's
           tile layout draws on this product's tile and page. A name, not a picture: the
@@ -3586,6 +3593,44 @@ function wire({ api, apiBytes, toast, view }, cat, items, byID, langs, procIDs, 
 // A name and a delivery time in working days. The per-language names are drawn only
 // for a catalogue with more than one language; a name in a language the catalogue
 // does not declare survives a save made here, as the texts do.
+
+// ---------- A reference's address (ADR-0569) ----------
+//
+// The https address a reference opens, and optionally one per declared language for
+// a portal that keeps one address per language. The server refuses anything but an
+// absolute https address and stores it normalised; an address for a language this
+// catalogue does not declare survives a save made here, as the texts do.
+
+function referenceField(ref, langs) {
+  const v = ref || {};
+  const per = langs.length > 1 ? `<span class="muted" style="display:block; margin:8px 0 6px">Per
+      language, optional &mdash; leave a box empty and that language opens the address above.</span>
+    ${langFields("ref-url", langs, v.urls, { placeholder: "https://portal.example.org/fr" })}` : "";
+  return `<div class="field wide" data-reference>Portal address (only for a reference)
+    <span class="muted" style="display:block; margin:2px 0 6px">Where the shop sends the reader
+      of a reference: an absolute <code>https</code> address. The shop shows the host beside the
+      link and opens it in a new window; Atlas never fetches it. Ignored for every other kind.</span>
+    <input name="ref-url" type="url" value="${esc(v.url || "")}" autocomplete="off"
+      placeholder="https://portal.example.org/">
+    ${per}</div>`;
+}
+
+// referenceFrom reads the address back, and only for a reference. An empty address
+// is sent as typed, so the publish refuses it with its reason instead of this form
+// dropping the reference silently.
+export function referenceFrom(f, langs, was) {
+  if (f.get("kind") !== "reference") return undefined;
+  const urls = { ...((was && was.urls) || {}) };
+  if (langs.length > 1) {
+    for (const l of langs) {
+      const val = String(f.get(`ref-url-${l}`) || "").trim();
+      if (val) urls[l] = val; else delete urls[l];
+    }
+  }
+  const out = { url: String(f.get("ref-url") || "").trim() };
+  if (Object.keys(urls).length) out.urls = urls;
+  return out;
+}
 
 function serviceLevelField(sl, langs) {
   const v = sl || {};

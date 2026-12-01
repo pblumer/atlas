@@ -1,9 +1,9 @@
 # ADR-0569: A catalogue may carry a reference, an entry that sends the reader to another portal and is never ordered in Atlas
 
-- **Status:** Proposed
-- **Implementation:** Not started
+- **Status:** Accepted
+- **Implementation:** Partial
 - **Date:** 2026-11-30
-- **Deciders:** requested 2026-11-30 by the maintainer, who asked whether a catalogue can list a product that consists only of a link to another web portal. Proposed for the maintainers' and the catalogue owner's acceptance.
+- **Deciders:** requested 2026-11-30 by the maintainer, who asked whether a catalogue can list a product that consists only of a link to another web portal. Accepted by the maintainer on 2026-12-01.
 - **Open question:** whether following a reference must leave a trace — who left the shop for which portal, and when. This record decides that it leaves none: the shop opens the address and Atlas records nothing, because a reference grants nothing and an inventory row for it would claim a right nobody holds. If the catalogue owner needs to know how often a reference is used, or an audit needs to show that a person was pointed to the right portal, a count or a log event would be needed, and neither is designed here. Nobody has asked for it yet.
 - **Question checked:** 2026-11
 
@@ -214,6 +214,37 @@ references; mapping them is that system's business. The ArchiMate import produce
 references. MCP tools that save a catalogue product carry the field. A hub bundle carries
 it with the catalogue.
 
+### As built (2026-12-01)
+
+The first slice landed the server, the shop and the agent surface:
+
+- **Model** — `ItemReference`, `Item.Reference` and `Reference` in `api/catalog/catalog.go`;
+  the rules in `api/catalog/reference.go` (`ReferenceAddress`, `checkReference`,
+  `checkReferenceEdges`).
+- **Save and publish** — `HandleSaveItem` refuses a malformed address with 400 and stores a
+  valid one normalised; `checkItems` holds a reference to `checkReference` instead of
+  `checkBindings`; `checkStructure` accepts the kind and files it under headings in a
+  structured catalogue, and `HeadingProblems` and `WordHeadings` treat it like a
+  Marktleistung. The release copies the address, and leaves references out of the waves and
+  out of `withoutApproval`.
+- **Order** — `place` refuses a selection naming a reference before it is expanded. A shop
+  order task reaches the same `place`; a command task acts on a held position, and a
+  reference is never held. The fulfilment report skips references; the approver and delivery
+  reports find nothing to say about them.
+- **Shop** — `api/web/shop.js` marks a reference in the cascade, the search, the tiles and the
+  product page, draws a link with the host instead of a basket control, opens it with
+  `rel="noopener noreferrer"`, and puts into an href only an absolute https address. The shop
+  handbook has a section `#verweis`.
+- **Agents** — `atlas_save_catalog_product` declares `kind: "reference"` and `reference`.
+- **Console** — the product editor offers the kind *Reference to another portal (Verweis)* and
+  a field for the address, with one box per declared language; the save sends `reference` for
+  a reference alone and drops it for every other kind.
+
+Not yet built from § 6: hiding the process, action, approval, variant, form, target and policy
+fields while the kind is a reference — until then the form shows them and publishing refuses
+each one that is filled — the structure view's refusal of an edge to a reference at the moment
+it is drawn, and the share of references on the catalogue screen.
+
 ### Consequences
 
 - **Positive:**
@@ -293,6 +324,20 @@ or `applyToState` path is touched, and no event type is added.
   a published outcome so that the shop can open a page.
 - Bad: the address reaches the reader through a process variable, which is a weaker
   place to constrain it than a catalogue field checked at publish.
+
+## Correction (2026-12-01): a product's own description already links
+
+The context and option 4 above say that an address written into a description is plain
+text. That holds for a description a content source supplies (ADR-0491), which keeps a link's
+label only. It does not hold for a product's own description: the shop renders it as Markdown
+through the Console's closed renderer (ADR-0250), and `[label](https://…)` becomes a link there.
+Option 4 therefore exists already for unbound products, and its last "Bad" applies only to bound
+ones.
+
+The decision stands, because the reason option 4 was rejected is the first "Bad", not the
+last: a product whose description links to another portal still binds a lifecycle, is still
+put in a basket and still produces an order, an approval and an inventory row for something
+Atlas never delivers.
 
 ## Links
 
