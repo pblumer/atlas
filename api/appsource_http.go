@@ -228,32 +228,7 @@ func (s *Server) importSourceFiles(r *http.Request, files []sourceFile, decide i
 		return fail(http.StatusBadRequest, err.Error())
 	}
 
-	caller := sourceCaller{
-		authorize: func(app project) (int, string) {
-			// Editor is the bar: an import rewrites the application's artifacts. An
-			// application this server has never seen is created instead, which needs no
-			// role — it is the same act as creating one through the API.
-			code, msg := s.checkProjectRole(r, app, ScopeRoleEditor)
-			if code == http.StatusNotFound {
-				// The caller has no role at all, so the rule hides the application's
-				// existence (ADR-0071). Say it in the terms this request used — it named a
-				// key, not an id — without revealing that the key is in fact taken.
-				msg = "no application with that key"
-			}
-			return code, msg
-		},
-		sees: func(app project) bool {
-			code, _ := s.checkProjectRole(r, app, ScopeRoleViewer)
-			return code == 0
-		},
-		admin: s.isAdmin(r),
-		audit: func(appID string, changes []constantChange) error {
-			return s.recordConstantChanges(r, appID, changes)
-		},
-	}
-	if p := httpapi.PrincipalFrom(r.Context()); p != nil {
-		caller.ownerID = p.UserID
-	}
+	caller := s.sourceCallerFor(r)
 	var (
 		res        sourceImportResult
 		applyErr   error
@@ -351,4 +326,36 @@ func pendingConstants(plan sourceImportResult, offered []heldConstant) map[strin
 		}
 	}
 	return out
+}
+
+// sourceCallerFor is the caller of a request that writes a source tree — an import,
+// or a copy (appcopy.go) — as applySourceTree needs to know it.
+func (s *Server) sourceCallerFor(r *http.Request) sourceCaller {
+	caller := sourceCaller{
+		authorize: func(app project) (int, string) {
+			// Editor is the bar: an import rewrites the application's artifacts. An
+			// application this server has never seen is created instead, which needs no
+			// role — it is the same act as creating one through the API.
+			code, msg := s.checkProjectRole(r, app, ScopeRoleEditor)
+			if code == http.StatusNotFound {
+				// The caller has no role at all, so the rule hides the application's
+				// existence (ADR-0071). Say it in the terms this request used — it named a
+				// key, not an id — without revealing that the key is in fact taken.
+				msg = "no application with that key"
+			}
+			return code, msg
+		},
+		sees: func(app project) bool {
+			code, _ := s.checkProjectRole(r, app, ScopeRoleViewer)
+			return code == 0
+		},
+		admin: s.isAdmin(r),
+		audit: func(appID string, changes []constantChange) error {
+			return s.recordConstantChanges(r, appID, changes)
+		},
+	}
+	if p := httpapi.PrincipalFrom(r.Context()); p != nil {
+		caller.ownerID = p.UserID
+	}
+	return caller
 }

@@ -164,6 +164,7 @@ var mcpToolRoutes = map[string]string{
 	"atlas_create_application":           "POST /api/v1/applications",
 	"atlas_list_applications":            "GET /api/v1/applications",
 	"atlas_delete_application":           "DELETE /api/v1/applications/{id}",
+	"atlas_copy_application":             "POST /api/v1/applications/{id}/copy",
 	"atlas_save_draft":                   "POST /api/v1/drafts",
 	"atlas_save_form":                    "POST /api/v1/forms",
 	"atlas_upload_decision_model":        "POST /api/v1/dmn-models",

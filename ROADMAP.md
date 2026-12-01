@@ -2281,6 +2281,11 @@ dataset of up to 50 000 cases":
 - 🚧 Minimap, align/distribute, element color/appearance: align and distribute are on the bpmn-js context menu; a minimap and element colour are not built.
 - 🔲 Element comments / annotations.
 - 🚧 Projects/folders to organize diagrams (draft/deployment listing grows a tree): projects exist ([ADR-0034](docs/adr/0034-projects-and-artifacts.md), [ADR-0128](docs/adr/0128-process-applications.md)); nested folders do not.
+- ✅ **Copying an application on the same server**
+  ([ADR-draft-application-copy](docs/adr/draft-application-copy.md)):
+  `POST /api/v1/applications/{id}/copy`, `atlas_copy_application` and *Copy application…* create
+  an independent copy — processes and forms under suffixed ids with their references rewritten,
+  decision references pointing at the same models.
 - ✅ **Deleting an application with everything it owns**
   ([ADR-0468](docs/adr/0468-deleting-an-application-with-its-contents.md)):
   the delete dialog offers to keep the contents (Not assigned) or to remove every deployed version
