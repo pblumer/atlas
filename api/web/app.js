@@ -4351,6 +4351,7 @@ async function viewProjectDetail(id, pane = "artifacts") {
 
     const projItems = ungrouped ? [] : [
       { label: tr("application.menu.export"), icon: "🗂", act: "srcexport" },
+      ...(proj.protected ? [] : [{ label: tr("application.menu.copy"), icon: "⧉", act: "copyproj" }]),
       ...(rl.length ? [{ label: tr("application.menu.validate"), icon: "✔", act: "valproj" }] : []),
       ...(AUTH.enabled && isOwner ? [{ label: tr("application.menu.share"), icon: "👤", act: "shareproj" }] : []),
       ...(isOwner ? [{ label: tr("application.menu.rename"), icon: "✎", act: "renproj" }] : []),
@@ -4433,6 +4434,7 @@ async function viewProjectDetail(id, pane = "artifacts") {
         case "import": importArtifact(ungrouped ? "" : id, render); break;
         case "import-mim": importMIM(ungrouped ? "" : id, render); break;
         case "srcexport": downloadApplicationSource(id); break;
+        case "copyproj": copyApplication(id, proj.name); break;
         case "newdec": createDecision(ungrouped ? "" : id); break;
         case "newref": createDmnRef(ungrouped ? "" : id, render); break;
         case "shareproj": shareProject(proj, render); break;
@@ -5087,6 +5089,24 @@ async function renameProject(id, current, reload) {
     toast(tr("application.renamed"), "ok");
   } catch (e) { toast(tr("application.renameFailed", { error: e.message }), "err"); }
   await reload();
+}
+
+// copyApplication copies an application into a new one on this server
+// (ADR-0571) and opens the copy. The copy's processes and forms
+// take ids of their own; its decisions share the source's models, which the toast
+// says, because a change to such a model changes both applications.
+async function copyApplication(id, current) {
+  const name = window.prompt(tr("application.copy.prompt"), tr("application.copy.defaultName", { name: current }));
+  if (name == null) return;
+  const trimmed = name.trim();
+  if (!trimmed) { toast(tr("application.nameRequired"), "err"); return; }
+  let res;
+  try {
+    res = await api("POST", `/api/v1/applications/${encodeURIComponent(id)}/copy`, { name: trimmed });
+  } catch (e) { toast(tr("application.copyFailed", { error: e.message }), "err"); return; }
+  const shared = (res.sharedModels || []).length;
+  toast(shared ? trPlural("application.copiedShared", shared, { name: res.name }) : tr("application.copied", { name: res.name }), "ok");
+  location.hash = `#/modeler/p/${encodeURIComponent(res.applicationId)}`;
 }
 
 // deleteProject deletes an application either way

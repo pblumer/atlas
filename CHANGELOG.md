@@ -15,6 +15,20 @@ _Changed_ / _Removed_ for each version.
 ### Added
 
 - **A catalogue can list a reference to another portal.** A product of kind `reference` (*Verweis*) carries an https address in `reference.url`, optionally one per catalogue language in `reference.urls`, and no lifecycle: the shop lists it in the cascade, as a tile and in the search, marks it *Externes Portal* with the target host, and opens the address in a new window instead of putting it in the basket. A save refuses an address that is not an absolute https address without user information and stores it normalised; publishing proves it again, refuses every field that would promise something Atlas keeps — processes, actions, variants, an approval rule, an order form, targets, `eligible`, a price, a service level — and any edge that touches a reference, and in a structured catalogue files it under a category and a product group like a Marktleistung. An order naming a reference is refused, and references stay out of the schedule, the list of products without approval and the fulfilment report. The Console's product editor offers the kind and the address, `atlas_save_catalog_product` declares the new fields, and the shop handbook has a section `#verweis` (ADR-0569).
+- **An application can be copied on the same server.** `POST /api/v1/applications/{id}/copy`,
+  the MCP tool `atlas_copy_application` and *Copy application…* in the application's menu create
+  a new application from an existing one. Every process and form takes its id plus one suffix
+  (`_copy`, `_copy2`, … or a chosen `idSuffix`), and the references between them follow: a call
+  activity calls the copy's process, a user task opens the copy's form, the diagram names the
+  copy's process. Decision references become new records that point at the same models, and the
+  answer names those shared models. Information models, realizations and, for an administrator,
+  constants travel; releases, deployments, instances and members stay with the source. Export and
+  import could not do this, because an import finds its application by the portable key and every
+  id is one record per server (ADR-0571).
+
+### Fixed
+
+- **The events of a position given back are greyed out in "My services".** The shop kept the actions it had read while a position was still held, so after a return the buttons under *Possible events* stayed pressable and a press drew the server's 409 ("an action is asked only of a held right"). The position's own status now decides first: a position being given back, given back, or whose return failed shows its events disabled, with the reason as tooltip; an action form opened before the return closes with it. After a reload the events of such a position stay in view, greyed out, instead of disappearing.
 
 ## [0.31.0] — 2026-12-01
 

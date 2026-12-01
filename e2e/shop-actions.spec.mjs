@@ -65,6 +65,12 @@ function installFixture(form) {
   };
   // Every catalogue this person reaches (ADR-0522).
   ROUTES["/api/v1/shop/catalogs"] = [ROUTES["/api/v1/shop/catalog"]];
+  window.__returnMailbox = () => {
+    ORDER.lines[0].status = "returned";
+    ACTIONS.actions = ACTIONS.actions.map((a) => ({ ...a, available: false,
+      why: "the position is returned; an action is asked only of a held right" }));
+  };
+  if (window.localStorage.getItem("fixture.returned") === "1") window.__returnMailbox();
   const json = (body) => Promise.resolve(new Response(JSON.stringify(body), {
     status: 200, headers: { "content-type": "application/json" },
   }));
@@ -77,6 +83,12 @@ function installFixture(form) {
     if (ask && init && init.method === "POST") {
       window.__asked.push({ action: ask[1], body: JSON.parse(init.body) });
       return json({ action: ask[1], instanceKey: 77, process: "mbx-strand" });
+    }
+    // The mailbox given back: the line is returned, and the server answers its
+    // actions as it does for a position no longer held (heldRefusal).
+    if (path === "/api/v1/orders/ord_own/lines/mailbox/return" && init && init.method === "POST") {
+      window.__returnMailbox();
+      return json({});
     }
     if (Object.prototype.hasOwnProperty.call(ROUTES, path)) return json(ROUTES[path]);
     window.__unmatched.push(path);
@@ -158,4 +170,38 @@ test("a return only an operator gives is not offered to the holder", async ({ pa
   const token = page.locator(".svc-detail .lines > li", { hasText: "token" });
   await expect(token).toBeVisible();
   await expect(token.getByRole("button", { name: "Return" })).toHaveCount(0);
+});
+
+// A position given back offers nothing more. Its buttons stay in view, greyed out
+// with the reason in the reader's language — the answer read while it was still
+// held must not leave them pressable, which drew the server's 409.
+test("the actions of a position given back are greyed out", async ({ page }) => {
+  page.on("dialog", (d) => d.accept());
+  const row = mailbox(page);
+  await expect(row.getByRole("button", { name: "Reset password" })).toBeEnabled();
+  // A form opened before the return closes with it.
+  await row.getByRole("button", { name: "Extend storage" }).click();
+  await expect(page.getByLabel("Quota in GB")).toBeVisible({ timeout: 10000 });
+  await row.getByRole("button", { name: "Return" }).click();
+  for (const name of ["Extend storage", "Reset password"]) {
+    const b = row.getByRole("button", { name });
+    await expect(b).toBeDisabled();
+    await expect(b).toHaveAttribute("title", "Returned \u2013 No more events can be asked of it");
+  }
+  await expect(page.getByLabel("Quota in GB")).toHaveCount(0);
+  await expect(row.getByRole("button", { name: "Return" })).toHaveCount(0);
+  expect(await asked(page)).toEqual([]);
+});
+
+test("a position already given back shows its actions greyed out after a reload", async ({ page }) => {
+  await page.evaluate(() => window.localStorage.setItem("fixture.returned", "1"));
+  // A fresh page, not a reload: the reload keeps the opened entry in the address.
+  await page.goto("/shop.html");
+  await page.getByRole("button", { name: "My services" }).click();
+  await page.locator(".cell button.label", { hasText: "mailbox" }).click();
+  const row = mailbox(page);
+  const b = row.getByRole("button", { name: "Reset password" });
+  await expect(b).toBeDisabled({ timeout: 10000 });
+  await expect(b).toHaveAttribute("title", /^Returned \u2013 /);
+  await page.evaluate(() => window.localStorage.removeItem("fixture.returned"));
 });

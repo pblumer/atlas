@@ -474,6 +474,52 @@ func authoringTools() []Tool {
 			},
 		},
 		{
+			Name: "atlas_copy_application",
+			Description: "Copy a process application into a new one on this server (ADR-0571). " +
+				"The copy gets the given name, a new portable key, and every process and form under its id plus one " +
+				"suffix (idSuffix, else the first free of _copy, _copy2, …), with the references between them " +
+				"rewritten — a call activity calls the copy's process, a user task opens the copy's form. Decision " +
+				"references become new records pointing at the SAME models (sharedModels in the answer): changing " +
+				"such a model changes both applications. Releases, deployments, instances, members and start grants " +
+				"are not copied. Returns the new application's id under applicationId and, under ids, each source " +
+				"artifact's new id. Pass dryRun=true to see the plan without writing anything.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"id":       stringProp("The source application id (from atlas_list_applications)."),
+					"name":     stringProp("The copy's name, e.g. \"Onboarding Schulung\"."),
+					"idSuffix": stringProp("Optional suffix every process and form id of the copy takes, e.g. \"_schulung\" (letters, digits, _ - . only). Refused when an id it gives is already taken."),
+					"constants": map[string]any{"type": "boolean",
+						"description": "Copy the application's constants too (default true); only an administrator's copy sets them."},
+					"dryRun": map[string]any{"type": "boolean",
+						"description": "Answer the plan alone; nothing is written."},
+				},
+				"required": []any{"id", "name"},
+			},
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				id, err := argString(args, "id")
+				if err != nil {
+					return "", err
+				}
+				name, err := argString(args, "name")
+				if err != nil {
+					return "", err
+				}
+				payload := map[string]any{"name": name}
+				if sfx := optString(args, "idSuffix"); sfx != "" {
+					payload["idSuffix"] = sfx
+				}
+				if v, ok := args["constants"].(bool); ok {
+					payload["constants"] = v
+				}
+				if args["dryRun"] == true {
+					payload["dryRun"] = true
+				}
+				body, _ := json.Marshal(payload)
+				return asText(c.post("/api/v1/applications/"+url.PathEscape(id)+"/copy", "application/json", body))
+			},
+		},
+		{
 			Name: "atlas_delete_application",
 			Description: "Delete a design-time process application by id. The operation is idempotent. " +
 				"By default it removes only an empty application container, and is refused while the " +

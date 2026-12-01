@@ -1911,6 +1911,12 @@ func (s *Server) apiRoutes() []apiRoute {
 			summary: "Revoke a user's membership on an application (ADR-0071)", tag: "Applications", role: RoleModeler, resp: jsonBody("Updated application", tObject())}},
 		{"POST", "/api/v1/applications/{id}/validate", s.handleValidateProject, apiOp{
 			summary: "Validate an application's artifacts", tag: "Applications", role: RoleModeler, resp: jsonBody("Validation result", tObject())}},
+		{"POST", "/api/v1/applications/{id}/copy", s.handleCopyApplication, apiOp{
+			summary: "Copy an application into a new one on this server: the new name, a new portable key, and every process and form under its id plus one suffix — idSuffix when given (refused with 409 when an id it gives is taken), else the first of _copy, _copy2, … that leaves every id free — with the references between them rewritten (a process's id, processRef, a call activity's processId, the diagram's bpmnElement, a user task's formId). Decision references become new records pointing at the same models, which sharedModels names. Information models and realizations travel; the copy proposes nothing to the capability map. Releases, deployments, instances, members, start grants, decision drafts and Panorama models stay with the source. constants (default true) copies the application's constants, set only for an administrator as an import sets them; dryRun answers the plan alone. Viewer on the source; the copy is private and the caller's; the protected system application is refused (ADR-0571)", tag: "Applications", role: RoleModeler,
+			req: jsonBody("Copy", schemaObj(map[string]any{
+				"name": tString(), "idSuffix": tString(), "constants": tBool(), "dryRun": tBool(),
+			}, "name")),
+			resp: jsonBody("The import result of the copy, with sourceId, ids (source ref to the copy's id) and sharedModels", tObject())}},
 		{"POST", "/api/v1/applications/{id}/adopt", s.handleAdoptArtifacts, apiOp{
 			summary: "File artifacts that belong to no application under this one: deployed processes (every version, and the other pools of a collaboration), drafts, forms, decision references (with their unfiled decision drafts), decision drafts and decision deployments. Only what belongs to no application — no tag, or an application that no longer exists — may be adopted; one that cannot refuses the whole request with 409 and nothing is written. Needs editor on the application and on each artifact (ADR-0544)", tag: "Applications", role: RoleModeler,
 			req: jsonBody("What to adopt", schemaObj(map[string]any{
