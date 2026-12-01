@@ -24,6 +24,10 @@ _Changed_ / _Removed_ for each version.
   import could not do this, because an import finds its application by the portable key and every
   id is one record per server (ADR-draft-application-copy).
 
+### Fixed
+
+- **The events of a position given back are greyed out in "My services".** The shop kept the actions it had read while a position was still held, so after a return the buttons under *Possible events* stayed pressable and a press drew the server's 409 ("an action is asked only of a held right"). The position's own status now decides first: a position being given back, given back, or whose return failed shows its events disabled, with the reason as tooltip; an action form opened before the return closes with it. After a reload the events of such a position stay in view, greyed out, instead of disappearing.
+
 ## [0.31.0] — 2026-12-01
 
 **A hold is a position, not a product.** The inventory keyed what somebody holds by person and
