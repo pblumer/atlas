@@ -242,3 +242,42 @@ func TestAStoreKeyedByProductIsMigratedOnOpen(t *testing.T) {
 		_ = s.Close()
 	}
 }
+
+// TestADamagedHoldIsAnErrorNotAnAbsence: a hold whose value cannot be decoded is
+// damage, and every read and end of that item's positions says so rather than
+// answering "nothing held" — which would let a weaker source write beside it, or
+// leave a return reporting success over a record it never closed. Opening a store
+// whose product-keyed rows include one is refused for the same reason: the
+// migration cannot compute a position for what it cannot read.
+func TestADamagedHoldIsAnErrorNotAnAbsence(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	if err := s.db.Set(keyEntitlement("usr_ada", "vpn", "ord_1", ""), []byte{0x01}, pebble.Sync); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	if _, _, err := s.Entitlement("usr_ada", "vpn"); err == nil {
+		t.Error("Entitlement over a damaged hold: err = nil, want a decode error")
+	}
+	tx := s.NewTransaction()
+	if _, err := tx.EndEntitlementRows("usr_ada", "vpn", 9000, model.EndCorrected, ""); err == nil {
+		t.Error("EndEntitlementRows over a damaged hold: err = nil, want a decode error")
+	}
+	if _, err := tx.EndHoldRow("usr_ada", "vpn", "ord_1", "", 9000, model.EndReturned, ""); err == nil {
+		t.Error("EndHoldRow over a damaged hold: err = nil, want a decode error")
+	}
+	_ = tx.Close()
+
+	// As a store written before positions: no marker, and the damaged row among
+	// the ones the migration has to read.
+	if err := s.db.Delete(keyMeta(metaEntitlementPositionsV1), pebble.Sync); err != nil {
+		t.Fatalf("Delete marker: %v", err)
+	}
+	_ = s.Close()
+	if s, err := Open(dir); err == nil {
+		_ = s.Close()
+		t.Error("a store with a damaged hold opened as though it had migrated")
+	}
+}
