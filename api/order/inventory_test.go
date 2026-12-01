@@ -178,7 +178,7 @@ func TestAReturnedLineStopsBeingHeld(t *testing.T) {
 	}
 	// And it names the position, not the product: the recipient may hold a second
 	// laptop through another order, and giving this one back must not end the
-	// record of that one (ADR-draft-entitlement-per-position).
+	// record of that one (ADR-0570).
 	if r := inv.revoked[0]; r.OrderID != "ord_1" || r.VariantID != "14zoll" {
 		t.Errorf("revoked position = order %q variant %q, want ord_1 / 14zoll", r.OrderID, r.VariantID)
 	}

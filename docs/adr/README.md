@@ -657,6 +657,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0567](0567-agent-transcript-and-answer.md) | An agent is shown its own run again, and its answer can be held to a shape | Accepted | Landed |
 | [0568](0568-mcp-worker.md) | An MCP server is a Worker, and one of its tools is a task | Accepted | Landed |
 | [0569](0569-catalogue-reference-to-another-portal.md) | A catalogue may carry a reference, an entry that sends the reader to another portal and is never ordered in Atlas | Proposed | Not started |
+| [0570](0570-entitlement-per-position.md) | A hold is a position, not a product | Accepted | Landed |
 
 ## The two states of a record
 

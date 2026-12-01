@@ -5304,7 +5304,7 @@ function entryMatches(rel, e, st) {
 // after the name its order form gave it (positionName), so two Team Sites are told
 // apart by their own names; with the open action's form beneath.
 //
-// Every position is a hold of its own (ADR-draft-entitlement-per-position), so each
+// Every position is a hold of its own (ADR-0570), so each
 // can be given back on its own here, beside what else can be asked of it. Where two
 // positions would read the same — two environments answered «Developer» on the
 // first field of their form — the order they came with is added, because a button
@@ -5510,7 +5510,7 @@ function renderServicesList(rel, shown, open, lineOf) {
     const found = e.mine ? lineOf.get(e.id) : null;
     // The row's X gives back the one position there is. Where somebody holds more
     // than one, it would have to pick, so it is not offered: each position is given
-    // back on its own under the entry's actions (ADR-draft-entitlement-per-position).
+    // back on its own under the entry's actions (ADR-0570).
     const can = found && st.n <= 1 && returnable(found.order, found.line);
     const entry = e.mine ? state.heldEntry.get(e.id) : null;
     const newest = e.refs[0] && e.refs[0].order;

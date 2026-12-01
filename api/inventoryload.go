@@ -116,7 +116,7 @@ const (
 	// reads the inventory at all. Writing legacy beside an ordered right would
 	// record the person as holding the product twice, once on knowledge worse than
 	// the order that produced it — and before holds were keyed by position
-	// (ADR-draft-entitlement-per-position) it replaced the ordered right outright,
+	// (ADR-0570) it replaced the ordered right outright,
 	// discarding the order and the approval behind it.
 	invKeep = "keep"
 	// invNoSubject is an observation whose subject resolves to no account.

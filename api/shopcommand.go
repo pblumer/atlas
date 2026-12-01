@@ -136,7 +136,7 @@ func shopCommandResult(d *compiler.ConnectorTaskDetail, commandID string) job.Co
 // A recipient who holds the product through two orders is refused rather than
 // answered with one of them: a command addressed by person and product cannot say
 // which environment it means, and picking one is how the wrong one is reset
-// (ADR-draft-entitlement-per-position, as ADR-0384 refuses a product an order
+// (ADR-0570, as ADR-0384 refuses a product an order
 // carries twice).
 func (s *Server) heldPosition(recipient, product string) (orderID, position string, held bool, err error) {
 	if recipient == "" {

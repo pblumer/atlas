@@ -1,4 +1,4 @@
-# ADR-DRAFT: A hold is a position, not a product
+# ADR-0570: A hold is a position, not a product
 
 - **Status:** Accepted
 - **Implementation:** Landed

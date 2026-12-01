@@ -20,7 +20,7 @@ _Changed_ / _Removed_ for each version.
   ends that position in the inventory, the history and the event feed, leaving every other
   position standing. An existing store is rewritten to the new key once when it opens; a hold
   the old key had already overwritten is not brought back and is recovered by reconciliation
-  (ADR-draft-entitlement-per-position).
+  (ADR-0570).
 - **Each position in "My services" can be given back on its own.** Under an entry's events every
   held position has its own *Return*, the count shows how many positions somebody holds, and two
   positions whose order forms gave them the same name carry their order number. The row's X is
@@ -30,7 +30,7 @@ _Changed_ / _Removed_ for each version.
 - **A command addressed by person and product refuses a product held twice.** A shop command
   task that names a recipient and a product, and finds the product held through two orders, is
   refused with `SHOP_COMMAND_REFUSED` instead of acting on whichever grant was newest
-  (ADR-draft-entitlement-per-position).
+  (ADR-0570).
 
 ## [0.30.0] — 2026-11-30
 

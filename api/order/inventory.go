@@ -49,7 +49,7 @@ type Grant struct {
 // It names the position — the order and the variant — and not only the product,
 // because the recipient may hold the same product through another order, and
 // giving this one back must end the record of this one and no other
-// (ADR-draft-entitlement-per-position).
+// (ADR-0570).
 type Revocation struct {
 	Principal string
 	ItemID    string

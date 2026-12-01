@@ -2152,7 +2152,7 @@ func New(proc *engine.Processor, store *state.Store, dataDir string, opts ...Opt
 		func(r order.Revocation) error {
 			// The position, not the product: the recipient may hold the same
 			// product through another order, and that hold stays
-			// (ADR-draft-entitlement-per-position).
+			// (ADR-0570).
 			s.do(func() {
 				if r.Outcome.Set() {
 					s.proc.RevokeHoldWithOutcome(r.Principal, r.ItemID, r.OrderID, r.VariantID, r.At,

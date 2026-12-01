@@ -8,7 +8,7 @@ import (
 	"github.com/pblumer/atlas/state"
 )
 
-// One hold per position, through the log (ADR-draft-entitlement-per-position).
+// One hold per position, through the log (ADR-0570).
 //
 // The state package holds the key; these hold the fold to it: a revocation that
 // names a position ends that position and no other, one that names none ends the

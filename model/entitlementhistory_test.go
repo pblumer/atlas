@@ -134,7 +134,7 @@ func TestARowThatNamesNobodyOrNothingIsRefused(t *testing.T) {
 // TestARevocationOfOnePositionSaysSo, and one written before positions did not.
 //
 // The marker is what lets the fold tell "give back this environment" from "the
-// whole product is gone" (ADR-draft-entitlement-per-position). A revocation
+// whole product is gone" (ADR-0570). A revocation
 // written before it existed must decode as the whole product, because that is
 // what it ended when it was written.
 func TestARevocationOfOnePositionSaysSo(t *testing.T) {

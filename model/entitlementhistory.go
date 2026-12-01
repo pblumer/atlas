@@ -123,7 +123,7 @@ type EntitlementHistoryValue struct {
 
 	// Exact is set on a revocation that names one position — the hold of OrderID
 	// and VariantID — rather than the whole product
-	// (ADR-draft-entitlement-per-position). It says what the event asks to end,
+	// (ADR-0570). It says what the event asks to end,
 	// so it is meaningful on the event and never set on a stored row.
 	//
 	// Unset is the whole product, and that is not a default chosen for

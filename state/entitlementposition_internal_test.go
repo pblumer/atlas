@@ -8,7 +8,7 @@ import (
 	"github.com/pblumer/atlas/model"
 )
 
-// One hold per position (ADR-draft-entitlement-per-position).
+// One hold per position (ADR-0570).
 //
 // The inventory used to key a hold by (principal, item), so the second of two
 // Power Platform environments ordered on two orders replaced the first, and

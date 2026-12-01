@@ -152,7 +152,7 @@ func (s *Server) handleRevokeDiscrepancy(w http.ResponseWriter, r *http.Request)
 // Every position, because the finding is about the product: the target system
 // does not have it at all, so no hold of it is true. Each by its own revocation,
 // because the event feed publishes the hold an event ended and an event that ended
-// several could publish only one (ADR-draft-entitlement-per-position). The holds
+// several could publish only one (ADR-0570). The holds
 // are read off the loop (ADR-0239); one granted between the read and the
 // revocation stays, which is a fresh claim the next reconciliation compares again.
 func (s *Server) correctHolds(principal, itemID string, at int64, by string) error {

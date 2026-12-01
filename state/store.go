@@ -149,7 +149,7 @@ func Open(dir string, opts ...Option) (*Store, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("state: backfill scope-trigger index: %w", err)
 	}
-	// A hold is keyed by its position since ADR-draft-entitlement-per-position. A
+	// A hold is keyed by its position since ADR-0570. A
 	// store written before keys it by product, and a key the reads no longer form
 	// is a hold nobody can find or end — so each is rewritten once, from the value
 	// it carries, before the processor reads one.
@@ -604,7 +604,7 @@ func (s *Store) backfillRuntimeCountersIfNeeded() error {
 }
 
 // metaEntitlementPositionsV1 marks that every hold is keyed by its position
-// (ADR-draft-entitlement-per-position).
+// (ADR-0570).
 const metaEntitlementPositionsV1 = "entitlement_positions_v1"
 
 // migrateEntitlementPositionsIfNeeded rewrites every hold written under the
@@ -1648,7 +1648,7 @@ func (q queries) Entitlements(fn func(v *model.EntitlementValue) error) error {
 // scan per product would make the question cost the inventory.
 //
 // A principal can hold several positions of one item
-// (ADR-draft-entitlement-per-position). Where they disagree about where the
+// (ADR-0570). Where they disagree about where the
 // knowledge came from, the best origin answers — ordered before adopted before
 // legacy — because the caller asking is deciding whether a weaker source may
 // write over it, and the answer has to be "no" while anything better stands.

@@ -232,7 +232,7 @@ func (t *Tx) PutJob(key uint64, v *model.JobValue) error {
 // one that is already there replaces it, which is how a re-grant of the same
 // position reads: one entitlement with a new start, not two overlapping ones. A
 // second position of the same item — another order, another variant — is a hold
-// of its own (ADR-draft-entitlement-per-position).
+// of its own (ADR-0570).
 func (t *Tx) PutEntitlement(v *model.EntitlementValue) error {
 	return t.b.Set(keyEntitlement(v.Principal, v.ItemID, v.OrderID, v.VariantID), t.encodeValue(v), nil)
 }
@@ -314,7 +314,7 @@ func (t *Tx) EndEntitlementRows(principal, itemID string, endedAt int64,
 // by its order and variant — and answers the history row it wrote, or nil when
 // that position was not held. Every other position of the same item stays held:
 // giving back one of two environments ends the record of that one
-// (ADR-draft-entitlement-per-position). It reads through the transaction for the
+// (ADR-0570). It reads through the transaction for the
 // reasons [Tx.EndEntitlementRows] gives.
 func (t *Tx) EndHoldRow(principal, itemID, orderID, variantID string, endedAt int64,
 	reason model.HoldEnd, endedBy string) (*model.EntitlementHistoryValue, error) {

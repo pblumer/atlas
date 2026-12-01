@@ -72,7 +72,7 @@ an engine state-model change with its own replay and history consequences
 ([ADR-0346](0346-entitlement-history.md)), and it belongs in its own decision.
 
 *Amended 2026-12-01:* that decision is
-[ADR-draft-entitlement-per-position](draft-entitlement-per-position.md). A hold is keyed
+[ADR-0570](0570-entitlement-per-position.md). A hold is keyed
 by its position — the order and the variant — and a return ends that position alone.
 
 ## Alternatives

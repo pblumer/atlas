@@ -9,7 +9,7 @@ import (
 )
 
 // One hold per position, at the callers that end or address holds
-// (ADR-draft-entitlement-per-position). Each of them used to name a product, which
+// (ADR-0570). Each of them used to name a product, which
 // was right while a person could hold a product once and is wrong now that two
 // orders give two holds.
 

@@ -330,7 +330,7 @@ func (s *Server) returnOrderedRight(held model.EntitlementValue, by, reason stri
 
 // heldRight reads what the inventory records for this position, if anything: the
 // hold the row was asked about, by its order and variant, and not another position
-// of the same product (ADR-draft-entitlement-per-position).
+// of the same product (ADR-0570).
 //
 // One person's holdings are a prefix scan, so this is cheap — but a scan is still a
 // scan, and ADR-0239 puts scans off the loop whatever their expected size. The

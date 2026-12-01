@@ -52,7 +52,7 @@ const (
 	cfElementTermination     columnFamily = 0x27 // elTerm:<procDefKey>:<piKey>:<elementId> → int64 count
 	cfElementTerminationAgg  columnFamily = 0x28 // elTermAgg:<procDefKey>:<elementId> → int64 cumulative terminations (merge)
 	cfInstanceByElement      columnFamily = 0x29 // piByEl:<procDefKey>:<elementId>:<piKey>:<elKey> → nil
-	cfEntitlement            columnFamily = 0x2A // ent:<principal>:0x00:<itemId>:0x00:<orderId>:0x00:<variantId> → EntitlementValue (ADR-0312, ADR-draft-entitlement-per-position)
+	cfEntitlement            columnFamily = 0x2A // ent:<principal>:0x00:<itemId>:0x00:<orderId>:0x00:<variantId> → EntitlementValue (ADR-0312, ADR-0570)
 	cfEntitlementHistory     columnFamily = 0x2B // entHist:<principal>:0x00:<endedAt>:<itemId>[:0x00:<orderId>:0x00:<variantId>] → EntitlementHistoryValue (ADR-0346)
 	cfTriggerReceipt         columnFamily = 0x2C // trigRcpt:<source>:0x00:<triggerId> → instanceKey(8) at(8) (ADR-0425)
 	cfActionOutcome          columnFamily = 0x2D // actOut:<order>:0x00:<position>:0x00:<commandId> → ActionOutcomeValue (ADR-0429)
@@ -823,7 +823,7 @@ func entitlementItemPrefix(principal, itemID string) []byte {
 //
 // A hold used to be keyed by (principal, item), so the second of two Power
 // Platform environments replaced the first and giving one back deleted the
-// record of both (ADR-draft-entitlement-per-position). A position is what an
+// record of both (ADR-0570). A position is what an
 // order line is: the order, and within it the variant (ADR-0384 keys a line by
 // item and variant, so the pair is unique inside one order). A hold nothing
 // ordered — adopted, legacy — has no order, and is keyed by its variant alone.

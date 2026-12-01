@@ -131,7 +131,7 @@ type recertifyInput struct {
 func rowID(campaign, principal, itemID, variantID, orderID string) string {
 	seed := campaign + "\x00" + principal + "\x00" + itemID + "\x00" + variantID
 	// The order, where there is one: two positions of one product are two holds
-	// and two questions (ADR-draft-entitlement-per-position). Left out where there
+	// and two questions (ADR-0570). Left out where there
 	// is none, so a right nothing ordered keeps the id it always had.
 	if orderID != "" {
 		seed += "\x00" + orderID

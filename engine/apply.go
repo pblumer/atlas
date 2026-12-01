@@ -379,7 +379,7 @@ func applyToState(tx *stateTx, h model.RecordHeader, v *inflightValue) error {
 			var row *model.EntitlementHistoryValue
 			if e.Exact {
 				// One position, the hold an order line granted
-				// (ADR-draft-entitlement-per-position).
+				// (ADR-0570).
 				r, err := tx.EndHoldRow(e.Principal, e.ItemID, e.OrderID, e.VariantID,
 					e.EndedAt, e.EndedReason, e.EndedBy)
 				if err != nil || r == nil {

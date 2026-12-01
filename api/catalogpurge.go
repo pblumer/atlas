@@ -592,7 +592,7 @@ func (s *Server) stopPurgedWork(w purgeWork, by string, at int64) error {
 		}
 		// Each hold by its position: a purged order ends the holds it granted, not
 		// the same product held through an order that stays
-		// (ADR-draft-entitlement-per-position).
+		// (ADR-0570).
 		for _, h := range w.holds {
 			s.proc.RevokeHold(h.principal, h.item, h.order, h.variant, at, model.EndCorrected, by)
 		}

@@ -22,7 +22,7 @@ import "github.com/pblumer/atlas/model"
 // Granting a position already held replaces it, which is how a re-grant after a
 // revocation reads: one entitlement with a new start, rather than two overlapping
 // ones nobody can subtract. Another position of the same item — another order,
-// another variant — is a hold of its own (ADR-draft-entitlement-per-position).
+// another variant — is a hold of its own (ADR-0570).
 func (p *Processor) GrantEntitlement(v model.EntitlementValue) {
 	p.queue = append(p.queue, Command{
 		ValueType: model.VTEntitlement,
@@ -32,7 +32,7 @@ func (p *Processor) GrantEntitlement(v model.EntitlementValue) {
 }
 
 // RevokeEntitlement enqueues the fact that a principal no longer holds an item —
-// any position of it (ADR-draft-entitlement-per-position). To end one position,
+// any position of it (ADR-0570). To end one position,
 // [Processor.RevokeHold].
 // Revoking something nobody was recorded as holding is a no-op rather than an
 // error: it is the state the caller asked for, and refusing it would make a
@@ -64,7 +64,7 @@ func (p *Processor) RevokeEntitlement(principal, itemID string, at int64,
 
 // RevokeHold enqueues the fact that a principal no longer holds one position of an
 // item: the hold the order OrderID granted, of variant VariantID
-// (ADR-draft-entitlement-per-position). Every other position of the same item
+// (ADR-0570). Every other position of the same item
 // stays held — giving back one of two environments ends the record of that one.
 // A position nobody holds is a no-op, as [Processor.RevokeEntitlement] is.
 //

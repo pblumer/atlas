@@ -4,7 +4,7 @@
 // What was reported (2026-12-01): somebody holding two Power Platform environments,
 // both answered «Developer» on the first field of their order form, saw "1×", two
 // rows of events that read the same, and only one X that gave back "the product".
-// Every position is a hold of its own now (ADR-draft-entitlement-per-position):
+// Every position is a hold of its own now (ADR-0570):
 // the count is two, each row says which order it is, each can be given back on its
 // own, and the row's X — which would have to pick one — is not offered.
 //
