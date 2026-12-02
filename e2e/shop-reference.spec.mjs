@@ -107,15 +107,34 @@ test("the info panel of a reference says where it leads and nothing about orderi
   await expect(dialog.locator("a.ref-button .ref-host")).toHaveText("portal.example.org");
 });
 
-test("a reference's tile and page lead to the portal, and the bottom row adds nothing", async ({ page }) => {
+test("a reference's tile is the link: a click opens the portal in a new tab", async ({ page, context }) => {
   await openShop(page, "tiles");
-  const tile = page.locator("button.tile", { hasText: "Mobile subscription" });
+  const tile = page.locator("a.tile", { hasText: "Mobile subscription" });
+  await expect(tile.locator(".tile-kind")).toHaveText("External portal");
+  await expect(tile.locator(".tile-parts")).toHaveText("portal.example.org ↗");
+  await expect(tile).toHaveAttribute("href", "https://portal.example.org/en/abo");
+  await expect(tile).toHaveAttribute("target", "_blank");
+  await expect(tile).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(tile).toHaveAttribute("aria-label", /Mobile subscription: Go to portal \(portal\.example\.org\), opens in a new tab/);
+
+  // The click opens a new tab and leaves the shop where it was: no product page.
+  // The portal itself is not fetched — the test only needs the tab to open.
+  await context.route("https://portal.example.org/**", (route) => route.fulfill({ body: "portal" }));
+  const [tab] = await Promise.all([context.waitForEvent("page"), tile.click()]);
+  await tab.waitForLoadState();
+  expect(tab.url()).toBe("https://portal.example.org/en/abo");
+  await expect(page.locator(".product-page")).toHaveCount(0);
+  await expect(page.locator("a.tile", { hasText: "Mobile subscription" })).toBeVisible();
+});
+
+test("a reference whose address the shop may not open keeps its page, with no link", async ({ page }) => {
+  await openShop(page, "tiles");
+  await expect(page.locator("a.tile", { hasText: "Broken reference" })).toHaveCount(0);
+  const tile = page.locator("button.tile", { hasText: "Broken reference" });
   await expect(tile.locator(".tile-kind")).toHaveText("External portal");
   await tile.click();
-  await expect(page.locator(".product-page h2")).toHaveText("Mobile subscription");
-
-  await expect(page.locator(".page-main a.ref-button")).toHaveAttribute("href", "https://portal.example.org/en/abo");
-  await expect(page.locator(".product-page")).not.toContainText("Order for");
+  await expect(page.locator(".product-page h2")).toHaveText("Broken reference");
+  await expect(page.locator(".product-page a.ref-button")).toHaveCount(0);
   await expect(page.locator(".product-page")).not.toContainText("Approval");
   // With an empty basket there is nothing for the row's button to do: it does not
   // put a reference in.

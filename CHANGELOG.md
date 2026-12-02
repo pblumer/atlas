@@ -12,6 +12,10 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+### Changed
+
+- **A reference's tile opens its portal.** In the shop's tile layout a click on the tile of a reference now opens the portal in a new tab, instead of a product page with a *Zum Portal* button; the tile shows *Externes Portal* and the target host. A reference whose address the shop may not open keeps its page, without a link (ADR-0569, amendment of 2026-12-02).
+
 ## [0.32.0] — 2026-12-01
 
 **A catalogue can point elsewhere, and an application can be copied.** A product of the new

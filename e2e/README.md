@@ -637,8 +637,9 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   *External portal* with the target host and carries a link instead of a basket control,
   in the page's language, into a new window without an opener or a referrer; an address
   that is not https is never put into an href; its info panel says where it leads and
-  nothing about ordering; its tile is marked, its page leads to the portal and the bottom
-  row puts nothing in the basket.
+  nothing about ordering; its tile is the link, marked with the host, and a click opens the
+  portal in a new tab without a product page; a reference whose address may not be opened
+  keeps its page, with no link, and the bottom row puts nothing in the basket.
 
 - **`shop-loading.spec.mjs`**: the shop **while it loads**, against a catalogue route
   that answers only when the test lets it. It says "Loading the shop …", and not that
