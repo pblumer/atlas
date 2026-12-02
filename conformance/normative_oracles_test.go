@@ -158,16 +158,3 @@ func TestCON2UnsupportedVariantsHaveExactDiagnostics(t *testing.T) {
 		})
 	}
 }
-
-// TestCON2ComplexGatewayIsNotAFalsePositive verifies a known valid, unimplemented
-// construct is rejected by name rather than silently interpreted as XOR.
-func TestCON2ComplexGatewayIsNotAFalsePositive(t *testing.T) {
-	xml := []byte(`<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p" isExecutable="true"><startEvent id="start"/><complexGateway id="complex"/><endEvent id="end"/><sequenceFlow id="f1" sourceRef="start" targetRef="complex"/><sequenceFlow id="f2" sourceRef="complex" targetRef="end"/></process></definitions>`)
-	_, err := compiler.Parse(7, 1, bytes.NewReader(xml))
-	if err == nil || !strings.Contains(err.Error(), "complexGateway") ||
-		!strings.Contains(err.Error(), "complex") {
-		t.Fatalf("Complex Gateway must be explicitly refused by id; got %v", err)
-	}
-	// A direct test is a diagnostic oracle only, not a normative support pass.
-	// Keep the unsupported construct explicit in the candidate register.
-}

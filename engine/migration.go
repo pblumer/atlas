@@ -78,6 +78,15 @@ func ValidateMigration(from, to *compiler.CompiledProcess, live []MigrationEleme
 	}
 
 	for _, el := range live {
+		// A complex gateway's parked tokens and reset markers are keyed by the incoming
+		// flow they came on, and a migration carries flow indexes over unchanged. Until
+		// that is mapped, rebinding one could make the gateway count the wrong flows
+		// (ADR-0551).
+		if el.ElementId >= 0 && int(el.ElementId) < from.NodeCount() &&
+			from.Node(el.ElementId).Type == compiler.TypeComplexGateway {
+			add(el, "waits on a complex gateway, whose state is kept per incoming flow; migrating it is not supported yet")
+			continue
+		}
 		target, ok := mapping[el.ElementId]
 		if !ok {
 			// The token would sit on an index that means something else in the target

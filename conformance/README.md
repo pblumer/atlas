@@ -152,8 +152,8 @@ growing set of negative models. Planned extensions, roughly in order:
   tasks) — each a row that flips from 🔲 to ✅ in `COVERAGE.md`.
 - More **differential** reference translations, growing the cross-engine subset
   beyond pure control flow (see [`differential/README.md`](differential/README.md)).
-- More negative models for **actually unsupported** constructs (Complex Gateway,
-  parallel/instantiating event gateways, root conditional start, sequential Ad-Hoc
+- More negative models for **actually unsupported** constructs (parallel/instantiating
+  event gateways, root conditional start, sequential Ad-Hoc
   Sub-Process). Terminate End and Escalation are **already implemented** in compiler
   and engine; they lack complete central-suite normative fixtures and must not be
   presented as rejected/unavailable.

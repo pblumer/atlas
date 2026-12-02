@@ -39,7 +39,7 @@ class ConformanceRegistryTests(unittest.TestCase):
 
     def test_known_unsupported_cannot_become_implemented(self):
         altered = deepcopy(self.data)
-        next(x for x in altered["requirements"] if x["id"] == "FLOW-10")["implementation"] = "implemented"
+        next(x for x in altered["requirements"] if x["id"] == "FLOW-08")["implementation"] = "implemented"
         self.assert_invalid(altered, "known gap")
 
     def test_refuse_unapproved_compliance_claim(self):

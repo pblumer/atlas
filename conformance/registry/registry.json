@@ -199,18 +199,27 @@
       "conformanceClass": "process-execution",
       "clause": "13.4",
       "applicability": "required",
-      "implementation": "unsupported",
+      "implementation": "partial",
       "verification": "package-tested",
       "sourceRefs": [
         "compiler/validation.go",
-        "compiler/process.go"
+        "compiler/process.go",
+        "compiler/scope_compile.go",
+        "engine/complexgateway.go"
       ],
       "testRefs": [
-        "compiler/parse_test.go:TestParseUnsupportedElementMessage",
-        "conformance/normative_oracles_test.go:TestCON2ComplexGatewayIsNotAFalsePositive"
+        "compiler/parse_test.go:TestParseComplexGatewayNeedsAnActivationCondition",
+        "conformance/normative_complex_test.go:TestCON2ComplexGatewayStructuredDiscriminator",
+        "conformance/normative_complex_test.go:TestCON2ComplexGatewayStructuredPartialJoin",
+        "conformance/normative_complex_test.go:TestCON2ComplexGatewayBlockingDiscriminator",
+        "conformance/normative_complex_test.go:TestCON2ComplexGatewayBlockingPartialJoin",
+        "conformance/normative_complex_test.go:TestCON2ComplexGatewayResetWithoutAToken",
+        "conformance/normative_complex_test.go:TestCON2ComplexGatewayActivationThatCannotRoute",
+        "conformance/normative_complex_test.go:TestCON2ComplexGatewayWithoutActivationConditionIsRefused",
+        "conformance/normative_complex_test.go:TestCON3ComplexGatewayRecoversWaitingForReset"
       ],
       "scenarioIds": [],
-      "limitations": "Refused at deploy by name as `<complexGateway>`, anchored on the gateway element (ADR-0547); never interpreted as another gateway kind. CON6 candidate.",
+      "limitations": "Runs both phases of Table 13.5 since ADR-0551 part 2: activation over `activationCount`/`activatedFlows`, reset by the inclusive-join rule over per-flow reach sets, outgoing flows evaluated with `waitingForStart`. Follows Table 13.5 where §10.6.5 contradicts it (a reset may produce tokens). A gateway without an activation condition is refused (`complex.activation-condition`), stricter than the optional attribute. The token simulation does not model it. WCP-9/28/30/31 have own oracles, not independent pattern verification.",
       "reviewState": "provisional"
     },
     {

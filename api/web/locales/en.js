@@ -3018,7 +3018,6 @@ export default {
 
   // The BPMN editor: elements the engine cannot run yet, the problems bar, the token
   // simulation's bar, and the marks drawn on the canvas.
-  "bpmn.unsup.complexGateway": "Complex gateways aren't supported yet",
   "bpmn.unsup.dataStore": "Data stores aren't supported yet",
   "bpmn.unsup.eventGateway": "atlas runs an event-based gateway only as the exclusive deferred choice inside a running instance: the first event wins and the others are withdrawn. An instantiating or parallel event gateway is refused at deploy; to start the process on any of several events, use message, timer or signal start events",
   "bpmn.unsup.conditionalStart": "A conditional start event runs only inside an event subprocess: before an instance exists there are no variables for its condition to read. Use a conditional catch, boundary event or event subprocess, or start with the message or timer that observes the condition",
@@ -3360,6 +3359,7 @@ export default {
   "processDoc.type.ParallelGateway": "Parallel gateway (AND)",
   "processDoc.type.InclusiveGateway": "Inclusive gateway (OR)",
   "processDoc.type.EventBasedGateway": "Event-based gateway",
+  "processDoc.type.ComplexGateway": "Complex gateway",
   "processDoc.type.SequenceFlow": "Sequence flow",
   "processDoc.type.Participant": "Pool",
   "processDoc.type.Lane": "Lane",
@@ -3724,6 +3724,7 @@ export default {
   // The headings of the BPMN properties panel's groups. A heading keeps its English text as the
   // group's identity in data-group (pgroup.js), so <h3 data-group="General"> shows bpmn.group.general.
   "bpmn.group.process": "Process",
+  "bpmn.group.activationCondition": "Activation condition (FEEL)",
   "bpmn.group.conditionFeel": "Condition (FEEL)",
   "bpmn.group.behaviour": "Behaviour",
   "bpmn.group.startVariables": "Start variables",
@@ -5401,6 +5402,8 @@ export default {
   "pnl.main.call.propChild": "Return all child variables out",
   "pnl.main.call.propHint": "With a box <b>unchecked</b>, only the matching mappings below cross that direction — the child sees only what you map in, or the caller gets back only what you map out (isolation).",
   "pnl.main.flow.defaultHint": "This is the gateway's <b>default flow</b> — taken when no other branch's condition matches, so it carries no condition of its own.",
+  "pnl.main.complex.activationHint": "Evaluated whenever a token waits on an incoming flow. <code>activatedFlows</code> is the number of incoming flows that have a token; <code>activationCount</code> maps each incoming flow id to its waiting tokens. When it holds, the gateway fires once and then waits until no token can still reach the flows it got nothing on (reset).",
+  "pnl.main.flow.complexCondHint": "Evaluated twice: when the gateway fires (<code>waitingForStart</code> is true) and when it resets (false). Every branch whose condition holds is taken; a branch without a condition is taken both times.",
   "pnl.main.flow.condHint": "Evaluated when the token reaches the gateway; the first branch whose condition holds is taken.",
   "pnl.main.flow.designHas": "A FEEL condition is set on this branch — edit it in the <b>Implement</b> tab.",
   "pnl.main.flow.designSet": "Set this branch's FEEL condition in the <b>Implement</b> tab.",
