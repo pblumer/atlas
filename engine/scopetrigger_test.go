@@ -191,7 +191,8 @@ func TestIterationTriggersAreDisarmedFromTheScopeIndex(t *testing.T) {
 }
 
 // Completing N parallel subprocess iterations is linear in N: each completion
-// reads its own scope's triggers, not every live element instance. Quadratic
+// reads its own scope's triggers, not every live element instance, and asks
+// whether a token is still entering its scope without scanning the queue. Quadratic
 // growth multiplies the time by 16 from 2,000 to 8,000 iterations (measured
 // before the index: 0.23 s at 250, 1.5 s at 500, 41 s at 1,000); this allows 10.
 func TestParallelSubprocessIterationsCompleteInLinearTime(t *testing.T) {

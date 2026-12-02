@@ -2,6 +2,7 @@ package engine
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/pblumer/atlas/compiler"
@@ -442,17 +443,26 @@ func (c *ProcessingContext) TokenCanStillReach(procKey, scopeKey uint64, nodeId 
 // same reason that is safe across a restart: the queue is the batch's continuation,
 // restored on recovery (ADR-0271), so the commands seen here are the ones a resumed
 // processor sees.
+//
+// The answer comes from [flowIndex] rather than a scan of the queue, which made a
+// parallel multi-instance body quadratic in its iteration count.
 func (c *ProcessingContext) TokenEntering(scopeKey uint64) bool {
-	return activationEntering(c.p.queue[c.p.batchPos+1:], scopeKey) ||
-		activationEntering(c.p.followups, scopeKey)
+	p := c.p
+	got := p.flowIn.entering(p.queue, p.followups, p.batchPos, scopeKey)
+	if verifyFlowIndex {
+		want := activationEntering(p.queue[p.batchPos+1:], scopeKey) ||
+			activationEntering(p.followups, scopeKey)
+		if got != want {
+			panic(fmt.Sprintf("flow index says a token entering scope %d is %v, the queue says %v", scopeKey, got, want))
+		}
+	}
+	return got
 }
 
-// activationEntering is TokenEntering over one command list.
+// activationEntering is TokenEntering over one command list, by scanning it.
 func activationEntering(cmds []Command, scopeKey uint64) bool {
 	for i := range cmds {
-		cmd := &cmds[i]
-		if cmd.ValueType == model.VTElementInstance && cmd.Intent == model.IntentActivating &&
-			cmd.Value.element.FlowScopeKey == scopeKey && cmd.Value.element.SourceFlowId >= 0 {
+		if scope, ok := flowActivationScope(&cmds[i]); ok && scope == scopeKey {
 			return true
 		}
 	}
