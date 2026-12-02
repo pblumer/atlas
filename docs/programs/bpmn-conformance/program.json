@@ -7,7 +7,7 @@
   "last_reviewed": "2026-11-10",
   "plan": "../../planning/bpmn-conformance-program.md",
   "milestone": "../../../ROADMAP.md#milestone-1--core-bpmn-",
-  "next_action": "Decide whether instances hung before ADR-0551 part 1 need an operator action or a startup sweep; choose the next CON6 slice (parallel/instantiating event gateways, cyclic inclusive joins, sequential ad-hoc, process-level conditional start). Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
+  "next_action": "Review ADR-draft-release-hung-inclusive-joins (operator action to release inclusive joins hung before ADR-0551 part 1); then choose the next CON6 slice (parallel/instantiating event gateways, cyclic inclusive joins, sequential ad-hoc, process-level conditional start). Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
   "slices": [
     {
       "id": "CON0",
@@ -152,7 +152,8 @@
         "../../../conformance/normative_diagnostics_test.go",
         "../../adr/0551-complex-gateway.md",
         "../../../conformance/normative_joins_test.go",
-        "../../../conformance/normative_complex_test.go"
+        "../../../conformance/normative_complex_test.go",
+        "../../adr/draft-release-hung-inclusive-joins.md"
       ]
     }
   ]
