@@ -13,7 +13,15 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Fixed
-
+- **An inclusive join no longer waits for a branch that ended elsewhere.** A join fires when no
+  token can still reach it (BPMN 2.0.2 Table 13.3). Atlas checked that only when a token arrived
+  at the join, so a join whose remaining branch ended at another end event, was interrupted by a
+  boundary event or left on a flow that does not lead to the join waited for an arrival that
+  never came, and the instance never completed. The join is now re-checked whenever a token
+  leaves in its instance, with the same rule an arrival uses. A join parked on a routing incident
+  stays parked until the incident is resolved. An instance that already hangs this way and has
+  nothing else running does not move by itself after the upgrade: nothing in it leaves, so
+  nothing re-checks it (ADR-0551).
 - **A large parallel multi-instance no longer slows down as its iterations finish.** Each time a subprocess iteration ended, the engine scanned every command still queued to find out whether a token was on its way into that iteration's scope, so completing N parallel iterations cost O(N²): about 0.8 s of CPU at 16,000 iterations, fourfold with every doubling. The engine now keeps a count of the queued flow activations per scope and answers from it; the engine's tests check every answer against the scan.
 
 ## [0.32.1] — 2026-12-02
