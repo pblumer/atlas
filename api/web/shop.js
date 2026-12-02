@@ -158,6 +158,7 @@ const STRINGS = {
     'ref.mark': 'Externes Portal',
     'ref.open': 'Zum Portal',
     'ref.note': 'Wird in einem anderen Portal bezogen und hier nicht bestellt. Der Link öffnet das Portal in einem neuen Fenster.',
+    'ref.newTab': 'öffnet in einem neuen Tab',
     'act.place': 'bestellen >',
     'act.cancelLines': 'Leistung(en) kündigen',
     'act.changeLine': 'Leistung mutieren',
@@ -449,6 +450,7 @@ const STRINGS = {
     'ref.mark': 'External portal',
     'ref.open': 'Go to portal',
     'ref.note': 'Obtained in another portal and not ordered here. The link opens the portal in a new window.',
+    'ref.newTab': 'opens in a new tab',
     'act.place': 'order >',
     'act.cancelLines': 'Cancel service(s)',
     'act.changeLine': 'Change service',
@@ -738,6 +740,7 @@ const STRINGS = {
     'ref.mark': 'Portail externe',
     'ref.open': 'Vers le portail',
     'ref.note': 'S’obtient sur un autre portail et ne se commande pas ici. Le lien ouvre le portail dans une nouvelle fenêtre.',
+    'ref.newTab': 's’ouvre dans un nouvel onglet',
     'act.place': 'commander >',
     'act.cancelLines': 'Résilier la ou les prestations',
     'act.changeLine': 'Modifier la prestation',
@@ -1026,6 +1029,7 @@ const STRINGS = {
     'ref.mark': 'Portale esterno',
     'ref.open': 'Al portale',
     'ref.note': 'Si ottiene in un altro portale e non si ordina qui. Il link apre il portale in una nuova finestra.',
+    'ref.newTab': 'si apre in una nuova scheda',
     'act.place': 'ordinare >',
     'act.cancelLines': 'Disdire la o le prestazioni',
     'act.changeLine': 'Modificare la prestazione',
@@ -2737,12 +2741,20 @@ function cell(opts) {
     // In a 220px column that left the name a few pixels and it wrapped one letter
     // per line — a row that read as a vertical alphabet.
     el('span', { class: 'body' },
-      o.onOpen
-        ? el('button', {
-          class: o.open ? 'label on' : 'label',
-          onclick: o.onOpen,
+      // A reference's name is the link to its portal (ADR-0569, amendment of
+      // 2026-12-02): a real link into a new tab, so the browser shows where it
+      // leads, rather than a button that opens a column it has nothing in.
+      o.link
+        ? el('a', {
+          class: 'label ref-label', href: o.link.href, target: '_blank', rel: 'noopener noreferrer',
+          title: o.link.title, 'aria-label': o.link.label,
         }, o.text)
-        : el('span', { class: 'label' }, o.text),
+        : o.onOpen
+          ? el('button', {
+            class: o.open ? 'label on' : 'label',
+            onclick: o.onOpen,
+          }, o.text)
+          : el('span', { class: 'label' }, o.text),
       o.meta ? el('span', { class: 'meta' }, o.meta) : null),
     o.trail ? el('span', { class: 'trail' }, o.trail) : null);
 }
@@ -2836,6 +2848,21 @@ function referenceLink(item, compact) {
     href: u.href, target: '_blank', rel: 'noopener noreferrer',
     title: label, 'aria-label': label,
   }, compact ? '\u2197' : [`${t('ref.open')} \u2197`, el('span', { class: 'ref-host' }, u.hostname)]);
+}
+
+// referenceCellLink is what cell() needs to draw a reference's name as the link to
+// its portal, or null where the shop may not open its address — the name then stays
+// what it is for every other row.
+function referenceCellLink(item) {
+  if (!isReference(item)) return null;
+  const u = referenceTarget(item);
+  if (!u) return null;
+  const name = textOf(item.texts, item.id);
+  return {
+    href: u.href,
+    title: `${t('ref.open')} (${u.hostname}) \u2013 ${t('ref.newTab')}`,
+    label: `${name}: ${t('ref.open')} (${u.hostname}), ${t('ref.newTab')}`,
+  };
 }
 
 // referenceMark is what a row says about a reference: that it leads elsewhere, and
@@ -3336,6 +3363,7 @@ function renderSearch(rel, by) {
         const where = pathTo(rel, by, it.id);
         return cell({
           text: textOf(it.texts, it.id),
+          link: referenceCellLink(it),
           // Choosing a hit takes the person to where it lives, rather than
           // ordering it from a list that does not show what it comes with.
           onOpen: () => {
@@ -3456,6 +3484,7 @@ function renderCatalogue() {
     keepFavourites(rel, offerings).map((o) => cell({
       lead: cellIcon(by[o.id] || o),
       text: name(o.id),
+      link: referenceCellLink(by[o.id]),
       open: state.offering === o.id,
       onOpen: () => {
         state.offering = state.offering === o.id ? '' : o.id;
@@ -3552,7 +3581,34 @@ function partCount(rel, id) {
 
 function fill(text, n) { return text.replace('{n}', String(n)); }
 
+// referenceTile is a reference's tile: the tile itself is the link, and a click
+// opens the portal in a new tab instead of a product page (ADR-0569, amendment of
+// 2026-12-02). It says where it leads — the mark and the host — before anybody
+// clicks, and the browser shows the address on hover because it is a real link.
+// A reference whose address the shop may not open keeps the ordinary tile, whose
+// page says what it is and offers no link.
+function referenceTile(item) {
+  const u = referenceTarget(item);
+  if (!u) return null;
+  const name = textOf(item.texts, item.id);
+  return el('a', {
+    class: 'tile ref-tile',
+    href: u.href, target: '_blank', rel: 'noopener noreferrer',
+    title: `${t('ref.open')} (${u.hostname}) \u2013 ${t('ref.newTab')}`,
+    'aria-label': `${name}: ${t('ref.open')} (${u.hostname}), ${t('ref.newTab')}`,
+  },
+  productIcon(item),
+  el('span', { class: 'tile-text' },
+    el('span', { class: 'tile-kind' }, t('ref.mark')),
+    el('span', { class: 'tile-name' }, name),
+    el('span', { class: 'tile-parts' }, `${u.hostname} \u2197`)));
+}
+
 function tile(rel, item) {
+  if (isReference(item)) {
+    const link = referenceTile(item);
+    if (link) return link;
+  }
   const parts = partCount(rel, item.id);
   return el('button', {
     class: 'tile',

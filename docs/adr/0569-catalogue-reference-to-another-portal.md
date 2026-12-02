@@ -336,6 +336,20 @@ or `applyToState` path is touched, and no event type is added.
 - Bad: the address reaches the reader through a process variable, which is a weaker
   place to constrain it than a catalogue field checked at publish.
 
+## Amendment (2026-12-02): a reference's tile is the link
+
+§ 5 drew a reference's tile like every other tile: a click opened a product page, and the page
+carried *Zum Portal*. The maintainer decided that a reference is a pure pointer, so in the tile
+layout **the tile itself is the link**: a click opens the portal in a new tab
+(`target="_blank" rel="noopener noreferrer"`), and the tile shows the mark *Externes Portal* and
+the target host before anybody clicks. Being a real link, it lets the browser show the address
+on hover. A reference whose address the shop may not open keeps the ordinary tile; its page says
+what it is and offers no link.
+
+The same holds in the cascade and in the search: a reference's **name is the link** to its
+portal, into a new tab, where an orderable product's name opens its column. The info panel is
+unchanged.
+
 ## Correction (2026-12-01): a product's own description already links
 
 The context and option 4 above say that an address written into a description is plain

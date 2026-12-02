@@ -16,6 +16,21 @@ _Changed_ / _Removed_ for each version.
 
 - **A large parallel multi-instance no longer slows down as its iterations finish.** Each time a subprocess iteration ended, the engine scanned every command still queued to find out whether a token was on its way into that iteration's scope, so completing N parallel iterations cost O(N²): about 0.8 s of CPU at 16,000 iterations, fourfold with every doubling. The engine now keeps a count of the queued flow activations per scope and answers from it; the engine's tests check every answer against the scan.
 
+## [0.32.1] — 2026-12-02
+
+**A reference is a link, not a page.** In the shop a click on the tile of a reference now opens
+its portal in a new tab, and in the cascade and in the search the reference's name is that link;
+the detour over a product page with a *Zum Portal* button is gone (ADR-0569, amendment of
+2026-12-02).
+
+0.32.1 replaces 0.32.0 in place. The change is confined to the shop page: neither the log, the
+state, the HTTP API nor the MCP tools change, so a store written by 0.32.0 is read unchanged and
+a rollback to 0.32.0 is safe.
+
+### Changed
+
+- **A reference's tile opens its portal.** In the shop's tile layout a click on the tile of a reference now opens the portal in a new tab, instead of a product page with a *Zum Portal* button; the tile shows *Externes Portal* and the target host. In the cascade and in the search the reference's name is the link in the same way. A reference whose address the shop may not open keeps its page, without a link (ADR-0569, amendment of 2026-12-02).
+
 ## [0.32.0] — 2026-12-01
 
 **A catalogue can point elsewhere, and an application can be copied.** A product of the new
@@ -19818,7 +19833,8 @@ Not for production use.
 - Recovery replays the log from genesis; log compaction / snapshotting is not
   yet implemented (Milestone 4).
 
-[Unreleased]: https://github.com/pblumer/atlas/compare/v0.32.0...HEAD
+[Unreleased]: https://github.com/pblumer/atlas/compare/v0.32.1...HEAD
+[0.32.1]: https://github.com/pblumer/atlas/compare/v0.32.0...v0.32.1
 [0.32.0]: https://github.com/pblumer/atlas/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/pblumer/atlas/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/pblumer/atlas/compare/v0.29.0...v0.30.0
