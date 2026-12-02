@@ -634,7 +634,8 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
 
 - **`shop-reference.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
   a **reference to another portal** in the shop. In the cascade its row is marked
-  *External portal* with the target host and carries a link instead of a basket control,
+  *External portal* with the target host, its name opens the portal in a new tab (in the
+  search too) and it carries a link instead of a basket control,
   in the page's language, into a new window without an opener or a referrer; an address
   that is not https is never put into an href; its info panel says where it leads and
   nothing about ordering; its tile is the link, marked with the host, and a click opens the

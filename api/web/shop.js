@@ -2741,12 +2741,20 @@ function cell(opts) {
     // In a 220px column that left the name a few pixels and it wrapped one letter
     // per line — a row that read as a vertical alphabet.
     el('span', { class: 'body' },
-      o.onOpen
-        ? el('button', {
-          class: o.open ? 'label on' : 'label',
-          onclick: o.onOpen,
+      // A reference's name is the link to its portal (ADR-0569, amendment of
+      // 2026-12-02): a real link into a new tab, so the browser shows where it
+      // leads, rather than a button that opens a column it has nothing in.
+      o.link
+        ? el('a', {
+          class: 'label ref-label', href: o.link.href, target: '_blank', rel: 'noopener noreferrer',
+          title: o.link.title, 'aria-label': o.link.label,
         }, o.text)
-        : el('span', { class: 'label' }, o.text),
+        : o.onOpen
+          ? el('button', {
+            class: o.open ? 'label on' : 'label',
+            onclick: o.onOpen,
+          }, o.text)
+          : el('span', { class: 'label' }, o.text),
       o.meta ? el('span', { class: 'meta' }, o.meta) : null),
     o.trail ? el('span', { class: 'trail' }, o.trail) : null);
 }
@@ -2840,6 +2848,21 @@ function referenceLink(item, compact) {
     href: u.href, target: '_blank', rel: 'noopener noreferrer',
     title: label, 'aria-label': label,
   }, compact ? '\u2197' : [`${t('ref.open')} \u2197`, el('span', { class: 'ref-host' }, u.hostname)]);
+}
+
+// referenceCellLink is what cell() needs to draw a reference's name as the link to
+// its portal, or null where the shop may not open its address — the name then stays
+// what it is for every other row.
+function referenceCellLink(item) {
+  if (!isReference(item)) return null;
+  const u = referenceTarget(item);
+  if (!u) return null;
+  const name = textOf(item.texts, item.id);
+  return {
+    href: u.href,
+    title: `${t('ref.open')} (${u.hostname}) \u2013 ${t('ref.newTab')}`,
+    label: `${name}: ${t('ref.open')} (${u.hostname}), ${t('ref.newTab')}`,
+  };
 }
 
 // referenceMark is what a row says about a reference: that it leads elsewhere, and
@@ -3340,6 +3363,7 @@ function renderSearch(rel, by) {
         const where = pathTo(rel, by, it.id);
         return cell({
           text: textOf(it.texts, it.id),
+          link: referenceCellLink(it),
           // Choosing a hit takes the person to where it lives, rather than
           // ordering it from a list that does not show what it comes with.
           onOpen: () => {
@@ -3460,6 +3484,7 @@ function renderCatalogue() {
     keepFavourites(rel, offerings).map((o) => cell({
       lead: cellIcon(by[o.id] || o),
       text: name(o.id),
+      link: referenceCellLink(by[o.id]),
       open: state.offering === o.id,
       onOpen: () => {
         state.offering = state.offering === o.id ? '' : o.id;

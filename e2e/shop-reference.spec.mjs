@@ -86,6 +86,35 @@ test("in the cascade a reference is marked and opened, never put in the basket",
   await expect(page.locator(".cell", { hasText: "Apple iPhone" }).locator("[data-icon=cart]")).toHaveCount(1);
 });
 
+test("in the cascade a reference's name opens the portal in a new tab", async ({ page, context }) => {
+  await openShop(page, "");
+  const name = page.locator(".cell", { hasText: "Mobile subscription" }).locator("a.ref-label");
+  await expect(name).toHaveText("Mobile subscription");
+  await expect(name).toHaveAttribute("href", "https://portal.example.org/en/abo");
+  await expect(name).toHaveAttribute("target", "_blank");
+  await expect(name).toHaveAttribute("rel", "noopener noreferrer");
+
+  await context.route("https://portal.example.org/**", (route) => route.fulfill({ body: "portal" }));
+  const [tab] = await Promise.all([context.waitForEvent("page"), name.click()]);
+  await tab.waitForLoadState();
+  expect(tab.url()).toBe("https://portal.example.org/en/abo");
+  // The cascade stays as it was: the name did not open a column.
+  await expect(page.locator("button.label.on", { hasText: "Mobile subscription" })).toHaveCount(0);
+
+  // An orderable product's name still opens its column.
+  await expect(page.locator(".cell", { hasText: "Apple iPhone" }).locator("button.label")).toHaveCount(1);
+  // And a reference the shop may not open keeps a name that is no link.
+  await expect(page.locator(".cell", { hasText: "Broken reference" }).locator("a.ref-label")).toHaveCount(0);
+});
+
+test("a search hit for a reference is the link to its portal", async ({ page }) => {
+  await openShop(page, "");
+  await page.locator("#find").fill("subscription");
+  const hit = page.locator(".cascade .cell", { hasText: "Mobile subscription" }).locator("a.ref-label");
+  await expect(hit).toHaveAttribute("href", "https://portal.example.org/en/abo");
+  await expect(hit).toHaveAttribute("target", "_blank");
+});
+
 test("an address the shop may not open is never put into an href", async ({ page }) => {
   await openShop(page, "");
   const row = page.locator(".cell", { hasText: "Broken reference" });

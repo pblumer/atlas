@@ -344,8 +344,11 @@ layout **the tile itself is the link**: a click opens the portal in a new tab
 (`target="_blank" rel="noopener noreferrer"`), and the tile shows the mark *Externes Portal* and
 the target host before anybody clicks. Being a real link, it lets the browser show the address
 on hover. A reference whose address the shop may not open keeps the ordinary tile; its page says
-what it is and offers no link. The cascade, the search and the info panel are unchanged: their
-row already carries the link.
+what it is and offers no link.
+
+The same holds in the cascade and in the search: a reference's **name is the link** to its
+portal, into a new tab, where an orderable product's name opens its column. The info panel is
+unchanged.
 
 ## Correction (2026-12-01): a product's own description already links
 
