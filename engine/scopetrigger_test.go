@@ -195,6 +195,9 @@ func TestIterationTriggersAreDisarmedFromTheScopeIndex(t *testing.T) {
 // whether a token is still entering its scope without scanning the queue. Quadratic
 // growth multiplies the time by 16 from 2,000 to 8,000 iterations (measured
 // before the index: 0.23 s at 250, 1.5 s at 500, 41 s at 1,000); this allows 10.
+//
+// The Windows storage job sets ATLAS_SKIP_SCALE: on its shared runners the
+// ratio measures the disk, not the engine (see that job in ci.yml).
 func TestParallelSubprocessIterationsCompleteInLinearTime(t *testing.T) {
 	if testing.Short() || os.Getenv("ATLAS_SKIP_SCALE") != "" {
 		t.Skip("scale test")
