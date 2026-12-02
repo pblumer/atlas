@@ -17,7 +17,7 @@ require (
 	github.com/pblumer/feel v0.0.0-20261103162457-c95ea3714cc4
 	github.com/pblumer/temis v0.0.0-20260928134659-8cb3c88b5356
 	github.com/prometheus/client_golang v1.15.0
-	github.com/prometheus/client_model v0.3.0
+	github.com/prometheus/client_model v0.6.3
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/sdk v1.45.0
