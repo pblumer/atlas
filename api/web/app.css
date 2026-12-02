@@ -717,6 +717,14 @@ main { padding: 22px; max-width: 1120px; margin: 0 auto; }
 .form-group-body > .wide,
 .form-group-body > .form-sec-hint,
 .form-group-body > .row { grid-column: 1 / -1; }
+/* The fields a reference never needs (ADR-0569), grouped so the kind can hide them
+   together. The group draws no box of its own: its fields stay in the grid of the
+   section they belong to, as if the wrapper were not there. */
+.order-only { display: contents; }
+.form-group-body > .order-only > .wide,
+.form-group-body > .order-only > .row { grid-column: 1 / -1; }
+.reference-leftovers { border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 12px; }
+.reference-leftovers ul { margin: 4px 0 8px; padding-left: 20px; }
 /* The product's picture in its editor: bounded here rather than by the file, because
    what was uploaded is what is served. contain and not cover — a crop would cut the
    top off somebody's product. */
@@ -3297,6 +3305,23 @@ table.vt { width: 100%; border-collapse: collapse; font-size: 13px; }
 .var-panel.side .dec-card2 { margin-left: 14px; margin-right: 14px; }
 .var-panel.side .dec-card2:first-of-type { margin-top: 12px; }
 
+/* Agent tab (ADR-0566): the shared .dec-* cards, one per call to a
+   model, each followed by what the tools it called returned. */
+.ops-tab-body .agent-sum { font-weight: 400; margin-left: 6px; }
+.agent-limit {
+  margin-left: 8px; padding: 1px 6px; border-radius: 9px;
+  font: 600 10.5px/1.6 system-ui, sans-serif; color: #8a4b00; background: #fff1d6;
+}
+.agent-text { margin-bottom: 4px; }
+.agent-text summary { cursor: pointer; font: 600 12px/1.6 system-ui, sans-serif; color: var(--accent-text); }
+.agent-text pre, .agent-result pre {
+  margin: 4px 0 0; padding: 6px 8px; border-radius: var(--radius); background: var(--bg-soft, rgba(127, 127, 127, 0.08));
+  font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; word-break: break-word;
+  max-height: 260px; overflow: auto;
+}
+.agent-result { margin: 0 0 8px 14px; }
+.agent-result-l { font: 12px/1.5 system-ui, sans-serif; }
+
 /* Execution-count badge Operate draws at a node's corner. */
 .ops-badge {
   display: inline-grid; grid-auto-flow: column; place-items: center; gap: 3px;
@@ -3536,6 +3561,21 @@ table.vt { width: 100%; border-collapse: collapse; font-size: 13px; }
 .flow-log .msg-name { font-weight: 600; }
 .flow-log .empty { padding: 14px 16px; color: var(--muted); }
 .replay-link { margin-left: 8px; font-size: 12px; }
+
+/* The Modeler's collaboration hints (ADR-0559): an element the check has something to
+   say about is drawn in the attention colour, and its panel lists what. Hints, not
+   problems: they never appear in the Problems bar. */
+.djs-shape.collab-hint > .djs-visual > rect,
+.djs-connection.collab-hint > .djs-visual > path { stroke: var(--mesh-attention) !important; }
+.collab-hints:empty { display: none; }
+.collab-hints { border: 1px solid var(--mesh-attention); border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; background: var(--warn-soft); }
+.collab-hints-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.collab-hints ul { list-style: none; margin: 0 0 4px; padding: 0; font-size: 13px; }
+.collab-hints li { padding: 4px 0; }
+.collab-hint-msg { display: block; }
+.collab-hint-rule { display: block; font-size: 11px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.collab-hints li[data-el] { cursor: pointer; }
+.collab-hints li[data-el]:hover .collab-hint-msg { text-decoration: underline; }
 
 /* Who a process talks to (ADR-0559): a generated BPMN collaboration on bpmn-js. A
    message flow is always dashed in BPMN, so the layers are told apart by colour:

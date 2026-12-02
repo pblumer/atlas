@@ -121,7 +121,7 @@ type Service struct {
 	// service's loop closure — writing an engine fact runs the processor, which
 	// is a visit to the loop of its own, and a nested Do would deadlock.
 	grant  func(Grant) error
-	revoke func(principal, itemID string, at int64, by string, outcome Outcome) error
+	revoke func(Revocation) error
 	// report writes an outcome that comes without a right changing hands: a
 	// provision that failed or was refused, a return that failed (ADR-0429 §3). Nil
 	// writes nothing; it is set by [Service.ReportOutcomesTo].
@@ -160,7 +160,7 @@ func New(loop *runloop.Loop, store *Store, now func() int64,
 	portalBase func() string,
 	apiBase func() string,
 	grant func(Grant) error,
-	revoke func(principal, itemID string, at int64, by string, outcome Outcome) error,
+	revoke func(Revocation) error,
 	held func(principal string) (map[string]bool, error)) *Service {
 	return &Service{loop: loop, store: store, now: now,
 		release: release, mayOrderFrom: mayOrderFrom, groupsOf: groupsOf,
@@ -374,6 +374,12 @@ func (s *Service) place(orderer, recipient, id string, rel catalog.Release, req 
 		// for, before it is expanded: an included part arriving with its whole is
 		// the ordinary case, and asking for it alone is the one refused.
 		if stray = directServiceIn(rel, req.Items, has); stray != "" {
+			return
+		}
+		// A reference is obtained in another portal and never ordered here
+		// (ADR-0569 § 3). Checked on what was asked for, like the stray service
+		// above; no edge reaches a reference, so the expansion below never adds one.
+		if stray = referenceIn(rel, req.Items); stray != "" {
 			return
 		}
 		ordered := rel.Expand(req.Items)
@@ -1124,8 +1130,11 @@ func (s *Service) recordInventoryWith(o Order, ref string, status LineStatus, re
 		// return, carried on the line since then — what completed it is a
 		// deprovisioning process, and naming that as the decider would attribute a
 		// decision to a robot.
-		return s.revoke(o.Recipient, itemID, o.UpdatedAt, line.ReturnedBy,
-			ownOutcome(o, key, line, catalog.EffectDeprovision, catalog.OutcomeCompleted))
+		return s.revoke(Revocation{
+			Principal: o.Recipient, ItemID: itemID, VariantID: line.VariantID, OrderID: o.ID,
+			At: o.UpdatedAt, By: line.ReturnedBy,
+			Outcome: ownOutcome(o, key, line, catalog.EffectDeprovision, catalog.OutcomeCompleted),
+		})
 	case StatusFailed:
 		// Nothing changed hands, so the outcome is the only fact (ADR-0429 §3).
 		out := ownOutcome(o, key, line, catalog.EffectProvision, catalog.OutcomeFailed)

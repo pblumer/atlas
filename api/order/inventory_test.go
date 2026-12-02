@@ -31,18 +31,13 @@ func (i *recordedInventory) grant(g Grant) error {
 // can hold the service to them — they are what the history row is built from
 // (ADR-0346), and a fixture that discarded them could not
 // tell a correct attribution from a missing one.
-type revocation struct {
-	principal, itemID string
-	at                int64
-	by                string
-	outcome           Outcome
-}
+type revocation = Revocation
 
-func (i *recordedInventory) revoke(principal, itemID string, at int64, by string, outcome Outcome) error {
+func (i *recordedInventory) revoke(r Revocation) error {
 	if i.err != nil {
 		return i.err
 	}
-	i.revoked = append(i.revoked, revocation{principal, itemID, at, by, outcome})
+	i.revoked = append(i.revoked, r)
 	return nil
 }
 
@@ -177,9 +172,15 @@ func TestAReturnedLineStopsBeingHeld(t *testing.T) {
 		"id", "ord_1", "item", "laptop"); rec.Code != http.StatusOK {
 		t.Fatalf("report = %d: %s", rec.Code, rec.Body)
 	}
-	if len(inv.revoked) != 1 || inv.revoked[0].principal != "usr_ada" ||
-		inv.revoked[0].itemID != "laptop" {
+	if len(inv.revoked) != 1 || inv.revoked[0].Principal != "usr_ada" ||
+		inv.revoked[0].ItemID != "laptop" {
 		t.Fatalf("revoked = %v, want the recipient's laptop", inv.revoked)
+	}
+	// And it names the position, not the product: the recipient may hold a second
+	// laptop through another order, and giving this one back must not end the
+	// record of that one (ADR-0570).
+	if r := inv.revoked[0]; r.OrderID != "ord_1" || r.VariantID != "14zoll" {
+		t.Errorf("revoked position = order %q variant %q, want ord_1 / 14zoll", r.OrderID, r.VariantID)
 	}
 	if len(inv.granted) != 0 {
 		t.Errorf("granted = %v on a return", inv.granted)

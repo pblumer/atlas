@@ -23,6 +23,309 @@ _Changed_ / _Removed_ for each version.
   nothing else running does not move by itself after the upgrade: nothing in it leaves, so
   nothing re-checks it (ADR-0551).
 
+## [0.32.1] — 2026-12-02
+
+**A reference is a link, not a page.** In the shop a click on the tile of a reference now opens
+its portal in a new tab, and in the cascade and in the search the reference's name is that link;
+the detour over a product page with a *Zum Portal* button is gone (ADR-0569, amendment of
+2026-12-02).
+
+0.32.1 replaces 0.32.0 in place. The change is confined to the shop page: neither the log, the
+state, the HTTP API nor the MCP tools change, so a store written by 0.32.0 is read unchanged and
+a rollback to 0.32.0 is safe.
+
+### Changed
+
+- **A reference's tile opens its portal.** In the shop's tile layout a click on the tile of a reference now opens the portal in a new tab, instead of a product page with a *Zum Portal* button; the tile shows *Externes Portal* and the target host. In the cascade and in the search the reference's name is the link in the same way. A reference whose address the shop may not open keeps its page, without a link (ADR-0569, amendment of 2026-12-02).
+
+## [0.32.0] — 2026-12-01
+
+**A catalogue can point elsewhere, and an application can be copied.** A product of the new
+kind `reference` (*Verweis*) lists an offer that is obtained in another portal: the shop finds
+it like any product and opens its https address instead of ordering it (ADR-0569). An
+application can be copied on the same server, with its processes, forms and the references
+between them following the copy (ADR-0571). The shop no longer offers the events of a position
+that is being given back or has been given back.
+
+0.32.0 replaces 0.31.0 in place. Neither the log nor the state changes, so a store written by
+0.31.0 is read unchanged. A rollback to 0.31.0 is safe as long as no catalogue holds a
+reference: 0.31.0 does not know the kind and refuses to publish a catalogue that names it, so
+remove references before stepping back.
+
+### Added
+
+- **A catalogue can list a reference to another portal.** A product of kind `reference` (*Verweis*) carries an https address in `reference.url`, optionally one per catalogue language in `reference.urls`, and no lifecycle: the shop lists it in the cascade, as a tile and in the search, marks it *Externes Portal* with the target host, and opens the address in a new window instead of putting it in the basket. A save refuses an address that is not an absolute https address without user information and stores it normalised; publishing proves it again, refuses every field that would promise something Atlas keeps — processes, actions, variants, an approval rule, an order form, targets, `eligible`, a price, a service level — and any edge that touches a reference, and in a structured catalogue files it under a category and a product group like a Marktleistung. An order naming a reference is refused, and references stay out of the schedule, the list of products without approval and the fulfilment report. The Console's product editor offers the kind and the address and, for a reference, hides the order fields and names any that still hold a value, the structure kit and the pairwise form refuse an edge to a reference when it is drawn, the catalogue screen shows how many of its products are references, `atlas_save_catalog_product` declares the new fields, and the shop handbook has a section `#verweis` (ADR-0569).
+- **An application can be copied on the same server.** `POST /api/v1/applications/{id}/copy`,
+  the MCP tool `atlas_copy_application` and *Copy application…* in the application's menu create
+  a new application from an existing one. Every process and form takes its id plus one suffix
+  (`_copy`, `_copy2`, … or a chosen `idSuffix`), and the references between them follow: a call
+  activity calls the copy's process, a user task opens the copy's form, the diagram names the
+  copy's process. Decision references become new records that point at the same models, and the
+  answer names those shared models. Information models, realizations and, for an administrator,
+  constants travel; releases, deployments, instances and members stay with the source. Export and
+  import could not do this, because an import finds its application by the portable key and every
+  id is one record per server (ADR-0571).
+
+### Fixed
+
+- **The events of a position given back are greyed out in "My services".** The shop kept the actions it had read while a position was still held, so after a return the buttons under *Possible events* stayed pressable and a press drew the server's 409 ("an action is asked only of a held right"). The position's own status now decides first: a position being given back, given back, or whose return failed shows its events disabled, with the reason as tooltip; an action form opened before the return closes with it. After a reload the events of such a position stay in view, greyed out, instead of disappearing.
+
+## [0.31.0] — 2026-12-01
+
+**A hold is a position, not a product.** The inventory keyed what somebody holds by person and
+product, so a product ordered twice was one hold: the second grant replaced the first, "My
+services" said 1×, and giving back one of two Power Platform environments ended the record of
+both. A hold is now keyed by its position — the order and, within it, the variant — and a return
+ends that position in the inventory, the entitlement history and the event feed. "My services"
+counts the positions somebody holds and offers a *Return* for each of them (ADR-0570).
+
+0.31.0 replaces 0.30.0 in place: logs written by 0.30.0 are read unchanged, and so is the
+state, which the first start rewrites once. That rewrite, and a marker that revocations now
+carry, make the step one-way, and four things differ for whoever runs it:
+
+- **Do not roll back to 0.30.0 once 0.31.0 has started.** The first start moves every hold to
+  its position key in one synced batch. 0.30.0 looks a hold up under the product key, so it
+  would list the holds but find none of them to end, and a grant it wrote would stand beside
+  the moved hold instead of replacing it; 0.31.0 does not move that key a second time. A
+  revocation 0.31.0 writes names one position, and 0.30.0 replays it as one of the whole
+  product.
+- **A hold the old key already overwrote is not brought back.** Where somebody was granted the
+  same product twice before the upgrade, the store keeps the newer hold only; the first is in
+  the log, not in the state. Reconciliation (adopt) or a fresh grant of the position records it
+  again. A store replayed from an empty directory by 0.31.0 finds both holds, so for such a
+  person it can differ from a store upgraded in place.
+- **A shop command task that addresses a person by product is refused when the person holds the
+  product through two orders.** It answers `SHOP_COMMAND_REFUSED` instead of acting on the
+  newest grant; a model that has to handle the case catches that error (ADR-0521).
+- **Go code built against the engine or the state store must be changed.**
+  `engine.Processor.RevokeEntitlementWithOutcome` is replaced by `RevokeHoldWithOutcome`, which
+  names the position, and `state.Tx.EndEntitlementRow` by `EndEntitlementRows`, which returns
+  every hold it ended. `GET /api/v1/inventory` lists a product held through two orders twice.
+
+### Fixed
+- **Giving back one of two positions ends that one only.** The inventory recorded a hold per
+  person and product, so a product ordered twice was one hold: the second grant replaced the
+  first, "My services" said 1×, and returning one of two Power Platform environments deleted the
+  record of both. A hold is now keyed by its position — the order and the variant — and a return
+  ends that position in the inventory, the history and the event feed, leaving every other
+  position standing. An existing store is rewritten to the new key once when it opens; a hold
+  the old key had already overwritten is not brought back and is recovered by reconciliation
+  (ADR-0570).
+- **Each position in "My services" can be given back on its own.** Under an entry's events every
+  held position has its own *Return*, the count shows how many positions somebody holds, and two
+  positions whose order forms gave them the same name carry their order number. The row's X is
+  offered only where there is a single position; with more it would have to choose one.
+
+### Changed
+- **A command addressed by person and product refuses a product held twice.** A shop command
+  task that names a recipient and a product, and finds the product held through two orders, is
+  refused with `SHOP_COMMAND_REFUSED` instead of acting on whichever grant was newest
+  (ADR-0570).
+
+## [0.30.0] — 2026-11-30
+
+**An agent's work is on the record, and it runs within bounds.** Every call a process makes to a
+language model leaves a fact with the instance — the model that answered, why it stopped, its
+tokens and what the element's calls add up to — read with `GET /api/v1/instances/{key}/agent-runs`,
+the MCP tool `atlas_instance_agent_runs` and the replay's new **Agent** tab. A model can bound an
+agent by rounds, by tokens and by the time one call may take; at a bound the container parks on an
+incident of the kind `agent`. An agent sees its own run as it happened from the second round on,
+starts its conversation over once it has grown long, and can be held to an answer of a declared
+shape (ADR-0566, ADR-0567).
+
+**A process can call a tool of any MCP server.** The Worker Type *MCP tool* makes such a server a
+Worker and one of its tools a service task, also as one of an agent's tools. Only the tools a
+Worker lists are called, and the list is empty until somebody fills it (ADR-0568).
+
+**A pool can stand for a process that is already deployed.** In the Modeler a pool is *modelled
+here*, a *reference* or an *external party*; a reference can show the deployed process inside it,
+a message flow names the message it carries, and the drawing is compared with what is deployed in
+hints that never block a deploy. `POST /api/v1/collaboration-check` answers the same (ADR-0559).
+
+**The shop formats a product's description and can carry its own title and logo.** A plain
+description is rendered as Markdown through the closed renderer, and a shop of several catalogues
+is headed "Shop" (ADR-0250, ADR-0522).
+
+0.30.0 replaces 0.29.0 in place: logs and state written by 0.29.0 are read unchanged, and no record
+that 0.29.0 wrote is encoded differently. The log gained one record, so the step is one-way, and
+three things differ for whoever runs it:
+
+- **Do not roll back to 0.29.0 once an agent has run.** The new `AgentRun` record has no case in
+  0.29.0, which skips it on replay: an agent's record, and the rounds and tokens its bounds are
+  weighed against, would be gone from the state that 0.29.0 rebuilds.
+- **An agent-driven ad-hoc subprocess that states no `maxIterations` now parks after 25 rounds.**
+  This holds for models already deployed, because a deployment is recompiled on start. Rounds a
+  run made before the upgrade are not on the record and are not counted. A model that needs more
+  states `maxIterations`; resolving the incident grants another 25.
+- **A custom worker built on `worker.RunAiTask` must be changed.** The function now returns an
+  `Outcome` instead of a map, so such a worker no longer compiles against 0.30.0 unchanged.
+
+### Added
+- **A process can call a tool of any MCP server.** The new Worker Type *MCP tool* makes a
+  Model Context Protocol server a Worker and one of its tools a service task: the task names
+  the Worker, the tool and the tool's arguments as a JSON object, and the result lands in a
+  process variable. A system that has such a server needs no Worker Type of its own. In an
+  agent-driven ad-hoc subprocess the task is one of the agent's tools, described by the
+  modeller's documentation and never by the server's. **A Worker lists the tools a process may
+  call on it**, each with what a second delivery does and whether its effect can be undone; a
+  tool that is not listed is not called, and the list is empty until somebody fills it.
+  Servers of the current protocol revision (2026-07-28) and of the older ones are both spoken
+  to, over HTTP; a server started as a local program is not supported. Not built yet: reading a
+  server's tool list in the Console, and anything but a fixed token as the credential
+  ([ADR-0568](docs/adr/0568-mcp-worker.md)).
+- **An agent's run is on the record.** Every call a process makes to a language model — an ai
+  task's one call, or a round of an agent-driven ad-hoc subprocess — now leaves a fact with the
+  instance: which element and which round, the model that answered, why it stopped, how many
+  tokens it read and wrote, and what the element's calls add up to so far. The worker reports
+  what only it can know; the engine numbers the rounds and keeps the sums itself, also for a
+  worker that reports nothing. Read it with `GET /api/v1/instances/{key}/agent-runs` or the MCP
+  tool `atlas_instance_agent_runs`, while the instance runs and after it finished. In a process
+  that declares personal data the prompt and the answer are stored under the data subject's
+  key, so erasing the subject reaches them
+  ([ADR-0566](docs/adr/0566-agent-run-record.md)).
+- **An agent's answer can be held to a shape.** `<atlas:agentOutput name="…" type="…">` on an ai
+  task or an agent-driven ad-hoc subprocess declares the fields the answer must carry — a
+  string, a number or a boolean, optionally `required`, a string optionally limited to
+  `values`. The model is asked for exactly that object, the worker refuses an answer that is
+  not it, and it is written as one JSON variable, so a gateway can route on
+  `= urteil.entscheid = "ja"`. Without any declared, an answer is text as before. The Modeler
+  edits them under *Answer fields*, on both elements
+  ([ADR-0567](docs/adr/0567-agent-transcript-and-answer.md)).
+- **Operations shows what an agent did.** The instance replay has an **Agent** tab: per agent
+  what its calls add up to, every call to the model with the model that answered, its tokens
+  and how many came from the cache, the tools it called, and its texts folded until wanted —
+  and under each call what the tools it called returned. A bound that was reached is marked,
+  and texts that were erased or never stored are said to be so rather than left blank.
+- **A long agent run starts its conversation over.** Once a round's request has grown past
+  `maxContextTokens` — 150,000 tokens unless the container states another — the next round is
+  put as a new conversation that restates what the tools returned, the most recent twenty in
+  full, and the rounds after it continue from there. A run whose provider is switched half-way
+  now continues the same way in the new format instead of staying in words to its end.
+- **An agent can be given bounds.** `<atlas:agentConnector>` reads `maxIterations` (rounds),
+  `tokenBudget` (input plus output tokens of the run) and `timeout` (an ISO-8601 duration for
+  one call to the model, also on an ai task). At a bound the container stops asking, stays
+  active and raises an incident that says which bound it reached; resolving the incident grants
+  the same allowance once more. A value that cannot be honoured refuses the deploy on the
+  element that states it. The Modeler has fields for them: *Agent limits* on the container,
+  *Timeout* on an ai task.
+- **A reference pool shows the process it stands for.** In the Modeler, a pool that references a
+  deployed process can now show that process: *Show the process in the pool* in the pool's panel
+  draws the deployed version inside the pool, grows the pool to hold it and moves what stands
+  below. It is a picture — nothing of it can be edited, and nothing of it is saved with the file
+  or deployed with it; the file only keeps that the pool is drawn this way. The elements that
+  send or wait for a message are highlighted and say the name, and a message flow that ends at
+  the pool's edge is led on, dashed, to the element that carries its message. The pool's wrench
+  menu does the same as the button: on a reference, *Expanded pool* shows the process instead of
+  giving the pool an empty process of its own, and *Collapsed pool* hides it again. A double
+  click on the pool shows the process too, and a double click on the shown process opens that
+  process's own model in the Modeler, as the "+" of a call activity does; *Open the process in
+  the Modeler* in the panel is the same door. On the band that holds the name a double click
+  still edits the name. For this,
+  `POST /api/v1/collaboration-check` and `atlas_collaboration_check` answer a resolved
+  reference's `points`: each element of the deployed version that sends or waits for a message
+  (ADR-0559).
+- **A message flow says which message it carries, and the Modeler says what does not fit.** A
+  message flow between two pools now has a *Message* field in its panel: it offers the names the
+  sending pool sends and the receiving one waits for, and takes any other; a flow docked on a
+  message event carries that event's message. While a diagram holds pools, the Modeler compares
+  the drawing with what is deployed and shows hints on the elements they are about — a reference
+  to a process that is not deployed, a flow its source does not send or its target does not wait
+  for, a flow without a message, an exchange nobody drew, a message a process outside the
+  diagram also receives. They are hints, not problems: they are listed in the element's panel
+  and in the collaboration's, never in the Problems bar, and they never block a deploy
+  (ADR-0559).
+- **A pool can stand for a process that is already deployed.** In the Modeler, a pool's panel now
+  says what the pool is: *modelled here*, a *reference* or an *external party*. That is read from
+  its content, so a file can start as a process and become a collaboration later, and nothing has
+  to be chosen when it is created. A pool without content offers the deployed processes; choosing
+  one makes it a reference (`atlas:processId` on the participant), which is never deployed with
+  the file. A new pool stays an external party until a process is assigned to it or somebody
+  draws in it. An application lists a draft with two or more pools as a *Collaboration*.
+  `POST /api/v1/collaboration-check` and the MCP tool `atlas_collaboration_check` read a model's
+  pools and compare its message flows with what is deployed: a reference nothing deploys, a flow
+  its source does not send or its target does not wait for, an exchange nobody drew, a name a
+  process outside the model also receives (ADR-0559, amendment of 2026-11-25).
+
+### Changed
+- **A product's description is shown formatted in the shop.** A product's plain description
+  is rendered as Markdown on the product page and on its fact sheet: headings, bullet and
+  numbered lists, quotes, bold, italic, links and code. The shop uses the console's closed
+  renderer (ADR-0250), which escapes the source first, so HTML in a description is shown as
+  text and never runs; a line break stays a line break, so descriptions written as plain
+  text read as before. The fact sheet's copy keeps the Markdown source. A description taken
+  from a content source is drawn as before
+  ([ADR-0250](docs/adr/0250-documentation-is-markdown.md)).
+- **The shop's heading and logo can be named, and the heading says "Shop" when it shows
+  several catalogues.** A catalogue's appearance now has a shop title per language, set in
+  the Console beside the accent colour and layout or with `shopTitle` on
+  `PUT /api/v1/catalogs/{id}/theme`, and a shop logo of its own beside the brand mark
+  (`/api/v1/catalogs/{id}/shop-logo`, PNG or SVG, an administrator's). The shop shows the
+  title and logo of the catalogue whose appearance it wears, the highest-ranked; without a
+  shop logo it shows that catalogue's brand mark, then the operator's. Without one,
+  a shop of one catalogue carries that catalogue's name, and a shop of several says "Shop":
+  it used to print the top-ranked catalogue's name above every catalogue's row, which read as
+  though the others belonged to it
+  ([ADR-0522](docs/adr/0522-several-catalogues-per-person.md)).
+- **An agent sees its own run from the second round on.** A round used to be put to the model
+  as a fresh prompt listing what earlier tool calls returned. It is now put as the run
+  happened: the first prompt, the model's own earlier turns unchanged, and each result
+  answering the call that asked for it, with only what is new appended — so the model keeps
+  its reasoning and the provider can reuse what it has already read. Runs that were under way
+  before, a run whose provider is switched, and a run whose texts were erased are still put
+  the old way. The round number a model is told is now the number of calls made, not the
+  number of results plus one, and the process variables an agent is given arrive in name order
+  and are repeated only where they changed. What each tool returned is listed by
+  `GET /api/v1/instances/{key}/agent-runs` as `kind: "toolResult"`.
+- **An agent that states no bound now stops after 25 rounds.** An agent-driven ad-hoc
+  subprocess without `maxIterations` used to run for as long as its model kept choosing tools,
+  bounded only by a completion condition if its model had one. It now parks on an incident
+  after 25 rounds, and after every further 25 once resolved. A model that needs more states
+  `maxIterations`. An ai task's worker now completes with the account of its call as well as
+  its variable, so a custom worker built on `worker.RunAiTask` gets an `Outcome` back instead of
+  a map.
+- **The Interactions link moved into the row's menu.** In the Operations list, the link to who a
+  process talks to is no longer shown beside every process name; it is the second entry of the
+  row's ⋯ menu, after *Open* (ADR-0559).
+
+### Fixed
+- **Saving a product keeps when it was created.** `POST /api/v1/catalog-products` took a
+  product's `createdAt` from the request body, so every save could move it: a caller that left
+  it out reset it to now, one that stated another time set that, and the Console's form, which
+  sends the stored record back, rounded it, because Unix nanoseconds are past what a JavaScript
+  number holds exactly. The creation time is now the server's, as `updatedAt` is and as the
+  catalogue import already had it: stamped from its clock when a product is created and kept on
+  every later save, whatever the body says. The MCP tool `atlas_save_catalog_product` no longer
+  offers the field.
+- **A fact sheet names the product's own catalogue.** Where a person reaches several
+  catalogues, a product's fact sheet showed the brand mark, release and date of the
+  highest-ranked catalogue, also for a product of another one. It now shows the mark of the
+  catalogue the product comes from and the release it was taken from, on screen and in the
+  copied text ([#1755](https://github.com/pblumer/atlas/issues/1755)).
+- **A product bound to a content source can be saved from the Console again.** Every save of
+  a bound product was refused with 409 and reported as "Somebody else changed this product",
+  in its home catalogue as in any other. The binding records when each page was copied in Unix
+  nanoseconds, which a JavaScript number cannot hold exactly, so the form sent the binding back
+  a few hundred nanoseconds off and the server read that as an attempt to change it. The form
+  no longer sends the binding (a save without one keeps the stored binding), the server treats
+  two copy times as the same when they are the same double, so other JSON clients' read-modify-write
+  succeeds as well, and the form now shows "somebody else changed it" only for a stale revision
+  and the server's own reason for every other refusal.
+- **An agent at its bound is listed as an agent's incident.** A container parked at its
+  `maxIterations` or `tokenBudget` was listed and filtered as a `timer` incident, and the
+  resolve dialog asked for retries that resolving ignores. It is now of the kind `agent`
+  (`GET /api/v1/incidents?type=agent`, the MCP incident tools, the Console's pill), and the
+  dialog says that resolving grants the same allowance once more. The incident's message
+  says "1 round" rather than "1 rounds" (ADR-0566).
+- **A pool's start variables are no longer reported as written nowhere.** In a file with pools,
+  the Modeler's warning about a variable that is read and written nowhere did not count what a
+  pool's process declares for its start: every read of a declared start variable or constant —
+  a message's correlation key, a script — was a warning. Each pool's process is now asked, as
+  the process of a plain file always was, and the Variables panel lists them too.
+- **A diagram replaced by an import gets its own findings.** After an applied XML source, an
+  auto-layout or a collaborator's draft pulled in, the Problems bar and the Variables panel
+  could go on showing what they said about the diagram before: the Playground's listener for
+  the import answered a promise, which stopped the event before it reached them.
+
 ## [0.29.0] — 2026-11-25
 
 **A connected system can show a person their shop, and keep a catalogue as its own.** Beside
@@ -19537,7 +19840,11 @@ Not for production use.
 - Recovery replays the log from genesis; log compaction / snapshotting is not
   yet implemented (Milestone 4).
 
-[Unreleased]: https://github.com/pblumer/atlas/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/pblumer/atlas/compare/v0.32.1...HEAD
+[0.32.1]: https://github.com/pblumer/atlas/compare/v0.32.0...v0.32.1
+[0.32.0]: https://github.com/pblumer/atlas/compare/v0.31.0...v0.32.0
+[0.31.0]: https://github.com/pblumer/atlas/compare/v0.30.0...v0.31.0
+[0.30.0]: https://github.com/pblumer/atlas/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/pblumer/atlas/compare/v0.28.1...v0.29.0
 [0.28.1]: https://github.com/pblumer/atlas/compare/v0.28.0...v0.28.1
 [0.28.0]: https://github.com/pblumer/atlas/compare/v0.27.1...v0.28.0

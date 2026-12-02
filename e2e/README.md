@@ -27,6 +27,21 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
 
 ## What's covered
 
+- **`agent-runs.spec.mjs`** ([ADR-0566](../docs/adr/0566-agent-run-record.md)):
+  the instance replay's Agent tab lists an agent's calls to a model with what they add up to;
+  a call shows its model, its tokens and how many came from the cache, the tools it called and
+  its texts, folded until opened; what a tool returned follows the call that asked for it; a
+  reached bound is marked and texts that are gone are said to be gone; and an instance that
+  asked no model says so.
+- **`agent-modeler.spec.mjs`** also covers the agent's bounds and answer fields
+  ([ADR-0567](../docs/adr/0567-agent-transcript-and-answer.md)):
+  a model carrying them comes back out of the Modeler as it went in, which is the round trip
+  bpmn-js breaks for an extension element its moddle has no type for; a container shows its
+  bounds, editing one keeps the others and clearing one removes the attribute; answer fields
+  are shown and edited on a container and on an ai task, and offered on no other task.
+  And an MCP task ([ADR-0568](../docs/adr/0568-mcp-worker.md)): it survives being
+  opened and saved, shows the fields the compiler reads, suggests only MCP Workers, and inside
+  an agent-driven container is one of the agent's tools with its declared parameter.
 - **`decision-peek.spec.mjs`** ([ADR-0556](../docs/adr/0556-decision-peek.md)):
   the Implement view marks a business rule task that calls a decision, and only there; the mark
   opens the decision over the diagram without saving or leaving it, on the model the task's
@@ -558,7 +573,9 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   reads `betrag`; none for what the compiler cannot see is written — the called process's
   variables, a round's item, an input mapping's local, an agent tool's parameter and
   `toolCallId`. The warning goes when the expression stops reading the name, and the deploy
-  panel lists it while both deploy buttons stay enabled.
+  panel lists it while both deploy buttons stay enabled. A file with pools imported over the
+  diagram gets its own findings, and in it a pool's start variables and constants are not
+  unwritten: one warning for the name nothing declares, none for the three that are.
 
 - **`id-check.spec.mjs`** ([ADR-0222](../docs/adr/0222-artifact-id-renames.md)):
   the **live id-availability check** on an artifact's ID field. A draft is stored under
@@ -595,6 +612,35 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   chosen product out again and on an always-included part, and an info sign for a
   product's information, each an inline SVG with no glyph beside it and a name for screen
   readers; their stroke is the shop's accent and follows a catalogue theme's.
+
+- **`catalog-reference-share.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
+  the **share of references** on the catalogue screen. The products section says how many
+  of its products are references and what share that is, in its summary and beside the
+  list, in the singular for one; each reference is marked in the list with the host it
+  leads to; and a catalogue without references says nothing about them.
+
+- **`catalog-reference-edges.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
+  a **reference stands alone** in the structure. The construction kit offers no reference
+  as a part, lists one recorded earlier so it can be taken out and refuses to keep it, a
+  reference has no kit of its own, and the form *Relate two products* refuses a reference
+  with the reason and writes nothing.
+
+- **`catalog-reference-form.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
+  the product editor while the kind is a **reference**. The order fields and the
+  *How it is fulfilled* section are hidden, state, window, picture and address stay, and
+  the list of what publishing needs asks for an address instead of two processes;
+  choosing another kind shows them again with nothing cleared; a hidden field that still
+  holds a value is named, and *Clear these fields* empties them.
+
+- **`shop-reference.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
+  a **reference to another portal** in the shop. In the cascade its row is marked
+  *External portal* with the target host, its name opens the portal in a new tab (in the
+  search too) and it carries a link instead of a basket control,
+  in the page's language, into a new window without an opener or a referrer; an address
+  that is not https is never put into an href; its info panel says where it leads and
+  nothing about ordering; its tile is the link, marked with the host, and a click opens the
+  portal in a new tab without a product page; a reference whose address may not be opened
+  keeps its page, with no link, and the bottom row puts nothing in the basket.
 
 - **`shop-loading.spec.mjs`**: the shop **while it loads**, against a catalogue route
   that answers only when the test lets it. It says "Loading the shop …", and not that
@@ -815,6 +861,13 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   to send it empty and sends its answers; and a product whose return only an operator gives
   is not offered for return. Loads the real `shop.html` with only the network replaced.
 
+- **`shop-position-return.spec.mjs`** ([ADR-0570](../docs/adr/0570-entitlement-per-position.md)):
+  **giving back one of two positions** of a product. Somebody holding two environments of one
+  product sees "2×" in "My services", no row X (it would have to pick one), and under the
+  entry's events one row per position, each with its own "Return"; two positions whose order
+  forms gave them the same name are told apart by their order. Returning one posts to that
+  order's line and no other. Loads the real `shop.html` with only the network replaced.
+
 - **`shop-config-answers.spec.mjs`** ([ADR-0358](../docs/adr/0358-order-line-configuration.md)):
   the **answers an order carries**. An order form asks one question of each kind the form
   editor offers — text, number, checkbox, one choice, several choices — and the order the
@@ -940,7 +993,34 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   no-longer-possible flows carry their own colour; the pool outside the reader's view has no
   name, a black box no expander. A process expands to its deployed diagram, two models sharing
   an element id are both drawn, a flow then leaves the sending element, and a pool collapses
-  again and opens as the center of its own graph. The replay reads its history
+  again and opens as the center of its own graph. The Operations list offers the page from a
+  row's ⋯ menu, not beside the process name.
+- **`pool-kind.spec.mjs`** ([ADR-0559](../docs/adr/0559-local-collaboration-views.md), amendment
+  of 2026-11-25): what the Modeler says a **pool** is, on the real vendored bpmn-js. The panel
+  reads the kind from the pool's content — modelled here, a reference, an external party, the
+  last also for the empty process bpmn-js gives a new pool; a pool without content offers one
+  entry per deployed process; choosing one writes `atlas:processId` on the participant, which
+  survives the export, and taking it away makes the pool an external party again; a pool with an
+  empty process loses that process and takes the deployed process's name; a reference to a
+  process the server does not hold says so. An application's artifact list calls a draft with
+  two or more pools a *Collaboration*. A message flow between two pools without content is given
+  its message in the panel — the names its source sends and its target waits for are offered, a
+  new name declares a message, an old one is reused, an empty field takes it away — while a
+  flow docked on a message event carries that event's and is not asked. The hints of the
+  collaboration check mark the elements they are about, are worded in the reader's language in
+  the element's panel and listed in the collaboration's, lead to their element, and never appear
+  in the Problems bar. A reference the check resolved shows its deployed process in the pool: a
+  picture none of whose elements answers as an element of the diagram or is written to the
+  file, with the pool grown and the pool below moved, the sending and waiting elements named,
+  and the flows at the pool's edge led on to them; showing is one step to undo, hiding gives
+  the room back, a saved drawing opens the way it was left, a pool made smaller shows the
+  picture smaller, and a reference nothing deploys is not offered it. The pool's wrench menu
+  shows and hides the process as the panel's button does, never gives a reference a process of
+  its own, and leaves the other pools bpmn-js's own entries. A double click on a resolved
+  reference shows the process, one on the shown process opens that process's model in the
+  Modeler after asking about unsaved changes, one on the name's band edits the name, and every
+  other pool keeps the label editor; the panel's button opens the model too and says when the
+  server holds none. The replay reads its history
   backwards page by page until it begins, says so, plays one message at a time or bundled per
   step, and Live appends what came `after` the newest event.
 - **`signal-events-modeler.spec.mjs`** ([ADR-0435](../docs/adr/0435-one-catalogue-of-the-events-atlas-emits.md)):

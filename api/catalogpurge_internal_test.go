@@ -113,7 +113,7 @@ func TestThePlanSaysWhatItMeansBeforeAnybodyConfirms(t *testing.T) {
 	sc, _ := scopePurge(purgeCatalog, "home", cats, items, rels, orders)
 	sc.plan.explain(purgeWork{
 		instances: []uint64{1, 2},
-		holds:     []purgeHold{{"alice", "vpn"}, {"alice", "laptop"}, {"bob", "vpn"}},
+		holds:     []purgeHold{{"alice", "vpn", "", ""}, {"alice", "laptop", "", ""}, {"bob", "vpn", "", ""}},
 	})
 	if sc.plan.Instances != 2 || sc.plan.Entitlements != 3 || sc.plan.Holders != 2 {
 		t.Errorf("instances/entitlements/holders = %d/%d/%d", sc.plan.Instances, sc.plan.Entitlements, sc.plan.Holders)

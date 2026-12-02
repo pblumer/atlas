@@ -646,13 +646,19 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0556](0556-decision-peek.md) | A business rule task's decision is one click from the task, and its graph can be walked there | Accepted | Landed |
 | [0557](0557-runloop-reference-probe.md) | A reference probe measures the single writer independent of traffic | Accepted | Landed |
 | [0558](0558-a-cancelled-line-instance-settles-its-line.md) | An order line whose instance an operator ended settles as a failed report | Accepted | Landed |
-| [0559](0559-local-collaboration-views.md) | A collaboration is a view over processes that already exist | Accepted | Partial |
+| [0559](0559-local-collaboration-views.md) | A collaboration is a view over processes that already exist | Accepted (amended) | Partial |
 | [0560](0560-https-redirect-and-hsts.md) | A redirect from plain HTTP and a transport policy, on request | Accepted | Landed |
 | [0561](0561-tls-ca-reaches-the-wiki.md) | The operator's CA bundle also counts for the wiki | Accepted | Landed |
 | [0562](0562-tls-certificates-by-name.md) | Several certificates, chosen by the name a client asks for | Accepted | Landed |
 | [0563](0563-cross-origin-protection.md) | A browser's request that changes something comes from Atlas's own origin | Accepted | Landed |
 | [0564](0564-script-execution-defaults.md) | What a script task may reach when nobody said | Proposed | Not started |
 | [0565](0565-a-shop-and-its-catalogues-from-another-system.md) | A shop and its catalogues from another system — a person's grant for `…/shop`, and a catalogue maintained where it is published from | Proposed | Partial |
+| [0566](0566-agent-run-record.md) | An agent's run is on the record, and its bounds are the engine's | Accepted | Landed |
+| [0567](0567-agent-transcript-and-answer.md) | An agent is shown its own run again, and its answer can be held to a shape | Accepted | Landed |
+| [0568](0568-mcp-worker.md) | An MCP server is a Worker, and one of its tools is a task | Accepted | Landed |
+| [0569](0569-catalogue-reference-to-another-portal.md) | A catalogue may carry a reference, an entry that sends the reader to another portal and is never ordered in Atlas | Accepted | Landed |
+| [0570](0570-entitlement-per-position.md) | A hold is a position, not a product | Accepted | Landed |
+| [0571](0571-application-copy.md) | Copying an application on the same server | Accepted | Landed |
 
 ## The two states of a record
 

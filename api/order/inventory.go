@@ -43,3 +43,25 @@ type Grant struct {
 	// (ADR-0429 §3).
 	Outcome Outcome
 }
+
+// Revocation is what one returned line tells the inventory: which hold ends.
+//
+// It names the position — the order and the variant — and not only the product,
+// because the recipient may hold the same product through another order, and
+// giving this one back must end the record of this one and no other
+// (ADR-0570).
+type Revocation struct {
+	Principal string
+	ItemID    string
+	VariantID string
+	// OrderID is the order whose line was given back: the order that granted the
+	// hold now ending.
+	OrderID string
+	// At is when it ended: the order's moment, the same frozen value the grant
+	// used, so the pair of history timestamps comes from one source.
+	At int64
+	// By is who asked for the return, carried on the line.
+	By string
+	// Outcome is the return's ending, written in the same batch (ADR-0429 §3).
+	Outcome Outcome
+}

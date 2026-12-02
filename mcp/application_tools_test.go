@@ -240,3 +240,40 @@ func TestHeldConstantsTools(t *testing.T) {
 		t.Fatalf("server constants = %s, want REGION missing", got)
 	}
 }
+
+// TestCopyApplicationTool copies an application through the tool: a dry run writes
+// nothing, the copy is a new application whose process carries the suffixed id
+// (ADR-0571).
+func TestCopyApplicationTool(t *testing.T) {
+	atlas := newAtlas(t)
+	created := callOne(t, atlas, "atlas_create_application", map[string]any{"name": "MCP Vorlage"})
+	var app struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal([]byte(created), &app); err != nil || app.ID == "" {
+		t.Fatalf("create application = %q (err=%v)", created, err)
+	}
+	callOne(t, atlas, "atlas_save_draft", map[string]any{"xml": applicationBPMN, "projectId": app.ID})
+
+	type copied struct {
+		ApplicationID string            `json:"applicationId"`
+		DryRun        bool              `json:"dryRun"`
+		IDs           map[string]string `json:"ids"`
+	}
+	var plan copied
+	out := callOne(t, atlas, "atlas_copy_application", map[string]any{"id": app.ID, "name": "MCP Kopie", "dryRun": true})
+	if err := json.Unmarshal([]byte(out), &plan); err != nil || !plan.DryRun || plan.ApplicationID != "" {
+		t.Fatalf("dry run = %s (err=%v)", out, err)
+	}
+	var res copied
+	out = callOne(t, atlas, "atlas_copy_application", map[string]any{"id": app.ID, "name": "MCP Kopie", "idSuffix": "_kopie", "constants": false})
+	if err := json.Unmarshal([]byte(out), &res); err != nil || res.ApplicationID == "" || res.ApplicationID == app.ID {
+		t.Fatalf("copy = %s (err=%v)", out, err)
+	}
+	if res.IDs["process:mcp-app-proc"] != "mcp-app-proc_kopie" {
+		t.Errorf("ids = %v, want the chosen suffix", res.IDs)
+	}
+	if listed := callOne(t, atlas, "atlas_list_applications", map[string]any{}); !strings.Contains(listed, "MCP Kopie") {
+		t.Errorf("list applications = %s, want the copy", listed)
+	}
+}

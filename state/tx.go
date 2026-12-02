@@ -228,70 +228,124 @@ func (t *Tx) PutJob(key uint64, v *model.JobValue) error {
 
 // --- Entitlement ---
 
-// PutEntitlement records that a principal holds an item. Writing one that is
-// already there replaces it, which is how a re-grant after a revocation reads: one
-// entitlement with a new start, not two overlapping ones.
+// PutEntitlement records that a principal holds one position of an item. Writing
+// one that is already there replaces it, which is how a re-grant of the same
+// position reads: one entitlement with a new start, not two overlapping ones. A
+// second position of the same item — another order, another variant — is a hold
+// of its own (ADR-0570).
 func (t *Tx) PutEntitlement(v *model.EntitlementValue) error {
-	return t.b.Set(keyEntitlement(v.Principal, v.ItemID), t.encodeValue(v), nil)
+	return t.b.Set(keyEntitlement(v.Principal, v.ItemID, v.OrderID, v.VariantID), t.encodeValue(v), nil)
 }
 
-// DeleteEntitlement removes one. Deleting one that is absent is a harmless no-op:
-// a revocation of something nobody was recorded as holding is the state the caller
-// asked for, and refusing it would make a reconciliation that removes a privilege
-// twice into an error.
+// DeleteEntitlement removes every position one principal holds of an item.
+// Deleting one that is absent is a harmless no-op: a revocation of something
+// nobody was recorded as holding is the state the caller asked for, and refusing
+// it would make a reconciliation that removes a privilege twice into an error.
+//
+// It is the whole product because the only events that reach it — revocations
+// written before holds left a history behind — named nothing narrower, and when
+// they were written a principal could hold an item only once.
 func (t *Tx) DeleteEntitlement(principal, itemID string) error {
-	return t.b.Delete(keyEntitlement(principal, itemID), nil)
+	return t.deletePrefix(entitlementItemPrefix(principal, itemID))
 }
 
-// EndEntitlement closes a hold: it writes the history row and deletes the live
-// entitlement, in one transaction.
-//
-// The two together, because either alone is a lie. A delete without the row loses
-// the hold; a row without the delete reports somebody as both holding and having
-// returned the same thing.
-//
-// It reads the hold through this transaction rather than taking it from the
-// caller, and that is the load-bearing choice. The batch is indexed, so the read
-// sees this transaction's own pending writes, which makes it correct in the two
-// cases a frozen copy gets wrong: revoking twice writes one row rather than two
-// (the second read finds nothing), and a grant and a revocation folded in the
-// same batch close the hold that was actually granted. It stays deterministic —
-// it reads state this same pipeline built, in the same order, live and on replay
-// alike (invariants I4/I6) — because every field that could not be derived that
-// way travels in the event instead.
-//
-// Reports whether a hold was there to close. Revoking something nobody held stays
-// the harmless no-op [DeleteEntitlement] describes, and writes no row: a history
-// of holds that never existed is not a smaller error than no history at all.
+// EndEntitlement closes every position one principal holds of an item: it writes
+// a history row per hold and deletes the live entitlements, in one transaction.
+// It reports whether any hold was there to close. See [Tx.EndEntitlementRows].
 func (t *Tx) EndEntitlement(principal, itemID string, endedAt int64,
 	reason model.HoldEnd, endedBy string) (bool, error) {
-	row, err := t.EndEntitlementRow(principal, itemID, endedAt, reason, endedBy)
-	return row != nil, err
+	rows, err := t.EndEntitlementRows(principal, itemID, endedAt, reason, endedBy)
+	return len(rows) > 0, err
 }
 
-// EndEntitlementRow is [Tx.EndEntitlement], answering the history row it wrote — the
-// hold as it was, with how it ended — or nil when nothing was held. The event feed
-// publishes that row (ADR-0429 §5): a revocation's own event names only the principal
-// and the item, and the order the right came from is in the hold it ends.
-func (t *Tx) EndEntitlementRow(principal, itemID string, endedAt int64,
+// EndEntitlementRows closes every position one principal holds of an item, and
+// answers the history rows it wrote — the holds as they were, with how they
+// ended — in key order, or none when nothing was held.
+//
+// The row and the delete go together, because either alone is a lie. A delete
+// without the row loses the hold; a row without the delete reports somebody as
+// both holding and having returned the same thing.
+//
+// It reads the holds through this transaction rather than taking them from the
+// caller, and that is the load-bearing choice. The batch is indexed, so the read
+// sees this transaction's own pending writes, which makes it correct in the two
+// cases a frozen copy gets wrong: revoking twice writes one row per hold rather
+// than two (the second read finds nothing), and a grant and a revocation folded
+// in the same batch close the hold that was actually granted. It stays
+// deterministic — it reads state this same pipeline built, in the same order,
+// live and on replay alike (invariants I4/I6) — because every field that could
+// not be derived that way travels in the event instead.
+func (t *Tx) EndEntitlementRows(principal, itemID string, endedAt int64,
+	reason model.HoldEnd, endedBy string) ([]model.EntitlementHistoryValue, error) {
+
+	prefix := entitlementItemPrefix(principal, itemID)
+	iter, err := t.b.NewIter(&pebble.IterOptions{LowerBound: prefix, UpperBound: prefixEnd(prefix)})
+	if err != nil {
+		return nil, err
+	}
+	var held []model.EntitlementValue
+	for iter.First(); iter.Valid(); iter.Next() {
+		var v model.EntitlementValue
+		if err := model.DecodeValueInto(&v, iter.Value()); err != nil {
+			_ = iter.Close()
+			return nil, err
+		}
+		held = append(held, v)
+	}
+	if err := iter.Error(); err != nil {
+		_ = iter.Close()
+		return nil, err
+	}
+	if err := iter.Close(); err != nil {
+		return nil, err
+	}
+	rows := make([]model.EntitlementHistoryValue, 0, len(held))
+	for i := range held {
+		row, err := t.endHold(&held[i], endedAt, reason, endedBy)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, row)
+	}
+	return rows, nil
+}
+
+// EndHoldRow closes exactly one position — the hold an order line granted, named
+// by its order and variant — and answers the history row it wrote, or nil when
+// that position was not held. Every other position of the same item stays held:
+// giving back one of two environments ends the record of that one
+// (ADR-0570). It reads through the transaction for the
+// reasons [Tx.EndEntitlementRows] gives.
+func (t *Tx) EndHoldRow(principal, itemID, orderID, variantID string, endedAt int64,
 	reason model.HoldEnd, endedBy string) (*model.EntitlementHistoryValue, error) {
 
 	var held model.EntitlementValue
-	found, err := t.readInto(keyEntitlement(principal, itemID), &held)
+	found, err := t.readInto(keyEntitlement(principal, itemID, orderID, variantID), &held)
 	if err != nil || !found {
 		return nil, err
 	}
+	row, err := t.endHold(&held, endedAt, reason, endedBy)
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+// endHold writes one hold's history row and deletes the hold.
+func (t *Tx) endHold(held *model.EntitlementValue, endedAt int64,
+	reason model.HoldEnd, endedBy string) (model.EntitlementHistoryValue, error) {
+
 	row := model.EntitlementHistoryValue{
 		Principal: held.Principal, ItemID: held.ItemID, VariantID: held.VariantID,
 		OrderID: held.OrderID, Since: held.Since, Until: held.Until,
 		Origin: held.Origin, EndedAt: endedAt, EndedReason: reason, EndedBy: endedBy,
 		ApprovedBy: held.ApprovedBy,
 	}
-	if err := t.b.Set(keyEntitlementHistory(principal, endedAt, itemID),
+	if err := t.b.Set(keyEntitlementHistory(held.Principal, endedAt, held.ItemID, held.OrderID, held.VariantID),
 		t.encodeValue(&row), nil); err != nil {
-		return nil, err
+		return row, err
 	}
-	return &row, t.b.Delete(keyEntitlement(principal, itemID), nil)
+	return row, t.b.Delete(keyEntitlement(held.Principal, held.ItemID, held.OrderID, held.VariantID), nil)
 }
 
 // --- Incident ---
@@ -581,6 +635,8 @@ func (t *Tx) PurgeInstanceHistory(piKey, procDefKey uint64, purgeDueDate int64) 
 		taskAnswerInstancePrefix(piKey),
 		variableAuditScopePrefix(piKey),
 		decisionEvaluationScopePrefix(piKey),
+		agentRunInstancePrefix(piKey),
+		agentRunTotalInstancePrefix(piKey),
 		variablePrefix(piKey),
 		dataObjectPrefix(piKey),
 		dataObjectSnapshotScopePrefix(piKey),

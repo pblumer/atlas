@@ -128,8 +128,15 @@ type recertifyInput struct {
 
 // rowID is stable for a campaign and a pair, so a decision cannot be applied to
 // the wrong row by a retry and a row cannot appear twice.
-func rowID(campaign, principal, itemID, variantID string) string {
-	sum := sha256.Sum256([]byte(campaign + "\x00" + principal + "\x00" + itemID + "\x00" + variantID))
+func rowID(campaign, principal, itemID, variantID, orderID string) string {
+	seed := campaign + "\x00" + principal + "\x00" + itemID + "\x00" + variantID
+	// The order, where there is one: two positions of one product are two holds
+	// and two questions (ADR-0570). Left out where there
+	// is none, so a right nothing ordered keeps the id it always had.
+	if orderID != "" {
+		seed += "\x00" + orderID
+	}
+	sum := sha256.Sum256([]byte(seed))
 	return "row_" + hex.EncodeToString(sum[:8])
 }
 
@@ -232,7 +239,7 @@ func buildCampaign(msg recertifyOpen, in recertifyInput, by string, now, atNanos
 			continue
 		}
 		row := recertifyRow{
-			ID: rowID(id, v.Principal, v.ItemID, v.VariantID), CampaignID: id,
+			ID: rowID(id, v.Principal, v.ItemID, v.VariantID, v.OrderID), CampaignID: id,
 			Principal: v.Principal, ItemID: v.ItemID, VariantID: v.VariantID,
 			OrderID: v.OrderID, Origin: originName(v.Origin), Since: v.Since,
 			Until: v.Until, Reviewer: reviewerOf[v.Principal], UpdatedAt: now,

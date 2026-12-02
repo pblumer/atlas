@@ -819,6 +819,27 @@ func runtimeTools() []Tool {
 			},
 		},
 		{
+			Name: "atlas_instance_agent_runs",
+			Description: "Read what one process instance's agents did, in the order it happened: every call to a " +
+				"language model — an ai task's one call, or a round of an agent-driven ad-hoc subprocess — with the " +
+				"element, the round, the model that answered, why it stopped, the tokens it read and wrote " +
+				"(inputTokens counts everything read, cached or not), the element's running totals, the tools the " +
+				"round called, and limit (\"rounds\" or \"tokens\") when the call reached its maxIterations or " +
+				"tokenBudget and the container parked on an incident. Facts of kind \"toolResult\" are what each " +
+				"tool an agent called returned, with the callId it answers. The token counts and the texts are the " +
+				"worker's account; the element, the round, the totals and the bound are the engine's. text is " +
+				"\"clear\", \"erased\" (the data subject's key was destroyed) or \"withheld\". An instance that asked " +
+				"no model (or an unknown key) returns [].",
+			InputSchema: keyArg("The instance key (from atlas_list_instances) whose model calls to read."),
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				key, err := argUint(args, "key")
+				if err != nil {
+					return "", err
+				}
+				return asText(c.get("/api/v1/instances/" + strconv.FormatUint(key, 10) + "/agent-runs"))
+			},
+		},
+		{
 			Name: "atlas_cancel_instance",
 			Description: "Cancel (terminate) one running process instance by its instance key. All " +
 				"its tokens are discarded and the instance moves to the 'terminated' state. " +
@@ -1692,6 +1713,33 @@ func runtimeTools() []Tool {
 			},
 		},
 		{
+			Name: "atlas_collaboration_check",
+			Description: "Read a BPMN model as a collaboration and compare it with what is deployed (ADR-0559); " +
+				"nothing is stored or deployed. Each of 'pools' has a 'kind' read from its content: 'modelled' (its " +
+				"process is in the model and holds flow elements), 'reference' (it holds none and names a deployed " +
+				"process by the attribute atlas:processId on the participant; 'resolved' is that process's newest " +
+				"deployed version, absent when none is deployed) or 'external' (neither). A white box also lists the " +
+				"message names it 'sends' and 'receives', and a resolved reference its 'points': each 'element' of the " +
+				"deployed version that sends ('direction' out) or waits for (in) a 'message'. 'flows' are the message flows between pools with the " +
+				"'message' each carries: its messageRef's, else the one the element it docks on sends or waits for. 'findings' are hints: " +
+				"collaboration.participant-unresolved, collaboration.flow-not-sent, collaboration.flow-not-received, " +
+				"collaboration.flow-unnamed, collaboration.undrawn-exchange and collaboration.reaches-outside. Use it " +
+				"before saving a draft that shows several processes together: reference the processes that are " +
+				"deployed from their own files instead of modelling them a second time.",
+			InputSchema: map[string]any{
+				"type":       "object",
+				"properties": map[string]any{"xml": stringProp("The BPMN 2.0 XML to read.")},
+				"required":   []any{"xml"},
+			},
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				xml, err := argString(args, "xml")
+				if err != nil {
+					return "", err
+				}
+				return asText(c.post("/api/v1/collaboration-check", "application/xml", []byte(xml)))
+			},
+		},
+		{
 			Name: "atlas_list_incidents",
 			Description: "List unresolved incidents — the operator \"what's stuck\" view. Each incident carries " +
 				"its elementInstanceKey (pass it to atlas_resolve_incident), processInstanceKey, processDefKey, " +
@@ -1722,7 +1770,7 @@ func runtimeTools() []Tool {
 					},
 					"element":      stringProp("Only incidents parked on this BPMN element id (the 'elementId' of a row, or of an atlas_incident_summary group)."),
 					"elementIndex": map[string]any{"type": "integer", "minimum": 0, "description": "Only incidents parked on this compiled element index — what a group whose definition is no longer deployed has instead of a BPMN id."},
-					"type":         stringProp("Only incidents of this kind: \"job\", \"timer\", \"budget\" or \"error\" (a BPMN error nothing caught)."),
+					"type":         stringProp("Only incidents of this kind: \"job\", \"timer\", \"budget\", \"error\" (a BPMN error nothing caught) or \"agent\" (an agent that reached its maxIterations or tokenBudget)."),
 					"message":      stringProp("Only incidents whose message contains this text (case-insensitive)."),
 				},
 			},
@@ -1841,7 +1889,7 @@ func runtimeTools() []Tool {
 					"processInstanceKey": map[string]any{"type": "integer", "minimum": 1, "description": "Resolve incidents of this one process instance."},
 					"elementId":          stringProp("Resolve incidents parked on this BPMN element id (an atlas_incident_summary group's elementId)."),
 					"elementIndex":       map[string]any{"type": "integer", "minimum": 0, "description": "Resolve incidents parked on this compiled element index (a group's elementIndex) — the way to name the element of a group whose definition is no longer deployed, where no BPMN id can be resolved. Use it with processDefKey; an index means nothing outside its own definition."},
-					"type":               stringProp("Resolve incidents of this kind: \"job\", \"timer\", \"budget\" or \"error\" (a BPMN error nothing caught)."),
+					"type":               stringProp("Resolve incidents of this kind: \"job\", \"timer\", \"budget\", \"error\" (a BPMN error nothing caught) or \"agent\" (an agent that reached its maxIterations or tokenBudget)."),
 					"message":            stringProp("Resolve incidents whose message contains this text (case-insensitive)."),
 					"retries":            map[string]any{"type": "integer", "minimum": 1, "description": "Attempts to grant each re-activated job (default 1)."},
 					"limit":              map[string]any{"type": "integer", "minimum": 1, "description": "Scope-mode per-call cap (default 500, capped at 5000). Repeat while remaining is true."},

@@ -54,8 +54,15 @@ Chosen option: **2**.
   that same release. Categories are headings over the merged list, so equal category
   names of different catalogues become one heading.
 - Rank no longer decides *whether* somebody sees a catalogue. It decides which copy of
-  a product they see, whose name, theme and languages the shop wears, and the order the
-  catalogues are read in. Publishing still refuses a rank tie, which keeps that answer
+  a product they see, whose theme, languages and mark the shop wears, and the order the
+  catalogues are read in. The heading is the shop title the top-ranked catalogue's
+  appearance sets (`Theme.ShopTitle`, per language, administrator-set like the rest of
+  the theme). Without one it carries the catalogue's name only when that is the only
+  catalogue; a shop of several is headed "Shop", because the top-ranked name over every
+  row read as though the others belonged to it. The header's mark likewise comes first
+  from the top-ranked catalogue's shop logo (`/api/v1/catalogs/{id}/shop-logo`, stored
+  beside the brand mark and set by an administrator), then from its brand mark, then
+  from the operator's (amended 2026-11-30). Publishing still refuses a rank tie, which keeps that answer
   deterministic.
 - Placing a basket groups it by the release each product came from and places one
   order per release, each with its own products, the parts they are made of, their

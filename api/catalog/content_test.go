@@ -466,6 +466,79 @@ func TestWhileBoundTheSuppliedFieldsAreReadOnly(t *testing.T) {
 	}
 }
 
+// A bound product read and written back by a client that decodes numbers as
+// doubles — the Console, and every JavaScript or MCP client — is saved.
+//
+// The binding records when each page was copied in Unix nanoseconds, around
+// 1.8e18 on a real clock and past the 2^53 where a double stops holding every
+// integer. Such a client returns the moment a few hundred nanoseconds off, and the
+// save used to read that as an attempt to change the binding and refuse it with
+// 409 — which the Console reports as somebody else having changed the product, on
+// every save of every bound product. The fixture's clock otherwise stands at
+// minutes since the epoch, where a double is exact, which is how this went unseen.
+func TestABoundProductRoundTrippedThroughADoubleIsSaved(t *testing.T) {
+	b := newBoundFixture(t)
+	const fetched = int64(1_793_875_220_367_684_543) // a real clock; not a double
+	if int64(float64(fetched)) == fetched {
+		t.Fatal("the moment must be one a double cannot hold, or this proves nothing")
+	}
+	b.now.Store(fetched)
+	it := b.linkVPN(t)
+	if got := it.ContentSource.Pages["de"].FetchedAt; got != fetched {
+		t.Fatalf("fetchedAt = %d, want %d", got, fetched)
+	}
+	// Exactly what a browser sends back: every number through a float64.
+	raw, _ := json.Marshal(it)
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	m["category"] = "arbeitsplatz"
+	body, _ := json.Marshal(m)
+	if strings.Contains(string(body), "1793875220367684543") {
+		t.Fatal("the body still carries the exact moment; the round trip did nothing")
+	}
+	rec := as(t, b.s.HandleSaveItem, b.owner, "POST", string(body))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("save after a double round trip = %d %s", rec.Code, rec.Body)
+	}
+	saved := decode[Item](t, rec)
+	if saved.Category != "arbeitsplatz" {
+		t.Fatalf("category = %q", saved.Category)
+	}
+	// The stored binding is the server's, to the nanosecond, not the rounded copy.
+	if got := saved.ContentSource.Pages["de"].FetchedAt; got != fetched {
+		t.Fatalf("stored fetchedAt = %d, want %d", got, fetched)
+	}
+	// The same holds for an import. The Console's export reads the document through
+	// JSON.parse before it saves the file, so a document exported from here and
+	// imported again carries every copy time rounded the same way, and the import
+	// checks a bound product with the rule the single save uses.
+	exported, _ := json.Marshal(saved)
+	var em map[string]any
+	_ = json.Unmarshal(exported, &em)
+	product, _ := json.Marshal(em)
+	if code, out := importDoc(t, b.s, b.owner, `{"products":[`+string(product)+`]}`); code != http.StatusOK {
+		t.Fatalf("re-import after a double round trip = %d %v", code, out)
+	}
+	if got := b.item(t, "vpn").ContentSource.Pages["de"].FetchedAt; got != fetched {
+		t.Fatalf("fetchedAt after the import = %d, want %d", got, fetched)
+	}
+	saved = b.item(t, "vpn")
+	// A binding that names another moment is still a change, and still refused:
+	// the tolerance is the double's rounding, not a window.
+	m = map[string]any{}
+	raw, _ = json.Marshal(saved)
+	_ = json.Unmarshal(raw, &m)
+	cs := m["contentSource"].(map[string]any)
+	de := cs["pages"].(map[string]any)["de"].(map[string]any)
+	de["fetchedAt"] = fetched - int64(time.Second)
+	body, _ = json.Marshal(m)
+	if rec := as(t, b.s.HandleSaveItem, b.owner, "POST", string(body)); rec.Code != http.StatusConflict {
+		t.Fatalf("another moment = %d %s", rec.Code, rec.Body)
+	}
+}
+
 // The recheck and the quarantine, read through every surface this package
 // serves: the releases (the shop's listing, its detail and its keyword search),
 // the picture, and the exports.

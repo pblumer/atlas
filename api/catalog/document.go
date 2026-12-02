@@ -124,7 +124,7 @@ func (d Document) check(into string) []DocumentProblem {
 		if why := LanguageListProblem(c.Languages); why != "" {
 			add(subject, "%s", why)
 		}
-		if c.Theme != (Theme{}) {
+		if !c.Theme.IsZero() {
 			add(subject, "a theme is set by an administrator with PUT /api/v1/catalogs/{id}/theme, not by an import")
 		}
 	}

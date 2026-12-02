@@ -376,12 +376,29 @@ func applyToState(tx *stateTx, h model.RecordHeader, v *inflightValue) error {
 			// and on replay alike. Everything that could *not* be derived that way —
 			// the moment, the reason, who decided — travels in the event.
 			e := &v.entitlementEnd
-			row, err := tx.EndEntitlementRow(e.Principal, e.ItemID, e.EndedAt, e.EndedReason, e.EndedBy)
-			if err != nil || row == nil {
-				return err
+			var row *model.EntitlementHistoryValue
+			if e.Exact {
+				// One position, the hold an order line granted
+				// (ADR-0570).
+				r, err := tx.EndHoldRow(e.Principal, e.ItemID, e.OrderID, e.VariantID,
+					e.EndedAt, e.EndedReason, e.EndedBy)
+				if err != nil || r == nil {
+					return err
+				}
+				row = r
+			} else {
+				// The whole product: what every revocation written before positions
+				// were keyed asked for, and still means. The feed has one row per
+				// event, so it publishes the first hold ended. A store built by the
+				// binary that wrote such an event held the product at most once; a
+				// replay from an empty store can find more, and the rest are in the
+				// history, not on the feed.
+				rows, err := tx.EndEntitlementRows(e.Principal, e.ItemID, e.EndedAt, e.EndedReason, e.EndedBy)
+				if err != nil || len(rows) == 0 {
+					return err
+				}
+				row = &rows[0]
 			}
-			// The feed publishes the hold as it ended — the order it came from is in
-			// the hold, not in the event (ADR-0429 §5).
 			return tx.PutFeedEntry(h.PartitionId, h.Position, h.Timestamp, state.FeedRevoked, row)
 		}
 
@@ -636,6 +653,15 @@ func applyToState(tx *stateTx, h model.RecordHeader, v *inflightValue) error {
 			// which form revision and where into the event; the header gives the time, so
 			// replay rebuilds the same index rows (I4/I6).
 			return tx.RecordTaskAnswer(h.Timestamp, h.Position, v.taskAnswer)
+		}
+
+	case model.VTAgentRun:
+		if h.Intent == model.IntentAgentRunRecorded && v.agentRun != nil {
+			// One fact of an agent's run (ADR-0566). The handler froze
+			// the round, the sums and the bound into the event, so this is two plain
+			// writes and replay rebuilds history and totals without asking a model
+			// (I4/I6).
+			return tx.RecordAgentRun(h.Timestamp, h.Position, v.agentRun)
 		}
 
 	case model.VTActionApproval:

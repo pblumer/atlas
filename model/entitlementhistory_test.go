@@ -130,3 +130,37 @@ func TestARowThatNamesNobodyOrNothingIsRefused(t *testing.T) {
 		}
 	}
 }
+
+// TestARevocationOfOnePositionSaysSo, and one written before positions did not.
+//
+// The marker is what lets the fold tell "give back this environment" from "the
+// whole product is gone" (ADR-0570). A revocation
+// written before it existed must decode as the whole product, because that is
+// what it ended when it was written.
+func TestARevocationOfOnePositionSaysSo(t *testing.T) {
+	exact := EntitlementHistoryValue{
+		Principal: "usr_ada", ItemID: "pp-env", OrderID: "ord_1", EndedAt: 9, Exact: true,
+	}
+	var got EntitlementHistoryValue
+	if err := got.decode(exact.encode(nil)); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if got != exact {
+		t.Errorf("round trip = %+v, want %+v", got, exact)
+	}
+
+	whole := exact
+	whole.Exact = false
+	raw := whole.encode(nil)
+	if len(raw) != len(exact.encode(nil))-1 {
+		t.Errorf("a whole-product revocation is %d bytes, want one fewer than an exact one: "+
+			"it must encode exactly as one written before the marker", len(raw))
+	}
+	got = EntitlementHistoryValue{}
+	if err := got.decode(raw); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if got.Exact {
+		t.Error("a revocation without the marker decoded as naming one position")
+	}
+}

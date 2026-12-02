@@ -19,9 +19,10 @@ import "github.com/pblumer/atlas/model"
 // moment travels in the value, read by the caller at command time and frozen into
 // the event, so replay reproduces it rather than re-reading a clock (I4/I6).
 //
-// Granting something already held replaces it, which is how a re-grant after a
+// Granting a position already held replaces it, which is how a re-grant after a
 // revocation reads: one entitlement with a new start, rather than two overlapping
-// ones nobody can subtract.
+// ones nobody can subtract. Another position of the same item — another order,
+// another variant — is a hold of its own (ADR-0570).
 func (p *Processor) GrantEntitlement(v model.EntitlementValue) {
 	p.queue = append(p.queue, Command{
 		ValueType: model.VTEntitlement,
@@ -30,7 +31,9 @@ func (p *Processor) GrantEntitlement(v model.EntitlementValue) {
 	})
 }
 
-// RevokeEntitlement enqueues the fact that a principal no longer holds an item.
+// RevokeEntitlement enqueues the fact that a principal no longer holds an item —
+// any position of it (ADR-0570). To end one position,
+// [Processor.RevokeHold].
 // Revoking something nobody was recorded as holding is a no-op rather than an
 // error: it is the state the caller asked for, and refusing it would make a
 // reconciliation that removes a privilege twice into a failure.
@@ -57,6 +60,35 @@ func (p *Processor) RevokeEntitlement(principal, itemID string, at int64,
 			EndedAt: at, EndedReason: reason, EndedBy: by,
 		}},
 	})
+}
+
+// RevokeHold enqueues the fact that a principal no longer holds one position of an
+// item: the hold the order OrderID granted, of variant VariantID
+// (ADR-0570). Every other position of the same item
+// stays held — giving back one of two environments ends the record of that one.
+// A position nobody holds is a no-op, as [Processor.RevokeEntitlement] is.
+//
+// It is the revocation an order's return writes, and the one every caller that
+// knows which hold it ends writes: the event's feed row is the hold it ended, and
+// an event that ended several could publish only one of them.
+func (p *Processor) RevokeHold(principal, itemID, orderID, variantID string, at int64,
+	reason model.HoldEnd, by string) {
+
+	p.queue = append(p.queue, Command{
+		ValueType: model.VTEntitlementHistory,
+		Intent:    model.IntentEntitlementRevoked,
+		Value:     inflightValue{entitlementEnd: holdEnd(principal, itemID, orderID, variantID, at, reason, by)},
+	})
+}
+
+// holdEnd is the revocation of one position, as [Processor.RevokeHold] and its
+// outcome-carrying twin write it.
+func holdEnd(principal, itemID, orderID, variantID string, at int64,
+	reason model.HoldEnd, by string) model.EntitlementHistoryValue {
+	return model.EntitlementHistoryValue{
+		Principal: principal, ItemID: itemID, OrderID: orderID, VariantID: variantID,
+		EndedAt: at, EndedReason: reason, EndedBy: by, Exact: true,
+	}
 }
 
 // handleEntitlementGranted records a grant. It refuses an entitlement that names

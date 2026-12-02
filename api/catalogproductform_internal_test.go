@@ -248,8 +248,11 @@ var productFieldControls = map[string]string{
 	"keywords":           `name="keywords"`,
 	"configForm":         `name="configForm"`,
 	"kind":               `name="kind"`,
-	"icon":               `name="icon"`,
-	"price":              `name="price"`,
+	// The address a reference opens (ADR-0569): one box, and one per declared
+	// language drawn by the same helper, so the helper being given it is the proof.
+	"reference": `referenceField(v.reference, langs)`,
+	"icon":      `name="icon"`,
+	"price":     `name="price"`,
 	// The delivery promise (ADR-0515): a name,
 	// the working days and a name per declared language, drawn by one helper.
 	"serviceLevel":     `serviceLevelField(v.serviceLevel, langs)`,

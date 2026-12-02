@@ -235,7 +235,7 @@ func TestABrokenDiskIsAFaultAndNotAnAbsence(t *testing.T) {
 	s := serviceWithAdmin(t)
 	cat := makeCatalog(t, s, user("usr_owner"))
 
-	blocked := s.store.logoPath(cat.ID, "png")
+	blocked := s.store.logoPath(cat.ID, brandMark, "png")
 	if err := os.Mkdir(blocked, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -262,5 +262,52 @@ func TestABrokenDiskIsAFaultAndNotAnAbsence(t *testing.T) {
 func TestAServiceBuiltByHandStillHasCeilings(t *testing.T) {
 	if got := (&Service{}).budgets(); got != limits.Default() {
 		t.Errorf("budgets on a bare service = %+v, want the defaults", got)
+	}
+}
+
+// TestTheShopLogoIsAMarkOfItsOwn: the shop's mark (ADR-0522, amendment of
+// 2026-11-30) is stored beside the brand mark and never in its place. Setting or
+// removing one leaves the other as it was, and it is an administrator's, as the
+// brand mark is.
+func TestTheShopLogoIsAMarkOfItsOwn(t *testing.T) {
+	s := serviceWithAdmin(t)
+	cat := makeCatalog(t, s, user("usr_owner"))
+
+	if rec := asTyped(t, s.HandleSetLogo, admin(), "PUT", "image/png", pngBytes(), "id", cat.ID); rec.Code != http.StatusNoContent {
+		t.Fatalf("set brand mark = %d (%s)", rec.Code, rec.Body)
+	}
+	if rec := as(t, s.HandleGetShopLogo, admin(), "GET", "", "id", cat.ID); rec.Code != http.StatusNotFound {
+		t.Fatalf("a brand mark answered as the shop logo: %d, want 404", rec.Code)
+	}
+	if rec := asTyped(t, s.HandleSetShopLogo, admin(), "PUT", "image/svg+xml", svgBytes(), "id", cat.ID); rec.Code != http.StatusNoContent {
+		t.Fatalf("set shop logo = %d (%s)", rec.Code, rec.Body)
+	}
+	rec := as(t, s.HandleGetShopLogo, admin(), "GET", "", "id", cat.ID)
+	if rec.Code != http.StatusOK || rec.Body.String() != svgBytes() {
+		t.Fatalf("shop logo = %d %q, want the SVG", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Header().Get("Content-Security-Policy"), "sandbox") {
+		t.Errorf("the shop logo is served without the sandbox: CSP = %q", rec.Header().Get("Content-Security-Policy"))
+	}
+	if got := as(t, s.HandleGetLogo, admin(), "GET", "", "id", cat.ID); got.Body.String() != pngBytes() {
+		t.Errorf("setting the shop logo changed the brand mark: %q", got.Body.String())
+	}
+
+	// Only an administrator.
+	if rec := asTyped(t, s.HandleSetShopLogo, user("usr_owner"), "PUT", "image/png", pngBytes(), "id", cat.ID); rec.Code != http.StatusForbidden {
+		t.Errorf("the owner set the shop logo: %d, want 403", rec.Code)
+	}
+	if rec := as(t, s.HandleDeleteShopLogo, user("usr_owner"), "DELETE", "", "id", cat.ID); rec.Code != http.StatusForbidden {
+		t.Errorf("the owner removed the shop logo: %d, want 403", rec.Code)
+	}
+
+	if rec := as(t, s.HandleDeleteShopLogo, admin(), "DELETE", "", "id", cat.ID); rec.Code != http.StatusNoContent {
+		t.Fatalf("delete shop logo = %d (%s)", rec.Code, rec.Body)
+	}
+	if rec := as(t, s.HandleGetShopLogo, admin(), "GET", "", "id", cat.ID); rec.Code != http.StatusNotFound {
+		t.Errorf("shop logo after delete = %d, want 404", rec.Code)
+	}
+	if got := as(t, s.HandleGetLogo, admin(), "GET", "", "id", cat.ID); got.Code != http.StatusOK {
+		t.Errorf("removing the shop logo removed the brand mark: %d", got.Code)
 	}
 }

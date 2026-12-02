@@ -89,6 +89,31 @@ test("the fields the form does not render survive the save", async ({ page }) =>
   expect(body.updatedAt).toBe(stored.updatedAt);
 });
 
+test("a bound product's binding is left out of the body", async ({ page }) => {
+  // The binding is the server's and a save that leaves it out keeps it. Sent back,
+  // it is sent back wrong: its copy times are Unix nanoseconds, which a JavaScript
+  // number cannot hold, so the body claimed a binding a few hundred nanoseconds off
+  // and the server refused every save of a bound product as a conflict — shown to
+  // the maintainer as somebody else having changed it.
+  const stored = {
+    revision: 3,
+    descriptions: { de: "Aus dem Wiki" },
+    keywords: ["wiki"],
+    contentSource: {
+      source: "wiki", primary: "de",
+      pages: { de: { ref: "it_de", version: 4, fetchedAt: 1793875220367684543 } },
+    },
+  };
+  await build(page, { "t-de": "Notebook" }, stored);
+  // Read off what would be posted, after JSON.stringify, which is what fetch sends.
+  const posted = JSON.parse(await page.locator("#out").textContent());
+  expect(Object.keys(posted), "the binding is not echoed").not.toContain("contentSource");
+  expect(posted.descriptions, "the supplied fields still go back as stored")
+    .toEqual(stored.descriptions);
+  expect(posted.keywords).toEqual(stored.keywords);
+  expect(posted.revision).toBe(3);
+});
+
 test("a shape keeps the name it carries in a language this catalogue does not declare",
   async ({ page }) => {
     // The rule the product's own texts follow, one level down. A product is shared
@@ -333,4 +358,22 @@ test("a product nobody described carries nothing", async ({ page }) => {
   const body = await build(page, { "d-de": "", "d-en": "   " }, {}, ["de", "en"]);
 
   expect(body.descriptions).toEqual({});
+});
+
+test("a reference carries its address, and every other kind drops it", async ({ page }) => {
+  // ADR-0569: only a product of kind "reference" opens an address, and publishing
+  // refuses one anywhere else — so the form sends it for a reference alone.
+  const stored = { kind: "reference",
+    reference: { url: "https://old.example.org/", urls: { it: "https://portal.example.org/it" } } };
+  const body = await build(page, {
+    kind: "reference", "ref-url": " https://portal.example.org/ ",
+    "ref-url-de": "", "ref-url-fr": "https://portal.example.org/fr", state: "active",
+  }, stored, ["de", "fr"]);
+  expect(body.kind).toBe("reference");
+  expect(body.reference, "trimmed; an address for a language this catalogue does not declare survives")
+    .toEqual({ url: "https://portal.example.org/", urls: { it: "https://portal.example.org/it", fr: "https://portal.example.org/fr" } });
+
+  const changed = await build(page, { kind: "offering", "ref-url": "https://portal.example.org/" }, stored, ["de", "fr"]);
+  expect(changed.kind).toBe("offering");
+  expect(changed.reference, "dropped once the product is no longer a reference").toBeUndefined();
 });

@@ -1,6 +1,6 @@
 # ADR-0559: A collaboration is a view over processes that already exist
 
-- **Status:** Accepted (2026-11-11)
+- **Status:** Accepted (2026-11-11; amended 2026-11-25 — the kind is the pool's, not the file's; see the amendment note below)
 - **Implementation:** Partial
 - **Date:** 2026-11-11
 - **Deciders:** Atlas maintainers
@@ -9,6 +9,56 @@
   it already needs a folded, per-edge table (§4). Nobody has measured how many `message.sent` rows
   a 30-day window holds on the maintainer's server.
 - **Question checked:** 2026-11
+
+> **Amendment (2026-11-25): the kind is the pool's, not the file's.** §5 described the saved
+> collaboration as a document of its own kind: one that holds "no executable process" and is
+> "never deployed". Building it met what a Modeler does every day: a file is created as a
+> process, and becomes a collaboration the moment a second pool is dragged into it. A kind chosen
+> when the file is created is therefore a kind that is wrong later, and a kind stored beside the
+> file is one more thing to drift from it. §5 is amended as follows; the rest of the record
+> stands.
+>
+> - **No file is a collaboration by declaration.** Any BPMN file may hold a `<collaboration>`,
+>   and what a file is follows from what it holds, read each time it is shown: it is listed as a
+>   collaboration while it holds two or more participants, the line ADR-0023's sibling pools
+>   already draw. Nothing is flagged, and nothing is chosen when a file is created.
+> - **Each pool is one of three kinds, derived from its content:**
+>   - **modelled here** — its process is in this file and holds flow elements. It deploys as
+>     ADR-0023 says, when it has a start event.
+>   - **a reference** — it has no process of its own in the file and names a process deployed
+>     elsewhere by `atlas:processId`. It is never deployed.
+>   - **an external party** — neither: no process, or an empty one. It is never deployed.
+>
+>   A pool that holds flow elements is modelled here whatever else it carries. The Modeler
+>   offers the reference only on a pool without content.
+> - **A mixed file is the ordinary case**, not an exception: one's own process modelled, the
+>   partners as references and external parties. A file whose pools are all references and
+>   external parties is the "saved collaboration" §5 meant, and it is the same kind of file.
+> - **Deploy is unchanged.** It deploys every executable process in the file (ADR-0023). A
+>   reference and an external party are not processes in the file, so there is nothing of them
+>   to deploy, and a file with no executable process is refused as it always was.
+> - **A new pool is an external party.** bpmn-js gives a pool dragged into a diagram an empty
+>   process, and nothing asks what the pool is. It becomes a reference when a deployed process
+>   is assigned to it, and modelled here when somebody draws in it; both can be undone.
+> - **The attribute is `atlas:processId`, not `atlas:processRef`.** The engine reads attributes
+>   by local name (ADR-0269), so `atlas:processRef` on a participant is read as BPMN's own
+>   `processRef` — measured: Go's decoder fills the `processRef` field from it. No document was
+>   ever written with the old name, since nothing wrote one before this amendment. Where the
+>   body below says `atlas:processRef`, read `atlas:processId`.
+> - **A message flow docks where BPMN draws it.** §5's "a message flow connects participants,
+>   never foreign elements" holds for a reference and an external party, whose elements are not
+>   in the file. On a pool modelled here, a flow docks on the element that sends or receives, as
+>   in every BPMN collaboration; the element is in the same file, so nothing foreign is named.
+>   A flow's message name is its `messageRef`'s, else the one its docked element sends or waits
+>   for.
+> - **The storage question of LCV3 is settled by this:** a saved collaboration is an ordinary
+>   BPMN draft (ADR-0021), with the editor, the co-editing and the version history every draft
+>   has. There is no draft kind and no store of its own.
+>
+> **Not decided by this amendment:** what happens when two files model the same process id here
+> (each deploy then cuts a version from another file, which is possible today); moving a pool
+> modelled here into a file of its own, leaving a reference behind; and the identity of a draft,
+> which is its first process's id and so changes when that pool is deleted.
 
 ## Context and problem statement
 
@@ -615,8 +665,106 @@ programme is [`docs/programs/lcv`](../programs/lcv/program.json), its plan
   just below it. *Live* follows with `after`, and redraws the graph first when
   an event names an exchange it does not have. Correlation keys are listed with the events;
   narrowing the replay to one key (§7) is not built.
-- **Not built yet:** narrowing to a correlation key (§7), the saved collaboration and its findings
-  (§5; LCV3), composing step by step in the Modeler (§6; LCV4).
+- **Not built yet:** narrowing to a correlation key (§7), and what the LCV3 note below leaves.
+
+**Slice LCV3, first part (2026-11): the kind of a pool, and checking a drawing.** Built on the
+amendment of 2026-11-25.
+
+- **The Operations link moved.** *Interactions* is the second entry of a process row's menu, no
+  longer a link beside every name.
+- **Reading a file as a collaboration** is `ParseDocument` and `Check` in `api/interaction`.
+  The reader is namespace-blind, like the engine. A pool's process "holds flow elements" when it
+  contains an event, a task, a gateway, a subprocess or a call activity; documentation, lanes
+  and extension elements do not count, so the empty process bpmn-js gives a new pool leaves it
+  an external party.
+- **The route** is `POST /api/v1/collaboration-check` (`modeler`), with the MCP tool
+  `atlas_collaboration_check`. It takes a model and stores nothing, so it answers for a draft
+  that was never saved. It reads a pool modelled here from the drawing itself — its message
+  events, receive and send tasks — and a reference from the newest deployed version.
+- **The findings built** are `participant-unresolved`, `flow-not-sent`, `flow-not-received`,
+  `undrawn-exchange` and `reaches-outside`, as §5 names them, and one §5 does not:
+  `collaboration.flow-unnamed`, for a flow that names no message and is therefore not checked.
+  Saying nothing about such a flow would read as "checked and fine".
+  `flow-not-observed` is not built: it needs the event log, which this route does not read.
+- **The Modeler's pool panel** says the kind and, on a pool without content, offers the deployed
+  processes, one entry per process under its newest version's name. Choosing one writes
+  `atlas:processId`; a pool that had only an empty process is replaced by a collapsed one through
+  bpmn-js's own replace, which removes that process from the file; a pool nobody named takes the
+  process's name as a proposal. A reference to a process this server does not hold stays
+  selected and says so. The attribute is declared in `atlas-moddle.json`, so it survives a save.
+- **The listing.** `GET /api/v1/drafts` answers `participants` for a draft whose model holds a
+  collaboration, counted from the model on each listing, and an application's artifact list
+  calls a draft with two or more a *Collaboration*.
+
+**Slice LCV3, second part (2026-11): a flow's message, and the findings in the Modeler.**
+
+- **A message flow's name is picked in its panel.** A flow that docks on a message event, a
+  receive task or a send task carries that element's message, says so, and is not asked. A flow
+  between two pools without such an element has a field that offers the names its source sends
+  and its target waits for — the name both know first — and takes any other name. The choice is
+  written as the flow's `messageRef`, reusing the model's message of that name or declaring one,
+  and a flow nobody captioned shows the name on the canvas. Deleting a message in the messages
+  manager clears it from the flows that named it.
+- **The check answers what a white box sends and waits for** (`sends`, `receives` on a pool),
+  which is where the offered names come from, and each finding's parts (`subject`, `other`,
+  `messageName`) beside its English sentence, so the Modeler words a finding in the reader's
+  language from the catalogue. A rule the catalogue does not know is said in the server's words.
+- **Where the findings are shown.** While the diagram's root is a collaboration, the Modeler
+  sends the model to the check after each burst of changes. An element a finding is about is
+  drawn in the attention colour; its panel lists its findings above everything else; the
+  collaboration's own panel lists all of them, and each leads to its element. They are not in
+  the Problems bar, as §5 says, and nothing about them stands in the way of a deploy.
+- **Not built yet:** `flow-not-observed`; composing step by step from a pool's ports (§6; LCV4);
+  and the three questions the amendment leaves open.
+
+**Slice LCV3, third part (2026-11): a reference pool shows the process it stands for.**
+
+- **Why it is a picture.** A reference has no process in the file, so bpmn-js cannot expand it:
+  its own expand creates an empty process, and a copy of the deployed process would be deployed
+  a second time with the file, which is the duplicate the amendment exists to avoid. The pool
+  therefore shows the deployed version the check resolved it to as a picture: a second bpmn-js
+  draws that one process of the deployed model away from the page, and the drawing is hung into
+  the pool's own graphics. It moves, zooms and is exported as an image with the pool; none of it
+  can be selected or edited, none of it is an element of the diagram, and none of it is written
+  to the file.
+- **What the file keeps** is that the pool is drawn this way: `atlas:showProcess="true"` on the
+  pool's `BPMNShape`, beside its bounds, because it is a fact about the drawing and not about
+  the participant. The size the pool needs is its ordinary bounds. A drawing therefore opens
+  the way it was left, and shows whatever version is deployed on the server it is opened on:
+  the file holds no version (§5). The attribute is deliberately not declared in
+  `atlas-moddle.json`: a type of that package extending `bpmndi:BPMNShape` makes moddle write
+  the shape under the package's lower-case tag alias (`<bpmndi:bPMNShape>`), which was measured
+  and which nothing reads. An undeclared attribute of the declared namespace round-trips.
+- **Showing and hiding** are in the pool's panel, offered for a reference the check resolved.
+  Showing grows the pool to the picture's size and moves what stands below it down by as much;
+  hiding gives the room back. Each is one step to undo. A pool smaller than the picture shows
+  it smaller. The pool's replace menu (the wrench) does the same: bpmn-js offers every pool
+  without a process *Expanded pool*, which would give a reference an empty process of its own
+  and make it two things at once, so on a reference that entry shows the process, a second one
+  hides it, and a reference nothing deploys keeps the entry disabled, saying why.
+- **A double click goes in.** On a thing that can be opened a double click means "open it",
+  so on a resolved reference it shows the process instead of opening the name for editing,
+  and on the shown process it goes one step further: the Modeler opens that process's own
+  model — its draft where there is one, else the newest deployed version — through the same
+  path as the "+" of a call activity, which saves this draft first or asks before leaving a
+  diagram that has nowhere to be saved. The panel's *Open the process in the Modeler* is the
+  same door for a keyboard and for a pool that does not show its process. A double click
+  never hides the process; that is the button and the menu. The band that holds the name
+  keeps the label editor, as does every pool with nothing to show. The price is that the name
+  of a reference that does not show its process is no longer edited by a double click, only
+  in the panel.
+- **Where a message leaves or arrives.** The check answers, for a resolved reference, its
+  `points`: each element of the deployed version that sends or waits for a message, from the
+  compiler's own list (ADR-0446), not from a second reading of the XML in the browser. The
+  picture marks those elements and writes the name over them. A message flow that names a
+  message and ends at the pool's edge is continued, dashed, to the element that carries that
+  message in the matching direction. The continuation is drawn from the check's answer each
+  time and is not saved: the flow in the file still connects participants (§5), so a
+  refactoring inside the referenced process changes the picture and not the collaboration.
+- **Limits.** The picture is the newest deployed version, as everywhere in the check. A
+  reference nothing deploys here has nothing to show and says so. A collapsed sub-process of
+  the referenced process is drawn collapsed; there is no drill-down into a picture. A reader
+  sees the picture only of a process they may read, because the check resolves only those.
 
 ### Consequences
 

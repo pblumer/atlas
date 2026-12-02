@@ -25,6 +25,7 @@ import { wikiOperationOptions, wikiUses, wikiResultType, wikiResultShape, wikiMa
 import { installDevShortcut, markDevField } from "./dev-view.js";
 import { lookupSamples, sampleFor } from "./instance-samples.js";
 import { devLang } from "./dev-lang.js";
+import { processOnly } from "./interactions-bpmn.js";
 // The decision editor is a page of its own (ADR-0320),
 // so this module navigates to it rather than opening it. Nothing of dmn-js is loaded
 // here any more.
@@ -574,6 +575,71 @@ const decMiniTable = (tt, n) => renderTraceTable(tt, n);
 // rows. Each result carries a "Rule N" badge; a row backed by a decision table is
 // hoverable — data-dec indexes the caller's evaluation list so a shared popover can
 // look the trace back up. Shared by the replay Decisions tab and the live view.
+// --- An instance's agents in the replay (ADR-0566) ---
+//
+// agentRunsHTML draws what GET /api/v1/instances/{key}/agent-runs answers: per agent —
+// an ai task or an agent-driven container — what its calls add up to, then every call
+// to the model in the order it happened, each followed by what the tools it called
+// returned. labelOf names an element the way the rest of the replay does.
+//
+// It is a pure function of its arguments so the same markup serves any view that has
+// the facts, and so what an operator is shown can be read off one place.
+function agentRunsHTML(runs, labelOf) {
+  if (!runs || !runs.length) return `<p class="ops-empty">${esc(tr("ops.agent.empty"))}</p>`;
+  // Grouped like every other count the Console prints, in the reader's own region.
+  const n = (v) => fmtCount(Number(v || 0));
+  const agents = new Map();
+  for (const r of runs) {
+    if (!agents.has(r.elementInstanceKey)) agents.set(r.elementInstanceKey, []);
+    agents.get(r.elementInstanceKey).push(r);
+  }
+  const callCard = (r) => {
+    const when = r.at ? fmtDateTime(r.at / 1e6) : "";
+    const tokens = tr("ops.agent.tokens", { input: n(r.inputTokens), output: n(r.outputTokens) })
+      + (r.cacheReadTokens ? " · " + tr("ops.agent.cached", { cached: n(r.cacheReadTokens) }) : "");
+    const took = r.durationMs ? ` · ${(r.durationMs / 1000).toFixed(1)} s` : "";
+    const limit = r.limit
+      ? `<span class="agent-limit">${esc(tr(r.limit === "tokens" ? "ops.agent.limitTokens" : "ops.agent.limitRounds"))}</span>` : "";
+    const calls = (r.toolCalls || []).map((c) =>
+      `<span class="pill-kv"><b>${esc(labelOf(c.tool))}</b>${c.callId ? ` <span class="muted">${esc(c.callId)}</span>` : ""}</span>`).join("");
+    // A text that is no longer there is said to be so: an empty box would read as a
+    // model that said nothing.
+    const gone = r.text === "erased" ? tr("ops.agent.erased") : r.text === "withheld" ? tr("ops.agent.withheld") : "";
+    const text = (label, body) => body
+      ? `<details class="fold-sub agent-text"><summary>${esc(label)}</summary><pre>${esc(body)}</pre></details>` : "";
+    const texts = gone
+      ? `<span class="muted">${esc(gone)}</span>`
+      : (text(tr("ops.agent.prompt"), r.prompt) + text(tr("ops.agent.answer"), r.answer) + text(tr("ops.agent.system"), r.system))
+        || `<span class="muted">${esc(tr("ops.agent.noText"))}</span>`;
+    return `<div class="dec-card2">
+      <div class="dec-card2-h"><b>${esc(tr("ops.agent.round", { round: r.round }))}</b>${r.model ? " · " + esc(r.model) : ""}${limit}${when ? ` <span class="muted">${esc(when)}</span>` : ""}</div>
+      <div class="dec-sect2"><span class="dec-sect2-l">${esc(tr("ops.agent.usage"))}</span><span>${esc(tokens)}${esc(took)}${r.stopReason ? ` · <span class="muted">${esc(r.stopReason)}</span>` : ""}</span></div>
+      ${calls ? `<div class="dec-sect2"><span class="dec-sect2-l">${esc(tr("ops.agent.calls"))}</span><div class="in-pills">${calls}</div></div>` : ""}
+      <div class="dec-sect2"><span class="dec-sect2-l">${esc(tr("ops.agent.texts"))}</span><div>${texts}</div></div>
+    </div>`;
+  };
+  const resultRow = (r) => `<div class="agent-result">
+      <span class="agent-result-l">↳ <b>${esc(labelOf(r.elementId))}</b>${r.callId ? ` <span class="muted">${esc(r.callId)}</span>` : ""}</span>
+      <pre>${esc(r.answer || tr("ops.agent.noResult"))}</pre>
+    </div>`;
+  const body = [...agents.values()].map((facts) => {
+    const calls = facts.filter((f) => f.kind !== "toolResult");
+    const last = calls[calls.length - 1] || facts[0];
+    const sum = tr("ops.agent.sum", {
+      rounds: calls.length, input: n(last.totalInputTokens), output: n(last.totalOutputTokens),
+    });
+    return `<div class="dec-group">
+      <div class="dec-group-h">${esc(labelOf(last.elementId))} <span class="agent-sum">${esc(sum)}</span></div>
+      ${facts.map((f) => (f.kind === "toolResult" ? resultRow(f) : callCard(f))).join("")}
+    </div>`;
+  }).join("");
+  const total = runs.filter((r) => r.kind !== "toolResult").length;
+  return `<div class="vp-head">
+      <span class="vp-title">${esc(tr("ops.agent.title"))}</span>
+      <span class="vp-count">${esc(tr("ops.agent.count", { n: total }))}</span>
+    </div>${body}`;
+}
+
 function decCard(d, i) {
   const when = d.at ? fmtDateTime(d.at / 1e6) : "";
   const inEntries = Object.entries(decVal(d.inputs, {}) || {});
@@ -2516,6 +2582,96 @@ function wireCallDrilldown(viewer, open) {
 // carries it — how the engine itself resolves a `latest` binding, and the only thing
 // the runtime surfaces need to open the callee. Null when nothing on this server
 // deploys that id (a caller can legitimately be deployed before its callee, ADR-0076).
+// deployedProcessList is the processes deployed on this server, one row each with the
+// name of its newest version, by name: what a pool can be made a reference to
+// (ADR-0559, amendment of 2026-11-25). Empty when the listing cannot be read.
+async function deployedProcessList(api) {
+  let procs;
+  try { procs = await api("GET", "/api/v1/processes"); } catch { return []; }
+  const newest = new Map();
+  for (const p of procs || []) {
+    const cur = newest.get(p.processId);
+    if (!cur || p.version > cur.version) newest.set(p.processId, p);
+  }
+  return [...newest.values()]
+    .map((p) => ({ processId: p.processId, name: p.name || p.processId }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.processId.localeCompare(b.processId));
+}
+
+// poolKind reads what a pool is from its content, never from a flag: modelled here when
+// its process holds flow elements, a reference when it holds none and names a deployed
+// process, an external party otherwise.
+export function poolKind(bo) {
+  const proc = bo.processRef;
+  if (proc && (proc.flowElements || []).length) return "modelled";
+  return bo.get("atlas:processId") ? "reference" : "external";
+}
+
+// A pool that shows the process it references says so on its shape in the diagram
+// interchange (atlas:showProcess; see wireProperties). The attribute is not declared in
+// atlas-moddle.json: a type of that package that extends bpmndi:BPMNShape makes moddle
+// write the shape under the package's lower-case tag alias (<bpmndi:bPMNShape>), which
+// no reader of BPMN accepts — measured, not assumed. An undeclared attribute of a
+// declared namespace is kept as it is written.
+const REF_POOL_BAND = 30; // the band at the pool's left that holds its name
+function poolShowsProcess(el) {
+  const bo = el && !el.labelTarget && el.businessObject;
+  if (!bo || !/:Participant$/.test(bo.$type || "")) return false;
+  return poolKind(bo) === "reference" && !!el.di && String(el.di.get("atlas:showProcess")) === "true";
+}
+
+// onPoolNameBand reports whether a pointer event lies on the band that holds a pool's
+// name. False when the place cannot be told.
+function onPoolNameBand(modeler, el, ev) {
+  if (!ev || typeof ev.clientX !== "number") return false;
+  try {
+    const canvas = modeler.get("canvas"), vb = canvas.viewbox();
+    const x = vb.x + (ev.clientX - canvas.getContainer().getBoundingClientRect().left) / vb.scale;
+    return x - el.x <= REF_POOL_BAND;
+  } catch { return false; } // canvas torn down mid-gesture
+}
+
+// processPicture draws one process of a deployed model with a bpmn-js of its own,
+// away from the page, and answers the drawing as an SVG element together with the
+// place of every shape in it. It is what a reference pool shows of the process it
+// stands for (ADR-0559): a picture, so nothing of it can be edited or selected and
+// nothing of it enters the model the pool belongs to. The picture's elements carry
+// data-ref-element instead of diagram-js's own attribute and classes, so nothing that
+// looks an element up on the page finds one of these. Null when the model holds no
+// drawing of the process.
+export async function processPicture(xml, processId) {
+  const one = processOnly(xml, processId);
+  if (!one) return null;
+  const lib = await loadBpmn();
+  const host = document.createElement("div");
+  host.style.cssText = "position:absolute;left:-20000px;top:0;width:1200px;height:800px;visibility:hidden";
+  document.body.appendChild(host);
+  const viewer = newModeler(lib.BpmnJS, lib.moddle, host);
+  try {
+    await viewer.importXML(one);
+    const shapes = new Map();
+    viewer.get("elementRegistry").forEach((el) => {
+      if (el.waypoints || el.labelTarget || el.width == null || el === viewer.get("canvas").getRootElement()) return;
+      shapes.set(el.id, { x: el.x, y: el.y, width: el.width, height: el.height });
+    });
+    if (!shapes.size) return null;
+    const { svg } = await viewer.saveSVG();
+    const node = document.importNode(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement, true);
+    const [x, y, width, height] = (node.getAttribute("viewBox") || "").split(/\s+/).map(Number);
+    if (!(width > 0 && height > 0)) return null;
+    for (const el of node.querySelectorAll(".djs-hit, .djs-outline, .djs-dragger")) el.remove();
+    for (const el of node.querySelectorAll("[data-element-id]")) {
+      el.setAttribute("data-ref-element", el.getAttribute("data-element-id"));
+      el.removeAttribute("data-element-id");
+      el.classList.remove("djs-element", "djs-shape", "djs-connection", "selected", "hover");
+    }
+    return { node, box: { x, y, width, height }, shapes };
+  } finally {
+    try { viewer.destroy(); } catch { /* already gone */ }
+    host.remove();
+  }
+}
+
 async function deployedCallee(api, pid) {
   if (!pid) return null; // a call activity that names no callee has nothing to resolve
   let procs;
@@ -3166,9 +3322,10 @@ function collectDiagramVariables(modeler, opts = {}) {
   };
   try {
     // The process, also while the canvas shows a collapsed subprocess's own plane:
-    // its start variables and constants are in reach in there as much as outside.
-    const rootBo = owningProcess(modeler);
-    if (rootBo) {
+    // its start variables and constants are in reach in there as much as outside. A
+    // file with pools holds one process per pool, each with its own; they are listed
+    // together, as everything else the diagram's pools write is.
+    for (const rootBo of diagramProcesses(modeler)) {
       // The declared type used to ride along inside the source text ("start variable ·
       // string"); it is a badge of its own now, like every other type the panel knows.
       for (const v of readStartVariables(rootBo)) {
@@ -6216,6 +6373,42 @@ const SERVICE_TASK_KINDS = [
     ],
   },
   {
+    id: "mcp", name: "MCP tool", group: "Applications",
+    desc: "Call one tool of a Model Context Protocol server: the Worker is the server, the task names the tool and its arguments. In an agent-driven ad-hoc subprocess the task is one of the agent's tools",
+    icon: "M",
+    // A plug on slate: a socket any server of the kind fits, told apart from the
+    // report's teal bars and the wiki's indigo page.
+    glyph: `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect width="16" height="16" rx="3" fill="#475569"/><path d="M6 3.2v2.6M10 3.2v2.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><path d="M4.6 5.8h6.8v1.6a3.4 3.4 0 0 1-6.8 0z" fill="#fff"/><path d="M8 10.8v2" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+    ext: "atlas:McpConnector",
+    fields: [
+      { group: "MCP server" },
+      {
+        key: "connector", label: "Worker", datalist: "mcp", placeholder: "monitoring",
+        hint: "The configured MCP Worker this task calls, by its name under Workers in the Console: the server. Where it is and the credential it asks for are the Worker's and reach only the worker, never a model.",
+      },
+      { group: "Tool" },
+      {
+        key: "tool", label: "Tool", placeholder: "search_issues",
+        hint: "The one tool this task calls, by the name the server lists it under. The Worker has to permit it: a tool that is not on the Worker's list of permitted tools is not called, and the job fails saying so.",
+      },
+      {
+        key: "input", label: "Arguments", type: "json", rows: 6,
+        placeholder: "{\n  \"query\": \"=meldung\",\n  \"limit\": 5\n}",
+        hint: "A JSON object of the tool's arguments. A string value starting with = is a FEEL expression over the variables this task sees. Empty for a tool that takes none.",
+      },
+      { group: "Output" },
+      {
+        key: "resultVariable", label: "Result variable", placeholder: "treffer",
+        hint: "The tool's result is written into this process variable: its structured result when it gives one, its text otherwise. A tool that ran and reported a failure throws the BPMN error MCP_TOOL_ERROR where the process catches it, and fails the job where it does not.",
+      },
+      { group: "Limits" },
+      {
+        key: "timeout", label: "Timeout", placeholder: "PT2M",
+        hint: "How long the call may take, as an ISO-8601 duration between PT1S and PT1H — e.g. PT30S. Empty leaves the worker's own two minutes.",
+      },
+    ],
+  },
+  {
     id: "wikiwikibangbang", name: "wikiwikibangbang", group: "Applications",
     desc: "Open, read, change and move tasks in a wikiwikibangbang wiki, comment on them and find them by a query; create a page, read it as Markdown and append to it",
     icon: "W",
@@ -6566,7 +6759,12 @@ const SERVICE_TASK_KINDS = [
       { group: "Output" },
       {
         key: "resultVariable", label: "Result variable", resultType: "string", placeholder: "kategorie",
-        hint: "The model's answer is written into this process variable. It is required — an answer nothing reads is a call nobody needed.",
+        hint: "The model's answer is written into this process variable. It is required — an answer nothing reads is a call nobody needed. With answer fields declared below, it holds one object carrying exactly those fields.",
+      },
+      { group: "Limits" },
+      {
+        key: "timeout", label: "Timeout", placeholder: "PT2M",
+        hint: "How long the one call to the model may take, as an ISO-8601 duration between PT1S and PT1H — e.g. PT90S. Empty leaves the Worker's own two minutes. A call that runs out fails the job, which is retried and then raises an incident. It must be shorter than the lease of the Worker Instance that makes the call (five minutes unless it was started with another).",
       },
     ],
   },
@@ -7832,6 +8030,103 @@ function saveAgentParams(modeler, element, rows) {
   modeling.updateProperties(element, { extensionElements: ext });
 }
 
+// --- An agent's answer fields (ADR-0567) ---
+//
+// <atlas:agentOutput> is <atlas:agentParam> turned round: a typed value the model must
+// supply, in its answer rather than in a call. It sits on the element that hosts the
+// agent — an ai task or an agent-driven ad-hoc subprocess — and the editor is the
+// parameter editor's shape on purpose, so an author who has declared one knows the other.
+
+// agentAnswerHostOf returns the <atlas:agentConnector> of an element that hosts an agent,
+// or null: an ai task, or an agent-driven ad-hoc subprocess.
+function agentAnswerHostOf(bo) {
+  if (!bo || (bo.$type !== "bpmn:ServiceTask" && bo.$type !== "bpmn:AdHocSubProcess")) return null;
+  return findExt(bo, "atlas:AgentConnector") || null;
+}
+
+function agentOutputsOf(bo) {
+  const ext = bo && bo.extensionElements;
+  return ((ext && ext.values) || []).filter((v) => v.$type === "atlas:AgentOutput");
+}
+
+// Scalars only: a provider's structured output needs every object closed, and an object
+// or a list declared by name alone says nothing about what is inside.
+const AGENT_OUTPUT_TYPES = ["string", "number", "boolean"];
+
+function agentOutputCardHTML(i, o) {
+  const type = AGENT_OUTPUT_TYPES.includes((o && o.type) || "") ? o.type : "string";
+  const required = String((o && o.required) || "") === "true";
+  return `<div class="io-map" data-agent-output data-i="${i}">
+    <div class="io-map-head">
+      <span class="io-map-chevron" aria-hidden="true">▾</span>
+      <span class="io-map-title">${esc((o && o.name) || tr("pnl.task.agent.output"))}</span>
+      <button type="button" class="io-map-del" title="${esc(tr("pnl.task.agent.deleteOutput"))}" aria-label="${esc(tr("pnl.task.agent.deleteOutput"))}">${ioTrashIcon}</button>
+    </div>
+    <div class="io-map-body">
+      <label class="field"><span>Name</span>
+        <input type="text" class="ao-name" value="${esc((o && o.name) || "")}" placeholder="entscheid"
+          title="${esc(tr("pnl.task.agent.outputNameTitle"))}"/></label>
+      <label class="field"><span>${esc(tr("pnl.task.agent.type"))}</span>
+        <select class="ao-type">
+          ${AGENT_OUTPUT_TYPES.map((t) => `<option value="${t}" ${type === t ? "selected" : ""}>${t}</option>`).join("")}
+        </select></label>
+      <label class="field"><span>${esc(tr("pnl.task.agent.outputValues"))}</span>
+        <input type="text" class="ao-values" value="${esc((o && o.values) || "")}" placeholder="ja, nein"
+          title="${esc(tr("pnl.task.agent.outputValuesTitle"))}"/></label>
+      <label class="field"><span>${esc(tr("pnl.task.agent.description"))}</span>
+        <textarea class="ao-desc" rows="2" placeholder="Ob die Finanzierung tragbar ist">${esc((o && o.description) || "")}</textarea></label>
+      <label class="field checkbox"><input type="checkbox" class="ao-required" ${required ? "checked" : ""}/> <span>${esc(tr("pnl.task.agent.required"))}</span></label>
+    </div>
+  </div>`;
+}
+
+// agentOutputsHTML renders the answer fields of an element that hosts an agent as one
+// collapsible group, and nothing for any other element.
+function agentOutputsHTML(bo) {
+  if (!agentAnswerHostOf(bo)) return "";
+  const outputs = agentOutputsOf(bo);
+  const cards = outputs.map((o, i) => agentOutputCardHTML(i, o)).join("");
+  return `<div class="io-group" data-agent-output-group="1" data-group="Answer fields" data-standalone-group="1">
+    <div class="io-group-head">
+      <span class="io-group-title">${esc(tr("pnl.task.agent.outputs"))}</span>
+      <button type="button" class="io-group-add" title="${esc(tr("pnl.task.agent.addOutput"))}" aria-label="${esc(tr("pnl.task.agent.addOutput"))}">＋</button>
+      <span class="io-group-count" title="${esc(tr("pnl.task.agent.outputs"))}">${outputs.length}</span>
+      <span class="io-group-chevron" aria-hidden="true">▾</span>
+    </div>
+    <div class="io-group-body">
+      <div class="io-map-list" id="agent-outputs">${cards}</div>
+      <p class="muted io-group-hint">${tr("pnl.task.agent.outputsHint")}</p>
+    </div>
+  </div>`;
+}
+
+// saveAgentOutputs rebuilds an element's <atlas:agentOutput> declarations from the panel
+// rows. A row with no name is dropped; `required`, `values` and `description` are written
+// only when they say something. `values` belongs to a string field alone, so it is not
+// written for any other type — the compiler refuses it there.
+function saveAgentOutputs(modeler, element, rows) {
+  const moddle = modeler.get("moddle");
+  const modeling = modeler.get("modeling");
+  const bo = element.businessObject;
+  let ext = bo.extensionElements;
+  if (!ext) {
+    ext = moddle.create("bpmn:ExtensionElements", { values: [] });
+    ext.$parent = bo;
+  }
+  const kept = rows.filter((r) => (r.name || "").trim() !== "").map((r) => {
+    const props = { name: r.name.trim(), type: r.type };
+    if ((r.description || "").trim() !== "") props.description = r.description.trim();
+    if (r.required) props.required = "true";
+    const values = (r.values || "").split(",").map((v) => v.trim()).filter(Boolean).join(",");
+    if (values !== "" && r.type === "string") props.values = values;
+    return moddle.create("atlas:AgentOutput", props);
+  });
+  const others = (ext.values || []).filter((v) => v.$type !== "atlas:AgentOutput");
+  kept.forEach((o) => (o.$parent = ext));
+  ext.values = [...others, ...kept];
+  modeling.updateProperties(element, { extensionElements: ext });
+}
+
 // loopMode reports which loop marker an activity carries — the value of the Mode
 // select and, one to one, the marker bpmn-js draws on the shape: "none" (no marker),
 // "loop" (bpmn:StandardLoopCharacteristics, the ↻ icon, ADR-0133), or "parallel" /
@@ -8608,6 +8903,12 @@ function deleteMessage(modeler, msgId) {
     if (med && med.messageRef && med.messageRef.id === msgId) {
       try { modeling.updateModdleProperties(el, med, { messageRef: undefined }); } catch { /* stale */ }
     }
+    // A message flow names its message the same way (ADR-0559), and is left
+    // unnamed rather than dangling.
+    const bo = el.businessObject;
+    if (bo && bo.$type === "bpmn:MessageFlow" && bo.messageRef && bo.messageRef.id === msgId) {
+      try { modeling.updateProperties(el, { messageRef: undefined }); } catch { /* stale */ }
+    }
   });
 }
 
@@ -9105,6 +9406,26 @@ function owningProcess(modeler) {
     while (bo && /SubProcess$|:Transaction$/.test(bo.$type || "")) bo = bo.$parent;
     return bo && /:Process$/.test(bo.$type || "") ? bo : null;
   } catch { return null; }
+}
+
+// diagramProcesses is every process the diagram holds: the one a plain diagram is —
+// also while the canvas shows a collapsed subprocess's plane — or, for a file with
+// pools, the process of each pool that has one. A reference pool and an external party
+// have none. What a process declares for its start — start variables, constants — is
+// declared on it, so a reader of the whole diagram asks each of them.
+function diagramProcesses(modeler) {
+  const own = owningProcess(modeler);
+  if (own) return [own];
+  try {
+    const registry = modeler.get("elementRegistry"), seen = new Set(), out = [];
+    registry.forEach((el) => {
+      const bo = el.businessObject;
+      if (el.labelTarget || !bo || !/:Participant$/.test(bo.$type || "")) return;
+      const proc = bo.processRef;
+      if (proc && !seen.has(proc)) { seen.add(proc); out.push(proc); }
+    });
+    return out;
+  } catch { return []; }
 }
 
 // processBusinessObject returns the <bpmn:process> business object a rendered diagram
@@ -9865,7 +10186,9 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
   //
   // Only General starts open: a freshly selected element should show its identity,
   // not every section at once.
-  const groupCtl = groupController(body, ["General"]);
+  // General starts open, and so does a pool's kind: what a pool is decides what the
+  // rest of its panel means.
+  const groupCtl = groupController(body, ["General", "Kind", "Flow message"]);
   let groupifying = false;
   const panelObserver = new MutationObserver(() => {
     if (groupifying) return;
@@ -9905,6 +10228,500 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
     } catch { toast(tr("pnl.main.pool.addFailed"), "err"); }
   }
 
+  // The collaboration check (ADR-0559, amendment of 2026-11-25). While the diagram's
+  // root is a collaboration, the model is sent to POST /api/v1/collaboration-check after
+  // each burst of changes, and what comes back is kept here: what each white box sends
+  // and waits for, which a message flow's name is picked from, and the findings that
+  // compare the drawing with what is deployed. The findings are hints, not problems —
+  // each depends on other deployments, and the order of deploys is free — so they are
+  // shown on the element they are about and in the collaboration's own panel, never in
+  // the Problems bar, and they never stand in the way of a deploy.
+  let collab = null;
+  let collabSeq = 0, collabTimer = null;
+  let shownFlowBo = null;        // the message flow the panel shows, if it shows one
+  const collabMarked = new Set();
+  const collabFindings = (id) => (!collab ? [] : id ? collab.findings.filter((f) => f.flow === id || f.pool === id) : collab.findings);
+
+  async function runCollabCheck() {
+    const canvas = modeler.get("canvas"), registry = modeler.get("elementRegistry");
+    let report = null;
+    if (isCollaborationRoot(modeler)) {
+      let xml;
+      try { ({ xml } = await modeler.saveXML()); } catch { return; }
+      const mine = ++collabSeq;
+      let res;
+      try { res = await api("POST", "/api/v1/collaboration-check", xml, true); } catch { return; }
+      if (mine !== collabSeq) return; // a newer check has superseded this one
+      if (res && Array.isArray(res.findings) && Array.isArray(res.pools)) report = res;
+    }
+    collab = report;
+    for (const id of collabMarked) { try { canvas.removeMarker(id, "collab-hint"); } catch { /* gone */ } }
+    collabMarked.clear();
+    for (const f of collabFindings()) {
+      const id = f.flow || f.pool;
+      if (id && registry.get(id)) { canvas.addMarker(id, "collab-hint"); collabMarked.add(id); }
+    }
+    refreshCollabHints();
+  }
+  const scheduleCollabCheck = () => {
+    if (collabTimer) clearTimeout(collabTimer);
+    collabTimer = setTimeout(() => { runCollabCheck().catch(() => {}); }, 600);
+  };
+  modeler.on("elements.changed", scheduleCollabCheck);
+  modeler.on("import.done", scheduleCollabCheck);
+  scheduleCollabCheck();
+
+  // The process a reference pool shows (ADR-0559). A reference has no process of its
+  // own in the file, so bpmn-js cannot expand it, and copying the process in would
+  // deploy it a second time. What the pool shows instead is a picture of the deployed
+  // version the collaboration check resolved it to, hung into the pool's own graphics:
+  // it moves, zooms and exports with the pool, cannot be selected or edited, and is not
+  // in the model. That the pool shows it is said where BPMN says how a thing is drawn,
+  // on the pool's shape in the diagram interchange (atlas:showProcess, beside its
+  // bounds), not on the participant: it is a fact about this drawing, and the drawing
+  // opens the way it was left. The size the pool needs is its ordinary bounds. The elements that send or wait for a message are
+  // marked and say the name, and a message flow drawn to the pool's edge is continued,
+  // dashed, to the element that carries its message — the flow itself still ends at
+  // the edge, because a reference never names an element of another file.
+  // Above and below the picture there is room for the names written over its elements
+  // and for the lane a continued flow runs in before it turns to its element.
+  const REF_BAND = REF_POOL_BAND, REF_PAD = 24, REF_PAD_Y = 44, REF_LANE = 12, REF_COLLAPSED = 60;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const refPics = new Map();     // definition key → the picture, or null when there is none
+  const refLoading = new Map();  // definition key → the promise of it
+  const refView = (bo) => (collab ? collab.pools.find((p) => p.id === bo.id) : null) || null;
+  const showsProcess = poolShowsProcess;
+  const setShowsProcess = (el, on) => modeling.updateModdleProperties(el, el.di, { "atlas:showProcess": on ? "true" : undefined });
+  const isPool = (el) => !!el && !el.labelTarget && /:Participant$/.test((el.businessObject && el.businessObject.$type) || "");
+
+  function refPicture(view) {
+    const key = view.resolved.definitionKey;
+    if (refPics.has(key)) return Promise.resolve(refPics.get(key));
+    if (!refLoading.has(key)) {
+      refLoading.set(key, (async () => {
+        let pic = null;
+        try { pic = await processPicture(String(await api("GET", `/api/v1/processes/${key}/xml`)), view.processId); }
+        catch { pic = null; }
+        refPics.set(key, pic);
+        refLoading.delete(key);
+        return pic;
+      })());
+    }
+    return refLoading.get(key);
+  }
+
+  const svgEl = (name, attrs, text) => {
+    const el = document.createElementNS(SVG_NS, name);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    if (text != null) el.textContent = text;
+    return el;
+  };
+
+  // decorateRefPool draws what a pool shows of its process, or takes it away. It is
+  // called whenever the pool was drawn again, the check answered, or a picture arrived.
+  function decorateRefPool(el) {
+    const gfx = modeler.get("elementRegistry").getGraphics(el);
+    if (!gfx) return;
+    for (const old of gfx.querySelectorAll(":scope > .ref-process")) old.remove();
+    const label = gfx.querySelector(":scope > .djs-visual text");
+    if (label) label.style.display = "";
+    const bo = el.businessObject;
+    if (!showsProcess(el)) return;
+    const view = refView(bo);
+    if (!view || !view.resolved) return;
+    const key = view.resolved.definitionKey;
+    if (!refPics.has(key)) {
+      refPicture(view).then(() => {
+        const now = modeler.get("elementRegistry").get(bo.id);
+        if (now) decorateRefPool(now);
+      });
+      return;
+    }
+    const pic = refPics.get(key);
+    if (!pic) return;
+
+    const g = svgEl("g", { class: "ref-process", "data-process": view.processId, "data-version": view.resolved.version });
+    g.style.pointerEvents = "none";
+    // The pool's own name moves into a band at the left, as on a pool with content.
+    const frame = gfx.querySelector(":scope > .djs-visual rect");
+    const stroke = (frame && frame.style.stroke) || "currentColor";
+    const band = svgEl("line", { class: "ref-band", x1: REF_BAND, y1: 0, x2: REF_BAND, y2: el.height });
+    band.style.cssText = `stroke:${stroke};stroke-width:1.5px`;
+    g.appendChild(band);
+    if (label) {
+      const name = svgEl("text", { class: "ref-name", "text-anchor": "middle",
+        transform: `translate(${REF_BAND / 2 + 4} ${el.height / 2}) rotate(-90)` }, bo.name || "");
+      name.style.cssText = label.style.cssText;
+      g.appendChild(name);
+      label.style.display = "none";
+    }
+
+    // The picture, at its own size where the pool has the room and smaller where not.
+    const room = { width: el.width - REF_BAND - 2 * REF_PAD, height: el.height - 2 * REF_PAD_Y };
+    const scale = Math.max(0.05, Math.min(1, room.width / pic.box.width, room.height / pic.box.height));
+    const at = { x: REF_BAND + REF_PAD, y: REF_PAD_Y + Math.max(0, (room.height - pic.box.height * scale) / 2) };
+    const svg = pic.node.cloneNode(true);
+    svg.setAttribute("class", "ref-picture");
+    svg.setAttribute("x", at.x); svg.setAttribute("y", at.y);
+    svg.setAttribute("width", pic.box.width * scale); svg.setAttribute("height", pic.box.height * scale);
+    svg.setAttribute("overflow", "visible");
+    g.appendChild(svg);
+
+    // Where a message leaves or arrives: the element is marked and says the name.
+    const inPool = (s) => ({ x: at.x + (s.x - pic.box.x) * scale, y: at.y + (s.y - pic.box.y) * scale, width: s.width * scale, height: s.height * scale });
+    const said = new Map(); // element → lines already written above it
+    for (const pt of view.points || []) {
+      const shape = pic.shapes.get(pt.element);
+      if (!shape) continue;
+      const out = pt.direction === "out";
+      const colour = out ? "var(--accent, #0b5cff)" : "var(--ok, #2d8a4e)";
+      let node = null;
+      for (const cand of svg.querySelectorAll("[data-ref-element]")) {
+        if (cand.getAttribute("data-ref-element") === pt.element) { node = cand; break; }
+      }
+      const outline = node && node.querySelector(".djs-visual > *");
+      if (outline) { outline.style.stroke = colour; outline.style.strokeWidth = "3px"; }
+      const line = said.get(pt.element) || 0;
+      said.set(pt.element, line + 1);
+      const caption = svgEl("text", { class: `ref-point ref-point-${out ? "out" : "in"}`, "data-element": pt.element, "data-message": pt.message,
+        "text-anchor": "middle", x: shape.x + shape.width / 2, y: shape.y - 7 - line * 13 },
+        tr(out ? "pnl.pool.point.out" : "pnl.pool.point.in", { message: pt.message }));
+      // A halo in the canvas's colour keeps the name readable where a line passes.
+      caption.style.cssText = `font-family:Arial,sans-serif;font-size:11px;font-weight:600;fill:${colour};` +
+        "paint-order:stroke;stroke:var(--diagram-shape-fill, #fff);stroke-width:4px;stroke-linejoin:round";
+      svg.appendChild(caption);
+    }
+
+    // A message flow drawn to this pool's edge is led on to the element that carries
+    // its message. This is the reader's aid, not the model: nothing of it is saved.
+    for (const f of (collab && collab.flows) || []) {
+      if (!f.message || (f.from !== bo.id && f.to !== bo.id)) continue;
+      const out = f.from === bo.id;
+      const conn = modeler.get("elementRegistry").get(f.id);
+      const wps = conn && conn.waypoints;
+      if (!wps || wps.length < 2) continue;
+      const end = out ? wps[0] : wps[wps.length - 1];
+      const from = { x: end.x - el.x, y: end.y - el.y };
+      for (const pt of view.points || []) {
+        if (pt.message !== f.message || (pt.direction === "out") !== out || !pic.shapes.has(pt.element)) continue;
+        const b = inPool(pic.shapes.get(pt.element));
+        const above = from.y <= b.y + b.height / 2;
+        const to = { x: b.x + b.width / 2, y: above ? b.y : b.y + b.height };
+        // In from the edge, along a lane just inside it, then to the element.
+        const lane = above ? Math.min(from.y + REF_LANE, to.y) : Math.max(from.y - REF_LANE, to.y);
+        const lead = svgEl("path", { class: "ref-lead", "data-flow": f.id, "data-element": pt.element,
+          d: `M ${from.x} ${from.y} L ${from.x} ${lane} L ${to.x} ${lane} L ${to.x} ${to.y}` });
+        const colour = out ? "var(--accent, #0b5cff)" : "var(--ok, #2d8a4e)";
+        lead.style.cssText = `fill:none;stroke:${colour};stroke-width:1.5px;stroke-dasharray:4 4`;
+        g.insertBefore(lead, svg); // under the picture, so its names stay on top
+        const dot = svgEl("circle", { class: "ref-lead-end", cx: to.x, cy: to.y, r: 3 });
+        dot.style.cssText = `fill:${colour}`;
+        g.appendChild(dot);
+      }
+    }
+    gfx.appendChild(g);
+  }
+
+  const decorateRefPools = () => {
+    try { modeler.get("elementRegistry").forEach((el) => { if (isPool(el)) decorateRefPool(el); }); }
+    catch { /* modeler torn down mid-flight */ }
+  };
+  // A pool drawn again has lost nothing but its label's place; this runs after bpmn-js
+  // has redrawn it. A flow that moved takes its continuation along.
+  modeler.on("shape.changed", 400, (e) => { if (isPool(e.element)) decorateRefPool(e.element); });
+  modeler.on("connection.changed", 400, (e) => {
+    for (const end of [e.element.source, e.element.target]) if (isPool(end)) decorateRefPool(end);
+  });
+
+  // Showing the process and making room for it are one step to undo: the attribute,
+  // the pool's size, and everything below the pool moved by what it grew.
+  try {
+    modeler.get("commandStack").registerHandler("atlas.steps", class { preExecute(ctx) { ctx.steps(); } });
+  } catch { /* registered by an earlier panel of this modeler */ }
+  const inOneStep = (steps) => modeler.get("commandStack").execute("atlas.steps", { steps });
+  const belowPool = (el) => (modeler.get("canvas").getRootElement().children || [])
+    .filter((c) => c !== el && !c.waypoints && !c.labelTarget && c.y >= el.y + el.height - 1);
+
+  async function showRefProcess(element) {
+    const view = refView(element.businessObject);
+    if (!view || !view.resolved) return;
+    const pic = await refPicture(view);
+    const el = modeler.get("elementRegistry").get(element.id);
+    if (!el) return;
+    if (!pic) { toast(tr("pnl.pool.showFailed"), "err"); return; }
+    const width = Math.max(el.width, Math.ceil(REF_BAND + pic.box.width + 2 * REF_PAD));
+    const height = Math.max(el.height, Math.ceil(pic.box.height + 2 * REF_PAD_Y));
+    const grow = height - el.height, below = grow > 0 ? belowPool(el) : [];
+    try {
+      inOneStep(() => {
+        setShowsProcess(el, true);
+        if (below.length) modeling.moveElements(below, { x: 0, y: grow });
+        if (width !== el.width || grow) modeling.resizeShape(el, { x: el.x, y: el.y, width, height });
+      });
+    } catch { toast(tr("pnl.pool.showFailed"), "err"); }
+  }
+
+  function hideRefProcess(element) {
+    const el = element;
+    const shrink = el.height - REF_COLLAPSED, below = shrink > 0 ? belowPool(el) : [];
+    try {
+      inOneStep(() => {
+        setShowsProcess(el, false);
+        if (shrink > 0) modeling.resizeShape(el, { x: el.x, y: el.y, width: el.width, height: REF_COLLAPSED });
+        if (below.length) modeling.moveElements(below, { x: 0, y: -shrink });
+      });
+    } catch { toast(tr("pnl.pool.showFailed"), "err"); }
+  }
+
+  // The wrench menu of a reference pool. bpmn-js offers every pool without a process
+  // "Expanded pool", which gives it an empty process of its own. On a reference that
+  // would make the pool two things at once, and it is not what expanding it means to the
+  // modeller, who wants to see the process the pool stands for. So the menu's entry does
+  // what the panel's button does, and offers the way back while the process is shown. A
+  // reference nothing deploys keeps the entry, disabled and saying why, rather than
+  // losing it without a word. Other pools keep bpmn-js's own entries. The provider is
+  // registered below bpmn-js's own, so it is handed that one's entries to change.
+  modeler.get("popupMenu").registerProvider("bpmn-replace", 500, {
+    getPopupMenuEntries(element) {
+      return (entries) => {
+        if (!isPool(element) || poolKind(element.businessObject) !== "reference") return entries;
+        const out = { ...entries };
+        delete out["replace-with-expanded-pool"];
+        delete out["replace-with-collapsed-pool"];
+        const view = refView(element.businessObject);
+        if (showsProcess(element)) {
+          out["replace-with-collapsed-pool"] = { label: tr("pnl.pool.menu.hide"), className: "bpmn-icon-lane",
+            action: () => hideRefProcess(element) };
+        } else if (collab && !(view && view.resolved)) {
+          out["replace-with-expanded-pool"] = { label: tr("pnl.pool.menu.none"), className: "bpmn-icon-participant",
+            disabled: true, action: () => {} };
+        } else {
+          // Opened before the first check answered: ask, then show.
+          out["replace-with-expanded-pool"] = { label: tr("pnl.pool.menu.show"), className: "bpmn-icon-participant",
+            action: () => { (view ? Promise.resolve() : runCollabCheck()).then(() => showRefProcess(element)).catch(() => {}); } };
+        }
+        return out;
+      };
+    },
+  });
+
+  // A double click on a reference pool. On a thing that can be opened, a double click
+  // means "open it", and that is what a modeller tries first; bpmn-js's own answer, the
+  // label editor, opens the pool's name instead. So on a reference the check resolved,
+  // a double click shows the process. One on a pool that already shows it goes a step
+  // further in and opens the process's own model, which wireCalleeNavigation answers,
+  // where leaving this diagram is taken care of. Every pool that has no process to show
+  // keeps the label editor: an external party, a pool modelled here, a reference nothing
+  // deploys. The name is also edited in the panel. Registered above bpmn-js's listener,
+  // which a false answer keeps from running.
+  modeler.on("element.dblclick", 1500, (e) => {
+    const el = e.element;
+    if (!isPool(el) || poolKind(el.businessObject) !== "reference" || showsProcess(el)) return;
+    const view = refView(el.businessObject);
+    if (!view || !view.resolved) return;
+    showRefProcess(el);
+    return false;
+  });
+
+  // refreshPoolShow sets the panel's button to what the pool shows and to whether there
+  // is a deployed process to show: the check answers after the panel is drawn.
+  function refreshPoolShow() {
+    const btn = body.querySelector("#f-poolshow");
+    if (!btn) return;
+    const el = modeler.get("elementRegistry").get(btn.dataset.pool);
+    const bo = el && el.businessObject;
+    if (!bo) return;
+    const view = refView(bo), shown = showsProcess(el), can = !!(view && view.resolved);
+    btn.disabled = !shown && !can;
+    btn.setAttribute("aria-pressed", String(shown));
+    btn.textContent = tr(shown ? "pnl.pool.hide" : "pnl.pool.show");
+    const note = body.querySelector("#f-poolshow-note");
+    if (note) {
+      note.innerHTML = !collab ? "" : !can ? tr("pnl.pool.showNone") :
+        tr("pnl.pool.showHint", { process: `<b>${esc(view.resolved.name || view.processId)}</b>`, version: esc(String(view.resolved.version)) });
+    }
+  }
+
+  // collabHintsHTML is where a panel shows the findings about its element, or all of
+  // them for the collaboration itself. It stands before the first group, so the folding
+  // of the groups leaves it alone, and it is filled by refreshCollabHints.
+  const collabHintsHTML = (id) => `<div class="collab-hints" data-for="${esc(id || "")}"></div>`;
+
+  // findingText words a finding from its parts, in the reader's language. A rule the
+  // catalogue does not know yet is said in the server's own sentence.
+  function findingText(f) {
+    const key = "collab.finding." + String(f.rule || "").replace(/^collaboration\./, "");
+    const text = tr(key, { subject: f.subject || "", other: f.other || "", message: f.messageName || "" });
+    return text === key ? (f.message || f.rule) : text;
+  }
+
+  function refreshCollabHints() {
+    const box = body.querySelector(".collab-hints");
+    if (box) {
+      const own = box.dataset.for;
+      const list = collabFindings(own);
+      box.innerHTML = !list.length ? "" : `
+        <div class="collab-hints-head">${esc(tr("collab.hints.title", { n: list.length }))}</div>
+        <ul>${list.map((f) => `<li${own ? "" : ` data-el="${esc(f.flow || f.pool || "")}" tabindex="0"`}>
+          <span class="collab-hint-msg">${esc(findingText(f))}</span>
+          <span class="collab-hint-rule">${esc(f.rule)}</span></li>`).join("")}</ul>
+        <p class="muted" style="font-size:12px">${esc(tr("collab.hints.note"))}</p>`;
+    }
+    if (shownFlowBo) fillFlowMessageList(shownFlowBo);
+    decorateRefPools();
+    refreshPoolShow();
+  }
+  // In the collaboration's own list, a finding leads to the element it is about.
+  body.addEventListener("click", (e) => {
+    const li = e.target.closest(".collab-hints li[data-el]");
+    const el = li && modeler.get("elementRegistry").get(li.dataset.el);
+    if (el) selection.select(el);
+  });
+
+  // flowDockedMessage is the message a flow carries because of the element it docks
+  // on: what its source sends, else what its target waits for.
+  function flowDockedMessage(bo) {
+    for (const end of [bo.sourceRef, bo.targetRef]) {
+      if (!end || /:Participant$/.test(end.$type || "")) continue;
+      const holder = messageRefHolder(end);
+      const name = holder && holder.messageRef && holder.messageRef.name;
+      if (name) return { name, element: end.name || end.id };
+    }
+    return null;
+  }
+
+  // poolIdOfEnd is the pool an end of a message flow lies in.
+  function poolIdOfEnd(end) {
+    if (!end) return "";
+    if (/:Participant$/.test(end.$type || "")) return end.id;
+    let p = end.$parent;
+    while (p && !/:Process$/.test(p.$type || "")) p = p.$parent;
+    const root = modeler.get("canvas").getRootElement().businessObject;
+    const part = p && (root.participants || []).find((x) => x.processRef === p);
+    return part ? part.id : "";
+  }
+
+  // messageFlowHTML offers the name a message flow carries. A flow that docks on a
+  // message event has that event's message and is not asked; one between two pools
+  // without such an element is, and what it is offered are the names its source sends
+  // and its target waits for.
+  function messageFlowHTML(bo) {
+    const head = `<h3 data-group="Flow message">${esc(tr("pnl.flow.message"))}</h3>`;
+    const docked = flowDockedMessage(bo);
+    if (docked) {
+      return `${head}<p class="muted" id="f-flowmsg-docked" style="font-size:12px">${tr("pnl.flow.docked", {
+        message: `<code>${esc(docked.name)}</code>`, element: `<b>${esc(docked.element)}</b>` })}</p>`;
+    }
+    return `${head}
+      <label class="field"><span>${esc(tr("pnl.flow.name"))}</span><input type="text" id="f-flowmsg" list="f-flowmsg-list" value="${esc((bo.messageRef && bo.messageRef.name) || "")}" placeholder="OrderReleased" autocomplete="off" spellcheck="false"/></label>
+      <datalist id="f-flowmsg-list"></datalist>
+      <p class="muted" style="font-size:12px">${tr("pnl.flow.hint")}</p>`;
+  }
+
+  function fillFlowMessageList(bo) {
+    const list = body.querySelector("#f-flowmsg-list");
+    if (!list || !collab) return;
+    const pool = (id) => collab.pools.find((p) => p.id === id) || {};
+    const sends = pool(poolIdOfEnd(bo.sourceRef)).sends || [];
+    const receives = pool(poolIdOfEnd(bo.targetRef)).receives || [];
+    const both = sends.filter((m) => receives.includes(m));
+    const opt = (m, key) => `<option value="${esc(m)}" label="${esc(tr(key))}"></option>`;
+    list.innerHTML = both.map((m) => opt(m, "pnl.flow.both")).join("") +
+      sends.filter((m) => !both.includes(m)).map((m) => opt(m, "pnl.flow.sentOnly")).join("") +
+      receives.filter((m) => !both.includes(m)).map((m) => opt(m, "pnl.flow.receivedOnly")).join("");
+  }
+
+  // wireMessageFlow writes the chosen name as the flow's messageRef, reusing the
+  // model's message of that name or declaring one. A flow nobody captioned shows the
+  // name on the canvas too.
+  function wireMessageFlow(element, bo) {
+    const input = body.querySelector("#f-flowmsg");
+    if (!input) return;
+    fillFlowMessageList(bo);
+    input.addEventListener("change", () => {
+      const name = input.value.trim();
+      const prev = (bo.messageRef && bo.messageRef.name) || "";
+      try {
+        const msg = name ? (listMessages(modeler).find((m) => m.name === name) || createMessage(modeler, name)) : undefined;
+        const props = { messageRef: msg };
+        if (!bo.name || bo.name === prev) props.name = name || undefined;
+        modeling.updateProperties(element, props);
+      } catch { toast(tr("pnl.flow.failed"), "err"); }
+    });
+  }
+
+  // poolKindHTML says what the pool is and, on a pool without content, offers the
+  // deployed process it may stand for.
+  function poolKindHTML(bo) {
+    const kind = poolKind(bo);
+    const ref = bo.get("atlas:processId") || "";
+    const head = `<h3 data-group="Kind">${esc(tr("pnl.pool.kind"))}</h3>
+      <p class="muted" id="f-poolkind" data-kind="${kind}" style="font-size:12px"><b>${esc(tr("pnl.pool.kind." + kind))}</b> — ${tr("pnl.pool.kindHint." + kind)}</p>`;
+    if (kind === "modelled") return head;
+    return `${head}
+      <label class="field"><span>${esc(tr("pnl.pool.ref"))}</span>
+        <select id="f-poolref"><option value="">${esc(tr("pnl.pool.refNone"))}</option>${ref ? `<option value="${esc(ref)}" selected>${esc(ref)}</option>` : ""}</select></label>
+      <p class="muted" id="f-poolref-note" style="font-size:12px">${tr("pnl.pool.refHint")}</p>${kind !== "reference" ? "" : `
+      <button type="button" class="btn neutral" id="f-poolshow" data-pool="${esc(bo.id)}" aria-pressed="false" style="margin-top:6px">${esc(tr("pnl.pool.show"))}</button>
+      <p class="muted" id="f-poolshow-note" style="font-size:12px"></p>
+      <button type="button" class="btn neutral" id="f-pool-open" data-process="${esc(ref)}" style="margin-top:6px" title="${esc(tr("pnl.pool.openTitle"))}">${esc(tr("pnl.pool.open"))}</button>`}`;
+  }
+
+  // wirePoolKind fills the picker with the deployed processes and assigns the chosen
+  // one. A reference to a process this server does not hold stays selectable and says so:
+  // on a server the application was exported to, that is the expected state.
+  function wirePoolKind(body, element, bo) {
+    const sel = body.querySelector("#f-poolref");
+    if (!sel) return;
+    const ref = bo.get("atlas:processId") || "";
+    deployedProcessList(api).then((procs) => {
+      if (!sel.isConnected) return;
+      const known = procs.some((p) => p.processId === ref);
+      sel.innerHTML = `<option value="">${esc(tr("pnl.pool.refNone"))}</option>` +
+        procs.map((p) => `<option value="${esc(p.processId)}">${esc(p.name === p.processId ? p.name : `${p.name} (${p.processId})`)}</option>`).join("") +
+        (ref && !known ? `<option value="${esc(ref)}">${esc(tr("pnl.pool.refNotDeployed", { process: ref }))}</option>` : "");
+      sel.value = ref;
+      if (ref && !known) body.querySelector("#f-poolref-note").textContent = tr("pnl.pool.refMissing", { process: ref });
+    });
+    sel.addEventListener("change", () => {
+      const opt = sel.selectedOptions[0];
+      assignPoolProcess(element, sel.value, opt ? opt.textContent.replace(/ \([^()]*\)$/, "") : "");
+    });
+    const showBtn = body.querySelector("#f-poolshow");
+    if (showBtn) {
+      showBtn.addEventListener("click", () => {
+        if (showsProcess(element)) hideRefProcess(element);
+        else showRefProcess(element);
+      });
+      refreshPoolShow();
+    }
+  }
+
+  // assignPoolProcess makes a pool a reference to a deployed process, or takes the
+  // reference away. A reference has no process of its own in the file, so the empty one
+  // bpmn-js gave a pool dragged into the diagram goes: the pool is replaced by a collapsed
+  // one, through bpmn-js's own replace, which also removes the process from the
+  // definitions. A pool nobody named yet takes the process's name as a proposal.
+  function assignPoolProcess(element, processId, proposedName) {
+    try {
+      let target = element;
+      if (processId && element.businessObject.processRef) {
+        target = modeler.get("bpmnReplace").replaceElement(element, { type: "bpmn:Participant", isExpanded: false });
+      }
+      const props = { "atlas:processId": processId || undefined };
+      if (processId && !target.businessObject.name && proposedName) props.name = proposedName;
+      // A pool that stands for nothing has nothing to show: the reference and the
+      // picture go in one step.
+      if (!processId && showsProcess(target)) {
+        inOneStep(() => { setShowsProcess(target, false); modeling.updateProperties(target, props); });
+      } else {
+        modeling.updateProperties(target, props);
+      }
+      selection.select(target);
+      show(target);
+    } catch { toast(tr("pnl.pool.refFailed"), "err"); show(element); }
+  }
+
   // showPool renders the Details panel for a collaboration pool (Participant).
   // The pool executes a process; this edits that process (its id — the deploy
   // identity — its name, and its start variables), or offers to create one when
@@ -9920,17 +10737,23 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
       ${documentationField(bo, "f-doc", tr("pnl.main.pool.docPlaceholder"))}`;
 
     if (!proc) {
-      body.innerHTML = `${poolFields}
+      // A reference stands for a process deployed from its own file; offering to add one
+      // here as well would make it two things at once. The reference is taken away first.
+      const addProcess = poolKind(bo) === "reference" ? "" : `
         <p class="muted" style="font-size:12px">${tr("pnl.main.pool.noProcess")}</p>
         <h3 data-group="Process">${esc(tr("bpmn.group.process"))}</h3>
         <p class="muted" style="font-size:12px">${tr("pnl.main.pool.addProcessHint")}</p>
         <button type="button" class="btn" id="f-addproc" style="margin-top:6px" title="${esc(tr("pnl.main.pool.addProcessTitle"))}">${esc(tr("pnl.main.pool.addProcess"))}</button>`;
+      body.innerHTML = `${collabHintsHTML(bo.id)}${poolFields}${poolKindHTML(bo)}${addProcess}`;
+      refreshCollabHints();
       body.querySelector("#f-poolname").addEventListener("change", (e) => {
         try { modeling.updateProperties(element, { name: e.target.value }); } catch { /* stale */ }
       });
       wirePoolId(body, element);
+      wirePoolKind(body, element, bo);
       wireDocumentation(body, modeler, element, bo);
-      body.querySelector("#f-addproc").addEventListener("click", () => addProcessToPool(element));
+      const add = body.querySelector("#f-addproc");
+      if (add) add.addEventListener("click", () => addProcessToPool(element));
       return;
     }
 
@@ -9947,7 +10770,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         <button type="button" class="btn neutral" id="cv-add" style="margin-top:6px" title="${esc(tr("pnl.main.addConstantTitle"))}">${esc(tr("pnl.main.addConstant"))}</button>
         <p class="muted" style="font-size:12px">${tr("pnl.main.constantsHint")}</p>`;
     }
-    body.innerHTML = `${poolFields}
+    body.innerHTML = `${collabHintsHTML(bo.id)}${poolFields}${poolKindHTML(bo)}
       <p class="muted" style="font-size:12px">${tr("pnl.main.pool.hint")}</p>
       <h3 data-group="Process">${esc(tr("bpmn.group.process"))}</h3>
       <label class="field"><span>${esc(tr("pnl.main.pool.procName"))}</span><input type="text" id="f-procname" value="${esc(proc.name || "")}" placeholder="Order fulfillment"/></label>
@@ -9960,6 +10783,8 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
       try { modeling.updateProperties(element, { name: e.target.value }); } catch { /* stale */ }
     });
     wirePoolId(body, element);
+    wirePoolKind(body, element, bo);
+    refreshCollabHints();
     body.querySelector("#f-procname").addEventListener("change", (e) => {
       try { modeling.updateModdleProperties(element, proc, { name: e.target.value }); } catch { /* stale */ }
     });
@@ -9998,6 +10823,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
   }
 
   function show(element) {
+    shownFlowBo = null;
     if (!element) {
       // Nothing selected → show the process itself, so its id/name can be edited
       // (this is how you rename a diagram; the id is the deployed process id).
@@ -10134,7 +10960,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
       if (isCollaborationRoot(modeler)) {
         icon.textContent = "CO"; typename.textContent = tr("pnl.main.head.collaboration"); nameEl.textContent = tr("pnl.main.head.collaborationUnnamed");
         const collabEl = modeler.get("canvas").getRootElement();
-        body.innerHTML = `
+        body.innerHTML = `${collabHintsHTML("")}
           <h3 data-group="Collaboration">${esc(tr("bpmn.group.collaboration"))}</h3>
           <p class="muted" style="font-size:12px">${tr("pnl.main.collab.hint")}</p>
           ${documentationField(collabEl.businessObject, "f-doc", tr("pnl.main.collab.docPlaceholder"))}
@@ -10144,6 +10970,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
           ${errorsManagerHTML(modeler)}
           ${escalationsManagerHTML(modeler)}`;
         wireDocumentation(body, modeler, collabEl, collabEl.businessObject);
+        refreshCollabHints();
         wireMessagesManager(body, modeler, () => show(null));
         wireSignalsManager(body, modeler, () => show(null));
         wireErrorsManager(body, modeler, () => show(null));
@@ -10503,6 +11330,9 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         // What this activity is to the agent, when it sits in an agent-driven ad-hoc
         // (ADR-0253). Empty everywhere else.
         html += agentToolHTML(bo);
+        // The fields an ai task's answer must carry
+        // (ADR-0567). Empty for every other task.
+        if (bo.$type === "bpmn:ServiceTask") html += agentOutputsHTML(bo);
         // Generic zeebe:ioMapping input/output editor for job-backed activities
         // (ADR-0068). A business rule task's ioMapping inputs are decision inputs
         // with their own editor above, so it is excluded here.
@@ -10568,6 +11398,17 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
             <label class="field"><span>${esc(tr("pnl.main.adhoc.mayRead"))}</span>
               <input type="text" id="f-agent-context" value="${esc(ac.context || "")}" placeholder="dossier, kunde"/></label>
             <p class="muted" style="font-size:12px">${tr("pnl.main.adhoc.readHint")}</p>
+            <h3 data-group="Agent limits">${esc(tr("bpmn.group.agentLimits"))}</h3>
+            <label class="field"><span>${esc(tr("pnl.main.adhoc.maxIterations"))}</span>
+              <input type="number" id="f-agent-maxiter" min="1" step="1" value="${esc(ac.maxIterations || "")}" placeholder="25"/></label>
+            <label class="field"><span>${esc(tr("pnl.main.adhoc.tokenBudget"))}</span>
+              <input type="number" id="f-agent-budget" min="1" step="1" value="${esc(ac.tokenBudget || "")}" placeholder="${esc(tr("pnl.main.adhoc.noBound"))}"/></label>
+            <label class="field"><span>${esc(tr("pnl.main.adhoc.timeout"))}</span>
+              <input type="text" id="f-agent-timeout" value="${esc(ac.timeout || "")}" placeholder="PT2M" spellcheck="false"/></label>
+            <label class="field"><span>${esc(tr("pnl.main.adhoc.maxContext"))}</span>
+              <input type="number" id="f-agent-maxctx" min="1" step="1" value="${esc(ac.maxContextTokens || "")}" placeholder="150000"/></label>
+            <p class="muted" style="font-size:12px">${tr("pnl.main.adhoc.limitsHint")}</p>
+            ${agentOutputsHTML(bo)}
             <h3 data-group="Tool results">${esc(tr("bpmn.group.toolResults"))}</h3>
             <label class="field"><span>${esc(tr("pnl.main.adhoc.collectInto"))}</span>
               <input type="text" id="f-agent-resultcoll" value="${esc(ac.resultCollection || "")}" placeholder="toolCallResults"/></label>
@@ -10817,7 +11658,15 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
       html += `<h3 data-group="Loop">${esc(tr("bpmn.group.loop"))}</h3>
         <p class="muted" style="font-size:12px">${tr("pnl.main.loop.hint")}</p>`;
     }
+    // A message flow says which message it carries, and what the check found about it.
+    const isMsgFlow = bo.$type === "bpmn:MessageFlow";
+    if (isMsgFlow) html = collabHintsHTML(bo.id) + html + messageFlowHTML(bo);
     body.innerHTML = html;
+    if (isMsgFlow) {
+      shownFlowBo = bo;
+      wireMessageFlow(element, bo);
+      refreshCollabHints();
+    }
 
     body.querySelector("#f-name").addEventListener("change", (e) => {
       try {
@@ -12507,8 +13356,23 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
           context: (fagentctx.value || "").trim() || undefined,
           resultCollection: (fagentcoll.value || "").trim() || undefined,
           resultElement: elem === "" ? undefined : (elem.startsWith("=") ? elem : "= " + elem),
+          // A bound left empty is written as absent: the compiler reads a missing
+          // attribute as "not stated", and an empty one would be a second way to say
+          // it (ADR-0566).
+          maxIterations: limitValue("#f-agent-maxiter"),
+          tokenBudget: limitValue("#f-agent-budget"),
+          timeout: limitValue("#f-agent-timeout"),
+          maxContextTokens: limitValue("#f-agent-maxctx"),
         });
       });
+      const limitValue = (sel) => {
+        const el = body.querySelector(sel);
+        return (el && (el.value || "").trim()) || undefined;
+      };
+      for (const sel of ["#f-agent-maxiter", "#f-agent-budget", "#f-agent-timeout", "#f-agent-maxctx"]) {
+        const el = body.querySelector(sel);
+        if (el) el.addEventListener("change", saveAgent);
+      }
       fagentconn.addEventListener("change", saveAgent);
       fagentmodel.addEventListener("change", saveAgent);
       fagentctx.addEventListener("change", saveAgent);
@@ -12518,6 +13382,60 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         body.querySelector("#nt-agent-connector"), "agent");
     }
 
+    // An agent's answer fields (ADR-0567): the parameter
+    // group's behaviour below, for the declarations of what comes back.
+    const aoGroup = body.querySelector("[data-agent-output-group]");
+    if (aoGroup) {
+      const aoList = aoGroup.querySelector("#agent-outputs");
+      const readOutputs = () => [...aoList.querySelectorAll("[data-agent-output]")].map((card) => ({
+        name: card.querySelector(".ao-name").value,
+        type: card.querySelector(".ao-type").value,
+        values: card.querySelector(".ao-values").value,
+        description: card.querySelector(".ao-desc").value,
+        required: card.querySelector(".ao-required").checked,
+      }));
+      const saveOutputs = () => savePreservingPanel(() => saveAgentOutputs(modeler, element, readOutputs()));
+      const countOutputs = () => {
+        const c = aoGroup.querySelector(".io-group-count");
+        if (c) c.textContent = String(aoList.querySelectorAll("[data-agent-output]").length);
+      };
+      const wireOutput = (card) => {
+        const name = card.querySelector(".ao-name");
+        const title = card.querySelector(".io-map-title");
+        card.querySelector(".io-map-head").addEventListener("click", (e) => {
+          if (e.target.closest(".io-map-del")) return;
+          card.classList.toggle("collapsed");
+        });
+        name.addEventListener("input", () => { title.textContent = name.value.trim() || tr("pnl.task.agent.output"); });
+        for (const sel of [".ao-name", ".ao-type", ".ao-values", ".ao-desc", ".ao-required"]) {
+          card.querySelector(sel).addEventListener("change", saveOutputs);
+        }
+        card.querySelector(".io-map-del").addEventListener("click", (e) => {
+          e.stopPropagation();
+          card.remove();
+          countOutputs();
+          saveOutputs();
+        });
+      };
+      [...aoList.querySelectorAll("[data-agent-output]")].forEach(wireOutput);
+      aoGroup.classList.toggle("collapsed", groupCtl.isCollapsed(aoGroup.dataset.group || ""));
+      aoGroup.querySelector(".io-group-head").addEventListener("click", (e) => {
+        if (e.target.closest(".io-group-add")) return;
+        groupCtl.onToggle((aoGroup.dataset.group || "").trim(), aoGroup.classList.toggle("collapsed"));
+      });
+      aoGroup.querySelector(".io-group-add").addEventListener("click", (e) => {
+        e.stopPropagation();
+        aoGroup.classList.remove("collapsed");
+        groupCtl.onToggle((aoGroup.dataset.group || "").trim(), false);
+        const tmp = document.createElement("div");
+        tmp.innerHTML = agentOutputCardHTML(aoList.querySelectorAll("[data-agent-output]").length, { type: "string" });
+        const card = tmp.firstElementChild;
+        aoList.appendChild(card);
+        wireOutput(card);
+        countOutputs();
+        card.querySelector(".ao-name").focus();
+      });
+    }
     // A tool's declared parameters (ADR-0253). The group behaves like an I/O mapping
     // group — add, delete, collapse — because it is the same shape and an author has
     // already learned it.
@@ -13455,7 +14373,9 @@ function wireActions(root, modeler, api, toast, projectId, identity, deploymentK
 function wireCalleeNavigation(root, modeler, api, toast, identity, saveDraft) {
   const keepEdits = makeKeepEdits(modeler, identity, saveDraft, tr("bpmn.keep.openingCallee"));
 
-  const openCallee = async (pid) => {
+  // `missing` words the case that neither a draft nor a deployment holds the process:
+  // a call activity is told how to create it, a reference pool only that it is not here.
+  const openCallee = async (pid, missing = "bpmn.callee.missing") => {
     pid = (pid || "").trim();
     if (!pid) {
       toast(tr("bpmn.callee.noId"), "err");
@@ -13469,7 +14389,7 @@ function wireCalleeNavigation(root, modeler, api, toast, identity, saveDraft) {
     ]);
     const draft = (drafts || []).find((d) => (d.processId || "") === pid) || null;
     if (!draft && !deployed) {
-      toast(tr("bpmn.callee.missing", { id: pid }), "err");
+      toast(tr(missing, { id: pid }), "err");
       return;
     }
     if (!(await keepEdits())) return;
@@ -13480,6 +14400,19 @@ function wireCalleeNavigation(root, modeler, api, toast, identity, saveDraft) {
 
   wireCallDrilldown(modeler, (_element, pid) => openCallee(pid));
 
+  // A reference pool is the same kind of door (ADR-0559): it stands for a process that
+  // has a model of its own. A double click on the process it shows opens that model —
+  // the draft where there is one, else the newest deployed version — exactly as the "+"
+  // of a call activity does. The band that holds the pool's name is left to the label
+  // editor, and a pool that does not show its process yet is shown it first
+  // (wireProperties). Hiding the process is the panel's button and the wrench menu.
+  modeler.on("element.dblclick", 1500, (e) => {
+    if (!poolShowsProcess(e.element) || onPoolNameBand(modeler, e.element, e.originalEvent)) return;
+    Promise.resolve(openCallee(e.element.businessObject.get("atlas:processId"), "pnl.pool.openMissing"))
+      .catch(() => { /* the surface reports its own failures */ });
+    return false; // and never the label editor underneath
+  });
+
   // The panel's button is the same door for a pointer nowhere near the shape — and the
   // one a keyboard reaches, which a double-click on a 14px marker never is. It lives in
   // the properties panel, which is rebuilt on every selection, so it is wired by
@@ -13488,6 +14421,12 @@ function wireCalleeNavigation(root, modeler, api, toast, identity, saveDraft) {
   // field's change event has written it back. cleanup() takes it off again: the root
   // outlives this mount (see onCalleeClick).
   const onClick = (ev) => {
+    const pool = ev.target.closest("#f-pool-open");
+    if (pool && root.contains(pool)) {
+      ev.preventDefault();
+      openCallee(pool.dataset.process, "pnl.pool.openMissing");
+      return;
+    }
     const btn = ev.target.closest("#f-call-open");
     if (!btn || !root.contains(btn)) return;
     ev.preventDefault();
@@ -16259,11 +17198,13 @@ export async function mountInstanceReplay(root, { api, toast, key, mayUse }) {
             <button data-tab="variables" title="Show the process variables at this step">Variables</button>
             <button data-tab="decisions" title="Show the decisions evaluated at this step">Decisions</button>
             <button data-tab="data" title="Show the data objects this instance carries, their state, and where each value came from">Data</button>
+            <button data-tab="agent" title="${esc(tr("ops.agent.tabTitle"))}">${esc(tr("ops.agent.tab"))}</button>
           </div>
           <div class="ops-tab-body" id="tab-details"></div>
           <div class="ops-tab-body" id="tab-variables" hidden></div>
           <div class="ops-tab-body" id="tab-decisions" hidden></div>
           <div class="ops-tab-body" id="tab-data" hidden></div>
+          <div class="ops-tab-body" id="tab-agent" hidden></div>
         </div>
       </div>
       ${valueWindowHTML()}
@@ -16385,6 +17326,7 @@ export async function mountInstanceReplay(root, { api, toast, key, mayUse }) {
   const detailEl = root.querySelector("#tab-details");
   const varsEl = root.querySelector("#tab-variables");
   const decEl = root.querySelector("#tab-decisions");
+  const agentEl = root.querySelector("#tab-agent");
   const dataEl = root.querySelector("#tab-data");
   const decPop = root.querySelector("#dec-pop");
   const refPop = root.querySelector("#ref-pop");
@@ -16463,6 +17405,7 @@ export async function mountInstanceReplay(root, { api, toast, key, mayUse }) {
   let incidentTotal = 0;
   let incidentsByElement = new Map();
   let decisions = [];    // this instance's DMN decision evaluations (ADR-0066)
+  let agentRuns = [];    // this instance's model calls and tool results (ADR-0566)
   let curDecs = [];      // the evaluations the Decisions tab is currently showing (backs the hover popover)
   let dataObjects = [];  // this instance's BPMN data objects, with their state trail (ADR-0053)
   let openTrails = {};   // data-object name → whether its state trail is expanded
@@ -17846,7 +18789,11 @@ export async function mountInstanceReplay(root, { api, toast, key, mayUse }) {
     renderDataObjects();
   });
 
-  function renderInspector() { renderDetail(); renderVars(); renderDecisions(); renderDataObjects(); }
+  // renderAgentRuns draws the Agent tab: what the instance's agents asked a model, what
+  // that cost and what came back. It names an element as the Data tab does.
+  function renderAgentRuns() { agentEl.innerHTML = agentRunsHTML(agentRuns, doLabel); }
+
+  function renderInspector() { renderDetail(); renderVars(); renderDecisions(); renderDataObjects(); renderAgentRuns(); }
 
   function updateClock() {
     if (!frames.length) { clockEl.textContent = "no frames yet"; return; }
@@ -18641,6 +19588,7 @@ export async function mountInstanceReplay(root, { api, toast, key, mayUse }) {
     await loadRuntime();
     await refreshDecisions();
     await refreshDataObjects();
+    await refreshAgentRuns();
   }
 
   // refreshDataObjects pulls the instance's data objects and re-renders the tab when
@@ -18678,6 +19626,20 @@ export async function mountInstanceReplay(root, { api, toast, key, mayUse }) {
     if (next.length === decisions.length) return; // nothing new
     decisions = next;
     renderDecisions();
+  }
+
+  // refreshAgentRuns pulls the instance's model calls and re-renders the tab when there
+  // are more of them, so a running agent's rounds appear as they complete. The facts are
+  // append-only, so a count that has not moved means nothing has.
+  async function refreshAgentRuns() {
+    let next;
+    try { next = await api("GET", `/api/v1/instances/${key}/agent-runs`); }
+    catch { return; } // transient; keep what we have
+    if (current !== viewer) return;
+    next = next || [];
+    if (next.length === agentRuns.length) return;
+    agentRuns = next;
+    renderAgentRuns();
   }
 
   // Selecting an element in the diagram inspects it, the same as a history click.
@@ -18775,6 +19737,7 @@ export async function mountInstanceReplay(root, { api, toast, key, mayUse }) {
     varsEl.hidden = activeTab !== "variables";
     decEl.hidden = activeTab !== "decisions";
     dataEl.hidden = activeTab !== "data";
+    agentEl.hidden = activeTab !== "agent";
   }));
   root.querySelector("#tg-end").addEventListener("change", (e) => { showEnd = e.target.checked; renderHistory(); });
   // The in/out card can cover whatever the modeler drew below a task, so it is the

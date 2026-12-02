@@ -46,7 +46,7 @@ func TestTheFeedServesCloudEventsFromACursor(t *testing.T) {
 	srv.do(func() {
 		srv.proc.GrantEntitlementWithOutcome(model.EntitlementValue{Principal: "usr_ada", ItemID: "vpn", OrderID: "ord_1",
 			Since: 1000, Origin: model.OriginOrdered}, provision)
-		srv.proc.RevokeEntitlementWithOutcome("usr_ada", "vpn", 2000, model.EndReturned, "usr_ada", ret)
+		srv.proc.RevokeHoldWithOutcome("usr_ada", "vpn", "ord_1", "", 2000, model.EndReturned, "usr_ada", ret)
 		if err := srv.proc.RunUntilIdle(); err != nil {
 			t.Errorf("RunUntilIdle: %v", err)
 		}

@@ -16,6 +16,7 @@
 // otherwise reach a customer, who cannot act on a review signal.
 
 import { applyAccent } from './theme.js';
+import { renderMarkdown } from './markdown.js';
 import { drawIcon } from './shop-icons.js';
 
 const STRINGS = {
@@ -154,6 +155,10 @@ const STRINGS = {
     'act.back': '< zurück',
     'act.discard': 'Auftrag löschen',
     'act.toBasket': 'In den Warenkorb >',
+    'ref.mark': 'Externes Portal',
+    'ref.open': 'Zum Portal',
+    'ref.note': 'Wird in einem anderen Portal bezogen und hier nicht bestellt. Der Link öffnet das Portal in einem neuen Fenster.',
+    'ref.newTab': 'öffnet in einem neuen Tab',
     'act.place': 'bestellen >',
     'act.cancelLines': 'Leistung(en) kündigen',
     'act.changeLine': 'Leistung mutieren',
@@ -190,6 +195,7 @@ const STRINGS = {
     'action.sending': 'Wird gesendet …',
     'action.sent': 'Angefordert:',
     'action.change': 'Ändern',
+    'action.gone': 'Keine Ereignisse mehr möglich',
     'info.price': 'Kosten',
     'price.none': 'Der Katalog nennt keine Kosten.',
     'cat.none': 'Ohne Kategorie',
@@ -441,6 +447,10 @@ const STRINGS = {
     'act.back': '< back',
     'act.discard': 'Discard order',
     'act.toBasket': 'Add to basket >',
+    'ref.mark': 'External portal',
+    'ref.open': 'Go to portal',
+    'ref.note': 'Obtained in another portal and not ordered here. The link opens the portal in a new window.',
+    'ref.newTab': 'opens in a new tab',
     'act.place': 'order >',
     'act.cancelLines': 'Cancel service(s)',
     'act.changeLine': 'Change service',
@@ -477,6 +487,7 @@ const STRINGS = {
     'action.sending': 'Sending …',
     'action.sent': 'Requested:',
     'action.change': 'Change',
+    'action.gone': 'No more events can be asked of it',
     'info.price': 'Cost',
     'price.none': 'The catalogue names no cost.',
     'cat.none': 'Without a category',
@@ -726,6 +737,10 @@ const STRINGS = {
     'act.back': '< retour',
     'act.discard': 'Supprimer la commande',
     'act.toBasket': 'Ajouter au panier >',
+    'ref.mark': 'Portail externe',
+    'ref.open': 'Vers le portail',
+    'ref.note': 'S’obtient sur un autre portail et ne se commande pas ici. Le lien ouvre le portail dans une nouvelle fenêtre.',
+    'ref.newTab': 's’ouvre dans un nouvel onglet',
     'act.place': 'commander >',
     'act.cancelLines': 'Résilier la ou les prestations',
     'act.changeLine': 'Modifier la prestation',
@@ -762,6 +777,7 @@ const STRINGS = {
     'action.sending': 'Envoi …',
     'action.sent': 'Demandé :',
     'action.change': 'Modifier',
+    'action.gone': 'Plus aucun événement possible',
     'info.price': 'Coût',
     'price.none': 'Le catalogue n’indique aucun coût.',
     'cat.none': 'Sans catégorie',
@@ -1010,6 +1026,10 @@ const STRINGS = {
     'act.back': '< indietro',
     'act.discard': 'Eliminare l’ordine',
     'act.toBasket': 'Aggiungere al carrello >',
+    'ref.mark': 'Portale esterno',
+    'ref.open': 'Al portale',
+    'ref.note': 'Si ottiene in un altro portale e non si ordina qui. Il link apre il portale in una nuova finestra.',
+    'ref.newTab': 'si apre in una nuova scheda',
     'act.place': 'ordinare >',
     'act.cancelLines': 'Disdire la o le prestazioni',
     'act.changeLine': 'Modificare la prestazione',
@@ -1046,6 +1066,7 @@ const STRINGS = {
     'action.sending': 'Invio …',
     'action.sent': 'Richiesto:',
     'action.change': 'Modificare',
+    'action.gone': 'Nessun evento più possibile',
     'info.price': 'Costo',
     'price.none': 'Il catalogo non indica alcun costo.',
     'cat.none': 'Senza categoria',
@@ -1442,14 +1463,31 @@ function richText(blocks) {
 // descriptionView is what a product says about itself: its rich description where
 // the release carries one, its plain description otherwise, and nothing at all
 // where it has neither — or, given a fallback, that sentence.
+//
+// The plain description is Markdown, rendered by the console's one closed renderer
+// (markdown.js, ADR-0250). Product managers wrote headings, lists and emphasis into
+// it, and the shop printed the hashes and asterisks. The renderer escapes every
+// character of the source before it parses and builds every tag itself, with an
+// allowlist for link targets, so its output is the one string this page assigns as
+// markup: what a product manager writes still cannot become script in a customer's
+// browser. A soft line break stays a line break, so a description written as plain
+// text before reads as it did.
 function descriptionView(item, fallback) {
   const rich = richOf(item);
   if (rich) return el('div', { class: 'product-description rich' }, richBlocks(item.id, rich));
-  if (descriptionOf(item)) return el('p', { class: 'product-description' }, descriptionOf(item));
+  const text = descriptionOf(item);
+  if (text) {
+    const box = el('div', { class: 'product-description md' });
+    box.innerHTML = renderMarkdown(text);
+    return box;
+  }
   return fallback ? el('p', { class: 'muted' }, fallback) : null;
 }
 
-// descriptionText is descriptionView as text, for the clipboard.
+// descriptionText is descriptionView as text, for the clipboard. A plain
+// description goes as its Markdown source: the markers are how a list or a
+// heading survives being pasted into a mail, where the flattened prose of
+// markdownToPlain would lose them.
 function descriptionText(item) {
   const rich = richOf(item);
   return rich ? richText(rich) : descriptionOf(item);
@@ -2703,12 +2741,20 @@ function cell(opts) {
     // In a 220px column that left the name a few pixels and it wrapped one letter
     // per line — a row that read as a vertical alphabet.
     el('span', { class: 'body' },
-      o.onOpen
-        ? el('button', {
-          class: o.open ? 'label on' : 'label',
-          onclick: o.onOpen,
+      // A reference's name is the link to its portal (ADR-0569, amendment of
+      // 2026-12-02): a real link into a new tab, so the browser shows where it
+      // leads, rather than a button that opens a column it has nothing in.
+      o.link
+        ? el('a', {
+          class: 'label ref-label', href: o.link.href, target: '_blank', rel: 'noopener noreferrer',
+          title: o.link.title, 'aria-label': o.link.label,
         }, o.text)
-        : el('span', { class: 'label' }, o.text),
+        : o.onOpen
+          ? el('button', {
+            class: o.open ? 'label on' : 'label',
+            onclick: o.onOpen,
+          }, o.text)
+          : el('span', { class: 'label' }, o.text),
       o.meta ? el('span', { class: 'meta' }, o.meta) : null),
     o.trail ? el('span', { class: 'trail' }, o.trail) : null);
 }
@@ -2760,6 +2806,72 @@ function windowNote(item) {
   return w.until ? `${t('window.until')} ${day(w.until)}` : null;
 }
 
+// --- References (ADR-0569) ---------------------------------------------------
+//
+// A reference is an entry obtained in another portal. The shop lists it where a
+// person looks for it — the cascade, the tiles, the search — and opens it instead of
+// putting it in a basket: it is never ordered here, and the server refuses an order
+// that names one.
+
+function isReference(item) { return !!item && item.kind === 'reference'; }
+
+// referenceTarget is the address a reference opens in the language this page is
+// read in, or null where the release carries none the shop may open.
+//
+// The server stores and publishes only absolute https addresses without user
+// information. It is checked again here because this is where an address becomes
+// an href, and a page that trusted whatever it was handed would open whatever an
+// older release or another writer put there.
+function referenceTarget(item) {
+  const ref = (item && item.reference) || {};
+  const raw = pickText(ref.urls || {}, locale) || ref.url || '';
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:' || !u.hostname || u.username || u.password) return null;
+    return u;
+  } catch {
+    return null;
+  }
+}
+
+// referenceLink is the way to the portal: a link rather than a button, so the
+// browser shows where it leads, with the host beside the words, and a new window
+// without an opener or a referrer. compact draws it at the size of a row's controls.
+function referenceLink(item, compact) {
+  const u = referenceTarget(item);
+  // Nothing to open: a row already says what the item is (referenceMark), and a
+  // panel says it once more rather than drawing a control that leads nowhere.
+  if (!u) return compact ? null : el('span', { class: 'muted' }, t('ref.mark'));
+  const label = `${t('ref.open')} (${u.hostname})`;
+  return el('a', {
+    class: compact ? 'sq ref-open' : 'ref-open ref-button',
+    href: u.href, target: '_blank', rel: 'noopener noreferrer',
+    title: label, 'aria-label': label,
+  }, compact ? '\u2197' : [`${t('ref.open')} \u2197`, el('span', { class: 'ref-host' }, u.hostname)]);
+}
+
+// referenceCellLink is what cell() needs to draw a reference's name as the link to
+// its portal, or null where the shop may not open its address — the name then stays
+// what it is for every other row.
+function referenceCellLink(item) {
+  if (!isReference(item)) return null;
+  const u = referenceTarget(item);
+  if (!u) return null;
+  const name = textOf(item.texts, item.id);
+  return {
+    href: u.href,
+    title: `${t('ref.open')} (${u.hostname}) \u2013 ${t('ref.newTab')}`,
+    label: `${name}: ${t('ref.open')} (${u.hostname}), ${t('ref.newTab')}`,
+  };
+}
+
+// referenceMark is what a row says about a reference: that it leads elsewhere, and
+// where.
+function referenceMark(item) {
+  const u = referenceTarget(item);
+  return el('span', { class: 'ref-mark' }, u ? `${t('ref.mark')} \u00b7 ${u.hostname}` : t('ref.mark'));
+}
+
 // toggle renders the mockups' square −/+ control.
 //
 // Integral parts get a disabled "−": they are in, and they cannot be taken out.
@@ -2767,6 +2879,10 @@ function windowNote(item) {
 // as a decomposition — the point of the screen — while saying they are not a
 // choice.
 function toggle(release, id, integral) {
+  // A reference is opened, never put in a basket — whoever is reading, signed in
+  // or not, may follow it.
+  const ref = itemsById(release)[id];
+  if (isReference(ref)) return referenceLink(ref, true);
   const inIt = inBasketNow(release, id);
   // A basket that cannot be submitted is the control-that-fails this mode is
   // meant to avoid: filling one and finding no way out teaches somebody the page
@@ -2906,6 +3022,16 @@ function infoPanel(rel, item) {
   // This is not the panel branching on which column was clicked — a product with
   // no parts simply has two empty lists and shows neither line. It reads the same
   // two fields for everything, which is why the panel stays one thing.
+  // A reference says what it is and where it leads, and nothing about ordering:
+  // no price, approval or repeatability, because none of them exists here.
+  if (isReference(item)) {
+    return el('div', { class: 'card' },
+      el('h3', {}, textOf(item.texts, item.id)),
+      productPicture(item.id),
+      descriptionView(item),
+      el('p', { class: 'muted' }, t('ref.note')),
+      referenceLink(item, false));
+  }
   const carried = namesOf(rel, (((rel || {}).includes || {})[item.id]) || []);
   const offered = namesOf(rel, (((rel || {}).options || {})[item.id]) || []);
   // A product with parts opens as its fact sheet instead.
@@ -2971,6 +3097,17 @@ function offeringParts(rel, item, group) {
 // reader deciding on it asks — what the offering is, what always comes with it,
 // what can be added. It is written to be copied or printed and handed on, so it
 // says nothing the release does not carry, as the panel does not.
+// ownRelease is the release a product was taken from (state.releaseOf), not the
+// merged one the page reads (ADR-0522). The merged release carries the id, date and
+// catalogue of the highest-ranked catalogue, so a fact sheet that named those for
+// a product of another catalogue printed somebody else's mark and a release the
+// product is not in. The parts and every map keyed by product already come from
+// the product's own release; only these three fields need it.
+function ownRelease(rel, item) {
+  const id = (state.releaseOf || {})[item.id];
+  return (id && (state.newest || []).find((r) => r.id === id)) || rel;
+}
+
 function factsheet(rel, item) {
   const included = offeringParts(rel, item, 'includes');
   const optional = offeringParts(rel, item, 'options');
@@ -2981,18 +3118,21 @@ function factsheet(rel, item) {
     descriptionView(p, t('factsheet.noDescription')));
   const section = (title, body) => el('section', { class: 'factsheet-section' }, el('h4', {}, title), body);
   const copied = el('span', { class: 'muted factsheet-copied', role: 'status' });
-  // The catalogue's own mark, as the page header carries it, so a printed sheet
-  // says whose it is; it removes itself where the catalogue has none.
-  const logo = state.catalog ? el('img', {
+  // The mark of the catalogue the product comes from, so a printed sheet says whose
+  // it is — with several catalogues not necessarily the one the page header wears
+  // (#1755). It removes itself where that catalogue has none.
+  const own = ownRelease(rel, item);
+  const catalogId = (own && own.catalogId) || (state.catalog && state.catalog.id) || '';
+  const logo = catalogId ? el('img', {
     class: 'factsheet-logo', alt: '', 'aria-hidden': 'true',
-    src: `/api/v1/catalogs/${encodeURIComponent(state.catalog.id)}/logo`,
+    src: `/api/v1/catalogs/${encodeURIComponent(catalogId)}/logo`,
   }) : null;
   if (logo) logo.addEventListener('error', () => logo.remove());
   // Which release the sheet describes: a printed sheet outlives the screen it was
   // printed from, and the catalogue goes on changing.
-  const version = rel && rel.id
-    ? `${t('factsheet.version')}: ${rel.createdAt ? new Date(rel.createdAt / 1e6).toLocaleDateString(locale) : ''}${
-      rel.createdAt ? ' \u00b7 ' : ''}${rel.id}`
+  const version = own && own.id
+    ? `${t('factsheet.version')}: ${own.createdAt ? new Date(own.createdAt / 1e6).toLocaleDateString(locale) : ''}${
+      own.createdAt ? ' \u00b7 ' : ''}${own.id}`
     : '';
   return el('div', { class: 'card factsheet' },
     el('div', { class: 'factsheet-head' },
@@ -3027,8 +3167,9 @@ function factsheet(rel, item) {
 // sections in the same order, a service's name above its description.
 function factsheetText(rel, item) {
   const lines = [textOf(item.texts, item.id), ''];
-  if (rel && rel.id) {
-    lines.push(`${t('factsheet.version')}: ${rel.createdAt ? `${new Date(rel.createdAt / 1e6).toLocaleDateString(locale)} \u00b7 ` : ''}${rel.id}`, '');
+  const own = ownRelease(rel, item);
+  if (own && own.id) {
+    lines.push(`${t('factsheet.version')}: ${own.createdAt ? `${new Date(own.createdAt / 1e6).toLocaleDateString(locale)} \u00b7 ` : ''}${own.id}`, '');
   }
   const block = (title, parts) => {
     if (!parts.length) return;
@@ -3222,6 +3363,7 @@ function renderSearch(rel, by) {
         const where = pathTo(rel, by, it.id);
         return cell({
           text: textOf(it.texts, it.id),
+          link: referenceCellLink(it),
           // Choosing a hit takes the person to where it lives, rather than
           // ordering it from a list that does not show what it comes with.
           onOpen: () => {
@@ -3239,9 +3381,11 @@ function renderSearch(rel, by) {
             render();
           },
           lead: [starButton(it.id), cellIcon(it)],
-          meta: where
-            ? el('span', {}, `${t('find.where')} ${where}`)
-            : null,
+          meta: [
+            isReference(it) ? referenceMark(it) : null,
+            where ? el('span', {}, `${t('find.where')} ${where}`) : null,
+          ],
+          trail: isReference(it) ? referenceLink(it, true) : null,
         });
       })));
 }
@@ -3340,6 +3484,7 @@ function renderCatalogue() {
     keepFavourites(rel, offerings).map((o) => cell({
       lead: cellIcon(by[o.id] || o),
       text: name(o.id),
+      link: referenceCellLink(by[o.id]),
       open: state.offering === o.id,
       onOpen: () => {
         state.offering = state.offering === o.id ? '' : o.id;
@@ -3349,6 +3494,7 @@ function renderCatalogue() {
         state.step = state.offering ? 3 : 2;
         render();
       },
+      meta: isReference(by[o.id]) ? referenceMark(by[o.id]) : null,
       trail: [starButton(o.id), toggle(rel, o.id, o.integral), infoButton(o.id)],
     })));
 
@@ -3435,7 +3581,34 @@ function partCount(rel, id) {
 
 function fill(text, n) { return text.replace('{n}', String(n)); }
 
+// referenceTile is a reference's tile: the tile itself is the link, and a click
+// opens the portal in a new tab instead of a product page (ADR-0569, amendment of
+// 2026-12-02). It says where it leads — the mark and the host — before anybody
+// clicks, and the browser shows the address on hover because it is a real link.
+// A reference whose address the shop may not open keeps the ordinary tile, whose
+// page says what it is and offers no link.
+function referenceTile(item) {
+  const u = referenceTarget(item);
+  if (!u) return null;
+  const name = textOf(item.texts, item.id);
+  return el('a', {
+    class: 'tile ref-tile',
+    href: u.href, target: '_blank', rel: 'noopener noreferrer',
+    title: `${t('ref.open')} (${u.hostname}) \u2013 ${t('ref.newTab')}`,
+    'aria-label': `${name}: ${t('ref.open')} (${u.hostname}), ${t('ref.newTab')}`,
+  },
+  productIcon(item),
+  el('span', { class: 'tile-text' },
+    el('span', { class: 'tile-kind' }, t('ref.mark')),
+    el('span', { class: 'tile-name' }, name),
+    el('span', { class: 'tile-parts' }, `${u.hostname} \u2197`)));
+}
+
 function tile(rel, item) {
+  if (isReference(item)) {
+    const link = referenceTile(item);
+    if (link) return link;
+  }
   const parts = partCount(rel, item.id);
   return el('button', {
     class: 'tile',
@@ -3443,6 +3616,7 @@ function tile(rel, item) {
   },
   productIcon(item),
   el('span', { class: 'tile-text' },
+    isReference(item) ? el('span', { class: 'tile-kind' }, t('ref.mark')) : null,
     parts > 1 ? el('span', { class: 'tile-kind' }, t('tile.package')) : null,
     el('span', { class: 'tile-name' }, textOf(item.texts, item.id)),
     parts > 1 ? el('span', { class: 'tile-parts' }, fill(t('tile.parts'), parts)) : null));
@@ -3557,10 +3731,14 @@ function renderProductPage(rel, item) {
       // with it, who approves, price — fold in the narrow column beside it, where
       // they take the room of their headings until a reader opens one.
       el('div', { class: 'page-main' },
+        // For a reference the way to the portal is what the page is for, so it
+        // stands above the description rather than folded beside it.
+        isReference(item) ? el('p', {}, referenceLink(item, false)) : null,
         descriptionView(item) ? el('h3', { class: 'page-heading' }, t('page.details')) : null,
         descriptionView(item)),
       el('div', { class: 'page-side' },
-        section(t('page.summary'), false, el('p', {}, whoLabel())),
+        // Nobody orders a reference, so there is nobody to order it for.
+        isReference(item) ? null : section(t('page.summary'), false, el('p', {}, whoLabel())),
         included.length || optional.length
           ? section(t('page.scope'), true,
             included.length ? el('p', {}, el('strong', {}, t('page.included'))) : null,
@@ -3572,8 +3750,11 @@ function renderProductPage(rel, item) {
             optional.length ? el('ul', {}, optional.map((o) => el('li', {}, partButton(o)))) : null,
             el('p', { class: 'muted' }, t('page.form')))
           : null,
-        section(t('page.approval'), false, el('p', {}, approval)),
-        section(t('page.more'), false,
+        isReference(item)
+          ? section(t('ref.mark'), true, el('p', {}, t('ref.note')))
+          : null,
+        isReference(item) ? null : section(t('page.approval'), false, el('p', {}, approval)),
+        isReference(item) ? null : section(t('page.more'), false,
           el('p', { class: 'muted' }, `${t('info.price')}: ${item.price ? item.price : t('price.none')}`),
           el('p', { class: 'muted' },
             `${t('info.repeatable')}: ${item.multipleAllowed ? t('info.yes') : t('info.no')}`),
@@ -4483,10 +4664,11 @@ function orderNote(o, e) {
 
 // lineItem is one position of an order, as "my services" lists it under the
 // Marktleistung it belongs to: its light, its name and status, why it waits or
-// was refused, and what can be done to it — give it back, withdraw it, correct its
-// details — with the open tasks of the processes working it beneath. The actions a
-// held position offers are not here but in the entry's own row of actions
-// (entryActions), where they are found without reading every position.
+// was refused, and what can be done to it — withdraw it, correct its details —
+// with the open tasks of the processes working it beneath. The actions a held
+// position offers, its return among them, are not here but in the entry's own row
+// of actions (entryActions), where they are found without reading every position
+// and without opening the older orders they came with.
 function lineItem(o, l) {
   return el('li', {},
     el('span', { class: `dot ${l.status}` }),
@@ -4499,11 +4681,6 @@ function lineItem(o, l) {
       ? el('span', { class: 'muted' }, ` (${t('portal.blockedBy')}: ${l.blockedBy.join(', ')})`) : null,
     l.reason ? el('span', { class: 'muted' }, ` (${t('portal.reason')}: ${l.reason})`) : null,
     amendedNote(l),
-    !o.held && returnable(o, l)
-      ? el('button', {
-        class: 'linkish', disabled: state.busy, onclick: () => giveBack(o, l),
-      }, state.busy ? t('portal.returning') : t('portal.return'))
-      : null,
     !o.held && withdrawable(l)
       ? el('button', {
         class: 'linkish', disabled: state.busy, onclick: () => withdrawLine(o, l),
@@ -4562,10 +4739,15 @@ function newCommandId() {
 // Each position is asked once per load (state.actionsAsked, cleared by load). What
 // an earlier load found stays drawn until the new answer arrives, so the buttons
 // do not blink out while a refresh asks again.
+//
+// A position given back (or being given back) is asked too: its actions stay in
+// view, greyed out (lineGone), so the reader sees what the product offered and that
+// it offers nothing more — rather than buttons the server then refuses with a 409,
+// which is what a cached answer from while it was held used to draw.
 function askLineActions(refs) {
   const asks = [];
   for (const { order: o, line: l } of refs) {
-    if (o.held || l.status !== 'done' || !l.lifecycleProcess) continue;
+    if (o.held || !(l.status === 'done' || lineGone(l)) || !l.lifecycleProcess) continue;
     const ref = `${o.id}|${lineKey(l)}`;
     if (state.actionsAsked.has(ref)) continue;
     state.actionsAsked.add(ref);
@@ -4581,18 +4763,29 @@ function askLineActions(refs) {
   if (asks.length) Promise.all(asks).then(() => render());
 }
 
+// lineGone is a position that was held and is given back, or on its way back: no
+// action can be asked of it any more (the server answers 409, heldRefusal), whatever
+// an answer read while it was still held said.
+function lineGone(line) {
+  return line.status === 'returning' || line.status === 'returned' || line.status === 'returnFailed';
+}
+
 function actionButtons(order, line) {
   const list = state.lineActions.get(`${order.id}|${lineKey(line)}`) || [];
+  // The position's own status decides first: the cached answer may be from a load
+  // before the return, when every button was still available.
+  const gone = line.status !== 'done';
   return list.map((a) => el('button', {
     class: 'linkish',
     'data-action': a.key,
-    disabled: state.busy || !a.available,
-    title: a.available ? '' : (a.why || ''),
+    disabled: state.busy || gone || !a.available,
+    title: gone ? `${t(`status.${line.status}`)} \u2013 ${t('action.gone')}` : (a.available ? '' : (a.why || '')),
     onclick: () => openAction(order, line, a),
   }, actionLabel(a)));
 }
 
 function openAction(order, line, action) {
+  if (line.status !== 'done') return;
   if (action.form) {
     harvest();
     const k = actingKey(order.id, lineKey(line), action.key);
@@ -4608,6 +4801,9 @@ function openAction(order, line, action) {
 
 // actionPanel is the open action's form, under the position it belongs to.
 function actionPanel(order, line) {
+  // A form opened while the position was held closes once it is given back: what
+  // it would send can no longer be asked.
+  if (line.status !== 'done') return null;
   const list = state.lineActions.get(`${order.id}|${lineKey(line)}`) || [];
   const action = list.find((a) => a.form && state.acting === actingKey(order.id, lineKey(line), a.key));
   if (!action) return null;
@@ -5270,22 +5466,35 @@ function entryMatches(rel, e, st) {
 
 // entryActions are the actions a held position of the entry offers — the
 // intermediate events its lifecycle process listens for, a larger mailbox, a
-// password reset — as buttons, each named after the part it acts on where that is
-// not the Marktleistung itself, or where there is more than one, and after the name
-// its order form gave it (positionName), so two Team Sites are told apart by their
-// own names; with the open action's form beneath.
+// password reset — and its return, as buttons, each named after the part it acts on
+// where that is not the Marktleistung itself, or where there is more than one, and
+// after the name its order form gave it (positionName), so two Team Sites are told
+// apart by their own names; with the open action's form beneath.
+//
+// Every position is a hold of its own (ADR-0570), so each
+// can be given back on its own here, beside what else can be asked of it. Where two
+// positions would read the same — two environments answered «Developer» on the
+// first field of their form — the order they came with is added, because a button
+// that does not say which one it acts on is a button nobody can press safely.
 function entryActions(e) {
   askLineActions(e.refs);
   askPositionNames(e.refs);
   const held = e.refs.filter((r) => !r.order.held
-    && (state.lineActions.get(`${r.order.id}|${lineKey(r.line)}`) || []).length);
+    && ((state.lineActions.get(`${r.order.id}|${lineKey(r.line)}`) || []).length || returnable(r.order, r.line)));
   if (!held.length) return null;
+  const labels = held.map((r) => positionLabel(r.line));
+  const twice = (label) => labels.filter((l) => l === label).length > 1;
   return el('section', { class: 'svc-section svc-actions' },
     el('h4', {}, t('services.actions')),
-    held.map((r) => el('div', { class: 'svc-action-row' },
+    held.map((r, i) => el('div', { class: 'svc-action-row', 'data-position': `${r.order.id}|${lineKey(r.line)}` },
       r.line.itemId !== e.id || held.length > 1 || positionName(r.line)
-        ? el('span', { class: 'muted' }, `${positionLabel(r.line)}:`) : null,
+        ? el('span', { class: 'muted' }, `${twice(labels[i]) ? `${labels[i]} \u00b7 ${r.order.id}` : labels[i]}:`) : null,
       actionButtons(r.order, r.line),
+      returnable(r.order, r.line)
+        ? el('button', {
+          class: 'linkish svc-return', disabled: state.busy, onclick: () => giveBack(r.order, r.line),
+        }, state.busy ? t('portal.returning') : t('portal.return'))
+        : null,
       actionSentNote(r.order, r.line),
       actionPanel(r.order, r.line))));
 }
@@ -5466,7 +5675,10 @@ function renderServicesList(rel, shown, open, lineOf) {
   const nameOf = (id) => textOf((by[id] || {}).texts, id);
   const row = ({ e, st }) => {
     const found = e.mine ? lineOf.get(e.id) : null;
-    const can = found && returnable(found.order, found.line);
+    // The row's X gives back the one position there is. Where somebody holds more
+    // than one, it would have to pick, so it is not offered: each position is given
+    // back on its own under the entry's actions (ADR-0570).
+    const can = found && st.n <= 1 && returnable(found.order, found.line);
     const entry = e.mine ? state.heldEntry.get(e.id) : null;
     const newest = e.refs[0] && e.refs[0].order;
     const orderID = (entry && entry.orderId) || (found && found.order.id) || (newest && newest.id) || '';
@@ -5639,8 +5851,9 @@ function filedUnder(item, field) {
   return ((item || {})[field] || '').trim();
 }
 
-// The brand mark, and the order it is looked for in: the catalogue's own, then
-// the operator's, then none at all.
+// The brand mark, and the order it is looked for in: the shop mark the
+// catalogue's appearance sets (ADR-0522, amendment of 2026-11-30), then the
+// catalogue's own brand mark, then the operator's, then none at all.
 //
 // Nothing in the catalogue record says whether a mark exists — the file on the
 // server is the fact, and a second copy of that fact is a second copy to be wrong
@@ -5654,6 +5867,8 @@ function filedUnder(item, field) {
 // catalogue with the name of the engine underneath it.
 const INSTANCE_MARK = '/api/v1/settings/logo';
 let mark = null;
+// markChain is what is left to try after the source being shown fails, in order.
+let markChain = [];
 
 function renderMark() {
   // No catalogue and no sign-in to make: nothing to show a mark for.
@@ -5667,12 +5882,14 @@ function renderMark() {
   if (!mark) {
     // Rendered through an <img> and never inlined, so a script inside an uploaded
     // SVG has no context to run in; the server serves it sandboxed as well.
-    // Decorative: the heading beside it already names the catalogue, so a screen
-    // reader that announced the mark too would read it twice.
+    // Decorative: the heading beside it already names the catalogue, or the shop
+    // where there are several, so a screen reader that announced the mark too
+    // would read it twice.
     mark = el('img', { class: 'mark', alt: '', 'aria-hidden': 'true' });
     mark.addEventListener('error', () => {
-      if (mark.src.endsWith(INSTANCE_MARK)) mark.hidden = true;
-      else mark.src = INSTANCE_MARK;
+      const next = markChain.shift();
+      if (next) mark.src = next;
+      else mark.hidden = true;
     });
   }
   // Assigning src re-requests the image, and render runs on every repaint — so it
@@ -5681,9 +5898,9 @@ function renderMark() {
   if (mark.dataset.for !== want) {
     mark.dataset.for = want;
     mark.hidden = false;
-    mark.src = state.catalog
-      ? `/api/v1/catalogs/${encodeURIComponent(state.catalog.id)}/logo`
-      : INSTANCE_MARK;
+    const at = state.catalog ? `/api/v1/catalogs/${encodeURIComponent(state.catalog.id)}` : '';
+    markChain = at ? [`${at}/logo`, INSTANCE_MARK] : [];
+    mark.src = at ? `${at}/shop-logo` : INSTANCE_MARK;
   }
   return mark;
 }
@@ -5891,7 +6108,8 @@ function renderActions() {
   // first, so one button says "this one, and on to the order".
   const pageItem = !state.inBasket && state.productPage && state.release && tileLayout()
     ? itemsById(state.release)[state.productPage] : null;
-  const adds = !!(pageItem && orderableNow(pageItem) && !state.basket.has(pageItem.id));
+  const adds = !!(pageItem && !isReference(pageItem) && orderableNow(pageItem)
+    && !state.basket.has(pageItem.id));
   return el('div', { class: 'actions' },
     el('button', {
       class: 'secondary',
@@ -6262,6 +6480,24 @@ function startRefresh() {
 // Back in view after a while: read now rather than at the next tick.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
+// pageTitle is the heading beside the mark.
+//
+// A title the appearance sets comes first: it is the administrator naming the
+// shop, and it is read like the layout, from the catalogue whose theme the page
+// wears (ADR-0522, amendment of 2026-11-30). Without one, a shop that shows one
+// catalogue is that catalogue and wears its name; a shop that shows several is
+// none of them — the top-ranked one's name over every row read as though the
+// other catalogues were part of it ("Microsoft 365: Kommunikation und
+// Telefonie" above a row "Microsoft 365 für Mitarbeitende") — so it says "Shop".
+function pageTitle() {
+  const shop = t('portal.title');
+  if (!state.catalog) return shop;
+  const own = textOf((state.catalog.theme || {}).shopTitle, '');
+  if (own) return own;
+  if (state.catalogs.length > 1) return shop;
+  return textOf(state.catalog.texts, shop);
+}
+
 function render() {
   const root = document.getElementById('app');
   if (!root) return;
@@ -6272,7 +6508,7 @@ function render() {
     el('header', {},
       el('div', { class: 'brand' },
         renderMark(),
-        el('h1', {}, state.catalog ? textOf(state.catalog.texts, t('portal.title')) : t('portal.title'))),
+        el('h1', {}, pageTitle())),
       el('div', { class: 'headright' },
         // The way back. This page is reached from Atlas' own menu and from a link in
         // a mail, and it is a page of its own rather than a view of the shell — so

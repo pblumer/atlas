@@ -71,6 +71,10 @@ to be discovered. Making the entitlement identity `(principal, item, variant)` i
 an engine state-model change with its own replay and history consequences
 ([ADR-0346](0346-entitlement-history.md)), and it belongs in its own decision.
 
+*Amended 2026-12-01:* that decision is
+[ADR-0570](0570-entitlement-per-position.md). A hold is keyed
+by its position — the order and the variant — and a return ends that position alone.
+
 ## Alternatives
 
 **A minted line id.** Cleanest separation of product from position, and it costs a

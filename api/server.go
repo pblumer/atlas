@@ -163,11 +163,11 @@ var webFS embed.FS
 //
 // It is a var, not a const, so a release build can stamp the tag into it with
 //
-//	go build -ldflags "-X github.com/pblumer/atlas/api.Version=0.29.0"
+//	go build -ldflags "-X github.com/pblumer/atlas/api.Version=0.32.1"
 //
 // A plain checkout build keeps the "-dev" suffix; the exact commit is always
 // available from the embedded VCS metadata (see buildInfo).
-var Version = "0.29.0-dev"
+var Version = "0.32.1-dev"
 
 // deployment is the server-side record of a deployed definition. The compiled
 // process itself lives in the processor; here we keep the metadata the UI needs
@@ -2149,14 +2149,17 @@ func New(proc *engine.Processor, store *state.Store, dataDir string, opts ...Opt
 		// reconciliation found the target system does not have — goes through
 		// handleRevokeDiscrepancy and says so there, because the two rows assert
 		// different things (ADR-0346).
-		func(principal, itemID string, at int64, by string, outcome order.Outcome) error {
+		func(r order.Revocation) error {
+			// The position, not the product: the recipient may hold the same
+			// product through another order, and that hold stays
+			// (ADR-0570).
 			s.do(func() {
-				if outcome.Set() {
-					s.proc.RevokeEntitlementWithOutcome(principal, itemID, at, model.EndReturned, by,
-						outcomeValue(outcome, orderTriggerSource))
+				if r.Outcome.Set() {
+					s.proc.RevokeHoldWithOutcome(r.Principal, r.ItemID, r.OrderID, r.VariantID, r.At,
+						model.EndReturned, r.By, outcomeValue(r.Outcome, orderTriggerSource))
 					return
 				}
-				s.proc.RevokeEntitlement(principal, itemID, at, model.EndReturned, by)
+				s.proc.RevokeHold(r.Principal, r.ItemID, r.OrderID, r.VariantID, r.At, model.EndReturned, r.By)
 			})
 			return s.drive()
 		},
