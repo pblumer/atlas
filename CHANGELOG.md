@@ -12,6 +12,10 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A large parallel multi-instance no longer slows down as its iterations finish.** Each time a subprocess iteration ended, the engine scanned every command still queued to find out whether a token was on its way into that iteration's scope, so completing N parallel iterations cost O(N²): about 0.8 s of CPU at 16,000 iterations, fourfold with every doubling. The engine now keeps a count of the queued flow activations per scope and answers from it; the engine's tests check every answer against the scan.
+
 ## [0.32.1] — 2026-12-02
 
 **A reference is a link, not a page.** In the shop a click on the tile of a reference now opens

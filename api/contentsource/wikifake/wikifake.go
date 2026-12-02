@@ -501,7 +501,14 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request) {
 		case <-deadline:
 			wait = 0
 		case <-r.Context().Done():
-			return
+			// Abort rather than return. A handler that returns without writing
+			// gets an empty 200 from net/http, and over TLS that 200 can reach
+			// the caller: a cancelled request sends close_notify before its
+			// socket closes, the server reads it as the end of the connection
+			// and cancels this context, and the client's read loop may still
+			// pick the reply up and hand it to the caller it was cancelled for.
+			// An abandoned poll is answered with nothing, as a real one is.
+			panic(http.ErrAbortHandler)
 		}
 		s.mu.Lock()
 	}

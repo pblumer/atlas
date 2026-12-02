@@ -356,4 +356,12 @@ func TestTheFeedWaitsForAChange(t *testing.T) {
 		res.Body.Close()
 		t.Error("a poll the caller abandoned answered anyway")
 	}
+	// The caller's error proves only that it stopped listening. That the poll
+	// ended is the server's side: Close waits for every handler still running,
+	// so a poll that kept waiting out its ten seconds would hold it that long.
+	closing := time.Now()
+	f.Close()
+	if took := time.Since(closing); took > 3*time.Second {
+		t.Errorf("closing the server took %v: the abandoned poll kept waiting", took)
+	}
 }
