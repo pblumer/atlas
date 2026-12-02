@@ -43,6 +43,7 @@ const TYPE_LABELS = {
   "bpmn:ParallelGateway": "processDoc.type.ParallelGateway",
   "bpmn:InclusiveGateway": "processDoc.type.InclusiveGateway",
   "bpmn:EventBasedGateway": "processDoc.type.EventBasedGateway",
+  "bpmn:ComplexGateway": "processDoc.type.ComplexGateway",
   "bpmn:SequenceFlow": "processDoc.type.SequenceFlow",
   "bpmn:Participant": "processDoc.type.Participant",
   "bpmn:Lane": "processDoc.type.Lane",
@@ -57,7 +58,7 @@ const TYPE_ORDER = [
   "bpmn:BusinessRuleTask", "bpmn:SendTask", "bpmn:ReceiveTask", "bpmn:ManualTask",
   "bpmn:Task", "bpmn:CallActivity", "bpmn:SubProcess", "bpmn:Transaction",
   "bpmn:ExclusiveGateway", "bpmn:InclusiveGateway", "bpmn:ParallelGateway",
-  "bpmn:EventBasedGateway", "bpmn:IntermediateCatchEvent",
+  "bpmn:EventBasedGateway", "bpmn:ComplexGateway", "bpmn:IntermediateCatchEvent",
   "bpmn:IntermediateThrowEvent", "bpmn:BoundaryEvent", "bpmn:EndEvent",
   "bpmn:SequenceFlow",
 ];

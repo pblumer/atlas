@@ -12,6 +12,9 @@ import (
 // the scope from completing; it is a real element instance in every other respect.
 const eventSubTrigger = uint8(compiler.TypeEventSubProcessStart)
 
+// complexReset is the element type of a complex gateway's reset marker (ADR-0551).
+const complexReset = uint8(compiler.TypeComplexGatewayReset)
+
 // firstErr returns the first non-nil error of a sequence, so a run of state
 // mutations that each already ran can be checked once instead of after every call.
 // The arguments are evaluated eagerly — correct in applyToState, where each step must
@@ -137,16 +140,20 @@ func applyToState(tx *stateTx, h model.RecordHeader, v *inflightValue) error {
 			}
 			// Retain a token-visit count per element so the Operations overlay can
 			// show where tokens have flowed even after instances finish (ADR-0022).
-			// Derived only from the event payload, so replay rebuilds it (I4).
-			if err := tx.RecordElementVisit(v.element.ProcessDefKey, v.element.ProcessInstanceKey, v.element.ElementId); err != nil {
-				return err
-			}
-			// Retain the same activation as an ordered, timestamped step so a single
-			// instance can be replayed step by step (ADR-0046). The order comes from
-			// the event header's timestamp and position, so replay rebuilds an
-			// identically-ordered trail (I4).
-			if err := tx.RecordElementStep(v.element.ProcessInstanceKey, h.Timestamp, h.Position, v.element.ElementId); err != nil {
-				return err
+			// Derived only from the event payload, so replay rebuilds it (I4). A
+			// complex gateway's reset marker records a wait, not a token, so it is
+			// neither a visit nor a step (ADR-0551).
+			if v.element.BpmnElementType != complexReset {
+				if err := tx.RecordElementVisit(v.element.ProcessDefKey, v.element.ProcessInstanceKey, v.element.ElementId); err != nil {
+					return err
+				}
+				// Retain the same activation as an ordered, timestamped step so a single
+				// instance can be replayed step by step (ADR-0046). The order comes from
+				// the event header's timestamp and position, so replay rebuilds an
+				// identically-ordered trail (I4).
+				if err := tx.RecordElementStep(v.element.ProcessInstanceKey, h.Timestamp, h.Position, v.element.ElementId); err != nil {
+					return err
+				}
 			}
 			if err := tx.RecordElementReplay(v.element.ProcessInstanceKey, h.Timestamp, h.Position, v.element.ElementId, h.Key, v.element.TokenID, v.element.ParentTokenID, v.element.SourceFlowId, state.ReplayActivated); err != nil {
 				return err

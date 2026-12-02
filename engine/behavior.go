@@ -112,6 +112,8 @@ func (p *Processor) registerBehaviors() {
 	// whatever the behavior does. That is the whole difference between a milestone and a
 	// label on a sequence flow.
 	p.behaviors[compiler.TypeNoneThrowEvent] = passThroughBehavior{}
+	p.behaviors[compiler.TypeComplexGateway] = complexGatewayBehavior{}
+	p.behaviors[compiler.TypeComplexGatewayReset] = complexResetBehavior{}
 	// A conditional catch arms inert and waits until its FEEL condition becomes true
 	// (ADR-0137): OnActivated self-evaluates, else a variable-change re-check drives it to
 	// Completing. Conditional boundaries reuse boundaryEventBehavior with BoundaryConditional.

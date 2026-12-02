@@ -12,6 +12,23 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+### Added
+- **The Complex Gateway runs.** `<complexGateway>` no longer refuses the deploy; it runs both phases
+  of BPMN 2.0.2 Table 13.5. Its activation condition reads `activatedFlows`, the number of incoming
+  flows with a token, and `activationCount`, the tokens waiting per incoming flow id; when it holds,
+  the gateway consumes one token per occupied flow and routes with `waitingForStart = true`. It then
+  waits for reset until no token can still reach an incoming flow it received nothing on, consumes
+  what arrived there and routes again with `waitingForStart = false`; a reset that routes nowhere is
+  not an error. Tokens arriving on an already consumed flow wait for the next activation. This
+  covers the discriminator and partial-join patterns (WCP-9, -28, -30, -31). A gateway without an
+  activation condition is refused (`complex.activation-condition`); an outgoing flow that fires on
+  both activation and reset (`complex.reset-token`) and a variable named like one of the gateway's
+  bindings (`complex.binding-shadowed`) are warnings. The modeler edits the activation condition and
+  the outgoing conditions; the Design view's token simulation does not model the gateway yet, and an
+  instance waiting on a complex gateway cannot be migrated to another version yet. The
+  waiting-for-reset state is a new element-instance type in the log, so a binary from before this
+  change cannot replay a log that contains one (ADR-0551).
+
 ### Fixed
 - **An inclusive join no longer waits for a branch that ended elsewhere.** A join fires when no
   token can still reach it (BPMN 2.0.2 Table 13.3). Atlas checked that only when a token arrived

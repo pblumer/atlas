@@ -1563,7 +1563,7 @@ type xmlFlowContent struct {
 
 	// Captured only to give a clear "unsupported element" error (see registerScope) rather
 	// than a confusing "unknown targetRef" when a flow points at one; not executable.
-	ComplexGateways []xmlNode `xml:"complexGateway"`
+	ComplexGateways []xmlComplexGateway `xml:"complexGateway"`
 
 	// AdHocSubProcesses are <adHocSubProcess> containers: a scope whose contained activities
 	// run on demand, in any order, zero or more times, rather than being driven by sequence
@@ -2092,6 +2092,14 @@ type xmlStartEvent struct {
 type xmlInclusiveGateway struct {
 	Id      string `xml:"id,attr"`
 	Default string `xml:"default,attr"`
+}
+
+// A complex gateway (ADR-0551 part 2): an activation condition, as a child expression, and
+// an optional default flow like the other data-based gateways.
+type xmlComplexGateway struct {
+	Id                  string `xml:"id,attr"`
+	Default             string `xml:"default,attr"`
+	ActivationCondition string `xml:"activationCondition"`
 }
 
 // An intermediate catch event; the timer, message, signal, and link variants are executable.

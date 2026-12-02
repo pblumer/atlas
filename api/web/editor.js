@@ -1306,7 +1306,6 @@ export async function mountEditor(root, { api, toast, key, draftId, projectId, p
 // surprised at Deploy/Validate. Keep in sync with the compiler's rejections and unrun
 // elements (compiler/scope_compile.go, compiler/parse.go).
 const UNSUPPORTED_TYPES = {
-  "bpmn:ComplexGateway": "bpmn.unsup.complexGateway",
   "bpmn:DataStoreReference": "bpmn.unsup.dataStore",
 };
 const UNSUPPORTED_EVENT_DEFS = {};
@@ -11019,7 +11018,10 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
     // A conditional branch is a flow out of an exclusive/inclusive gateway. Its
     // name is the descriptive label (Design); its conditionExpression is the FEEL
     // guard (Implement). The gateway's default flow carries no condition.
-    const isGatewayFlow = isSeqFlow && src && /(Exclusive|Inclusive)Gateway$/.test(src.$type || "");
+    const isGatewayFlow = isSeqFlow && src && /(Exclusive|Inclusive|Complex)Gateway$/.test(src.$type || "");
+    // A complex gateway routes twice, on activation and on reset; its flows read
+    // waitingForStart to tell the two apart (ADR-0551).
+    const isComplexFlow = isGatewayFlow && src.$type === "bpmn:ComplexGateway";
     const isDefaultFlow = isGatewayFlow && src.default === bo;
 
     // General: the descriptive view shared by both tabs. For a sequence flow the
@@ -11458,6 +11460,15 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         html += agentToolHTML(bo); // a call activity can be an agent's tool too (ADR-0253)
         html += ioMappingsHTML(bo);
         html += multiInstanceHTML(bo); // ADR-0077: call the process once per collection element
+      } else if (bo.$type === "bpmn:ComplexGateway") {
+        // The activation condition decides when the gateway fires (ADR-0551). It reads
+        // activationCount, the tokens waiting on each incoming flow by flow id, and
+        // activatedFlows, the number of incoming flows that have one.
+        const actText = ((bo.activationCondition && bo.activationCondition.body) || "").replace(/^=\s*/, "");
+        html += `<h3 data-group="Activation condition (FEEL)">${esc(tr("bpmn.group.activationCondition"))}</h3>
+          <label class="field"><span>${esc(tr("pnl.main.expression"))}</span>
+            <textarea id="f-activation" rows="2" placeholder="activatedFlows >= 2">${esc(actText)}</textarea></label>
+          <p class="muted" style="font-size:12px">${tr("pnl.main.complex.activationHint")}</p>`;
       } else if (isDefaultFlow) {
         html += `<h3 data-group="Condition (FEEL)">${esc(tr("bpmn.group.conditionFeel"))}</h3>
           <p class="muted" style="font-size:12px">${tr("pnl.main.flow.defaultHint")}</p>`;
@@ -11465,8 +11476,8 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         const condText = ((bo.conditionExpression && bo.conditionExpression.body) || "").replace(/^=\s*/, "");
         html += `<h3 data-group="Condition (FEEL)">${esc(tr("bpmn.group.conditionFeel"))}</h3>
           <label class="field"><span>${esc(tr("pnl.main.expression"))}</span>
-            <textarea id="f-cond" rows="2" placeholder="amount > 100">${esc(condText)}</textarea></label>
-          <p class="muted" style="font-size:12px">${tr("pnl.main.flow.condHint")}</p>`;
+            <textarea id="f-cond" rows="2" placeholder="${isComplexFlow ? "waitingForStart" : "amount > 100"}">${esc(condText)}</textarea></label>
+          <p class="muted" style="font-size:12px">${tr(isComplexFlow ? "pnl.main.flow.complexCondHint" : "pnl.main.flow.condHint")}</p>`;
       } else if (bo.$type === "bpmn:IntermediateCatchEvent") {
         const timer = timerDefOf(bo);
         const msg = messageDefOf(bo);
@@ -13496,6 +13507,24 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
     // <completionCondition> FormalExpression, and cancelRemainingInstances is a plain
     // attribute (ADR-0143). Clearing the condition removes it, so the subprocess finishes
     // when every contained activity is done.
+    // A complex gateway's activation condition is an <activationCondition>
+    // FormalExpression on the gateway (ADR-0551). Without one the gateway is refused at
+    // deploy (complex.activation-condition), so clearing it removes it and the Problems
+    // bar says why.
+    const factivation = body.querySelector("#f-activation");
+    if (factivation) {
+      factivation.addEventListener("change", () => savePreservingPanel(() => {
+        const raw = (factivation.value || "").trim();
+        if (raw === "") {
+          try { modeling.updateProperties(element, { activationCondition: undefined }); } catch { /* stale */ }
+          return;
+        }
+        const moddle = modeler.get("moddle");
+        const aexpr = moddle.create("bpmn:FormalExpression", { body: raw.startsWith("=") ? raw : "= " + raw });
+        aexpr.$parent = element.businessObject;
+        try { modeling.updateProperties(element, { activationCondition: aexpr }); } catch { /* stale */ }
+      }));
+    }
     const fadhoccond = body.querySelector("#f-adhoccond");
     if (fadhoccond) {
       fadhoccond.addEventListener("change", () => savePreservingPanel(() => {

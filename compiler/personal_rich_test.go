@@ -215,7 +215,9 @@ const richPersonalModel = `<?xml version="1.0" encoding="UTF-8"?>
     <sequenceFlow id="f15" sourceRef="empfangen" targetRef="adhoc"/>
     <sequenceFlow id="f16" sourceRef="regel" targetRef="huelle"/>
     <sequenceFlow id="f17" sourceRef="adhoc" targetRef="e"/>
-    <sequenceFlow id="f18" sourceRef="huelle" targetRef="e"/>
+    <complexGateway id="komplex"><activationCondition>= activatedFlows >= 1 and zaehler > 0</activationCondition></complexGateway>
+    <sequenceFlow id="f18" sourceRef="huelle" targetRef="komplex"/>
+    <sequenceFlow id="f24" sourceRef="komplex" targetRef="e"><conditionExpression>= waitingForStart</conditionExpression></sequenceFlow>
     <sequenceFlow id="f19" sourceRef="s_msg" targetRef="gw"/>
     <sequenceFlow id="f20" sourceRef="s_timer" targetRef="gw"/>
     <sequenceFlow id="f21" sourceRef="rand_bedingt" targetRef="e"/>

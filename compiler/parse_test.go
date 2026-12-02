@@ -362,21 +362,20 @@ func TestParseTimerCatchEventErrors(t *testing.T) {
 	}
 }
 
-// TestParseUnsupportedElementMessage locks in the actionable error text for an element
-// Atlas can't run yet (a complex gateway) rather than a confusing "unknown targetRef".
-// Send tasks were the original stand-in here and compile now (ADR-0112); ad-hoc subprocesses
-// took their place and now execute too (ADR-0138), so this uses a still-unsupported element
-// to keep the safety net — and its message — under test.
-func TestParseUnsupportedElementMessage(t *testing.T) {
+// TestParseComplexGatewayNeedsAnActivationCondition: a complex gateway runs since
+// ADR-0551, but one without an activation condition is refused with its rule and element,
+// since BPMN says nothing about what an absent condition means. (This test used to pin the
+// message for an element atlas could not run; the complex gateway was the last of those.)
+func TestParseComplexGatewayNeedsAnActivationCondition(t *testing.T) {
 	const xml = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p">
 		<startEvent id="s"/><complexGateway id="Activity_1"/><endEvent id="e"/>
 		<sequenceFlow id="f1" sourceRef="s" targetRef="Activity_1"/>
 		<sequenceFlow id="f2" sourceRef="Activity_1" targetRef="e"/></process></definitions>`
 	_, err := Parse(1, 1, strings.NewReader(xml))
 	if err == nil {
-		t.Fatal("want error for a <complexGateway>")
+		t.Fatal("want a refusal for a complex gateway without an activation condition")
 	}
-	for _, want := range []string{"Activity_1", "complexGateway", "service"} {
+	for _, want := range []string{"Activity_1", RuleComplexActivation} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q should mention %q", err.Error(), want)
 		}

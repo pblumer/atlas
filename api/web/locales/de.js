@@ -3079,7 +3079,6 @@ export default {
 
   // The BPMN editor: elements the engine cannot run yet, the problems bar, the token
   // simulation's bar, and the marks drawn on the canvas.
-  "bpmn.unsup.complexGateway": "Komplexe Gateways werden noch nicht unterstützt",
   "bpmn.unsup.dataStore": "Datenspeicher werden noch nicht unterstützt",
   "bpmn.unsup.eventGateway": "atlas führt ein ereignisbasiertes Gateway nur als exklusive verzögerte Auswahl in einer laufenden Instanz aus: Das erste Ereignis gewinnt, die anderen werden zurückgezogen. Ein instanziierendes oder paralleles ereignisbasiertes Gateway wird beim Deploy abgelehnt; um den Prozess mit einem von mehreren Ereignissen zu starten, verwende Nachrichten-, Timer- oder Signal-Start-Ereignisse",
   "bpmn.unsup.conditionalStart": "Ein Bedingungs-Start-Ereignis läuft nur in einem Event-Subprozess: Bevor eine Instanz existiert, gibt es keine Variablen, die seine Bedingung lesen könnte. Verwende ein eintretendes Bedingungs-Zwischenereignis, ein Bedingungs-Grenzereignis oder einen Event-Subprozess, oder starte mit der Nachricht oder dem Timer, der die Bedingung beobachtet",
@@ -3421,6 +3420,7 @@ export default {
   "processDoc.type.ParallelGateway": "Paralleles Gateway (AND)",
   "processDoc.type.InclusiveGateway": "Inklusives Gateway (OR)",
   "processDoc.type.EventBasedGateway": "Ereignisbasiertes Gateway",
+  "processDoc.type.ComplexGateway": "Komplexes Gateway",
   "processDoc.type.SequenceFlow": "Sequenzfluss",
   "processDoc.type.Participant": "Pool",
   "processDoc.type.Lane": "Lane",
@@ -3785,6 +3785,7 @@ export default {
   // The headings of the BPMN properties panel's groups. A heading keeps its English text as the
   // group's identity in data-group (pgroup.js), so <h3 data-group="General"> shows bpmn.group.general.
   "bpmn.group.process": "Prozess",
+  "bpmn.group.activationCondition": "Aktivierungsbedingung (FEEL)",
   "bpmn.group.conditionFeel": "Bedingung (FEEL)",
   "bpmn.group.behaviour": "Verhalten",
   "bpmn.group.startVariables": "Startvariablen",
@@ -5462,6 +5463,8 @@ export default {
   "pnl.main.call.propChild": "Alle Variablen des Kindprozesses zurückgeben",
   "pnl.main.call.propHint": "Ist ein Kästchen <b>nicht angehakt</b>, gelangen in diese Richtung nur die passenden Mappings unten — das Kind sieht nur, was du hinein-mappst, bzw. der Aufrufer bekommt nur zurück, was du heraus-mappst (Isolation).",
   "pnl.main.flow.defaultHint": "Das ist der <b>Standardfluss</b> des Gateways — er wird genommen, wenn die Bedingung keines anderen Zweigs zutrifft, und hat deshalb keine eigene Bedingung.",
+  "pnl.main.complex.activationHint": "Wird ausgewertet, sobald ein Token auf einem eingehenden Fluss wartet. <code>activatedFlows</code> ist die Anzahl eingehender Flüsse mit einem Token; <code>activationCount</code> ordnet jeder eingehenden Fluss-ID die Anzahl wartender Token zu. Trifft sie zu, schaltet das Gateway einmal und wartet danach, bis kein Token mehr die Flüsse erreichen kann, auf denen es nichts erhalten hat (Reset).",
+  "pnl.main.flow.complexCondHint": "Wird zweimal ausgewertet: wenn das Gateway schaltet (<code>waitingForStart</code> ist wahr) und wenn es zurückgesetzt wird (falsch). Jeder Zweig, dessen Bedingung zutrifft, wird genommen; ein Zweig ohne Bedingung wird beide Male genommen.",
   "pnl.main.flow.condHint": "Wird ausgewertet, wenn das Token das Gateway erreicht; der erste Zweig, dessen Bedingung zutrifft, wird genommen.",
   "pnl.main.flow.designHas": "Auf diesem Zweig ist eine FEEL-Bedingung gesetzt — bearbeite sie im Tab <b>Umsetzen</b>.",
   "pnl.main.flow.designSet": "Setze die FEEL-Bedingung dieses Zweigs im Tab <b>Umsetzen</b>.",

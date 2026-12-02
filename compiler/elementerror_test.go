@@ -15,11 +15,11 @@ const dupIDModel = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MO
     <sequenceFlow id="f1" sourceRef="s" targetRef="s"/>
   </process></definitions>`
 
-const complexModel = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL">
+const badHostModel = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL">
   <process id="p" isExecutable="true">
-    <startEvent id="start"/><complexGateway id="complex"/><endEvent id="end"/>
-    <sequenceFlow id="f1" sourceRef="start" targetRef="complex"/>
-    <sequenceFlow id="f2" sourceRef="complex" targetRef="end"/>
+    <startEvent id="start"/><endEvent id="end"/>
+    <boundaryEvent id="b" attachedToRef="ghost"><timerEventDefinition><timeDuration>PT1M</timeDuration></timerEventDefinition></boundaryEvent>
+    <sequenceFlow id="f1" sourceRef="start" targetRef="end"/>
   </process></definitions>`
 
 func TestElementErrorKeepsTheMessageAndNamesTheElement(t *testing.T) {
@@ -39,8 +39,8 @@ func TestElementErrorKeepsTheMessageAndNamesTheElement(t *testing.T) {
 func TestValidateModelAnchorsElementLocalFaults(t *testing.T) {
 	cases := []struct{ name, xml, element string }{
 		{"duplicate-id", dupIDModel, "s"},
-		// An unsupported element is refused by name, now also by element.
-		{"complex-gateway", complexModel, "complex"},
+		// A boundary on a host that does not exist is refused on the boundary.
+		{"boundary-unknown-host", badHostModel, "b"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

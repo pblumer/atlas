@@ -403,7 +403,10 @@ func (c *ProcessingContext) OldestPerFlow(arrivals []Arrival) []Arrival {
 func (c *ProcessingContext) TokenCanStillReach(procKey, scopeKey uint64, nodeId int32, reaches compiler.NodeSet) bool {
 	upstream := false
 	err := c.tx.ElementInstancesOfProcess(procKey, func(_ uint64, v *model.ElementInstanceValue) error {
-		if v.FlowScopeKey == scopeKey && v.ElementId != nodeId && reaches.Has(v.ElementId) {
+		// A complex gateway's reset marker records a wait, not a token: it can arrive
+		// nowhere (ADR-0551).
+		if v.FlowScopeKey == scopeKey && v.ElementId != nodeId && reaches.Has(v.ElementId) &&
+			v.BpmnElementType != uint8(compiler.TypeComplexGatewayReset) {
 			upstream = true
 		}
 		return nil
@@ -506,11 +509,79 @@ func (c *ProcessingContext) AppendElementEvent(key uint64, intent model.Intent, 
 	}
 }
 
+// TokenBlocksComplexReset reports whether a token in scopeKey keeps a complex gateway
+// waiting for reset (ADR-0551, OMG BPMN 2.0.2 Table 13.5). A token blocks when it sits on
+// a node that reaches a missing incoming flow (one with no token that gave none on
+// activation) and reaches no satisfied one; missing and satisfied are those flows' reach
+// sets. A token on its way into the gateway on a missing flow blocks too. The gateway's
+// own arrivals and markers do not count; like TokenCanStillReach, in-flight activations
+// in this batch's queue and followups do.
+func (c *ProcessingContext) TokenBlocksComplexReset(procKey, scopeKey uint64, gateway int32, missingFlows []int32, missing, satisfied []compiler.NodeSet) bool {
+	blocks := func(node int32) bool {
+		reachesMissing := false
+		for _, m := range missing {
+			if m.Has(node) {
+				reachesMissing = true
+				break
+			}
+		}
+		if !reachesMissing {
+			return false
+		}
+		for _, s := range satisfied {
+			if s.Has(node) {
+				return false
+			}
+		}
+		return true
+	}
+	found := false
+	err := c.tx.ElementInstancesOfProcess(procKey, func(_ uint64, v *model.ElementInstanceValue) error {
+		if v.FlowScopeKey == scopeKey && v.ElementId != gateway &&
+			v.BpmnElementType != uint8(compiler.TypeComplexGatewayReset) && blocks(v.ElementId) {
+			found = true
+		}
+		return nil
+	})
+	c.p.fail(err)
+	if found {
+		return true
+	}
+	scan := func(cmds []Command) bool {
+		for i := range cmds {
+			cmd := &cmds[i]
+			if cmd.ValueType != model.VTElementInstance || cmd.Intent != model.IntentActivating {
+				continue
+			}
+			e := &cmd.Value.element
+			if e.ProcessInstanceKey != procKey || e.FlowScopeKey != scopeKey {
+				continue
+			}
+			if e.ElementId == gateway {
+				for _, f := range missingFlows {
+					if e.SourceFlowId == f {
+						return true
+					}
+				}
+				continue
+			}
+			if blocks(e.ElementId) {
+				return true
+			}
+		}
+		return false
+	}
+	return scan(c.p.queue[c.p.batchPos+1:]) || scan(c.p.followups)
+}
+
 // markJoinDirty notes that a token left an element in the given instance, so the batch
 // loop will schedule a re-check of its parked inclusive joins (ADR-0551). Deduplicated;
 // an instance whose process has no inclusive join records nothing.
 func (c *ProcessingContext) markJoinDirty(piKey, defKey uint64) {
-	if piKey == 0 || !c.process(defKey).HasInclusiveJoins() {
+	if piKey == 0 {
+		return
+	}
+	if cp := c.process(defKey); !cp.HasInclusiveJoins() && !cp.HasComplexGateways() {
 		return
 	}
 	for _, k := range c.p.joinDirty {

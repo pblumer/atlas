@@ -334,3 +334,25 @@ func TestValidateMigrationAcceptsABoundaryThatStaysAttached(t *testing.T) {
 		t.Fatalf("a boundary event that stays on its host was refused: %+v", p)
 	}
 }
+
+// TestValidateMigrationRefusesATokenOnAComplexGateway: the gateway's state is keyed by
+// incoming flow, which a migration does not map, so a token or marker on it is refused
+// (ADR-0551).
+func TestValidateMigrationRefusesATokenOnAComplexGateway(t *testing.T) {
+	build := func() *compiler.CompiledProcess {
+		b := compiler.NewBuilder(defKey, "complex-migrate", 1)
+		s, g, e := b.AddStartEvent(), b.AddComplexGateway(mustCompile(t, "activatedFlows >= 1")), b.AddEndEvent()
+		b.Connect(s, g)
+		b.Connect(g, e)
+		cp, err := b.Build()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cp
+	}
+	v1, v2 := build(), build()
+	for _, typ := range []compiler.BpmnType{compiler.TypeComplexGateway, compiler.TypeComplexGatewayReset} {
+		live := []engine.MigrationElement{{Key: 1, ElementId: 1, BpmnElementType: uint8(typ)}}
+		only(t, engine.ValidateMigration(v1, v2, live, map[int32]int32{0: 0, 1: 1, 2: 2}), "complex gateway")
+	}
+}

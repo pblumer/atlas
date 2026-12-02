@@ -21,7 +21,7 @@ func handleJoinRecheck(c *ProcessingContext) {
 		return // the instance ended in the meantime
 	}
 	cp := c.process(pi.ProcessDefKey)
-	if !cp.HasInclusiveJoins() {
+	if !cp.HasInclusiveJoins() && !cp.HasComplexGateways() {
 		return
 	}
 	// One arrival per (scope, join): the rule reads every arrival on the join, so running
@@ -34,8 +34,18 @@ func handleJoinRecheck(c *ProcessingContext) {
 	var joins []parkedJoin
 	c.ForEachElementInstance(piKey, func(elKey uint64) {
 		ei := c.GetElementInstance(elKey)
-		if ei == nil || compiler.BpmnType(ei.BpmnElementType) != compiler.TypeInclusiveGateway ||
-			cp.Node(ei.ElementId).IncomingCount <= 1 {
+		if ei == nil {
+			return
+		}
+		switch compiler.BpmnType(ei.BpmnElementType) {
+		case compiler.TypeInclusiveGateway:
+			if cp.Node(ei.ElementId).IncomingCount <= 1 {
+				return
+			}
+		case compiler.TypeComplexGateway, compiler.TypeComplexGatewayReset:
+			// A complex gateway's activation and reset are re-checked the same way
+			// (ADR-0551 part 2).
+		default:
 			return
 		}
 		for _, j := range joins {
@@ -45,17 +55,30 @@ func handleJoinRecheck(c *ProcessingContext) {
 		}
 		joins = append(joins, parkedJoin{scope: ei.FlowScopeKey, node: ei.ElementId, key: elKey})
 	})
-	for _, j := range joins {
-		// The key was read from the store in this handler, and firing one join removes
-		// only that join's own arrivals, so the instance is still there.
-		ei := c.GetElementInstance(j.key)
-		// A join that could not route is parked on an incident and waits for an operator;
-		// resolving the incident resumes it. A re-check must not raise the incident again.
-		if joinHasIncident(c, piKey, j.scope, j.node) {
-			continue
+	// Complex gateways go first: a reset can send a token towards an inclusive join
+	// further on, and that token, in flight, must count for the join before it decides.
+	for pass := 0; pass < 2; pass++ {
+		for _, j := range joins {
+			complex := cp.Node(j.node).Type == compiler.TypeComplexGateway
+			if complex != (pass == 0) {
+				continue
+			}
+			// The key was read from the store in this handler, and firing one join removes
+			// only that join's own arrivals and markers, so the instance is still there.
+			ei := c.GetElementInstance(j.key)
+			// A join that could not route is parked on an incident and waits for an
+			// operator; resolving the incident resumes it. A re-check must not raise the
+			// incident again.
+			if joinHasIncident(c, piKey, j.scope, j.node) {
+				continue
+			}
+			v := *ei
+			if complex {
+				advanceComplexGateway(c, &v)
+			} else {
+				fireInclusiveJoinIfReady(c, j.key, &v)
+			}
 		}
-		v := *ei
-		fireInclusiveJoinIfReady(c, j.key, &v)
 	}
 }
 
