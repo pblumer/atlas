@@ -7,7 +7,7 @@
   "last_reviewed": "2026-11-10",
   "plan": "../../planning/bpmn-conformance-program.md",
   "milestone": "../../../ROADMAP.md#milestone-1--core-bpmn-",
-  "next_action": "Choose the next CON6 slice (parallel/instantiating event gateways, cyclic inclusive joins, sequential ad-hoc, process-level conditional start, repeatable conditional triggers). Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
+  "next_action": "Review ADR-draft-inclusive-join-path-rule (inclusive join by Table 13.3's per-flow path rule, shared with the complex gateway's reset). Further CON6 candidates: parallel/instantiating event gateways, sequential ad-hoc, process-level conditional start, repeatable conditional triggers. Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
   "slices": [
     {
       "id": "CON0",
@@ -152,7 +152,8 @@
         "../../../conformance/normative_diagnostics_test.go",
         "../../adr/0551-complex-gateway.md",
         "../../../conformance/normative_joins_test.go",
-        "../../../conformance/normative_complex_test.go"
+        "../../../conformance/normative_complex_test.go",
+        "../../adr/draft-inclusive-join-path-rule.md"
       ]
     }
   ]

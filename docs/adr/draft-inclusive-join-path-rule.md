@@ -1,0 +1,199 @@
+# ADR-DRAFT: Fire the inclusive join by Table 13.3's path rule
+
+- **Status:** Proposed
+- **Implementation:** Not started
+- **Date:** 2026-12-02
+- **Deciders:** Patrick Blumer (programme owner, BPMN conformance)
+- **Open question:** how other engines decide the join. Camunda 7, Zeebe and bpmn-engine were not
+  checked for this record. The differential suite (CON4) could answer it for bpmn-engine with the
+  first model below. Also open: whether the "vicious circle" (two joins each waiting for the
+  other) should be refused or warned about at deploy; this record leaves it as it is.
+- **Question checked:** 2026-12
+
+## Context and problem statement
+
+OMG BPMN 2.0.2 Table 13.3 (p. 435) states when an inclusive gateway with several incoming flows
+is activated. **Paraphrase, not a quotation:** this record was written without the PDF open, and
+the CON0 per-clause review must check the wording. The gateway is activated when:
+
+- at least one incoming flow has a token; and
+- for every path that starts at a sequence flow with a token, does not visit the gateway, and
+  ends at an incoming flow **without** a token, there is also a path from the same start that does
+  not visit the gateway and ends at an incoming flow **with** a token.
+
+ADR-0551 quotes Table 13.5's verbatim form of the same rule for the complex gateway's reset. It
+adds that the paths do not cross the boundary of the gateway's sub-process, which atlas expresses
+by looking only at tokens in the gateway's own scope.
+
+A token therefore keeps the join waiting only if it can reach an **empty** incoming flow and
+**no occupied** one. A token that could also arrive on a flow that already has a token does not
+hold the join back: it belongs to a later activation.
+
+Atlas's join (ADR-0033) uses a coarser rule. It compiles one set per join, all nodes from which
+the join can be reached, and waits while any live or in-flight token sits on one of them. That
+is stricter than Table 13.3. Register row FLOW-05 says so ("stricter than the Table 13.3 path
+rule, to be classified"), and ADR-0033 declares cycles unmodelled (row FLOW-06, unknown).
+
+Two characterisation tests in `conformance/normative_joins_test.go` pin today's behaviour:
+
+- **`TestCON2InclusiveJoinWaitsForATokenThatCanAlsoReachAnOccupiedFlow`.**
+  - The split takes `a` and `x`, not `b`.
+  - `a` reaches the join at once. `x` waits, and can later go either to `a`, which feeds the
+    occupied flow, or to `b`, which feeds the empty one.
+  - Table 13.3 fires the join for `a` now. Atlas waits for `x`.
+  - Once `x` has gone to `a`, both rules have fired twice. They differ in when the first firing
+    happens. Had `x` gone to `b`, Table 13.3 would fire twice and atlas once.
+- **`TestCON2InclusiveJoinsThatWaitForEachOtherDeadlock`.**
+  - Two joins each lie on the other's only path to one of their own empty flows. Each waits for
+    the other, and the instance stops.
+  - The literal Table 13.3 formula blocks both joins in the same way. This is therefore not a
+    deviation; it is the case the text leaves without progress.
+
+Atlas already implements the per-flow rule once. The complex gateway's reset (ADR-0551 part 2)
+is Table 13.5's wording of the same clause. It runs on per-flow reach sets that do not pass the
+gateway (`ComplexIncomingReach`) and on `TokenBlocksComplexReset`. Atlas's two gateways thus
+answer the specification's one question in two ways.
+
+## Decision drivers
+
+- **Conformance.** The programme's goal is clause-13 execution semantics; FLOW-05 and FLOW-06 are
+  the rows in question.
+- **One rule.** The inclusive join and the complex gateway's reset should not disagree on a
+  clause they share.
+- **Cycles.** A rule over paths that "do not visit the gateway" is defined on a cyclic graph.
+  ADR-0033's ancestor set is defined too, but is documented as unmodelled there.
+- **No surprise without a record.** A join that fires earlier, and sometimes more often, is a
+  behaviour change. There is no production installation to protect (owner, 2026-12-02), but the
+  change must be visible in the CHANGELOG and the register.
+- **Invariants.** Deterministic, decision captured by events (I4, I6); no work on the per-command
+  path for processes without joins (I1).
+
+## Considered options
+
+1. **Adopt Table 13.3.** Per incoming flow, compile the nodes that reach it without passing the
+   gateway. The join fires when no live or in-flight token blocks, where a token blocks if it
+   reaches an empty flow and no occupied one. This is the rule the complex gateway's reset
+   already uses.
+2. **Keep today's rule as a recorded deviation.** Add a `deviations` entry for FLOW-05 with this
+   ADR as its reason. Classify FLOW-06 as covered by the same deviation.
+3. **Adopt Table 13.3 and resolve the vicious circle as well,** by firing joins that only wait for
+   each other.
+
+## Decision outcome
+
+Chosen: **option 1.** The join decides by the clause the specification gives. It shares its rule
+with the complex gateway's reset, and the vicious circle stays as the text leaves it.
+
+### Why not keep today's rule
+
+The strongest case for option 2 is that it is what many authors expect. They read "the join waits
+for every branch that can still come" and draw `x` in the first model expecting one firing with
+both tokens. It never fires more often than the text, and sometimes less. That means fewer
+duplicated runs of whatever follows the join. A deviation entry would make the difference honest.
+
+It is not chosen for three reasons:
+
+- The register exists to move rows towards the text, and here the text is precise.
+- Keeping it means keeping two answers to one clause inside atlas.
+- The cases where the two rules differ are exactly those where a token could still arrive on a
+  flow that already has one. There, BPMN's own model is that the second token belongs to the
+  next activation. Waiting for it merges two activations into one, which is also a surprise, only
+  a quieter one.
+
+### Why not resolve the vicious circle
+
+Releasing joins that wait only for each other needs a rule the text does not give. Option 3
+would be a deviation of its own, in the permissive direction. The case is rare and visible: the
+instance stops with every token parked on a join. A deploy-time warning is the cheaper follow-up
+if it turns up.
+
+### Design
+
+**Compile.**
+- For each inclusive gateway with more than one incoming flow, compute one reach set per incoming
+  flow: a reverse walk from the flow's source that does not expand the gateway. This is
+  `computeComplexReach`, generalised to both gateway kinds.
+- `InclusiveJoinReach` (the union set) is kept only where something else reads it. It is removed
+  if nothing does.
+
+**Run.**
+- `fireInclusiveJoinIfReady` replaces `TokenCanStillReach` with the per-flow test.
+  - The occupied flows are those with an arrival parked on the join in this scope.
+  - Every other incoming flow is empty.
+  - A live token blocks if its node is in an empty flow's set and in no occupied flow's set.
+  - An in-flight activation blocks under the same test on its target node. An in-flight
+    activation of the join itself blocks if it comes on an empty flow.
+- `TokenBlocksComplexReset` becomes that shared test. The complex gateway passes marked or
+  occupied flows as satisfied, as today.
+- **The firing loop re-tests before each firing.** Today the join fires repeatedly until its
+  arrivals are used up, because "nothing more can arrive". Under the per-flow rule that no longer
+  holds. After a firing consumes one token per occupied flow, a flow can become empty, and a
+  token that did not block before may block now. The loop therefore re-evaluates the rule each
+  round and stops when it blocks.
+- Part 1's re-check (`IntentJoinRecheck`) calls the same function and needs no change.
+
+**Replay and recovery.** Unchanged in kind. A firing is the existing `Completed`/`Activating`
+chain, and replay applies events without deciding. A log written under the old rule replays to
+the state it recorded. A join parked under the old rule is re-decided under the new one at its
+next arrival or re-check. That is intended: it is the same as part 1's behaviour change, and no
+production installation exists.
+
+### Consequences
+
+- **Positive:**
+  - FLOW-05 loses its "stricter than Table 13.3" limitation.
+  - FLOW-06 gets a defined rule on cycles, with the vicious circle stated as the text's own gap.
+  - The inclusive join and the complex gateway share one rule and one implementation.
+- **Negative / trade-offs accepted:**
+  - A join can fire earlier, and in some models more often, than today. Authors who relied on the
+    stricter synchronisation must model it otherwise, for example with a parallel join or a
+    complex gateway whose activation condition counts flows.
+  - The CHANGELOG entry goes under *Changed*, not *Fixed*.
+  - The per-flow test does one set lookup per incoming flow per token in the scope. That is more
+    than one lookup per token, and stays off the per-command path: it runs only on a join arrival
+    or re-check.
+- **Follow-ups / risks to watch:**
+  - a deploy-time warning for joins that can only wait for each other;
+  - the open question on other engines, answerable through CON4;
+  - the token simulation in the Design view joins by quiescence (ADR-0033's rule), and should
+    follow.
+
+### Delivery and acceptance
+
+One PR:
+- **compiler:** per-flow reach for inclusive joins (shared with the complex gateway); compiler
+  tests for a structured, a cyclic and a nested model;
+- **engine:** the shared blocking test, the re-tested firing loop, `TokenCanStillReach` removed or
+  reduced to what still needs it; unit tests for the earlier firing, the extra firing (`x` to `b`),
+  the re-test between firings, and pass-through branches firing once (ADR-0033's reason for the
+  in-flight scan);
+- **conformance:**
+  - the first characterisation test becomes an oracle for Table 13.3, in both variants (`x` to `a`,
+    `x` to `b`);
+  - a cyclic oracle: a join inside a loop, with a token on the loop;
+  - the vicious-circle test stays and becomes FLOW-06's stated limit;
+  - a CON3 restart with a join parked and a token that could also reach its occupied flow;
+- **docs:** CHANGELOG under *Changed*; register FLOW-05 and FLOW-06; ADR-0033 gains a note
+  pointing here.
+
+The full check sequence in `AGENTS.md` must be green.
+
+## Pros and cons of the options
+
+### Option 1 — Table 13.3
+- Good: the text's rule; one rule for both gateways; defined on cycles.
+- Bad: earlier and sometimes extra firings compared with today; a little more work per decision.
+
+### Option 2 — recorded deviation
+- Good: no behaviour change; matches a common intuition; never fires more often than the text.
+- Bad: keeps two answers to one clause in atlas; merges what BPMN treats as two activations; the
+  register row stays partial for a reason atlas chose.
+
+### Option 3 — Table 13.3 plus vicious-circle release
+- Good: no instance stops in that pattern.
+- Bad: a rule the text does not contain; a permissive deviation; rare case.
+
+## Links
+
+- refines ADR-0033 (inclusive gateway join synchronization)
+- relates to ADR-0551 (re-check, complex gateway reset), ADR-0290 (one token per flow per firing)
