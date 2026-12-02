@@ -119,6 +119,7 @@ type Processor struct {
 	queueScratch []Command // double-buffers queue so advancing it never allocates
 	position     uint64    // highest log position assigned
 	batchPos     int       // index in queue of the command being processed (for in-transit-token checks)
+	flowIn       flowIndex // queued flow activations by the scope they enter (TokenEntering)
 
 	// per-batch reused buffers
 	tx           *stateTx
@@ -1146,6 +1147,8 @@ func (p *Processor) processBatch() error {
 		delete(p.terminatedThisBatch, k)
 	}
 
+	p.flowIn.beginBatch(p.queue)
+
 	tx := p.store.NewTransaction()
 	p.tx = tx
 
@@ -1153,6 +1156,7 @@ func (p *Processor) processBatch() error {
 	n := 0
 	for n < len(p.queue) && n < maxBatchSize {
 		p.batchPos = n
+		p.flowIn.consume(p.queue, n)
 		p.processOne(p.queue[n])
 		n++
 		if p.fatalErr != nil {
@@ -1338,11 +1342,13 @@ func (p *Processor) advanceQueue(n int) {
 func (p *Processor) buildNextQueue(n int) {
 	p.queueScratch = append(p.queueScratch[:0], p.queue[n:]...)
 	p.queueScratch = append(p.queueScratch, p.followups...)
+	p.flowIn.planInstall(p.queue, p.followups, n)
 	if len(p.terminatedThisBatch) > 0 {
 		kept := p.queueScratch[:0]
 		for i := range p.queueScratch {
 			if pi := commandInstanceKey(&p.queueScratch[i]); pi != 0 {
 				if _, gone := p.terminatedThisBatch[pi]; gone {
+					p.flowIn.dropped(&p.queueScratch[i])
 					continue
 				}
 			}
@@ -1355,6 +1361,7 @@ func (p *Processor) buildNextQueue(n int) {
 // installNextQueue makes the queue built by buildNextQueue the live one.
 func (p *Processor) installNextQueue() {
 	p.queue, p.queueScratch = p.queueScratch, p.queue
+	p.flowIn.install(p.queue)
 }
 
 // commandInstanceKey is the process instance whose *execution* a queued command
@@ -1501,6 +1508,7 @@ func (p *Processor) RecoverFrom(checkpointRoot string) error {
 			return derr
 		}
 		p.queue = append(p.queue[:0], cmds...)
+		p.flowIn.reset()
 		// A restored command already holds a key that no event carries yet — the
 		// event it would have produced is what the crash prevented. Minting from the
 		// replayed events alone would hand that number out a second time.
