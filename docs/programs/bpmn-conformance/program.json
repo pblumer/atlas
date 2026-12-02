@@ -4,7 +4,7 @@
   "summary": "Normative BPMN 2.0.2 execution and import coverage, explicit unsupported/partial feature inventory, reviewed semantic tests, mid-flight recovery evidence and independently reproducible conformance reporting. No certification claim.",
   "status": "active",
   "owner": "pblumer",
-  "last_reviewed": "2026-11-10",
+  "last_reviewed": "2026-12-02",
   "plan": "../../planning/bpmn-conformance-program.md",
   "milestone": "../../../ROADMAP.md#milestone-1--core-bpmn-",
   "next_action": "Owner review of ADR-0551: accept, amend or reject; on acceptance PR 1 (inclusive-join re-check, fixes the CON2 hang) then PR 2 (Complex Gateway). Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
@@ -42,7 +42,7 @@
       "prs": [
         1618
       ],
-      "note": "Owner-requested combined CON0/CON1 implementation against explicitly frozen provisional CON0 candidate IDs: JSON registry, 105 requirements, 104 event cells, 43 WCPs; Python validator, 15 regression tests, generated evidence report, CI gate, legacy report correction. Dependency exception is implementation-only, not acceptance. Await green final CI, normative per-SHALL review and CON0 sign-off.",
+      "note": "Owner-requested combined CON0/CON1 implementation against explicitly frozen provisional CON0 candidate IDs: JSON registry, 105 requirements, 104 event cells, 43 WCPs; Python validator, 15 regression tests, generated evidence report, CI gate, legacy report correction. Dependency exception is implementation-only, not acceptance. PR #1618 merged on 2026-11-08 with green CI. Open: normative per-SHALL review and CON0 sign-off.",
       "evidence": [
         "../../../conformance/registry/registry.json",
         "../../../conformance/NORMATIVE_COVERAGE.md",
@@ -62,9 +62,10 @@
         1619
       ],
       "prs": [
-        1622
+        1622,
+        1738
       ],
-      "note": "First increment (PR #1622): execution outcomes for exclusive event race, parallel/inclusive joins and boundary paths; exact rule/severity/element diagnostics for unsupported variants and Complex Gateway. Second increment: inline oracles for terminate end (root and subprocess scope), link throw/catch, error end interrupting a concurrent sibling, escalation end (interrupting) and throw (non-interrupting), signal end, message end and message throw, exclusive default flow and no-route incident, uncontrolled flow without gateways; register now links CON2/CON3 tests to 27 rows (unverified 50 -> 40). Third increment: exact negative diagnostics (normative_diagnostics_test.go) — 8 located rule+element errors, 10 element-local refusals that carry only rule \"compile\" with no element field, 2 non-blocking warnings, and a characterisation of three spec-forbidden shapes atlas deploys without error (end-event outgoing flow silently never taken; non-outgoing default ignored). FLOW-14 moves to partial. No spec-wide support claim; clause anchors are the provisional register anchors. Owner review of clauses and remaining variants pending.",
+      "note": "First increment (PR #1622): execution outcomes for exclusive event race, parallel/inclusive joins and boundary paths; exact rule/severity/element diagnostics for unsupported variants and Complex Gateway. Second increment: inline oracles for terminate end (root and subprocess scope), link throw/catch, error end interrupting a concurrent sibling, escalation end (interrupting) and throw (non-interrupting), signal end, message end and message throw, exclusive default flow and no-route incident, uncontrolled flow without gateways; register now links CON2/CON3 tests to 27 rows (unverified 50 -> 40). Third increment: exact negative diagnostics (normative_diagnostics_test.go) — 8 located rule+element errors, 10 element-local refusals that carry only rule \"compile\" with no element field, 2 non-blocking warnings, and a characterisation of three spec-forbidden shapes atlas deploys without error (end-event outgoing flow silently never taken; non-outgoing default ignored). FLOW-14 moves to partial. No spec-wide support claim; clause anchors are the provisional register anchors. Owner review of clauses and remaining variants pending. Open since 2026-11-25: PR #1738 (ADR-0551 part 1) replaces the inclusive-join hang characterisation in normative_joins_test.go with passing oracles; its CI is green and it has no review. It also carries the update of CON6 and of the programme's next action, so both stay as they are on main until it merges.",
       "evidence": [
         "../../../conformance/normative_oracles_test.go",
         "../../../conformance/normative_events_oracles_test.go",
@@ -124,7 +125,10 @@
         "CON4"
       ],
       "issues": [],
-      "prs": [],
+      "prs": [
+        1662,
+        1678
+      ],
       "note": "First increment: generated provisional report conformance/CONFORMANCE_REPORT.md (classes as separate denominators, evidence strength incl. mid-flight restart and independent reference rows, unsupported/partial/unverified/unknown lists, four ADR-backed deviations, suite assets) and generated count markers in README, ROADMAP, conformance, TCK and differential docs; scripts/conformance_report.py --check and its tests run in CI. No percentage is printed while the denominator is unapproved. Gallery aligned: the Differential badge follows the real subset again (linear-independent had been missing since PR #1622), the mirror is checked by conformance_report.py --check, and the page states that it shows registered scenarios only, lists the refused constructs from the register and links the report. Acceptance needs CON1-CON4 acceptance and the CON0 denominator.",
       "evidence": [
         "../../../conformance/CONFORMANCE_REPORT.md",
