@@ -29,22 +29,22 @@ func (complexGatewayBehavior) OnActivated(c *ProcessingContext, key uint64, ei *
 	advanceComplexGateway(c, ei)
 }
 
-func (complexGatewayBehavior) OnCompleting(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {
-	advanceComplexGateway(c, ei)
-}
+// OnCompleting is never reached: the gateway completes its arrivals and markers with
+// events of its own and never issues a Completing command for them.
+func (complexGatewayBehavior) OnCompleting(*ProcessingContext, uint64, *model.ElementInstanceValue) {}
 
 // complexResetBehavior is the reset marker's. A marker is activated directly as an event,
 // never by a command, so its behaviour runs only when an incident raised on it at reset
-// is resolved; then it advances its gateway, which retries the reset.
+// is resolved (resumeParkedElement); then it advances its gateway, which retries the
+// reset.
 type complexResetBehavior struct{}
 
 func (complexResetBehavior) OnActivated(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {
 	advanceComplexGateway(c, ei)
 }
 
-func (complexResetBehavior) OnCompleting(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {
-	advanceComplexGateway(c, ei)
-}
+// OnCompleting is never reached, for the same reason as the gateway's.
+func (complexResetBehavior) OnCompleting(*ProcessingContext, uint64, *model.ElementInstanceValue) {}
 
 // complexToken is a parked arrival or a reset marker on a complex gateway.
 type complexToken struct {

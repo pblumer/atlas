@@ -6,6 +6,7 @@ import (
 
 	"github.com/pblumer/atlas/compiler"
 	"github.com/pblumer/atlas/engine"
+	"github.com/pblumer/atlas/model"
 	"github.com/pblumer/atlas/state"
 	"github.com/pblumer/atlas/wal"
 )
@@ -364,4 +365,81 @@ func TestComplexGatewayResetsBeforeADownstreamInclusiveJoinDecides(t *testing.T)
 	if n := len(completedInstances(t, h.store)); n != 1 {
 		t.Fatalf("%d completed instances, want 1", n)
 	}
+}
+
+// TestComplexGatewayRoutingIncidentResolves: the activation holds but its only flow needs
+// a variable that is missing, so the gateway parks on an incident. Resolving without the
+// variable parks it again; with it, the gateway routes once (ADR-0273, ADR-0551).
+func TestComplexGatewayRoutingIncidentResolves(t *testing.T) {
+	cp := complexProcess(t, complexSpec{activation: "activatedFlows >= 1", branches: []string{"A", "B"},
+		startCond: "waitingForStart and go = true"})
+	h, p := startRecheck(t, cp)
+	defer h.close(t)
+	completeTask(t, h, p, cp, "A")
+	one := func() (uint64, model.IncidentValue) {
+		t.Helper()
+		all := incidents(t, h.store)
+		if len(all) != 1 {
+			t.Fatalf("%d incidents, want 1", len(all))
+		}
+		for k, v := range all {
+			return k, v
+		}
+		return 0, model.IncidentValue{}
+	}
+	elKey, inc := one()
+	p.ResolveIncident(elKey, 0)
+	if err := p.RunUntilIdle(); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := one()
+	if again != elKey {
+		t.Fatalf("the retry parked another element (%d, was %d)", again, elKey)
+	}
+	wantComplexJobs(t, h, cp, "after a retry without the variable", map[string]int{"after": 0})
+	piKey := inc.ProcessInstanceKey
+	p.SetVariables(piKey, piKey, "operator", model.VariableValue{ScopeKey: piKey, Name: "go", Kind: model.VarBool, Bool: true})
+	if err := p.RunUntilIdle(); err != nil {
+		t.Fatal(err)
+	}
+	p.ResolveIncident(elKey, 0)
+	if err := p.RunUntilIdle(); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(incidents(t, h.store)); n != 0 {
+		t.Fatalf("%d incidents after the resolve, want 0", n)
+	}
+	wantComplexJobs(t, h, cp, "after the resolve", map[string]int{"after": 1})
+	completeTask(t, h, p, cp, "B")
+	wantComplexJobs(t, h, cp, "after B", map[string]int{"after": 1})
+}
+
+// TestComplexGatewayTakesItsDefaultOnBothPhases: no conditional flow holds, so the
+// default receives the token on activation and again on reset (the reset-token warning's
+// case).
+func TestComplexGatewayTakesItsDefaultOnBothPhases(t *testing.T) {
+	b := compiler.NewBuilder(defKey, "complex-default", 1)
+	start, split := b.AddStartEvent(), b.AddParallelGateway()
+	g := b.AddComplexGateway(mustCompile(t, "activatedFlows >= 1"))
+	b.Connect(start, split)
+	for _, name := range []string{"A", "B"} {
+		task := b.AddServiceTask(name, 3)
+		b.Connect(split, task)
+		b.Connect(task, g)
+	}
+	never, fallback := b.AddServiceTask("never", 3), b.AddServiceTask("fallback", 3)
+	b.SetFlowCondition(b.Connect(g, never), mustCompile(t, "false"))
+	b.SetFlowDefault(b.Connect(g, fallback))
+	b.Connect(never, b.AddEndEvent())
+	b.Connect(fallback, b.AddEndEvent())
+	cp, err := b.Build()
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	h, p := startRecheck(t, cp)
+	defer h.close(t)
+	completeTask(t, h, p, cp, "A")
+	wantComplexJobs(t, h, cp, "after A", map[string]int{"fallback": 1, "never": 0})
+	completeTask(t, h, p, cp, "B")
+	wantComplexJobs(t, h, cp, "after B", map[string]int{"fallback": 2, "never": 0})
 }

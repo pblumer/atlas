@@ -252,6 +252,8 @@ phase, so the deployed model would run differently from the one drawn.
 >   warns" is realised: the Problems bar shows it.
 > - An activation condition FEEL cannot evaluate yields `null`, which is not true, so the gateway
 >   keeps waiting; an evaluation error proper raises an incident.
+> - Resolving a complex gateway's incident re-runs the gateway (`resumeParkedElement`), as for the
+>   exclusive and inclusive gateways: still unroutable, it parks again on a fresh incident.
 >
 > Tests: `engine/complexgateway_test.go`, `compiler/complex_gateway_test.go` and
 > `conformance/normative_complex_test.go` (WCP-9, -28, -30, -31, a reset without a token, the

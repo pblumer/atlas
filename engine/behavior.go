@@ -1419,12 +1419,14 @@ func resumeParkedElement(c *ProcessingContext, elKey uint64, reason model.Incide
 		// addresses somebody and creates the job, or parks again on a fresh
 		// incident. It never creates a job addressed to nobody.
 		c.p.behavior(ei.BpmnElementType).OnActivated(c, elKey, ei)
-	case compiler.TypeExclusiveGateway, compiler.TypeInclusiveGateway:
+	case compiler.TypeExclusiveGateway, compiler.TypeInclusiveGateway, compiler.TypeComplexGateway:
 		// A gateway that could not route parked holding its token
 		// (ADR-0273). Resolving re-runs the decision from
 		// the same entry point the arrival ran, so the retry is genuine: a gateway
 		// that still cannot route parks again on a fresh incident instead of
-		// quietly clearing, and one that now can takes its flow exactly once.
+		// quietly clearing, and one that now can takes its flow exactly once. A
+		// complex gateway's incident sits on an arrival or a reset marker, and both
+		// advance the gateway as a whole (ADR-0551).
 		c.p.behavior(ei.BpmnElementType).OnActivated(c, elKey, ei)
 	case compiler.TypeCallActivity:
 		// A call activity whose target only its triggers can start parked without
