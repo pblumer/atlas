@@ -28,7 +28,7 @@ This is a **compatibility and independence** programme, not a promise to remove 
 
 ### MIP0 — Provenance baseline and architecture gate
 
-**Progress:** Merged PR #1443 registered the programme, AGPL-3.0-only baseline and Proposed ADR-0513; merged PR #1447 preserved original MIT licences for pinned Zeebe v1.17.0 and Camunda DMN moddle v1.3.1 descriptors with Git-blob regression guards. PR #1459 (in review) pins separately copyrighted dmn-js/dmn-moddle fork licences and the DMN vendor npm-lockfile metadata. These are verified *source inputs*, not a completed implementation/fixture or shipped-bundle provenance review. ADR-0513 remains Proposed; MIP1/MIP2 are gated.
+**Progress:** Merged PR #1443 registered the programme, AGPL-3.0-only baseline and Proposed ADR-0513; merged PR #1447 preserved original MIT licences for pinned Zeebe v1.17.0 and Camunda DMN moddle v1.3.1 descriptors with Git-blob regression guards. PR #1459 (merged 2026-11-03) pins separately copyrighted dmn-js/dmn-moddle fork licences and the DMN vendor npm-lockfile metadata. These are verified *source inputs*, not a completed implementation/fixture or shipped-bundle provenance review. ADR-0513 remains Proposed; MIP1/MIP2 are gated.
 
 **Exit gate:** Proposed ADR reviewed and explicitly accepted before any code change that alters canonical BPMN authoring. Complete the provenance audit with upstream revision comparisons; a first inventory is **not** a legal clearance. This PR does not complete MIP0.
 

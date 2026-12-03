@@ -4,10 +4,10 @@
   "summary": "Connect business outcomes to verified technical operation semantics and, only after architectural approval, deterministic and policy-authorized Worker execution. Discovery and execution are separate delivery gates.",
   "status": "active",
   "owner": "pblumer",
-  "last_reviewed": "2026-10-27",
+  "last_reviewed": "2026-12-02",
   "plan": "../../planning/capability-driven-automation-program.md",
   "milestone": "../../../ROADMAP.md#milestone-cda--capability-driven-automation-",
-  "next_action": "Put branch protection with the code owner's review in force on main (ADR-0483's trust boundary; the maintainer decided 2026-11-10 that the first publication may freeze ADR-0485's v1alpha1 fields). Then publish the drafted io.atlas.collaboration.channel.create@1.0.0+microsoft-teams: move workertype/evidence/testdata/contracts/collaboration-channel-create.json unchanged to workertype/contracts/ and create its record with the entra-create-channel suite. After that, give Entra's create-channel codes for an unknown team and a name in use, so the record's two failed cases can pass.",
+  "next_action": "Put branch protection with the code owner's review in force on main (on 2026-12-02 main was unprotected and had no ruleset; ADR-0483's trust boundary; the maintainer decided 2026-11-10 that the first publication may freeze ADR-0485's v1alpha1 fields). Then publish the drafted io.atlas.collaboration.channel.create@1.0.0+microsoft-teams: move workertype/evidence/testdata/contracts/collaboration-channel-create.json unchanged to workertype/contracts/ and create its record with the entra-create-channel suite. The five drafted calendar contracts (ADR-0552) wait on the same step. After that, give Entra's create-channel codes for an unknown team and a name in use, so the record's two failed cases can pass.",
   "slices": [
     {
       "id": "CDA0",
@@ -60,7 +60,12 @@
         1388,
         1401
       ],
-      "note": "ADR-0483 Accepted (option 3), with approval by repository provenance (maintainer as sole reviewer), raw-byte contract digests and dependency digests for built-in Worker Types whose roots cover every runtime path (variant A, decided 2026-10-27). Merged: schema-only validation (PR #1357), contract digests over the file's bytes (PR #1360) and the implementation digest (PR #1388). In review: evidence records, their CI gate and CODEOWNERS (PR #1401). No contract is published and no record exists; withdrawal is not implemented; no Worker is verified."
+      "note": "ADR-0483 Accepted (option 3), with approval by repository provenance (maintainer as sole reviewer), raw-byte contract digests and dependency digests for built-in Worker Types whose roots cover every runtime path (variant A, decided 2026-10-27). Merged: schema-only validation (PR #1357), contract digests over the file's bytes (PR #1360), the implementation digest (PR #1388), and evidence records with their CI gate and CODEOWNERS (PR #1401, merged 2026-10-27). CODEOWNERS takes effect only with branch protection, and on 2026-12-02 main was unprotected and had no ruleset. No contract is published (workertype/contracts/ does not exist) and no record is stored (workertype/evidence/records/ does not exist); the drafted contracts and their derived records are listed under CDA3. Withdrawal is not implemented; no Worker is verified.",
+      "evidence": [
+        "../../../workertype/evidence/evidence_test.go",
+        "../../../workertype/evidence/gate/gate_test.go",
+        "../../../.github/CODEOWNERS"
+      ]
     },
     {
       "id": "CDA3",
@@ -73,12 +78,17 @@
       "issues": [],
       "prs": [
         1656,
-        1668
+        1668,
+        1675,
+        1679,
+        1687,
+        1697
       ],
-      "note": "Candidate half started (programme owner's request, Teams as the first case instead of account/contact): the Entra Team operations and the Teams Phone operations declare claims on their own table rows — neutral io.atlas.collaboration.* and io.atlas.telephony.* identifiers, version 0.1.0, profiles microsoft-teams and microsoft-teams-phone — and GET /api/v1/worker-types projects them per operation as candidate. Tests pin the reviewed set, apply workertype.ValidateCapabilityClaims, require a profile and refuse one contract identity on two operations. Not done: verified/withdrawn states, which need CDA2's published contracts and evidence; the account/contact/entry distinction; no contract with these identifiers exists. 2026-11-10: the first contract, io.atlas.collaboration.channel.create@1.0.0+microsoft-teams, is drafted with its conformance suite (workertype/evidence/suites/entrachannel) and a derived, current record (4 passed, 2 failed, 1 not exercised); publication is blocked on branch protection with code-owner review. create-channel's claim moved to 1.0.0.",
+      "note": "Candidate half started (programme owner's request, Teams as the first case instead of account/contact): the Entra Team operations and the Teams Phone operations declare claims on their own table rows — neutral io.atlas.collaboration.* and io.atlas.telephony.* identifiers, version 0.1.0, profiles microsoft-teams and microsoft-teams-phone — and GET /api/v1/worker-types projects them per operation as candidate. Tests pin the reviewed set, apply workertype.ValidateCapabilityClaims, require a profile and refuse one contract identity on two operations. Not done: verified/withdrawn states, which need CDA2's published contracts and evidence; the account/contact/entry distinction; no contract with these identifiers exists. 2026-11-10: the first contract, io.atlas.collaboration.channel.create@1.0.0+microsoft-teams, is drafted with its conformance suite (workertype/evidence/suites/entrachannel) and a derived, current record (4 passed, 2 failed, 1 not exercised); publication is blocked on branch protection with code-owner review. create-channel's claim moved to 1.0.0. 2026-11-10 and 2026-11-11: the Calendar Worker Type (ADR-0552; #1675, #1679, #1687, #1697) declares five more candidate claims, io.atlas.calendar.slot.find and io.atlas.calendar.booking.reserve, .confirm, .cancel and .get (profile free-busy-calendar), each with a drafted contract under workertype/evidence/testdata/contracts and the suite workertype/evidence/suites/calendarbooking. Their derived records are current with no failed case; reserve-slot has one case not exercised. They are unpublished for the same reason.",
       "evidence": [
         "../../../api/builtinclaims_internal_test.go",
-        "../../../workertype/evidence/channelrecord_test.go"
+        "../../../workertype/evidence/channelrecord_test.go",
+        "../../../workertype/evidence/calendarrecord_test.go"
       ]
     },
     {
