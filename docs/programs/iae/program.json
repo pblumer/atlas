@@ -4,10 +4,10 @@
   "summary": "Govern external Worker actions through explicit identities, managed Connections, versioned authorization policies, obligations, durable pre-effect decisions and attributable audit evidence; provider enforcement is verified per execution mode, never assumed.",
   "status": "active",
   "owner": "pblumer",
-  "last_reviewed": "2026-10-26",
+  "last_reviewed": "2026-12-02",
   "plan": "../../planning/identity-aware-execution-program.md",
   "milestone": "../../../ROADMAP.md#milestone-iae--identity-aware-execution-",
-  "next_action": "Review ADR-0475 and IAE4's supervised versus external Worker trust boundary; define the next executable slice.",
+  "next_action": "No IAE slice has moved since 2026-10-26 (checked 2026-12-02: ADR-0475 is still Proposed/Partial, and neither it nor the programme plan has had a commit since that day). IAE0 to IAE4 are marked active without a slice owner. Owner: assign slice owners and name the next executable slice, or pause the programme and record how to restart it (delivery protocol, section 7). Then: review ADR-0475 and IAE4's supervised versus external Worker trust boundary.",
   "slices": [
     {
       "id": "IAE0",

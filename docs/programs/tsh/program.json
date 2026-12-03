@@ -4,10 +4,10 @@
   "summary": "Phase A: draw the boundary between the service catalogue/shop and the engine inside the single binary, and give product managers, line managers and customer responsibles delivery-SLA, consumption and order reporting.",
   "status": "paused",
   "owner": "dbuchs7",
-  "last_reviewed": "2026-10-31",
+  "last_reviewed": "2026-12-02",
   "plan": "../../planning/tshopper-program.md",
   "milestone": "../../../ROADMAP.md#milestone-k--service-catalogue-orders--the-portal-",
-  "next_action": "Paused after phase A by the owner's decision (2026-10-31). To restart: move the 37 server files that import api/catalog or api/order behind api/shopcontract (TestServerFilesReachingIntoTheShopOnlyBecomeFewer tracks the count), settle ADR-0515's open question on public holidays, and decide phase B (separate binary) in its own ADR before any work on it.",
+  "next_action": "Paused after phase A by the owner's decision (2026-10-31). To restart: move the 37 server files that import api/catalog or api/order behind api/shopcontract (TestServerFilesReachingIntoTheShopOnlyBecomeFewer tracks the count, still 37 on 2026-12-02), settle ADR-0515's open question on public holidays, and decide phase B (separate binary) in its own ADR before any work on it.",
   "slices": [
     {
       "id": "TSH0",

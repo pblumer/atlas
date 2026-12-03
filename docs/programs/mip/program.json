@@ -4,10 +4,10 @@
   "summary": "Make atlas-owned BPMN authoring the future default while preserving versioned Zeebe import/reload compatibility, replacing Camunda-specific DMN authoring only with test evidence, and completing third-party provenance and licence gates.",
   "status": "active",
   "owner": "pblumer",
-  "last_reviewed": "2026-10-30",
+  "last_reviewed": "2026-12-02",
   "plan": "../../planning/model-independence-and-provenance-program.md",
   "milestone": "../../../ROADMAP.md#milestone-6--ecosystem-",
-  "next_action": "Review PR #1459's DMN fork and npm-lockfile licence evidence; inspect actual generated DMN JS/CSS/font bundle, run reproducible rebuild and SBOM/notice checks, verify copied fixtures, and explicitly accept or revise ADR-0513 before authoring changes.",
+  "next_action": "PR #1459 (DMN fork and npm-lockfile licence evidence) merged on 2026-11-03; nothing of MIP has landed since. Next: inspect the actual generated DMN JS/CSS/font bundle, run reproducible rebuild and SBOM/notice checks, verify copied fixtures, and explicitly accept or revise ADR-0513 (still Proposed on 2026-12-02) before authoring changes.",
   "slices": [
     {
       "id": "MIP0",
@@ -21,7 +21,11 @@
         1447,
         1459
       ],
-      "note": "Merged #1443 (initial evidence/Proposed ADR) and #1447 (Zeebe and DMN moddle MIT provenance). PR #1459 checks pinned dmn-js/dmn-moddle fork licences and vendor lockfile metadata. MIP0 remains active: actual bundled dependencies, reproducibility, fork/source/fixture audit, SBOM, watermark and ADR-0513 acceptance are not complete."
+      "note": "Merged #1443 (initial evidence/Proposed ADR) and #1447 (Zeebe and DMN moddle MIT provenance). PR #1459 (merged 2026-11-03) pins the dmn-js/dmn-moddle fork licences and the vendor lockfile metadata with guard tests. MIP0 remains active: actual bundled dependencies, reproducibility, fork/source/fixture audit, SBOM, watermark and ADR-0513 acceptance are not complete.",
+      "evidence": [
+        "../../../api/vendor_provenance_internal_test.go",
+        "../../legal/PROVENANCE_AUDIT.md"
+      ]
     },
     {
       "id": "MIP1",
