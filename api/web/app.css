@@ -870,6 +870,12 @@ main { padding: 22px; max-width: 1120px; margin: 0 auto; }
 /* Stacked, a side form keeps the measure every other card on this page keeps, and the
    air that separates it from the list above. The column below takes both away. */
 .cat-side > .card { margin-top: 18px; max-width: 640px; }
+/* The products a catalogue row matched, under its count, while the Products column's
+   filter searches them (catalog-admin.js, wireProductSearch). A list with no bullets:
+   each entry is a name over its id, the shape the Catalogue column beside it has. */
+.cat-prod-hits { margin-top: 4px; white-space: normal; }
+.cat-prod-hits ul { list-style: none; margin: 0; padding: 0; }
+.cat-prod-hits li { margin: 0 0 4px; }
 /* Which row the open panel belongs to: the panel is directly under it, and the same
    tint joins the two. */
 .product-list tr.editing > td { background: var(--accent-soft); }
