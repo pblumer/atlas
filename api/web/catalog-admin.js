@@ -1376,7 +1376,8 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
       worth asking whether some of them are things Atlas could fulfil.</p>` : ""}
     <p>Everything offered here is orderable once this catalogue is published — a product
       in <b>draft</b> or <b>withdrawn</b> state is not.</p>
-    <p>Tick products in the first column to export only those (tab
+    <p>A row's <b>export</b> downloads that one product as a file another installation
+      imports; tick products in the first column to export several at once (tab
       ${tabLink(cat.id, "transfer", "Export and import")}).</p>`, `<div class="product-list">
       ${offered.length ? `<div class="product-table"><table class="table">
         <thead><tr><th aria-label="Export"></th><th>Product</th><th>State</th><th>Approval</th><th>Provisioned by</th><th></th></tr></thead>
@@ -1599,14 +1600,14 @@ export function maintainedBanner(m, admin) {
 
 // holdEditing disables every control in the sections the server would refuse, so a
 // save is not offered that can only be answered 409. The product table's export
-// ticks stay, because exporting reads.
+// ticks and each row's export stay, because exporting reads.
 export function holdEditing(view, m) {
   const why = t("catalog.maintained.locked", { name: m.name || m.client });
   for (const key of HELD_SECTIONS) {
     const sec = view.querySelector(`.cat-section[data-section="${key}"]`);
     if (!sec) continue;
     for (const el of sec.querySelectorAll("button, input, select, textarea")) {
-      if (el.classList.contains("export-pick")) continue;
+      if (el.classList.contains("export-pick") || el.dataset.act === "export-product") continue;
       el.disabled = true;
       el.title = why;
     }
@@ -1871,6 +1872,34 @@ function wireTransfer({ api, toast, view }, cat) {
   const withProcesses = () => card.querySelector('[name="withProcesses"]').checked;
   const enc = encodeURIComponent;
 
+  // exportProducts downloads the products named as one document — the ticked ones,
+  // or the one row whose export was pressed. Both take the same route and the same
+  // choice about processes, so a single product's file is the file the ticks make
+  // for it.
+  const exportProducts = async (ids) => {
+    const doc = await api("GET", `/api/v1/catalog-products/document?ids=${ids.map(enc).join(",")}${
+      withProcesses() ? "&processes=true" : ""}`);
+    downloadJSON(ids.length === 1 ? `product-${ids[0]}.json` : `products-${cat.id}.json`, doc);
+    missingNote(doc, toast);
+  };
+
+  // A row's export is one product without ticking it and scrolling down to this
+  // panel. It listens on the product table, not the panel, because that is where the
+  // button is; the catalogue editor's own click handler knows no such act and lets
+  // it pass.
+  const table = view.querySelector(".product-list");
+  if (table) {
+    table.addEventListener("click", async (e) => {
+      const b = e.target.closest('button[data-act="export-product"]');
+      if (!b) return;
+      try {
+        await exportProducts([b.dataset.id]);
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    });
+  }
+
   card.addEventListener("click", async (e) => {
     const b = e.target.closest("button[data-act]");
     if (!b) return;
@@ -1886,10 +1915,7 @@ function wireTransfer({ api, toast, view }, cat) {
       if (act === "export-products") {
         const ids = [...view.querySelectorAll(".export-pick:checked")].map((c) => c.value);
         if (!ids.length) { toast("Tick the products to export in the table above.", "err"); return; }
-        const doc = await api("GET", `/api/v1/catalog-products/document?ids=${ids.map(enc).join(",")}${
-          withProcesses() ? "&processes=true" : ""}`);
-        downloadJSON(ids.length === 1 ? `product-${ids[0]}.json` : `products-${cat.id}.json`, doc);
-        missingNote(doc, toast);
+        await exportProducts(ids);
         return;
       }
       if (act === "import-products") {
@@ -2062,6 +2088,8 @@ function productRow(it, iid, langs, canAssemble) {
     <td>${ref ? `<span class="muted">leads to</span> ${esc(referenceHost(it) || "—")}`
     : esc(it.lifecycleProcess || it.provisionProcess || "—")}</td>
     <td class="row-actions"><button class="btn ghost" data-act="edit" data-id="${esc(it.id)}">edit</button>
+      <button class="btn ghost" data-act="export-product" data-id="${esc(it.id)}"
+        title="Download this product as a file another installation imports">export</button>
       ${canAssemble && !(it && it.kind === "reference")
     ? `<button class="btn ghost" data-act="assemble" data-id="${esc(it.id)}">assemble</button>` : ""}
       <button class="btn ghost danger" data-act="drop" data-id="${esc(it.id)}">remove</button></td>
