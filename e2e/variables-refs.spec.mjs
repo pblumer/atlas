@@ -118,14 +118,17 @@ test("a process id opens the newest deployed version's live view", async ({ page
   expect(page.__errors).toEqual([]);
 });
 
-test("a product and a position name the product and its variant, and lead to its catalogue", async ({ page }) => {
+test("a product and a position name the product and its variant, and lead to the product", async ({ page }) => {
   await open(page);
   const item = ref(page, "itemId");
   await expect(item).toContainText("Shared mailbox");
-  await expect(item).toHaveAttribute("href", "#/catalog/c/m365");
+  // The product itself, in its home catalogue (#/catalog/c/<catalogue>/p/<product>).
+  await expect(item).toHaveAttribute("href", "#/catalog/c/m365/p/m365-funktionspostfach");
   const pos = ref(page, "positionId");
   await expect(pos).toContainText("Shared mailbox");
   await expect(pos).toContainText("Large");
+  // A position leads to its product, without the variant: a variant is edited inside it.
+  await expect(pos).toHaveAttribute("href", "#/catalog/c/m365/p/m365-funktionspostfach");
   await pos.hover();
   await expect(page.locator("#ref-pop")).toContainText("Produkt");
   await expect(page.locator("#ref-pop")).toContainText("m365");
