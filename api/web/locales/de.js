@@ -397,6 +397,8 @@ export default {
   "content.pill": "Wiki",
   "content.pillTitle": "Beschreibung, Suchwörter und Bild kommen aus dem Wiki",
   "catalog.focus.notOffered": "Dieser Katalog bietet das Produkt «{id}» nicht mehr an.",
+  "catalog.tabs.label": "Schritte und Einstellungen des Katalogs",
+  "catalog.tabs.upkeep": "Einstellungen und Wartung",
   "catalog.list.productSearch": "Ein Produkt suchen: Namen oder ID in den Filter der Spalte «Products» eingeben. Die Liste behält die Kataloge, die es anbieten, und nennt bei jedem die passenden Produkte.",
   "catalog.list.productHitsMore": "+{n} weitere",
   "content.catalog.title": "Inhalt aus dem Wiki",

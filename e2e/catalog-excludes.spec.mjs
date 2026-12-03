@@ -66,8 +66,9 @@ function installMock(page, sent, state) {
 }
 
 async function bootCatalogue(page) {
-  await page.goto("/index.html#/catalog/c/cat_1");
-  await expect(page.locator("table.table").first()).toBeVisible({ timeout: 15000 });
+  // The tab Assemble, where the relations are (catalog-admin.js catalogTabs).
+  await page.goto("/index.html#/catalog/c/cat_1/relations");
+  await expect(page.locator('section[data-section="relations"] table.table').first()).toBeVisible({ timeout: 15000 });
 }
 
 // theIncompatibilityTable is the section this change adds, found by its heading so

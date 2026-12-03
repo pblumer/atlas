@@ -620,9 +620,18 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   product nobody here may read found by its id, eight named and the rest counted. Emptying the
   box by its cross or by Escape takes the matches away, a filter on another column names none,
   and the count still sorts as a number. A match leads to the product: the address
-  `#/catalog/c/<catalogue>/p/<product>` opens its section even where this browser folded it,
-  opens its editor under its row and puts the catalogue's own address back; a product offered
+  `#/catalog/c/<catalogue>/p/<product>` opens the products tab and the product's editor under
+  its row, and puts the products tab's address back; a product offered
   but not readable is marked instead, and one no longer offered is said.
+
+- **`catalog-sections.spec.mjs`** (ADR-draft-catalogue-page-in-tabs): a catalogue's page
+  in **tabs** — the four steps in the order a catalogue is filled, each saying its number and
+  what it holds, then the settings and maintenance set apart with their topics as a second row.
+  A click writes the tab into the address and Back returns to the tab before, through the router
+  too; an address names the tab the page opens on, and one it does not draw opens the first; the
+  settings' tab opens again on the topic last open in it; what was typed survives a switch; a
+  link in an explanation switches tabs; the arrow keys move along a row; and the explanation sits
+  beside the controls on a wide screen, above them on a narrow one.
 
 - **`catalog-reference-share.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
   the **share of references** on the catalogue screen. The products section says how many

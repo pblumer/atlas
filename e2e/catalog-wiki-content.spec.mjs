@@ -222,7 +222,7 @@ test("the catalogue's refresh lists every product with its outcome", async ({ pa
         problems: [{ lang: "de", page: "SVC-1", message: "carries a read restriction" }] },
       { item: "mail", status: "skipped", message: "its home catalogue is maintained by somebody else" },
     ] });
-  await page.goto("/index.html?lang=en#/catalog/c/cat_1");
+  await page.goto("/index.html?lang=en#/catalog/c/cat_1/content");
   const go = page.getByRole("button", { name: "Refresh all wiki content" });
   await expect(go).toBeVisible({ timeout: 15000 });
   await go.click();

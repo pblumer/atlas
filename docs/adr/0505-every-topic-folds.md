@@ -165,6 +165,7 @@ Asked on 2026-11-02, the open question is answered yes: every fold drawn as a
   (`data-fold-default`), with its step number inside the heading and its one-line
   status beside it, so a folded section still says what it holds. The page folds its
   sections itself, so the harness that mounts it without the router folds them too.
+  (Since drawn as tabs instead, the tab open in the address: ADR-draft-catalogue-page-in-tabs.)
 
 The keys these folds were remembered under (`atlas.events.catalog`, `atlas.events.own`,
 `atlas.catalog.pageSections`) are no longer read: a browser that had folded or opened one
