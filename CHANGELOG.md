@@ -18,7 +18,7 @@ _Changed_ / _Removed_ for each version.
   id — instead of only the count. The list keeps the catalogues that offer a match, and each row
   names the products that matched, up to eight and a count of the rest. Each match opens the
   product itself: a new address, `#/catalog/c/<catalogue>/p/<product>`, opens the catalogue with
-  its products section unfolded and that product's editor open beneath its row. A product whose
+  its products tab open and that product's editor open beneath its row. A product whose
   home catalogue somebody else maintains is found by its id. Lists that
   draw more than a cell shows can follow the shared column filter through a new `dt-apply` event
   (`api/web/table.js`), which also fires when a box is emptied by its cross or by Escape.
@@ -39,6 +39,13 @@ _Changed_ / _Removed_ for each version.
   change cannot replay a log that contains one (ADR-0551).
 
 ### Changed
+- **A catalogue's page is a row of tabs.** The four steps — Products, Descriptions, Assemble,
+  Publish — are tabs in that order, each saying its number and what it holds, and the catalogue's
+  settings and maintenance are one more tab at the end of the row, with its topics as a second row
+  inside it. The tab open is part of the address, `#/catalog/c/<catalogue>/<tab>`, so a link or a
+  bookmark leads to it, a reload stays on it and Back returns to the tab before; switching tabs
+  keeps what was typed in the others. The sections no longer fold
+  ([ADR-draft-catalogue-page-in-tabs](docs/adr/draft-catalogue-page-in-tabs.md)).
 - **Panorama and variable references open the product itself.** A product node's *Open in
   Catalogue* in Panorama and a product or position chip in an instance's Variables tab used to
   open only the product's home catalogue. Both now lead to `#/catalog/c/<catalogue>/p/<product>`,

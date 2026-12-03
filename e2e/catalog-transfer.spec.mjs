@@ -13,7 +13,8 @@ async function open(page) {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/catalog-editor-harness.html");
   await page.waitForFunction(() => window.__ready === true);
-  await page.evaluate(() => window.__mount());
+  // The tab Export and import (catalog-admin.js catalogTabs).
+  await page.evaluate(() => window.__mount("", "transfer"));
   await expect(page.locator(".cat-transfer")).toBeVisible();
   await page.evaluate(() => { window.__sent.length = 0; window.__toasts.length = 0; });
 }
@@ -41,8 +42,13 @@ test("the ticked products export, and none ticked asks for some", async ({ page 
   await expect.poll(() => page.evaluate(() => window.__toasts.filter((t) => t.kind === "err").length)).toBe(1);
   expect(await sent(page, "GET")).toEqual([]);
 
+  // The products are ticked in their own tab, and the ticks are still there when the
+  // Export and import tab is opened again: a switch keeps what was chosen.
+  await page.locator('.cat-tabs > [data-tab="products"]').click();
   await page.locator('.export-pick[value="p2"]').check();
   await page.locator('.export-pick[value="p3"]').check();
+  await page.locator('.cat-tabs > [data-group="upkeep"]').click();
+  await expect(page.locator(".cat-transfer")).toBeVisible();
   const download = page.waitForEvent("download");
   await page.locator('.cat-transfer [data-act="export-products"]').click();
   expect((await download).suggestedFilename()).toBe("products-c1.json");

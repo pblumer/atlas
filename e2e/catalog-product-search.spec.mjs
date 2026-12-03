@@ -130,19 +130,18 @@ const openProduct = async (page, focus, before) => {
   await page.waitForSelector(".product-list tbody tr");
 };
 
-test("the product an address names opens with its editor, in a section that was folded", async ({ page }) => {
-  // Folded by this browser earlier: the address has to open it all the same.
-  await openProduct(page, "p13", () => localStorage.setItem("atlas.sec.console/products", "0"));
-  const section = page.locator('section[data-section="products"]');
-  await expect(section).not.toHaveAttribute("data-folded", /.*/);
+test("the product an address names opens with its editor, in the products tab", async ({ page }) => {
+  await openProduct(page, "p13");
+  await expect(page.locator('.cat-tabs > [data-tab="products"]')).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('section[data-section="products"]')).toBeVisible();
   const editRow = page.locator(".product-list tr.product-edit-row");
   await expect(editRow.locator(".product-editor")).toBeVisible();
   // The editor sits under the product's own row, and is that product's.
   await expect(page.locator(".product-list tr.editing")).toContainText("p13");
   await expect(editRow.locator('input[name="id"]')).toHaveValue("p13");
   await expect(page.locator(".product-list tr.editing")).toBeInViewport();
-  // The address is the catalogue's again, so redrawing after a save does not reopen it.
-  expect(await page.evaluate(() => location.hash)).toBe("#/catalog/c/c1");
+  // The address is the products tab's, so redrawing after a save does not reopen it.
+  expect(await page.evaluate(() => location.hash)).toBe("#/catalog/c/c1/products");
 });
 
 test("a product offered but defined nowhere readable is marked rather than opened", async ({ page }) => {

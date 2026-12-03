@@ -23,6 +23,26 @@ const open = async (page, size = { width: 1600, height: 800 }) => {
   await page.waitForSelector(".product-list tbody tr");
 };
 
+// showTab opens one tab of the page (catalog-admin.js catalogTabs): a step's own, or a
+// topic of the settings through the settings' tab.
+const showTab = async (page, key) => {
+  const step = page.locator(`.cat-tabs > [role=tab][data-tab="${key}"]:not([data-group])`);
+  if (await step.count()) return step.click();
+  await page.click('.cat-tabs > [role=tab][data-group="upkeep"]');
+  await page.click(`.cat-subtabs > [role=tab][data-tab="${key}"]`);
+};
+
+// pairsIn measures every list and its form in the tabs named, one tab at a time: a
+// hidden tab has no geometry.
+const pairsIn = async (page, keys, measure) => {
+  const out = [];
+  for (const key of keys) {
+    await showTab(page, key);
+    out.push(...await page.evaluate(measure));
+  }
+  return out;
+};
+
 test("the editor opens directly under the row it was opened from, across the list", async ({ page }) => {
   await open(page);
 
@@ -266,8 +286,8 @@ test("at 1440px neither the list nor a kit under its row scrolls sideways", asyn
 test("every list on the catalogue page has its form beside it", async ({ page }) => {
   await open(page);
   // The pairs on this page below the catalogue's own cards: the relations and the pair
-  // being related, the maintainers and the one being added.
-  const pairs = await page.evaluate(() => [...document.querySelectorAll(".cat-cols")]
+  // being related, the maintainers and the one being added, each in its own tab.
+  const pairs = await pairsIn(page, ["relations", "sharing"], () => [...document.querySelectorAll(".cat-cols")]
     .map((c) => {
       const main = c.querySelector(".cat-main");
       const side = c.querySelector(".cat-side");
@@ -313,7 +333,7 @@ test("the catalogues themselves are a list beside the one being created", async 
 
 test("below the breakpoint every pair stacks, form under list", async ({ page }) => {
   await open(page, { width: 1100, height: 800 });
-  const stacked = await page.evaluate(() => [...document.querySelectorAll(".cat-cols")]
+  const stacked = await pairsIn(page, ["relations", "sharing"], () => [...document.querySelectorAll(".cat-cols")]
     .map((c) => {
       const main = c.querySelector(".cat-main");
       const side = c.querySelector(".cat-side");
@@ -329,7 +349,8 @@ test("a section reads its controls and their explanation side by side, using the
   // The first screenful used to be two 640px cards under one another with the whole
   // right half of a widened page empty — the page was wide and did not read as wide.
   // Each section now puts its controls and what they do side by side
-  // (catalog-admin.js pageSection).
+  // (catalog-admin.js sectionPanel).
+  await showTab(page, "settings");
   const b = await page.evaluate(() => {
     const sec = document.querySelector('section.cat-section[data-section="settings"]');
     const left = sec && sec.querySelector(".cat-sec-main").getBoundingClientRect();
@@ -411,6 +432,7 @@ test("a page drawn again does not answer a click once per time it was drawn", as
   await expect(page.locator(".product-form")).toHaveCount(1);
 
   await page.evaluate(() => { window.__sent.length = 0; });
+  await showTab(page, "publish");
   await page.click('button[data-act="publish"]');
   await expect.poll(() => page.evaluate(() =>
     window.__sent.filter((c) => c.method === "POST" && /\/releases$/.test(c.url)).length)).toBe(1);
