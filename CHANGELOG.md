@@ -16,8 +16,10 @@ _Changed_ / _Removed_ for each version.
 - **Products are found from the list of catalogues.** The Products column's filter on the
   catalogue list searches the products the catalogues offer — every name in every language, and the
   id — instead of only the count. The list keeps the catalogues that offer a match, and each row
-  names the products that matched, up to eight and a count of the rest, each linking to the
-  catalogue. A product whose home catalogue somebody else maintains is found by its id. Lists that
+  names the products that matched, up to eight and a count of the rest. Each match opens the
+  product itself: a new address, `#/catalog/c/<catalogue>/p/<product>`, opens the catalogue with
+  its products section unfolded and that product's editor open beneath its row. A product whose
+  home catalogue somebody else maintains is found by its id. Lists that
   draw more than a cell shows can follow the shared column filter through a new `dt-apply` event
   (`api/web/table.js`), which also fires when a box is emptied by its cross or by Escape.
 - **The Complex Gateway runs.** `<complexGateway>` no longer refuses the deploy; it runs both phases

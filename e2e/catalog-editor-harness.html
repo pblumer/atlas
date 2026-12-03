@@ -138,10 +138,11 @@
         }
       };
 
-      window.__mount = () => viewCatalogDetail({
+      // focus names a product to open, as the address #/catalog/c/c1/p/<product> does.
+      window.__mount = (focus) => viewCatalogDetail({
         api, apiBytes, toast, view,
         isSuperseded: () => false, me: { id: "u1", roles: ["admin"] }, enforced: false,
-      }, "c1");
+      }, "c1", focus);
       window.__ready = true;
     </script>
   </body>

@@ -430,6 +430,7 @@ export default {
   "content.readonlyPicture": "The picture comes from the wiki (source {source}, the primary page's picture field). Uploading and removing are disabled while the product is linked.",
   "content.pill": "Wiki",
   "content.pillTitle": "The description, keywords and picture come from the wiki",
+  "catalog.focus.notOffered": "This catalogue no longer offers the product “{id}”.",
   "catalog.list.productSearch": "To find a product, type its name or id into the Products column's filter. The list keeps the catalogues that offer it and names the matching products in each.",
   "catalog.list.productHitsMore": "+{n} more",
   "content.catalog.title": "Content from the wiki",

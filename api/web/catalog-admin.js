@@ -39,7 +39,7 @@ import { uploadPicture, PRODUCT } from "./picturescale.js";
 import { mountContentPanel, mountCatalogRefresh } from "./catalog-content.js";
 import { t } from "./i18n.js";
 import { deliveryCard, wireDelivery } from "./deliveryreport.js";
-import { foldCards, pageOf } from "./fold.js";
+import { foldCards, pageOf, unfold } from "./fold.js";
 // The symbols the shop's tile layout draws (ADR-0525); the keys are
 // the only names a product may carry as its icon.
 import { PRODUCT_ICONS, drawIcon } from "./shop-icons.js";
@@ -366,7 +366,7 @@ function productHitsHTML(catID, hits, term) {
   const shown = hits.slice(0, PRODUCT_HITS).map((o) => {
     const other = o.name.toLowerCase().includes(term) || o.id.toLowerCase().includes(term)
       ? "" : o.texts.find((x) => x.toLowerCase().includes(term)) || "";
-    return `<li><a href="#/catalog/c/${encodeURIComponent(catID)}">${esc(o.name)}</a>${other
+    return `<li><a href="#/catalog/c/${encodeURIComponent(catID)}/p/${encodeURIComponent(o.id)}">${esc(o.name)}</a>${other
       ? ` <span class="muted">(${esc(other)})</span>` : ""}<div class="muted">${esc(o.id)}</div></li>`;
   }).join("");
   const rest = hits.length - PRODUCT_HITS;
@@ -1282,7 +1282,7 @@ const maxDaysFrom = (f) => {
 
 // ---------- One catalogue ----------
 
-export async function viewCatalogDetail({ api, apiBytes, toast, view, isSuperseded, me, enforced }, id) {
+export async function viewCatalogDetail({ api, apiBytes, toast, view, isSuperseded, me, enforced }, id, focus) {
   let cat, items, releases, processes, forms, dir, people, unpublished, apps;
   try {
     [cat, items, releases, processes, forms, dir, people, unpublished, apps] = await Promise.all([
@@ -1514,6 +1514,36 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
     holdEditing(view, held);
     wireTakeBack({ api, toast, view }, cat);
   }
+  // Last, once every control is wired and the held ones are disabled: opening the
+  // product is a click on its own edit button, and that has to mean what it means
+  // when somebody presses it.
+  if (focus) focusProduct({ toast, view }, cat.id, focus);
+}
+
+// focusProduct opens the product an address named (#/catalog/c/<id>/p/<product>):
+// its section unfolded, its row on screen, its editor open beneath it — what pressing
+// its edit button does, because that is what "open this product" means on this page.
+// A product offered here and defined nowhere this maintainer can read has no editor,
+// and a product whose catalogue is maintained elsewhere has its button disabled; both
+// are marked in the list instead. One the catalogue no longer offers is said.
+//
+// The address is then put back to the catalogue's own. The page redraws itself by
+// re-entering its address after every save, and an address still naming the product
+// would open its editor again after saving another product, or after closing it.
+function focusProduct({ toast, view }, catID, pid) {
+  const page = pageOf(location.hash);
+  try { history.replaceState(null, "", `#/catalog/c/${encodeURIComponent(catID)}`); } catch { /* the address stays; the page still opens the product */ }
+  const row = [...view.querySelectorAll(".product-list tbody tr")]
+    .find((r) => [...r.querySelectorAll("[data-id]")].some((b) => b.dataset.id === pid));
+  if (!row) {
+    toast(t("catalog.focus.notOffered", { id: pid }), "err");
+    return;
+  }
+  unfold(view.querySelector('section[data-section="products"]'), page);
+  const edit = row.querySelector('button[data-act="edit"]');
+  if (edit && !edit.disabled) edit.click();
+  else row.classList.add("product-focus");
+  row.scrollIntoView({ block: "start" });
 }
 
 // ---------- A catalogue maintained in another system ----------

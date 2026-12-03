@@ -878,7 +878,10 @@ main { padding: 22px; max-width: 1120px; margin: 0 auto; }
 .cat-prod-hits li { margin: 0 0 4px; }
 /* Which row the open panel belongs to: the panel is directly under it, and the same
    tint joins the two. */
-.product-list tr.editing > td { background: var(--accent-soft); }
+.product-list tr.editing > td,
+/* The product an address named, where it has no editor to open (catalog-admin.js,
+   focusProduct): the tint an open editor's row carries, without the editor. */
+.product-list tr.product-focus > td { background: var(--accent-soft); }
 .product-list tr.product-edit-row > td { padding: 0 8px 14px; background: var(--accent-soft); white-space: normal; }
 .product-list tr.product-edit-row .card { margin: 0; }
 @media (min-width: 1400px) {

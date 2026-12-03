@@ -396,6 +396,7 @@ export default {
   "content.readonlyPicture": "Das Bild kommt aus dem Wiki (Quelle {source}, Bildfeld der Hauptseite). Hochladen und Entfernen sind gesperrt, solange das Produkt verknüpft ist.",
   "content.pill": "Wiki",
   "content.pillTitle": "Beschreibung, Suchwörter und Bild kommen aus dem Wiki",
+  "catalog.focus.notOffered": "Dieser Katalog bietet das Produkt «{id}» nicht mehr an.",
   "catalog.list.productSearch": "Ein Produkt suchen: Namen oder ID in den Filter der Spalte «Products» eingeben. Die Liste behält die Kataloge, die es anbieten, und nennt bei jedem die passenden Produkte.",
   "catalog.list.productHitsMore": "+{n} weitere",
   "content.catalog.title": "Inhalt aus dem Wiki",

@@ -619,7 +619,10 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   products that matched — with the matching name in another language beside the one shown, a
   product nobody here may read found by its id, eight named and the rest counted. Emptying the
   box by its cross or by Escape takes the matches away, a filter on another column names none,
-  and the count still sorts as a number.
+  and the count still sorts as a number. A match leads to the product: the address
+  `#/catalog/c/<catalogue>/p/<product>` opens its section even where this browser folded it,
+  opens its editor under its row and puts the catalogue's own address back; a product offered
+  but not readable is marked instead, and one no longer offered is said.
 
 - **`catalog-reference-share.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
   the **share of references** on the catalogue screen. The products section says how many
