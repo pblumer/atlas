@@ -443,15 +443,28 @@ func TestParseParallelGateway(t *testing.T) {
 	}
 }
 
-// TestInclusiveJoinReach checks the reverse-reachability an inclusive join relies
-// on: every ancestor of the join is in its set, the join's own downstream is not,
-// and a node that is not an inclusive join has no set at all.
+// reachOf returns the reach set IncomingReach gives for the flow from source into gateway.
+func reachOf(t *testing.T, cp *CompiledProcess, gateway, source int32) NodeSet {
+	t.Helper()
+	for _, fr := range cp.IncomingReach(gateway) {
+		if cp.Flow(fr.Flow).Source == source {
+			return fr.Reach
+		}
+	}
+	t.Fatalf("gateway %d has no reach set for its flow from %d", gateway, source)
+	return NodeSet{}
+}
+
+// TestInclusiveJoinIncomingReach checks the per-flow reach an inclusive join relies on
+// (ADR-0572): each incoming flow's set holds the nodes on its own branch and the shared
+// upstream, not the other branch, the join or its downstream; and a node that is not a
+// join has no sets at all.
 //
-// That last part is the contract worth pinning. The set is computed at compile time
-// for exactly the nodes that need it, so an empty answer means "not a join" — and a
-// join whose set went missing would look like a join with nothing upstream and fire
+// That last part is the contract worth pinning. The sets are computed at compile time
+// for exactly the nodes that need them, so an empty answer means "not a join" — and a
+// join whose sets went missing would look like a join with nothing upstream and fire
 // early, which is the failure this precomputation must never introduce.
-func TestInclusiveJoinReach(t *testing.T) {
+func TestInclusiveJoinIncomingReach(t *testing.T) {
 	b := NewBuilder(1, "reach", 1)
 	s := b.AddStartEvent()
 	g := b.AddInclusiveGateway()
@@ -469,35 +482,116 @@ func TestInclusiveJoinReach(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
-	reach := cp.InclusiveJoinReach(j)
-	for _, anc := range []int32{s, g, a, bb} {
-		if !reach.Has(anc) {
-			t.Errorf("InclusiveJoinReach(join) missing ancestor %d", anc)
+	if !cp.HasInclusiveJoins() {
+		t.Fatal("HasInclusiveJoins = false")
+	}
+	if got := len(cp.IncomingReach(j)); got != 2 {
+		t.Fatalf("%d reach sets for a join with two incoming flows, want 2", got)
+	}
+	for _, c := range []struct{ own, other int32 }{{a, bb}, {bb, a}} {
+		reach := reachOf(t, cp, j, c.own)
+		for _, anc := range []int32{s, g, c.own} {
+			if !reach.Has(anc) {
+				t.Errorf("flow from %d: reach lacks %d", c.own, anc)
+			}
+		}
+		for _, not := range []int32{c.other, j, e} {
+			if reach.Has(not) {
+				t.Errorf("flow from %d: reach holds %d", c.own, not)
+			}
+		}
+		if got := reach.Count(); got != 3 {
+			t.Errorf("flow from %d: reach.Count() = %d, want 3", c.own, got)
 		}
 	}
-	if reach.Has(e) {
-		t.Errorf("InclusiveJoinReach(join) includes the downstream end event %d", e)
-	}
-	if reach.Has(j) {
-		t.Errorf("InclusiveJoinReach(join) includes the join itself (no cycle)")
-	}
-	if got := reach.Count(); got != 4 {
-		t.Errorf("InclusiveJoinReach(join).Count() = %d, want 4", got)
-	}
-	// The split has one incoming flow, so it is not a join and has no set.
-	if got := cp.InclusiveJoinReach(g).Count(); got != 0 {
-		t.Errorf("InclusiveJoinReach(split).Count() = %d, want 0", got)
+	// The split has one incoming flow, so it is not a join and has no sets.
+	if got := cp.IncomingReach(g); got != nil {
+		t.Errorf("IncomingReach(split) = %v, want nil", got)
 	}
 	// Neither does a node of another kind, and querying one is safe.
-	if cp.InclusiveJoinReach(s).Has(s) {
-		t.Error("a start event has a reach set")
+	if got := cp.IncomingReach(s); got != nil {
+		t.Error("a start event has reach sets")
 	}
 }
 
-// TestEveryInclusiveJoinHasItsReachSet is the completeness half: the engine reads
-// the set for whatever inclusive join a token arrives at, and there is no fallback
-// if one is absent. So every such node in a built process must have one.
-func TestEveryInclusiveJoinHasItsReachSet(t *testing.T) {
+// TestInclusiveJoinIncomingReachOnACycle pins the part of Table 13.3 that makes the rule
+// defined on cycles: a path counts only if it does not visit the join. A join inside a
+// loop has the loop's nodes in its back flow's set only, and the entry's upstream in the
+// entry flow's set only; nothing reaches the entry flow by going round the loop.
+func TestInclusiveJoinIncomingReachOnACycle(t *testing.T) {
+	b := NewBuilder(1, "reach-cycle", 1)
+	s := b.AddStartEvent()
+	before := b.AddTask()
+	j := b.AddInclusiveGateway()
+	body := b.AddTask()
+	x := b.AddExclusiveGateway()
+	e := b.AddEndEvent()
+	b.Connect(s, before)
+	b.Connect(before, j)
+	b.Connect(j, body)
+	b.Connect(body, x)
+	b.Connect(x, j)
+	b.Connect(x, e)
+	cp, err := b.Build()
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	entry, back := reachOf(t, cp, j, before), reachOf(t, cp, j, x)
+	if !entry.Has(s) || !entry.Has(before) || entry.Count() != 2 {
+		t.Errorf("entry reach count %d, want exactly {start, before}", entry.Count())
+	}
+	if !back.Has(x) || !back.Has(body) || back.Count() != 2 {
+		t.Errorf("back reach count %d, want exactly {body, x}", back.Count())
+	}
+	if entry.Has(j) || back.Has(j) {
+		t.Error("a reach set holds the join itself")
+	}
+}
+
+// TestInclusiveJoinIncomingReachStopsAtTheScope pins what a nested subprocess contributes:
+// its own node, on the flow it feeds, and nothing inside it. Sequence flows do not cross a
+// scope boundary, so a token inside holds the join only through the subprocess's own
+// element instance, which sits in the join's scope.
+func TestInclusiveJoinIncomingReachStopsAtTheScope(t *testing.T) {
+	b := NewBuilder(1, "reach-nested", 1)
+	s := b.AddStartEvent()
+	split := b.AddInclusiveGateway()
+	a := b.AddTask()
+	sub := b.AddSubProcess()
+	b.PushScope(sub)
+	is := b.AddStartEvent()
+	it := b.AddTask()
+	ie := b.AddEndEvent()
+	b.Connect(is, it)
+	b.Connect(it, ie)
+	b.PopScope()
+	j := b.AddInclusiveGateway()
+	e := b.AddEndEvent()
+	b.Connect(s, split)
+	b.Connect(split, a)
+	b.Connect(split, sub)
+	b.Connect(a, j)
+	b.Connect(sub, j)
+	b.Connect(j, e)
+	cp, err := b.Build()
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	viaSub := reachOf(t, cp, j, sub)
+	if !viaSub.Has(sub) || viaSub.Has(a) {
+		t.Error("the subprocess's flow does not hold exactly its own branch")
+	}
+	for _, inner := range []int32{is, it, ie} {
+		if viaSub.Has(inner) || reachOf(t, cp, j, a).Has(inner) {
+			t.Errorf("a reach set holds inner node %d", inner)
+		}
+	}
+}
+
+// TestEveryInclusiveJoinHasItsReachSets is the completeness half: the engine reads the
+// sets for whatever inclusive join a token arrives at, and there is no fallback if they
+// are absent. So every such node in a built process must have one per incoming flow.
+func TestEveryInclusiveJoinHasItsReachSets(t *testing.T) {
 	b := NewBuilder(2, "many-joins", 1)
 	start := b.AddStartEvent()
 	split := b.AddInclusiveGateway()
@@ -525,12 +619,12 @@ func TestEveryInclusiveJoinHasItsReachSet(t *testing.T) {
 		t.Fatalf("Build: %v", err)
 	}
 	for _, join := range []int32{first, second} {
-		if cp.InclusiveJoinReach(join).Count() == 0 {
-			t.Errorf("inclusive join %d has no reach set; a join without one fires early", join)
+		if len(cp.IncomingReach(join)) != 2 {
+			t.Errorf("inclusive join %d lacks a reach set per incoming flow; a join without one fires early", join)
 		}
 	}
-	if !cp.InclusiveJoinReach(second).Has(first) {
-		t.Error("the second join does not see the first as an ancestor")
+	if !reachOf(t, cp, second, three).Has(first) || !reachOf(t, cp, second, four).Has(first) {
+		t.Error("the second join does not see the first upstream of both its flows")
 	}
 }
 
@@ -616,7 +710,7 @@ func TestNodeSetIsSafeToAskAboutAnything(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Build: %v", err)
 	}
-	set := cp.InclusiveJoinReach(join)
+	set := cp.IncomingReach(join)[0].Reach
 	for _, id := range []int32{-1, -1000, 1 << 20} {
 		if set.Has(id) {
 			t.Errorf("Has(%d) = true, want false for an id outside the graph", id)

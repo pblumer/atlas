@@ -63,6 +63,14 @@ Chosen option: **"No token can still arrive," counting in-flight tokens.**
   it emits `Completed` for every token parked on it and takes the outgoing
   flow(s) once (with inclusive-split semantics, since the gateway may also fork).
 
+> **Refined by ADR-0572 (2026-12-03).** The join no longer waits while any token sits on an
+> ancestor. It follows OMG BPMN 2.0.2 Table 13.3: a token holds it back only if it can reach an
+> incoming flow without a token and none with one, using per-flow reach sets that do not pass
+> the join. `NodesReaching`, later `InclusiveJoinReach`, and `TokenCanStillReach` are replaced by
+> `IncomingReach` and `TokenBlocksJoin`. Counting in-flight activations stays, for the reason
+> below. The rule is defined on cycles, so the consequence below that a join on a cycle "is not
+> yet modeled" no longer holds; two joins that wait only for each other still stop the instance.
+
 Counting in-flight commands is what makes two pass-through branches correct: when
 the first join token is processed, the second branch's join-activation command is
 still in the batch queue, so the first token waits; the second token then finds

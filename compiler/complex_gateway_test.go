@@ -52,7 +52,7 @@ func TestComplexGatewayCompilesWithPerFlowReach(t *testing.T) {
 			gID = id
 		}
 	}
-	reach := cp.ComplexIncomingReach(gID)
+	reach := cp.IncomingReach(gID)
 	if len(reach) != 2 {
 		t.Fatalf("%d incoming reach sets, want 2", len(reach))
 	}

@@ -4058,12 +4058,12 @@ func (parallelGatewayBehavior) OnCompleting(c *ProcessingContext, key uint64, ei
 
 // inclusiveGatewayBehavior: an OR gateway. As a split (one incoming) it fires at
 // once, taking every outgoing flow whose condition holds (or the default). As a
-// join (several incoming) it waits until no token could still arrive *in its own
-// execution scope* — no active token upstream and none in flight toward it — then
-// consumes every token parked on it in that scope and fires the outgoing flow(s)
-// once (ADR-0277). That "no more can arrive" test is
-// what distinguishes it from a parallel join, which waits for a fixed count: an
-// inclusive join waits only for the branches the split actually took.
+// join (several incoming) it waits, *in its own execution scope* (ADR-0277), while a
+// token could still arrive on an incoming flow that has none and could not arrive on
+// one that has (Table 13.3, ADR-0572), then consumes one token per occupied flow and
+// fires the outgoing flow(s). That test is what distinguishes it from a parallel join,
+// which waits for a fixed count: an inclusive join waits only for the branches the
+// split actually took.
 type inclusiveGatewayBehavior struct{}
 
 func (inclusiveGatewayBehavior) OnActivated(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {
@@ -4080,34 +4080,45 @@ func (inclusiveGatewayBehavior) OnActivated(c *ProcessingContext, key uint64, ei
 // 13.3 states it as a condition on the instance's tokens, not as something only an
 // arrival triggers, so a branch that ends elsewhere can be what lets a parked join fire.
 // key and ei are any one of the arrivals parked on the join; the rule reads all of them.
+//
+// The rule is Table 13.3's path rule (ADR-0572): the join fires unless a token can reach
+// an incoming flow without a token and none with one. A token that could also arrive on
+// an occupied flow does not hold the join back; it belongs to a later activation.
 func fireInclusiveJoinIfReady(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {
 	cp := c.process(ei.ProcessDefKey)
-	// Join: park until nothing more can arrive at this gateway.
-	if c.TokenCanStillReach(ei.ProcessInstanceKey, ei.FlowScopeKey, ei.ElementId, cp.InclusiveJoinReach(ei.ElementId)) {
-		return
-	}
-	// Route before consuming: a join that cannot decide must leave every arrival
-	// parked, or the tokens are gone and the incident has nothing to resume (F08).
-	// Once, not per firing: the conditions read variables nothing below changes.
-	flows, fork, ok := inclusiveRouteOrPark(c, key, ei)
-	if !ok {
-		return
-	}
-	// One token per occupied incoming flow, per firing — §13.4 again, with the
-	// inclusive gateway's "the flows that have one" in place of the parallel one's
-	// "every flow". Repeated until nothing is left, because nothing more can arrive:
-	// a surplus set that waited here would wait for an arrival that will never come,
-	// where a parallel join's surplus is right to wait (ADR-0290).
+	reach := cp.IncomingReach(ei.ElementId)
+	var flows []int32
+	var fork, routed bool
+	// One token per occupied incoming flow, per firing — §13.4, with the inclusive
+	// gateway's "the flows that have one" in place of the parallel one's "every flow"
+	// (ADR-0290). The rule is tested again before every firing: a firing empties the
+	// flows it consumed the last token of, and a token that could reach only those and
+	// the still-empty ones did not block before and may block now. A surplus left behind
+	// waits for the arrival or the re-check (ADR-0551) that releases it.
 	//
 	// Every firing consumes at least one waiting token and nothing arrives while this
 	// runs — an activation is a queued command, not an immediate one — so the tokens
 	// waiting at the start bound the number of firings. The loop re-scans; it cannot
 	// run on.
 	for range len(c.ArrivalsOnNode(ei.ProcessInstanceKey, ei.FlowScopeKey, ei.ElementId)) {
-		set := c.OldestPerFlow(c.ArrivalsOnNode(ei.ProcessInstanceKey, ei.FlowScopeKey, ei.ElementId))
-		if len(set) == 0 {
+		arrivals := c.ArrivalsOnNode(ei.ProcessInstanceKey, ei.FlowScopeKey, ei.ElementId)
+		if len(arrivals) == 0 {
 			return
 		}
+		if inclusiveJoinBlocked(c, ei, reach, arrivals) {
+			return
+		}
+		if !routed {
+			// Route before consuming: a join that cannot decide must leave every arrival
+			// parked, or the tokens are gone and the incident has nothing to resume (F08).
+			// Once, not per firing: the conditions read variables nothing below changes.
+			var ok bool
+			if flows, fork, ok = inclusiveRouteOrPark(c, key, ei); !ok {
+				return
+			}
+			routed = true
+		}
+		set := c.OldestPerFlow(arrivals)
 		// A firing after the first consumes tokens this arrival is not among, so the
 		// continuation is a fresh token descending from the one consumed on its flow —
 		// as at the parallel join, and unlike the old code, which carried this arrival's
@@ -4119,6 +4130,24 @@ func fireInclusiveJoinIfReady(c *ProcessingContext, key uint64, ei *model.Elemen
 			activateElement(c, &continuation, flowID, fork)
 		}
 	}
+}
+
+// inclusiveJoinBlocked applies Table 13.3 to the join ei waits on, given the arrivals
+// parked on it: a flow is satisfied when one of them came in on it (ADR-0572).
+func inclusiveJoinBlocked(c *ProcessingContext, ei *model.ElementInstanceValue, reach []compiler.FlowReach, arrivals []Arrival) bool {
+	satisfied := c.p.joinSatBuf[:0]
+	for _, fr := range reach {
+		occupied := false
+		for _, a := range arrivals {
+			if a.Flow == fr.Flow {
+				occupied = true
+				break
+			}
+		}
+		satisfied = append(satisfied, occupied)
+	}
+	c.p.joinSatBuf = satisfied
+	return c.TokenBlocksJoin(ei.ProcessInstanceKey, ei.FlowScopeKey, ei.ElementId, reach, satisfied)
 }
 
 func (inclusiveGatewayBehavior) OnCompleting(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {

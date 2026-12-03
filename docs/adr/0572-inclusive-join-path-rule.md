@@ -1,7 +1,7 @@
 # ADR-0572: Fire the inclusive join by Table 13.3's path rule
 
-- **Status:** Proposed
-- **Implementation:** Not started
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-12-02
 - **Deciders:** Patrick Blumer (programme owner, BPMN conformance)
 - **Open question:** how other engines decide the join. Camunda 7, Zeebe and bpmn-engine were not
@@ -177,6 +177,31 @@ One PR:
   pointing here.
 
 The full check sequence in `AGENTS.md` must be green.
+
+> **Implementation status (2026-12-03).** Accepted by the programme owner and landed in one PR.
+>
+> - **Compiler.** `IncomingReach(node)` gives the per-flow reach sets of every inclusive join and
+>   every complex gateway (`computeIncomingReach`, formerly the complex gateway's
+>   `computeComplexReach`). `InclusiveJoinReach` and its union set are removed: nothing else read
+>   them. Compiler tests cover a structured join, a join on a cycle (the loop's nodes are in the
+>   back flow's set only) and a nested subprocess (inner nodes are in no set).
+> - **Engine.** `TokenBlocksJoin` is the shared test; it replaces `TokenCanStillReach` and
+>   `TokenBlocksComplexReset`. A complex gateway's reset passes its marked and occupied flows as
+>   satisfied, an inclusive join the flows with an arrival parked on it. `fireInclusiveJoinIfReady`
+>   tests the rule before every firing and routes once, before the first. The satisfied flags live
+>   in a processor-owned buffer.
+> - **Tests.** Engine: the earlier firing, the extra firing (x to b), the re-test between firings,
+>   and the per-flow test on in-flight tokens, including the join's own activation;
+>   ADR-0033's pass-through test still passes unchanged. Conformance: the first characterisation
+>   test is now the Table 13.3 oracle in both variants, a cyclic oracle (a loop token that can
+>   return only to an occupied flow does not hold the join), the vicious circle as FLOW-06's stated
+>   limit, and a CON3 restart with the join parked, a blocking token and a token that can also
+>   reach the occupied flow. Mutation checks: testing the rule only before the first firing,
+>   ignoring satisfied flows, and ignoring the join's own in-flight activation each make tests fail.
+> - **Unchanged and still open.** A boundary event is not an edge from its host in the reach sets,
+>   under the old rule and the new one: a token on a host reaches what the host's outgoing flows
+>   reach, not what its boundary events reach. The Design view's token simulation still joins by
+>   quiescence. The open question on other engines stands.
 
 ## Pros and cons of the options
 

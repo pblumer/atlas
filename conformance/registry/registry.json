@@ -106,12 +106,14 @@
         "conformance/normative_joins_test.go:TestCON2InclusiveJoinFiresWhenItsUpstreamTokenIsInterrupted",
         "conformance/normative_joins_test.go:TestCON2InclusiveJoinRecheckRaisesNoSecondIncident",
         "conformance/normative_joins_test.go:TestCON3InclusiveJoinRecoversWithABranchParked",
-        "conformance/normative_joins_test.go:TestCON2InclusiveJoinWaitsForATokenThatCanAlsoReachAnOccupiedFlow"
+        "conformance/normative_joins_test.go:TestCON2InclusiveJoinFiresForATokenThatCanAlsoReachAnOccupiedFlow",
+        "conformance/normative_joins_test.go:TestCON2InclusiveJoinFiresAgainWhenTheTokenTakesTheEmptyFlow",
+        "conformance/normative_joins_test.go:TestCON3InclusiveJoinRecoversUnderThePathRule"
       ],
       "scenarioIds": [
         "inclusive-gateway"
       ],
-      "limitations": "`inclusive-gateway`; ADR-0033 limits cycles. Since ADR-0551 part 1 a parked join is re-checked when a token leaves its instance (Table 13.3 states activation as a condition on the tokens), so a branch that ends elsewhere or is interrupted no longer hangs it; a hang that predates the upgrade with nothing else live is not released automatically. Atlas also blocks on any ancestor token, stricter than the Table 13.3 path rule: characterised by a CON2 test, ADR-0572 proposes adopting the rule.",
+      "limitations": "`inclusive-gateway`; ADR-0033 limits cycles. Since ADR-0551 part 1 a parked join is re-checked when a token leaves its instance (Table 13.3 states activation as a condition on the tokens), so a branch that ends elsewhere or is interrupted no longer hangs it; a hang that predates the upgrade with nothing else live is not released automatically. Since ADR-0572 the join fires by the Table 13.3 path rule: a token blocks only if it can reach an incoming flow without a token and none with one (CON2 oracles in both variants, CON3 restart).",
       "reviewState": "provisional"
     },
     {
@@ -120,17 +122,20 @@
       "conformanceClass": "process-execution",
       "clause": "13.4",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "partial",
       "verification": "package-tested",
       "sourceRefs": [
-        "compiler/validation.go",
-        "compiler/process.go"
+        "compiler/process.go",
+        "engine/context.go",
+        "engine/behavior.go"
       ],
       "testRefs": [
+        "compiler/parse_test.go:TestInclusiveJoinIncomingReachOnACycle",
+        "conformance/normative_joins_test.go:TestCON2InclusiveJoinOnACycleIsNotHeldByALoopTokenThatReturnsToAnOccupiedFlow",
         "conformance/normative_joins_test.go:TestCON2InclusiveJoinsThatWaitForEachOtherDeadlock"
       ],
       "scenarioIds": [],
-      "limitations": "ADR-0033 declares cycles unmodelled. Two joins that each wait only for the other stop the instance (characterised by a CON2 test); the literal Table 13.3 formula blocks them the same way. ADR-0572 proposes the per-flow rule, which is defined on cycles.",
+      "limitations": "Since ADR-0572 the join uses Table 13.3's per-flow rule, which is defined on cycles: paths through the join do not count (compiler and CON2 cyclic oracle). Stated limit: two joins that each wait only for the other stop the instance, as the literal formula leaves them (CON2 test).",
       "reviewState": "provisional"
     },
     {

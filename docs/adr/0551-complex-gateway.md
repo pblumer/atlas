@@ -279,6 +279,11 @@ phase, so the deployed model would run differently from the one drawn.
 > instance needs releasing. A new hang of this kind cannot arise since part 1. Should one be found
 > there, it is terminated or migrated by hand. An operator action with a listing was drafted and
 > withdrawn for this reason.
+>
+> **Renamed by ADR-0572 (2026-12-03).** The inclusive join now uses the reset's per-flow rule.
+> `ComplexIncomingReach` is `IncomingReach`, computed for inclusive joins too, and
+> `TokenBlocksComplexReset` is the shared `TokenBlocksJoin`; the reset's behaviour is unchanged.
+> `TokenCanStillReach` is removed.
 
 1. **PR 1 — join re-check (Part 1).**
    - Engine change, with `engine` unit tests for an end event, a termination and an interrupting

@@ -311,10 +311,11 @@ func TestTheOrdinaryJoinIsUnchanged(t *testing.T) {
 }
 
 // TestAnInclusiveJoinResolvesItsSurplusAtOnce is the same rule on the OR join, and
-// the one place it comes out differently. An inclusive join fires when nothing more
-// can arrive — so a token left over after one firing is waiting for an arrival that
-// will never come. It resolves every set it holds, then and there, rather than
-// parking a surplus the way a parallel join rightly does.
+// the one place it comes out differently. An inclusive join fires when no token can
+// still reach an incoming flow without a token and none with one (Table 13.3,
+// ADR-0572) — so a token left over after one firing, with nothing left upstream, is
+// waiting for an arrival that will never come. It resolves every set it holds, then
+// and there, rather than parking a surplus the way a parallel join rightly does.
 //
 //	start → split ⇉ a1, a2 ─→ merge ─→ join ─→ after
 //	              ⇉ b ────────────────↗
@@ -359,7 +360,7 @@ func TestAnInclusiveJoinResolvesItsSurplusAtOnce(t *testing.T) {
 	}
 
 	// Three tokens, two flows: one complete pair and one leftover that is alone on
-	// its flow. Both are firings, because nothing more is coming.
+	// its flow. Both are firings, because nothing can still reach the empty flow.
 	if n := len(activatableJobs(t, h.store, afterType)); n != 2 {
 		t.Fatalf("downstream jobs = %d, want 2 — the pair and the leftover both fire", n)
 	}

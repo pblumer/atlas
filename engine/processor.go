@@ -142,6 +142,9 @@ type Processor struct {
 	// Reused across joins, like the buffers above.
 	arrivalBuf []Arrival
 	joinSetBuf []Arrival
+	// joinSatBuf holds, per incoming flow of the join being decided, whether that flow
+	// is satisfied (ADR-0572). Reused across decisions, like the buffers above.
+	joinSatBuf []bool
 	fatalErr   error
 
 	// halted is set, once and for good, when a batch could not be made durable; see
