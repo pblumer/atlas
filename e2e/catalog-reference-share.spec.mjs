@@ -4,9 +4,12 @@
 // Nothing refuses a catalogue made mostly of references, and nothing should: what
 // belongs in it is the owner's call. What the screen owes them is that the drift is
 // visible — a catalogue that slowly turns into a list of links says so in the line
-// its products section shows while folded, and each reference is marked in the list
+// the products tab shows, and each reference is marked in the list
 // with the host it leads to instead of a process it does not have.
 import { test, expect } from "@playwright/test";
+
+// The line the products tab carries under its title.
+const SUM = '.cat-tabs > [data-tab="products"] .cat-tab-sum';
 
 const open = async (page, references) => {
   const errors = [];
@@ -32,7 +35,7 @@ test("the products section says how many of its products are references", async 
   // Six of the harness's twenty-four products: a quarter.
   await open(page, ["p2", "p3", "p5", "p7", "p11", "p13"]);
   const section = page.locator('section[data-section="products"]');
-  await expect(section.locator(".cat-sec-sum")).toContainText("6 references to other portals (25 %)");
+  await expect(page.locator(SUM)).toContainText("6 references to other portals (25 %)");
   await expect(section.locator("[data-reference-share]")).toContainText("6 references to other portals (25 %)");
 
   // Each is marked in the list, with where it leads in place of a process.
@@ -45,13 +48,13 @@ test("the products section says how many of its products are references", async 
 test("a catalogue without references says nothing about them", async ({ page }) => {
   await open(page, []);
   const section = page.locator('section[data-section="products"]');
-  await expect(section.locator(".cat-sec-sum")).not.toContainText("reference");
+  await expect(page.locator(SUM)).not.toContainText("reference");
   await expect(section.locator("[data-reference-share]")).toHaveCount(0);
   await expect(page.locator(".product-list tbody tr.reference-row")).toHaveCount(0);
 });
 
 test("one reference is said in the singular", async ({ page }) => {
   await open(page, ["p2"]);
-  await expect(page.locator('section[data-section="products"] .cat-sec-sum'))
+  await expect(page.locator(SUM))
     .toContainText("1 reference to other portals (4 %)");
 });

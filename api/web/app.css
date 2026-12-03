@@ -870,9 +870,18 @@ main { padding: 22px; max-width: 1120px; margin: 0 auto; }
 /* Stacked, a side form keeps the measure every other card on this page keeps, and the
    air that separates it from the list above. The column below takes both away. */
 .cat-side > .card { margin-top: 18px; max-width: 640px; }
+/* The products a catalogue row matched, under its count, while the Products column's
+   filter searches them (catalog-admin.js, wireProductSearch). A list with no bullets:
+   each entry is a name over its id, the shape the Catalogue column beside it has. */
+.cat-prod-hits { margin-top: 4px; white-space: normal; }
+.cat-prod-hits ul { list-style: none; margin: 0; padding: 0; }
+.cat-prod-hits li { margin: 0 0 4px; }
 /* Which row the open panel belongs to: the panel is directly under it, and the same
    tint joins the two. */
-.product-list tr.editing > td { background: var(--accent-soft); }
+.product-list tr.editing > td,
+/* The product an address named, where it has no editor to open (catalog-admin.js,
+   focusProduct): the tint an open editor's row carries, without the editor. */
+.product-list tr.product-focus > td { background: var(--accent-soft); }
 .product-list tr.product-edit-row > td { padding: 0 8px 14px; background: var(--accent-soft); white-space: normal; }
 .product-list tr.product-edit-row .card { margin: 0; }
 @media (min-width: 1400px) {
@@ -4734,32 +4743,48 @@ tr[hidden] { display: none; }
 .adopt-row.muted { cursor: default; }
 .modal-actions { display: flex; align-items: center; gap: 8px; }
 
-/* The catalogue page (catalog-admin.js pageSection): one <details> per step — products,
-   descriptions, assemble, publish — and then the catalogue's own settings. The summary
-   is the step's number, its heading and a line of what it holds, the look of the
-   Events page's sections. The body puts the controls first and the explanation in a
-   column beside them, where a paragraph is read next to what it explains; stacked
-   below the breakpoint, the explanation comes first, since a narrow screen is read top
-   to bottom. Colours are the console's tokens only, so a theme reaches it. */
+/* The catalogue page (catalog-admin.js catalogTabs): one tab per step — products,
+   descriptions, assemble, publish — and, set apart at the end of the row, one for the
+   catalogue's own settings and maintenance, whose topics are a second, plainer row of
+   tabs inside it. A step's tab is its number, its title and a line of what it holds,
+   so the row answers what each step holds without opening it. A panel puts the
+   controls first and the explanation in a column beside them, where a paragraph is
+   read next to what it explains; stacked below the breakpoint, the explanation comes
+   first, since a narrow screen is read top to bottom. A row too wide for its screen
+   scrolls sideways rather than wrapping, so a tab never sits under the one before it.
+   Colours are the console's tokens only, so a theme reaches it. */
 .cat-steps-intro { max-width: 72ch; margin: 0 0 6px; }
-.cat-section { border-top: 1px solid var(--border); padding: 10px 0 4px; }
-.cat-section:last-child { border-bottom: 1px solid var(--border); }
-.cat-sec-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 4px 0; }
-.cat-sec-head h2 { margin: 0; font-size: 15px; }
+.cat-tabs, .cat-subtabs {
+  display: flex; align-items: stretch; gap: 2px; overflow-x: auto;
+  border-bottom: 1px solid var(--border); scrollbar-width: thin;
+}
+.cat-tabs { margin-top: 10px; }
+.cat-subtabs { margin-top: 2px; }
+.cat-tab {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; flex: none;
+  padding: 8px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  color: var(--muted); text-decoration: none; white-space: nowrap;
+}
+.cat-tab:hover { color: var(--text); text-decoration: none; }
+.cat-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px 4px 0 0; }
+.cat-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+.cat-tab-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.cat-subtabs .cat-tab-title { font-weight: 500; }
+.cat-subtabs .cat-tab.active .cat-tab-title { font-weight: 600; }
+.cat-tab-sum { font-size: 12px; color: var(--muted); }
+.cat-tab.danger, .cat-tab.danger:hover { color: var(--danger); }
+.cat-tab.danger.active { border-bottom-color: var(--danger); }
+.cat-tabs-gap { flex: 1 0 12px; }
 .cat-sec-step {
   display: inline-flex; align-items: center; justify-content: center;
   width: 22px; height: 22px; border-radius: 50%;
   background: var(--accent-soft); color: var(--accent-text); font-size: 12px; font-weight: 600;
 }
-.cat-sec-sum { font-size: 13px; }
-.cat-section.danger > .cat-sec-head h2 { color: var(--danger); }
-.cat-more-head {
-  margin: 28px 0 0; padding-bottom: 6px; font-size: 13px; letter-spacing: 0.02em;
-  text-transform: uppercase; color: var(--muted);
-}
+.cat-tab.active .cat-sec-step { background: var(--accent); color: var(--accent-ink); }
+.cat-section[hidden], .cat-upkeep[hidden] { display: none; }
 .cat-sec-body {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 28px;
-  grid-template-areas: "about" "main"; padding: 8px 0 14px;
+  grid-template-areas: "about" "main"; padding: 14px 0;
 }
 .cat-sec-main { grid-area: main; min-width: 0; }
 /* A form keeps a measure: a text field a metre wide is harder to read, not easier. */

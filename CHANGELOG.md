@@ -13,6 +13,15 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **Products are found from the list of catalogues.** The Products column's filter on the
+  catalogue list searches the products the catalogues offer — every name in every language, and the
+  id — instead of only the count. The list keeps the catalogues that offer a match, and each row
+  names the products that matched, up to eight and a count of the rest. Each match opens the
+  product itself: a new address, `#/catalog/c/<catalogue>/p/<product>`, opens the catalogue with
+  its products tab open and that product's editor open beneath its row. A product whose
+  home catalogue somebody else maintains is found by its id. Lists that
+  draw more than a cell shows can follow the shared column filter through a new `dt-apply` event
+  (`api/web/table.js`), which also fires when a box is emptied by its cross or by Escape.
 - **The Complex Gateway runs.** `<complexGateway>` no longer refuses the deploy; it runs both phases
   of BPMN 2.0.2 Table 13.5. Its activation condition reads `activatedFlows`, the number of incoming
   flows with a token, and `activationCount`, the tokens waiting per incoming flow id; when it holds,
@@ -40,6 +49,18 @@ _Changed_ / _Removed_ for each version.
   that each wait only for the other still stop the instance, as the rule leaves them. The inclusive
   join and the complex gateway's reset now share one rule and one implementation. The Design
   view's token simulation still joins by the old rule (ADR-0572).
+- **A catalogue's page is a row of tabs.** The four steps — Products, Descriptions, Assemble,
+  Publish — are tabs in that order, each saying its number and what it holds, and the catalogue's
+  settings and maintenance are one more tab at the end of the row, with its topics as a second row
+  inside it. The tab open is part of the address, `#/catalog/c/<catalogue>/<tab>`, so a link or a
+  bookmark leads to it, a reload stays on it and Back returns to the tab before; switching tabs
+  keeps what was typed in the others. The sections no longer fold
+  ([ADR-0573](docs/adr/0573-catalogue-page-in-tabs.md)).
+- **Panorama and variable references open the product itself.** A product node's *Open in
+  Catalogue* in Panorama and a product or position chip in an instance's Variables tab used to
+  open only the product's home catalogue. Both now lead to `#/catalog/c/<catalogue>/p/<product>`,
+  which opens that catalogue with the product's editor open, the address the catalogue list's
+  product search already uses. A position leads to its product; the variant is edited inside it.
 
 ### Fixed
 - **An inclusive join no longer waits for a branch that ended elsewhere.** A join fires when no

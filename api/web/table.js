@@ -37,6 +37,13 @@
 // its own — a section title, or a note that a group is empty — always stays. While any
 // filter is set the table carries `dt-filtered`, so a view can show a match it would
 // otherwise keep folded away.
+//
+// After every pass — a term typed, a box emptied by its cross or by Escape, the rows
+// rebuilt — the table fires a `dt-apply` event whose detail carries `filters`, the
+// terms per column as they were matched (trimmed, lower-cased, "" for none). A view
+// that searches more inside a cell than the cell shows — the catalogue list matches
+// a catalogue's products by name and lists the ones that matched — draws that from
+// the event rather than from the input's own events, which a cleared box never fires.
 
 import { t } from "./i18n.js";
 
@@ -294,6 +301,16 @@ export function enhanceTable(table, opts = {}) {
     } finally {
       if (obs) obs.observe(tbody, { childList: true });
     }
+    // After the observer is back: what a listener changes inside a cell is not a
+    // change to the rows, and the observer watches only the rows.
+    table.dispatchEvent(new CustomEvent("dt-apply", { detail: { filters: currentFilters() } }));
+  }
+
+  function currentFilters() {
+    return [...frow.cells].map((c) => {
+      const inp = c.querySelector(".dt-filter");
+      return inp ? inp.value.trim().toLowerCase() : "";
+    });
   }
 
   // Re-apply the current sort and filters whenever the view rebuilds its rows (a

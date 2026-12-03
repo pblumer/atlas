@@ -119,7 +119,11 @@ export function createRefResolver({ api, mayUse = () => true, onLoad = () => {} 
           kind: "product", id: value, name: textIn(it.texts) || itemId,
           variant: variantId ? (variant && textIn(variant.texts)) || variantId : "",
           catalog: it.homeCatalog || "",
-          href: it.homeCatalog && mayUse("productmanager") ? `#/catalog/c/${encodeURIComponent(it.homeCatalog)}` : "",
+          // The product itself, in the catalogue it is edited through, with its editor
+          // open (catalog-admin.js focusProduct) — a position leads to its product too,
+          // since a variant is edited inside it.
+          href: it.homeCatalog && mayUse("productmanager")
+            ? `#/catalog/c/${encodeURIComponent(it.homeCatalog)}/p/${encodeURIComponent(itemId)}` : "",
         };
       }
     }

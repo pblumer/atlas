@@ -189,11 +189,16 @@ export async function viewCatalogs({ api, toast, view, isSuperseded }) {
   let translation = null;
   let mappings = null;
   let accounts = null;
+  // The products, so the list can be searched by what the catalogues offer and not
+  // only by what they are called. null is "could not be read": the search then
+  // matches product ids, which is what a catalogue itself holds, rather than nothing.
+  let products = null;
   // null means the directory could not be read, which is different from an empty
   // one: the first degrades to typed ids, the second says there are no groups yet.
   let dir = null;
   try {
     cats = (await api("GET", "/api/v1/catalogs")) || [];
+    products = await api("GET", "/api/v1/catalog-products").catch(() => null);
     dir = await api("GET", "/api/v1/principals").catch(() => null);
     // Which approval rules reach nobody. null is "could not be read", which the
     // card below says out loud rather than rendering as "nothing is wrong".
@@ -215,12 +220,15 @@ export async function viewCatalogs({ api, toast, view, isSuperseded }) {
   }
   if (isSuperseded()) return;
 
-  const rows = cats.map((c) => `<tr>
+  const offers = catalogOffers(cats, products);
+  const rows = cats.map((c) => `<tr data-cat="${esc(c.id)}">
     <td><a href="#/catalog/c/${encodeURIComponent(c.id)}">${esc(textOf(c.texts, c.languages, c.id))}</a>
       <div class="muted">${esc(c.id)}</div></td>
     <td>${c.rank}</td>
     <td>${esc((c.languages || []).join(", ")) || "—"}</td>
-    <td>${(c.items || []).length}</td>
+    <td data-sort="${(c.items || []).length}"
+      data-filter="${esc(productFilterText(c, offers.get(c.id)))}">${(c.items || []).length}<div
+      class="cat-prod-hits" hidden></div></td>
     <td>${(c.groups || []).length
     ? esc((c.groups || []).map((g) => nameOfPrincipal(dir, g)).join(", "))
     : "<span class='muted'>nobody yet</span>"}</td>
@@ -236,9 +244,10 @@ export async function viewCatalogs({ api, toast, view, isSuperseded }) {
       they reach wins — so two catalogues may not share a rank. A catalogue naming no
       group reaches <b>nobody</b>: the dangerous default is the one where a catalogue
       somebody is still filling is already open to everybody.</p>
+    ${cats.length ? `<p class="muted cat-prod-search-hint" style="max-width:62ch">${esc(t("catalog.list.productSearch"))}</p>` : ""}
     <div class="cat-cols">
       <div class="cat-main">
-        ${cats.length ? `<table class="table">
+        ${cats.length ? `<table class="table cat-list">
           <thead><tr><th>Catalogue</th><th>Rank</th><th>Languages</th><th>Products</th><th>Audience</th><th>Changed</th></tr></thead>
           <tbody>${rows}</tbody></table>`
     : `<div class="empty"><p>No catalogue yet. The one beside it is the first.</p></div>`}
@@ -265,6 +274,7 @@ export async function viewCatalogs({ api, toast, view, isSuperseded }) {
     ${translationCard(translation)}
     ${deliveryCard()}`;
 
+  wireProductSearch(view.querySelector("table.cat-list"), offers);
   wireImport({ api, toast, view });
   wireDelivery({ api, view });
   wireMappings({ api, toast, view, dir, accounts, redraw });
@@ -286,6 +296,97 @@ export async function viewCatalogs({ api, toast, view, isSuperseded }) {
       location.hash = `#/catalog/c/${encodeURIComponent(c.id)}`;
     } catch (err) {
       toast(err.message, "err");
+    }
+  });
+}
+
+// ---------- Finding a product from the list ----------
+//
+// Somebody looking for a product rarely knows which catalogue offers it, and the
+// list of catalogues only said how many products each had. So the Products column's
+// filter searches the products themselves — every name in every language, and the
+// id — and a row that matched names the products that did.
+//
+// It is the column's own filter and not a box above the table (ADR-0286): the
+// question "which catalogues offer this" is a narrowing of this list, and a second
+// search over it would be a second way to narrow it that behaves differently. What
+// the filter cannot do by itself is say *which* product matched, and that is the
+// part drawn here.
+
+// PRODUCT_COL is the Products column of the list: the cell that carries the search
+// text and the matches. Spelled once, for the header and the listener to agree on.
+const PRODUCT_COL = 3;
+
+// PRODUCT_HITS is how many matches a row names before it counts the rest: a term of
+// one letter matches most of a large catalogue, and a cell listing all of them would
+// push every other catalogue off the screen.
+const PRODUCT_HITS = 8;
+
+// catalogOffers resolves each catalogue's product ids to what the search needs: the
+// name shown, every text matched, and the id. A product the caller cannot read — its
+// home is a catalogue somebody else maintains, or the list did not answer — is still
+// offered here, and is found by its id rather than missing from the search.
+function catalogOffers(cats, products) {
+  const byID = new Map((products || []).map((p) => [p.id, p]));
+  const out = new Map();
+  for (const c of cats) {
+    out.set(c.id, (c.items || []).map((iid) => {
+      const p = byID.get(iid);
+      const texts = Object.values((p && p.texts) || {}).filter(Boolean);
+      return {
+        id: iid,
+        name: p ? textOf(p.texts, c.languages, iid) : iid,
+        texts,
+        hay: [iid, ...texts].join("\u0000").toLowerCase(),
+      };
+    }));
+  }
+  return out;
+}
+
+// productFilterText is what the Products column is filtered on: the count it shows,
+// so a count typed there still finds its row, then every product's id and names.
+function productFilterText(c, offered) {
+  return [String((c.items || []).length), ...(offered || []).flatMap((o) => [o.id, ...o.texts])].join(" ");
+}
+
+// productMatches lists the products of one catalogue the term matches, in the
+// catalogue's order. Matched one product at a time, unlike the column filter, which
+// matches the cell's whole text: a term spanning the end of one name and the start of
+// the next keeps the row there, and naming no product for it is the honest answer.
+function productMatches(offered, term) {
+  if (!term) return [];
+  return (offered || []).filter((o) => o.hay.includes(term));
+}
+
+// productHitsHTML draws the matches of one row. A product found by a name in another
+// language than the one shown says that name too, or the row would name a product
+// with nothing in it like what was typed.
+function productHitsHTML(catID, hits, term) {
+  const shown = hits.slice(0, PRODUCT_HITS).map((o) => {
+    const other = o.name.toLowerCase().includes(term) || o.id.toLowerCase().includes(term)
+      ? "" : o.texts.find((x) => x.toLowerCase().includes(term)) || "";
+    return `<li><a href="#/catalog/c/${encodeURIComponent(catID)}/p/${encodeURIComponent(o.id)}">${esc(o.name)}</a>${other
+      ? ` <span class="muted">(${esc(other)})</span>` : ""}<div class="muted">${esc(o.id)}</div></li>`;
+  }).join("");
+  const rest = hits.length - PRODUCT_HITS;
+  return `<ul>${shown}</ul>${rest > 0 ? `<div class="muted">${esc(t("catalog.list.productHitsMore", { n: rest }))}</div>` : ""}`;
+}
+
+// wireProductSearch redraws the matches whenever the list is filtered. It listens to
+// the table's own pass (table.js, dt-apply) rather than to the input: a box emptied by
+// its cross or by Escape fires no input event, and the matches of a search nobody is
+// running any more must not stay on the screen.
+function wireProductSearch(table, offers) {
+  if (!table) return;
+  table.addEventListener("dt-apply", (e) => {
+    const term = (e.detail && e.detail.filters && e.detail.filters[PRODUCT_COL]) || "";
+    for (const row of table.tBodies[0].rows) {
+      const box = row.querySelector(".cat-prod-hits");
+      if (!box) continue;
+      const hits = productMatches(offers.get(row.dataset.cat), term);
+      box.hidden = hits.length === 0;
+      box.innerHTML = hits.length ? productHitsHTML(row.dataset.cat, hits, term) : "";
     }
   });
 }
@@ -1181,7 +1282,7 @@ const maxDaysFrom = (f) => {
 
 // ---------- One catalogue ----------
 
-export async function viewCatalogDetail({ api, apiBytes, toast, view, isSuperseded, me, enforced }, id) {
+export async function viewCatalogDetail({ api, apiBytes, toast, view, isSuperseded, me, enforced }, id, focus, wanted) {
   let cat, items, releases, processes, forms, dir, people, unpublished, apps;
   try {
     [cat, items, releases, processes, forms, dir, people, unpublished, apps] = await Promise.all([
@@ -1260,18 +1361,8 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
   // every edit made here, so the page says where and locks what it would refuse.
   const held = cat.maintainedIn || null;
 
-  view.innerHTML = `
-    <div class="row">
-      <h2 style="margin:0">${esc(textOf(cat.texts, langs, cat.id))}</h2>
-      <span class="muted">${esc(cat.id)}</span>
-    </div>
-    <p><a href="#/catalog">← All catalogues</a></p>
-    ${held ? maintainedBanner(held, mayTheme(me, enforced)) : ""}
-    <p class="muted cat-steps-intro">Four steps, in the order a catalogue is filled: put
-      products in, describe them, assemble them, publish. Each section folds away; this
-      browser remembers which ones you keep open.</p>
-
-    ${pageSection("products", "1", "Products", [
+  const steps = [
+    pageSection("products", "1", "Products", [
     `${offered.length} offered`,
     drafts ? `${drafts} not active` : "",
     missing ? `${missing} not defined` : "",
@@ -1285,8 +1376,8 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
       worth asking whether some of them are things Atlas could fulfil.</p>` : ""}
     <p>Everything offered here is orderable once this catalogue is published — a product
       in <b>draft</b> or <b>withdrawn</b> state is not.</p>
-    <p>Tick products in the first column to export only those (section
-      <i>Export and import</i>).</p>`, `<div class="product-list">
+    <p>Tick products in the first column to export only those (tab
+      ${tabLink(cat.id, "transfer", "Export and import")}).</p>`, `<div class="product-list">
       ${offered.length ? `<div class="product-table"><table class="table">
         <thead><tr><th aria-label="Export"></th><th>Product</th><th>State</th><th>Approval</th><th>Provisioned by</th><th></th></tr></thead>
         <tbody>${offered.map((iid) => productRow(byID[iid], iid, langs, offered.length > 1)).join("")}</tbody></table></div>`
@@ -1304,24 +1395,24 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
         <div class="product-editor"></div>
         <div class="assemble-editor"></div>
       </div>
-    </div>`)}
+    </div>`),
 
-    ${pageSection("content", "2", "Descriptions", [
+    pageSection("content", "2", "Descriptions", [
     bound ? `${bound} from the wiki` : "written here",
   ], `<p>A product's name, description, keywords and picture are written in its editor
-      (section <i>Products</i>, <b>Edit</b>).</p>
+      (tab ${tabLink(cat.id, "products", "Products")}, <b>Edit</b>).</p>
     <p>Where a content source is configured, a product can take them from a wiki page
       instead: one page per language, its child pages appended. While it is linked those
       fields are read-only here, and the product owner maintains them in the wiki.</p>
     <p>${esc(t("content.catalog.intro"))}</p>`, `<div class="content-catalog"></div>
       ${bound ? "" : `<p class="muted cat-content-none">${esc(t("content.catalog.none"))}
-        Link a product to a wiki page in its editor.</p>`}`)}
+        Link a product to a wiki page in its editor.</p>`}`),
 
-    ${pageSection("relations", "3", "Assemble", [
+    pageSection("relations", "3", "Assemble", [
     edges.length ? `${edges.length} relation${edges.length === 1 ? "" : "s"}` : "no relations",
   ], `<p>Three different questions, kept apart. <b>Structure</b> says what belongs to
-      what — assemble it per product with <b>Assemble</b> in its row (section
-      <i>Products</i>). <b>Precedence</b> says what has to exist first, and it is what the
+      what — assemble it per product with <b>Assemble</b> in its row (tab
+      ${tabLink(cat.id, "products", "Products")}). <b>Precedence</b> says what has to exist first, and it is what the
       fulfilment order is computed from; structure and precedence must both be free of
       cycles, and publishing proves it.</p>
     <p><b>Incompatibility</b> says what one person may never hold together — the clerk
@@ -1331,14 +1422,14 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
       <div class="cat-main">${edgeTable(edges, byID, langs)}</div>
       ${offered.length > 1 ? `<aside class="cat-side">${edgeForm(offered, byID, langs)}</aside>`
     : `<p class="muted">Two products are needed before one can relate to another.</p>`}
-    </div>`)}
+    </div>`),
 
-    ${pageSection("publish", "4", "Publish", [
+    pageSection("publish", "4", "Publish", [
     !releases.length ? "never published"
       : pending ? `${pending} unpublished change${pending === 1 ? "" : "s"}`
         : unpublished && unpublished.released ? "up to date" : "",
     lastRelease ? `last ${fmtTime(lastRelease.createdAt)}` : "",
-  ], `<p>Publishing freezes everything above into a release. An order names one release
+  ], `<p>Publishing freezes what the first three steps hold into a release. An order names one release
       and is immune to every edit made afterwards, which is why a catalogue can be
       reworked while approvals are still pending.</p>
     <p>Publishing checks the whole catalogue at once — a text for every language, every
@@ -1350,11 +1441,10 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
       <thead><tr><th>Release</th><th>Published</th><th>Products</th></tr></thead>
       <tbody>${releases.map((r) => `<tr><td>${esc(r.id)}</td><td>${fmtTime(r.createdAt)}</td>
         <td>${(r.items || []).length}</td></tr>`).join("")}</tbody></table>`
-    : `<p class="muted">Never published. Until it is, the shop shows this catalogue to nobody.</p>`}`)}
-
-    <h3 class="cat-more-head">Settings and maintenance</h3>
-
-    ${pageSection("settings", "", "What this catalogue is", [
+    : `<p class="muted">Never published. Until it is, the shop shows this catalogue to nobody.</p>`}`),
+  ];
+  const upkeep = [
+    pageSection("settings", "", "What this catalogue is", [
     langs.join(", "),
     `rank ${cat.rank}`,
     (cat.groups || []).length ? `${cat.groups.length} audience group${cat.groups.length === 1 ? "" : "s"}` : "reaches nobody",
@@ -1382,25 +1472,51 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
             does not fit, so convert the products first and switch this on after.</span></label>
         <button class="btn" type="submit">Save</button>
       </form>
-      </div>`)}
+      </div>`),
 
-    ${pageSection("appearance", "", "How this catalogue looks", [appearance.summary], appearance.about, appearance.body)}
+    pageSection("appearance", "", "How this catalogue looks", [appearance.summary], appearance.about, appearance.body),
 
-    ${pageSection("sharing", "", "Who maintains this catalogue", [sharing.summary], sharing.about, sharing.body)}
+    pageSection("sharing", "", "Who maintains this catalogue", [sharing.summary], sharing.about, sharing.body),
 
-    ${pageSection("reporting", "", t("catalog.reporting.title"), [reportingSummary(cat)], `<p>${esc(t("catalog.reporting.about"))}</p>`,
-    reportingBody(cat, dir, mayShare(cat, me, enforced)))}
+    pageSection("reporting", "", t("catalog.reporting.title"), [reportingSummary(cat)], `<p>${esc(t("catalog.reporting.about"))}</p>`,
+    reportingBody(cat, dir, mayShare(cat, me, enforced))),
 
-    ${pageSection("transfer", "", "Export and import", [], transfer.about, transfer.body)}
+    pageSection("transfer", "", "Export and import", [], transfer.about, transfer.body),
 
-    ${purge ? pageSection("purge", "", "Delete for good", [], purge.about, purge.body, "danger") : ""}`;
-  // The sections fold like every topic (fold.js). The page folds them itself rather than
-  // waiting for the router, so a section is folded or open as remembered from the first
-  // paint, also where the page is mounted without the router.
+    purge ? pageSection("purge", "", "Delete for good", [], purge.about, purge.body, "danger") : "",
+  ].filter(Boolean);
+  const tab = pickTab(steps, upkeep, focus ? "products" : wanted);
+
+  view.innerHTML = `
+    <div class="row">
+      <h2 style="margin:0">${esc(textOf(cat.texts, langs, cat.id))}</h2>
+      <span class="muted">${esc(cat.id)}</span>
+    </div>
+    <p><a href="#/catalog">← All catalogues</a></p>
+    ${held ? maintainedBanner(held, mayTheme(me, enforced)) : ""}
+    <p class="muted cat-steps-intro">Four steps, in the order a catalogue is filled: put
+      products in, describe them, assemble them, publish. Each is a tab, set apart from
+      one more for the catalogue's own settings; the address names the tab that is open,
+      so a link or a bookmark leads straight to it.</p>
+    ${catalogTabs(steps, upkeep, tab, cat.id)}`;
+  // A card inside a tab that is headed as a topic folds like every topic (fold.js). The
+  // page folds them itself rather than waiting for the router, so a card is folded or
+  // open as remembered from the first paint, also where the page is mounted without
+  // the router.
   foldCards(view, pageOf(location.hash));
+  // The address names the tab that is open, also when it was reached naming none, or
+  // naming one this catalogue does not draw (the purge, for somebody who is not an
+  // administrator). Corrected in place, so the router does not draw the page again.
+  // An address naming a product is put back by focusProduct, once it has opened it.
+  const here = catalogTabHref(cat.id, tab);
+  if (!focus && location.hash.startsWith("#/catalog/c/") && location.hash !== here) {
+    try { history.replaceState(null, "", here); } catch { /* the address stays; the tab is shown */ }
+  }
 
   wire({ api, apiBytes, toast, view }, cat, items, byID, langs, procIDs, formList,
     mayShare(cat, me, enforced), mayTheme(me, enforced), dir, people, apps);
+  // After wire(), which starts this render's listeners: the tabs' is one of them.
+  wireTabs(view);
   wireTransfer({ api, toast, view }, cat);
   wireReporting({ api, toast, view }, cat, redraw);
   // Refreshing every bound product is offered only where there is one: a catalogue
@@ -1413,6 +1529,35 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
     holdEditing(view, held);
     wireTakeBack({ api, toast, view }, cat);
   }
+  // Last, once every control is wired and the held ones are disabled: opening the
+  // product is a click on its own edit button, and that has to mean what it means
+  // when somebody presses it.
+  if (focus) focusProduct({ toast, view }, cat.id, focus);
+}
+
+// focusProduct opens the product an address named (#/catalog/c/<id>/p/<product>):
+// the products tab shown, its row on screen, its editor open beneath it — what pressing
+// its edit button does, because that is what "open this product" means on this page.
+// A product offered here and defined nowhere this maintainer can read has no editor,
+// and a product whose catalogue is maintained elsewhere has its button disabled; both
+// are marked in the list instead. One the catalogue no longer offers is said.
+//
+// The address is then put back to the products tab's. The page redraws itself by
+// re-entering its address after every save, and an address still naming the product
+// would open its editor again after saving another product, or after closing it.
+function focusProduct({ toast, view }, catID, pid) {
+  try { history.replaceState(null, "", catalogTabHref(catID, "products")); } catch { /* the address stays; the page still opens the product */ }
+  const row = [...view.querySelectorAll(".product-list tbody tr")]
+    .find((r) => [...r.querySelectorAll("[data-id]")].some((b) => b.dataset.id === pid));
+  if (!row) {
+    toast(t("catalog.focus.notOffered", { id: pid }), "err");
+    return;
+  }
+  showTab(view, "products");
+  const edit = row.querySelector('button[data-act="edit"]');
+  if (edit && !edit.disabled) edit.click();
+  else row.classList.add("product-focus");
+  row.scrollIntoView({ block: "start" });
 }
 
 // ---------- A catalogue maintained in another system ----------
@@ -2446,31 +2591,170 @@ function publishNeedsHTML(needs) {
       outside this product, and says which.</p>`;
 }
 
-// The catalogue page in sections, in the order a catalogue is filled — products in,
-// described, assembled, published — and then what is done to the catalogue as a
-// whole. Each section folds under its heading like every topic of the Console
-// (fold-topic, fold.js): its heading row is the title and one line of what it holds,
-// readable while it is folded, and its body puts the controls on the left and what
-// they do on the right, where a paragraph is read beside the field it explains rather
-// than above it. Folded by default (data-fold-default) — the page is read for one step
-// at a time — and the sections a maintainer opens stay open in this browser, keyed by
-// the section, for the reason the product form's do (see foldedSections below).
+// The catalogue page in tabs (ADR-0573), in the order a
+// catalogue is filled — products in, described, assembled, published — and then, set
+// apart at the end of the row, one tab for what is done to the catalogue as a whole,
+// whose topics are a second row of tabs inside it. A tab says its step, its title and
+// one line of what it holds, so the row answers "is there anything to do here?"
+// without opening a single one. A panel puts the controls on the left and what they do
+// on the right, where a paragraph is read beside the field it explains rather than
+// above it.
+//
+// The tab open is part of the address (#/catalog/c/<id>/<tab>): a link or a bookmark
+// leads to it, a reload stays on it, and the browser's Back button returns to the tab
+// before. A plain click switches the tab in place and pushes the address, so a form
+// half-filled in one tab is still there in the next — the products ticked for an
+// export, say, which the Export and import tab then exports. Every panel stays in the
+// page while hidden, so what the other tabs hold is read and wired as before.
 
-// pageSection draws one section. step is its number in the sequence, or "" for one
-// that belongs to no step; summary is the parts of its one-line status, empty ones
-// left out; about is the explanation for the right-hand column. The step sits inside
-// the heading, so the caret comes first and the number beside the words.
+// UPKEEP is the key of the tab that holds the catalogue's settings and maintenance.
+// It names no section, so it never appears in an address: the address names the
+// topic inside it that is open.
+const UPKEEP = "upkeep";
+
+// pageSection describes one section, which the page draws as a tab and its panel.
+// step is its number in the sequence, or "" for one that belongs to no step; summary
+// is the parts of its one-line status, empty ones left out; about is the explanation
+// for the right-hand column.
 export function pageSection(key, step, title, summary, about, body, tone) {
   const line = (summary || []).filter(Boolean).map(esc).join(" · ");
-  return `<section class="cat-section fold-topic${tone ? ` ${tone}` : ""}" data-section="${esc(key)}"
-      data-fold="${esc(key)}" data-fold-default="closed">
-    <div class="cat-sec-head"><h2>${step ? `<span class="cat-sec-step" aria-hidden="true">${esc(step)}</span>` : ""}${
-  esc(title)}</h2>${line ? `<span class="muted cat-sec-sum">${line}</span>` : ""}</div>
+  return { key, step, title, line, about, body, tone: tone || "" };
+}
+
+// catalogTabHref is the address of one tab of a catalogue's page.
+export function catalogTabHref(catID, key) {
+  return `#/catalog/c/${encodeURIComponent(catID)}/${encodeURIComponent(key)}`;
+}
+
+// tabLink is a link in a paragraph that leads to another tab of the same page, and
+// switches to it in place like the tab itself (wireTabs).
+function tabLink(catID, key, label) {
+  return `<a href="${esc(catalogTabHref(catID, key))}" data-tab="${esc(key)}">${esc(label)}</a>`;
+}
+
+// pickTab answers which tab to open: the one the address named, if this page draws
+// it, else the first step.
+export function pickTab(steps, upkeep, wanted) {
+  const all = [...steps, ...upkeep];
+  return (all.find((s) => s.key === wanted) || all[0]).key;
+}
+
+// sectionPanel draws one section's panel, hidden unless its tab is the one open.
+export function sectionPanel(s, shown) {
+  return `<section class="cat-section${s.tone ? ` ${esc(s.tone)}` : ""}" id="cat-panel-${esc(s.key)}"
+      role="tabpanel" aria-labelledby="cat-tab-${esc(s.key)}" data-section="${esc(s.key)}"${shown ? "" : " hidden"}>
     <div class="cat-sec-body">
-      <div class="cat-sec-main">${body || ""}</div>
-      ${about ? `<aside class="cat-sec-about">${about}</aside>` : ""}
+      <div class="cat-sec-main">${s.body || ""}</div>
+      ${s.about ? `<aside class="cat-sec-about">${s.about}</aside>` : ""}
     </div>
   </section>`;
+}
+
+// catalogTabs draws the two rows of tabs and every panel. One tab is selected in each
+// row, and only the selected one is reached with the Tab key: the arrow keys move
+// along a row (wireTabs), as a tab list is operated everywhere else.
+export function catalogTabs(steps, upkeep, active, catID) {
+  const inUpkeep = upkeep.some((s) => s.key === active);
+  const tab = (s, selected, opts = {}) => {
+    const key = opts.group || s.key;
+    const step = s.step ? `<span class="cat-sec-step" aria-hidden="true">${esc(s.step)}</span>` : "";
+    return `<a role="tab" class="cat-tab${s.tone ? ` ${esc(s.tone)}` : ""}${selected ? " active" : ""}"
+        id="cat-tab-${esc(key)}" href="${esc(catalogTabHref(catID, opts.target || s.key))}"
+        data-tab="${esc(opts.target || s.key)}"${opts.group ? ` data-group="${esc(opts.group)}"` : ""}
+        aria-selected="${selected}" aria-controls="cat-panel-${esc(key)}" tabindex="${selected ? 0 : -1}">
+      <span class="cat-tab-title">${step}${esc(opts.title || s.title)}</span>${
+  s.line && !opts.plain ? `<span class="cat-tab-sum">${s.line}</span>` : ""}</a>`;
+  };
+  // The group's tab leads to the topic open inside it, or to its first topic; its
+  // line is the first topic's, which says whether the catalogue reaches anybody.
+  const first = upkeep[0];
+  const target = inUpkeep ? active : first.key;
+  return `<div class="cat-tabs" role="tablist" aria-label="${esc(t("catalog.tabs.label"))}" data-cat="${esc(catID)}">
+      ${steps.map((s) => tab(s, s.key === active)).join("")}
+      <span class="cat-tabs-gap" aria-hidden="true"></span>
+      ${tab(first, inUpkeep, { group: UPKEEP, target, title: t("catalog.tabs.upkeep") })}
+    </div>
+    <div class="cat-panels">
+      ${steps.map((s) => sectionPanel(s, s.key === active)).join("")}
+      <div class="cat-upkeep" id="cat-panel-${UPKEEP}" role="tabpanel" aria-labelledby="cat-tab-${UPKEEP}"${inUpkeep ? "" : " hidden"}>
+        <div class="cat-subtabs" role="tablist" aria-label="${esc(t("catalog.tabs.upkeep"))}">
+          ${upkeep.map((s) => tab(s, s.key === target, { plain: true })).join("")}
+        </div>
+        ${upkeep.map((s) => sectionPanel(s, s.key === target)).join("")}
+      </div>
+    </div>`;
+}
+
+// showTab opens the tab of one section in place: its tab selected in its row, the
+// group's tab too when the section is one of the settings, and the other panels of its
+// row hidden. A step hides the other steps and the settings; a topic of the settings
+// hides only the other topics, so the group's tab opens again on the topic last open
+// in it. It answers whether the page draws that section at all.
+export function showTab(view, key) {
+  const panel = view.querySelector(`.cat-section[data-section="${CSS.escape(key)}"]`);
+  if (!panel) return false;
+  const upkeep = view.querySelector(".cat-upkeep");
+  const inUpkeep = !!(upkeep && upkeep.contains(panel));
+  const select = (a, on) => {
+    a.classList.toggle("active", on);
+    a.setAttribute("aria-selected", String(on));
+    a.tabIndex = on ? 0 : -1;
+  };
+  for (const a of view.querySelectorAll(".cat-tabs > [role=tab]")) {
+    select(a, a.dataset.group ? inUpkeep : a.dataset.tab === key);
+  }
+  if (upkeep) upkeep.hidden = !inUpkeep;
+  // Every step is hidden but the one shown; a topic of the settings hides the others
+  // inside the group's panel and leaves their state alone otherwise.
+  for (const sec of view.querySelectorAll(".cat-panels > .cat-section")) sec.hidden = sec !== panel;
+  if (inUpkeep) {
+    for (const sec of upkeep.querySelectorAll(":scope > .cat-section")) sec.hidden = sec !== panel;
+  }
+  if (inUpkeep) {
+    for (const a of upkeep.querySelectorAll(".cat-subtabs > [role=tab]")) select(a, a.dataset.tab === key);
+    const bar = view.querySelector(".cat-tabs");
+    const group = bar && bar.querySelector(`:scope > [data-group="${UPKEEP}"]`);
+    if (group) {
+      group.dataset.tab = key;
+      group.setAttribute("href", catalogTabHref(bar.dataset.cat, key));
+    }
+  }
+  return true;
+}
+
+// wireTabs switches tabs on a plain click, on a tab or on a link in a paragraph that
+// leads to one, and writes the address, so Back returns to the tab before. A click
+// with a modifier, or with another button, is left to the browser, which opens the
+// tab's address in a new browser tab: the address is the tab. The arrow keys, Home and
+// End move along a row of tabs and open the tab they reach.
+function wireTabs(view) {
+  const open = (a) => {
+    const key = a.dataset.tab;
+    if (!showTab(view, key)) return;
+    const href = a.getAttribute("href");
+    if (href && location.hash !== href) {
+      try { history.pushState(null, "", href); } catch { /* the tab is shown; the address stays */ }
+    }
+  };
+  view.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a[data-tab]");
+    if (!a || !view.contains(a)) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    open(a);
+  }, { signal: viewListeners.signal });
+  view.addEventListener("keydown", (e) => {
+    const a = e.target.closest && e.target.closest("[role=tablist] > [role=tab]");
+    if (!a) return;
+    const row = [...a.parentElement.querySelectorAll(":scope > [role=tab]")];
+    const i = row.indexOf(a);
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: row.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const to = row[(next + row.length) % row.length];
+    to.focus();
+    open(to);
+  }, { signal: viewListeners.signal });
 }
 
 // Which sections of the product form a maintainer has folded away, per browser. The

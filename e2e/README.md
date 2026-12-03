@@ -444,7 +444,8 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   is today's. A user id no enabled account answers to is marked *no account*, with
   deleted and disabled both named; a group nobody lists is *no group*, and only deleted
   is named, since a group cannot be disabled. A process links to its newest deployment's live view and a
-  product or position to its home catalogue, and neither links without the role. A
+  product or position to the product in its home catalogue
+  (`#/catalog/c/<catalogue>/p/<product>`), and neither links without the role. A
   filter containing an id, a sentence, an unknown word and a number get no chip. Each
   directory is read once however often the rows are redrawn. A directory that fails
   leaves its ids unclaimed. The value column's filter finds a row by the resolved name.
@@ -612,6 +613,26 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   chosen product out again and on an always-included part, and an info sign for a
   product's information, each an inline SVG with no glyph beside it and a name for screen
   readers; their stroke is the shop's accent and follows a catalogue theme's.
+
+- **`catalog-product-search.spec.mjs`** ([ADR-0286](../docs/adr/0286-a-list-carries-its-own-search.md)):
+  **finding a product from the list of catalogues**. The Products column's filter keeps the
+  catalogues offering a product found by any of its names or its id, and each row names the
+  products that matched — with the matching name in another language beside the one shown, a
+  product nobody here may read found by its id, eight named and the rest counted. Emptying the
+  box by its cross or by Escape takes the matches away, a filter on another column names none,
+  and the count still sorts as a number. A match leads to the product: the address
+  `#/catalog/c/<catalogue>/p/<product>` opens the products tab and the product's editor under
+  its row, and puts the products tab's address back; a product offered
+  but not readable is marked instead, and one no longer offered is said.
+
+- **`catalog-sections.spec.mjs`** (ADR-0573): a catalogue's page
+  in **tabs** — the four steps in the order a catalogue is filled, each saying its number and
+  what it holds, then the settings and maintenance set apart with their topics as a second row.
+  A click writes the tab into the address and Back returns to the tab before, through the router
+  too; an address names the tab the page opens on, and one it does not draw opens the first; the
+  settings' tab opens again on the topic last open in it; what was typed survives a switch; a
+  link in an explanation switches tabs; the arrow keys move along a row; and the explanation sits
+  beside the controls on a wide screen, above them on a narrow one.
 
 - **`catalog-reference-share.spec.mjs`** ([ADR-0569](../docs/adr/0569-catalogue-reference-to-another-portal.md)):
   the **share of references** on the catalogue screen. The products section says how many

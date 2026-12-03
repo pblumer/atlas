@@ -153,8 +153,13 @@ test("a product opens where it is maintained, not in Operations", async ({ page 
   await openProductMap(page);
 
   await page.locator('[data-node-id="product:phone"]').click();
-  await page.getByRole("link", { name: "Open in Catalogue" }).click();
-  await expect(page).toHaveURL(/#\/catalog\/c\/cat_1$/);
+  // At the product itself, in the catalogue it is edited through.
+  const open = page.getByRole("link", { name: "Open in Catalogue" });
+  await expect(open).toHaveAttribute("href", "#/catalog/c/cat_1/p/phone");
+  await open.click();
+  // The catalogue page puts its own address back once it has opened the product
+  // (catalog-admin.js focusProduct); either way the reader is in that catalogue.
+  await expect(page).toHaveURL(/#\/catalog\/c\/cat_1(\/p\/phone)?$/);
   expect(page.__errors).toEqual([]);
 });
 
