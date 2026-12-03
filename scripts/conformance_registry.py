@@ -22,7 +22,7 @@ LEGALITY = {"None": "10000011", "Message": "11111111", "Timer": "11111100",
             "Compensation": "01001011", "Conditional": "11111100", "Link": "00010010",
             "Signal": "11111111", "Terminate": "00000001", "Multiple": "11111111",
             "Parallel Multiple": "11111100"}
-UNSUPPORTED = {"FLOW-08", "FLOW-09", "FLOW-10", "ACT-12", "EVT-05"}
+UNSUPPORTED = {"FLOW-08", "FLOW-09", "ACT-12", "EVT-05"}
 IMPL = {"implemented", "partial", "unsupported", "unknown"}
 VERIFY = {"sample-tested", "package-tested", "unverified"}
 CLASSES = {"process-execution", "process-import", "process-modeling", "choreography-modeling", "bpel-execution"}

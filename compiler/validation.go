@@ -67,6 +67,22 @@ const (
 	// default attribute names a flow that does not leave that gateway. Naming another
 	// gateway's flow made it *that* gateway's default and mis-routed it (ADR-0547).
 	RuleGatewayDefaultNotOutgoing = "gateway.default-not-outgoing"
+	// RuleComplexActivation marks a complex gateway with no activation condition
+	// (ADR-0551). BPMN allows one to be absent and says nothing about what that means,
+	// so atlas refuses the deploy rather than guess.
+	RuleComplexActivation = "complex.activation-condition"
+	// RuleComplexResetToken marks a complex gateway outgoing flow that also receives a
+	// token on reset: one without a condition, or the default. Table 13.5 evaluates the
+	// outgoing flows again on reset, and §10.6.5 recommends that each flow get a token on
+	// activation or on reset but not both, using waitingForStart in its condition. A
+	// warning, because the double token can be intended (ADR-0551).
+	RuleComplexResetToken = "complex.reset-token"
+	// RuleComplexBindingShadowed marks a variable written under a name a complex
+	// gateway binds in its own expressions: activationCount and activatedFlows in the
+	// activation condition, waitingForStart in its outgoing conditions. The gateway's
+	// value wins there, so the variable is invisible exactly where its name suggests it
+	// matters. A warning, because elsewhere the variable reads as usual (ADR-0551).
+	RuleComplexBindingShadowed = "complex.binding-shadowed"
 	// RuleAgentTool marks a tool of an agent-driven ad-hoc that gives the model nothing to
 	// go on: an entry activity with no <bpmn:documentation>, so the model is told the tool
 	// exists and not what it is for (ADR-0253). A
@@ -316,6 +332,7 @@ func Validate(cp *CompiledProcess) []Problem {
 	ps = append(ps, checkGateways(cp)...)
 	ps = append(ps, checkEventFlowEnds(cp)...)
 	ps = append(ps, checkDefaultDeclarations(cp)...)
+	ps = append(ps, checkComplexGateways(cp)...)
 	ps = append(ps, checkScopes(cp)...)
 	ps = append(ps, checkErrorHandling(cp)...)
 	ps = append(ps, checkTransactions(cp)...)
@@ -883,6 +900,65 @@ func checkDefaultDeclarations(cp *CompiledProcess) []Problem {
 	return ps
 }
 
+// checkComplexGateways refuses a complex gateway without an activation condition
+// (RuleComplexActivation) and warns about each outgoing flow that would also receive a
+// token on reset (RuleComplexResetToken, ADR-0551).
+func checkComplexGateways(cp *CompiledProcess) []Problem {
+	var ps []Problem
+	for _, id := range cp.complexNoActivation {
+		ps = append(ps, problem(cp, id, SeverityError, RuleComplexActivation,
+			fmt.Sprintf("%s has no activation condition; say which tokens activate it, for example activatedFlows >= 2 or activationCount.Flow_1 >= 1", describeNode(cp, id))))
+	}
+	for i := range cp.nodes {
+		id := int32(i)
+		if cp.nodes[i].Type != TypeComplexGateway {
+			continue
+		}
+		for _, fid := range cp.Outgoing(id) {
+			f := cp.Flow(fid)
+			if f.Condition != nil && !f.Default {
+				continue
+			}
+			kind := "has no condition"
+			if f.Default {
+				kind = "is its default"
+			}
+			ps = append(ps, problem(cp, id, SeverityWarning, RuleComplexResetToken,
+				fmt.Sprintf("the outgoing flow %q of %s %s, so it receives a token on activation and again on reset; give it a condition on waitingForStart if it should fire only once",
+					cp.FlowBpmnId(fid), describeNode(cp, id), kind)))
+		}
+	}
+	ps = append(ps, checkComplexBindingShadowed(cp)...)
+	return ps
+}
+
+// complexBindings are the names a complex gateway binds in its own expressions.
+var complexBindings = map[string]string{
+	"activationCount": "the activation condition",
+	"activatedFlows":  "the activation condition",
+	"waitingForStart": "the outgoing conditions",
+}
+
+// checkComplexBindingShadowed reports a variable written under one of complexBindings'
+// names in a process with a complex gateway (RuleComplexBindingShadowed).
+func checkComplexBindingShadowed(cp *CompiledProcess) []Problem {
+	if !cp.HasComplexGateways() {
+		return nil
+	}
+	var ps []Problem
+	forEachVariableWrite(cp, func(elementID int32, what, name string) {
+		where, ok := complexBindings[name]
+		if !ok {
+			return
+		}
+		ps = append(ps, problem(cp, elementID, SeverityWarning, RuleComplexBindingShadowed, fmt.Sprintf(
+			"writes %s to %q, a name every complex gateway in this process binds itself in %s; "+
+				"there the gateway's value hides this variable. Give the variable another name.",
+			what, name, where)))
+	})
+	return ps
+}
+
 // isEndEventType reports whether a node type is an end event of any result type.
 func isEndEventType(t BpmnType) bool {
 	switch t {
@@ -1415,7 +1491,7 @@ func describeNode(cp *CompiledProcess, id int32) string {
 // coverage checks apply to.
 func isGateway(t BpmnType) bool {
 	return t == TypeExclusiveGateway || t == TypeInclusiveGateway || t == TypeParallelGateway ||
-		t == TypeEventBasedGateway
+		t == TypeEventBasedGateway || t == TypeComplexGateway
 }
 
 // isCatchEvent reports whether a node type is an intermediate catch event — a valid

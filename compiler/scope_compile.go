@@ -466,6 +466,20 @@ func registerScope(
 	for _, g := range c.InclusiveGateways {
 		reg.node(g.Id, b.AddInclusiveGateway())
 	}
+	// A complex gateway runs per Table 13.5 (ADR-0551 part 2). Its activation condition is
+	// FEEL like a flow condition, with "=" optional; a missing one compiles and stage 5
+	// refuses it, so the refusal names the rule and the element.
+	for _, g := range c.ComplexGateways {
+		var activation *expr.Compiled
+		if src := strings.TrimSpace(g.ActivationCondition); src != "" {
+			ce, err := b.gate().compileFEEL(strings.TrimSpace(strings.TrimPrefix(src, "=")))
+			if err != nil {
+				return elementErrorf(g.Id, "compiler: complex gateway %q activation condition: %w", g.Id, err)
+			}
+			activation = ce
+		}
+		reg.node(g.Id, b.AddComplexGateway(activation))
+	}
 	for _, g := range c.EventBasedGateways {
 		id := b.AddEventBasedGateway()
 		reg.node(g.Id, id)
@@ -938,21 +952,6 @@ func registerScope(
 			return elementErrorf(ev.Id, "compiler: boundary event %q: only timer, message, signal, error, escalation, conditional, compensation, and cancel boundary events are supported yet", ev.Id)
 		}
 	}
-	// Report an unsupported element with a clear message rather than letting it
-	// surface later as a confusing "unknown targetRef" when a flow points at it.
-	// (Ad-hoc subprocesses used to be listed here; they execute now — ADR-0138.)
-	for _, u := range []struct {
-		label string
-		nodes []xmlNode
-	}{
-		{"complexGateway", c.ComplexGateways},
-	} {
-		if len(u.nodes) > 0 {
-			return elementErrorf(u.nodes[0].Id, "compiler: element %q is a <%s>, which atlas can't execute yet "+
-				"(supported: start/end events, tasks (undefined/manual pass-through, service, script, "+
-				"business rule, user), embedded and ad-hoc subprocesses, exclusive/parallel/inclusive gateways, and timer/message intermediate events)", u.nodes[0].Id, u.label)
-		}
-	}
 	return nil
 }
 
@@ -1112,6 +1111,11 @@ func connectScope(b *Builder, ids map[string]int32, c *xmlFlowContent) error {
 	}
 	for _, g := range c.InclusiveGateways {
 		if err := markDefault("inclusive", g.Id, g.Default); err != nil {
+			return err
+		}
+	}
+	for _, g := range c.ComplexGateways {
+		if err := markDefault("complex", g.Id, g.Default); err != nil {
 			return err
 		}
 	}

@@ -703,64 +703,66 @@ type Builder struct {
 	// test, or by a caller building a process by hand — behaves like a deploy.
 	feel *feelGate
 
-	nodes              []CompiledNode
-	flows              []CompiledFlow
-	serviceTasks       []ServiceTaskDetail
-	scriptTasks        []ScriptTaskDetail
-	callActivities     []CallActivityDetail
-	multiInstances     []MultiInstanceDetail
-	scriptJobTasks     []ScriptJobTaskDetail
-	businessRuleTasks  []BusinessRuleTaskDetail
-	timerCatches       []TimerCatchDetail
-	connectorTasks     []ConnectorTaskDetail
-	mockupTasks        []MockupTaskDetail
-	userTasks          []UserTaskDetail
-	boundaryEventDets  []BoundaryEventDetail
-	eventSubProcesses  []EventSubProcessDetail
-	messageCatches     []MessageDetail
-	receiveTasks       []MessageDetail // receive tasks (ADR-0102)
-	messageThrows      []MessageDetail
-	messageStarts      []MessageDetail
-	signalCatches      []SignalDetail
-	signalThrows       []SignalDetail // shared by signal throw and signal end events
-	signalStarts       []SignalDetail
-	errorEnds          []ErrorEndDetail     // error end events (ADR-0089)
-	escalations        []EscalationDetail   // shared by escalation throw and end events (ADR-0125)
-	conditionals       []ConditionalDetail  // conditional intermediate catch events (ADR-0137)
-	adHocs             []AdHocDetail        // ad-hoc subprocess containers (ADR-0138)
-	compensationThrows []CompensationDetail // shared by compensation throw and end events (ADR-0103)
-	timerStarts        []TimerStartDetail
-	dataObjects        []CompiledDataObject
-	dataStores         []CompiledDataStore
-	dataOutAssocs      []pendingDataOut             // data-output associations, grouped by node in Build
-	dataInAssocs       []pendingDataIn              // data-input associations, grouped by node in Build
-	ioInputs           []pendingIO                  // zeebe:ioMapping inputs, grouped by node in Build
-	ioOutputs          []pendingIO                  // zeebe:ioMapping outputs, grouped by node in Build
-	elementIds         []int32                      // interned source BPMN id per node, -1 if unset
-	flowIds            []int32                      // interned source BPMN id per flow, -1 if unset (a link goto, or a flow built in code)
-	agentParams        map[string][]agentParamSpec  // element id → declared tool parameters
-	agentOutputs       map[string][]agentOutputSpec // element id → declared answer fields
-	elementDocs        []int32                      // interned <bpmn:documentation> per node, -1 if undocumented (ADR-0025)
-	repairForms        []int32                      // interned repair form id per node, -1 if none (ADR-0169)
-	lanes              []LaneDetail                 // organizational lanes (ADR-0121)
-	documentation      int32                        // interned <bpmn:documentation> of the process itself, -1 if none
-	startFormId        int32                        // interned start-form id (ADR-0028), -1 if the process has none
-	startVars          []StartVariable              // declared start variables (atlas:startForm), nil = none
-	constants          []Constant                   // process constants (atlas:constants), nil = none
-	conditionalStarts  []int32                      // process-level start nodes that carried a conditional event definition (RuleConditionalStart)
-	defaultDecls       []defaultDeclaration         // which gateway declared which flow its default (RuleGatewayDefaultNotOutgoing)
-	eventGatewayKinds  []eventGatewayKind           // event-based gateways of a kind atlas does not run (RuleEventGatewayKind)
-	invalidWizards     []int32                      // subprocess nodes whose atlas:wizard named no kind (RuleWizardValue, ADR-0449)
-	invalidAnsweredBy  []int32                      // user task nodes whose atlas:answeredBy named no way (RuleAnswerValue)
-	answerTasks        map[int32]int32              // mail task node → interned BPMN id of the task it carries the link of
-	passwordFor        map[int32]RestExpr           // mail task node → the account whose password link it carries
-	versionTag         int32                        // interned atlas:versionTag revision label, -1 if none
-	instanceTtlNanos   int64                        // per-definition instance TTL in nanoseconds, 0 = off (ADR-0085)
-	historyTtlNanos    int64                        // per-definition history TTL in nanoseconds, 0 = off (ADR-0144)
-	searchableVars     []string                     // variable names the value index is maintained for, nil = none
-	personalVars       []string                     // variable names holding personal data, nil = none (ADR-0314)
-	dataSubjectVar     string                       // variable holding the data subject's id, "" = none (ADR-0314)
-	isExecutable       bool                         // bpmn:isExecutable; defaults true (set in NewBuilder)
+	nodes               []CompiledNode
+	flows               []CompiledFlow
+	serviceTasks        []ServiceTaskDetail
+	scriptTasks         []ScriptTaskDetail
+	callActivities      []CallActivityDetail
+	multiInstances      []MultiInstanceDetail
+	scriptJobTasks      []ScriptJobTaskDetail
+	businessRuleTasks   []BusinessRuleTaskDetail
+	timerCatches        []TimerCatchDetail
+	connectorTasks      []ConnectorTaskDetail
+	mockupTasks         []MockupTaskDetail
+	userTasks           []UserTaskDetail
+	boundaryEventDets   []BoundaryEventDetail
+	eventSubProcesses   []EventSubProcessDetail
+	messageCatches      []MessageDetail
+	receiveTasks        []MessageDetail // receive tasks (ADR-0102)
+	messageThrows       []MessageDetail
+	messageStarts       []MessageDetail
+	signalCatches       []SignalDetail
+	signalThrows        []SignalDetail // shared by signal throw and signal end events
+	signalStarts        []SignalDetail
+	errorEnds           []ErrorEndDetail       // error end events (ADR-0089)
+	escalations         []EscalationDetail     // shared by escalation throw and end events (ADR-0125)
+	conditionals        []ConditionalDetail    // conditional intermediate catch events (ADR-0137)
+	complexGateways     []ComplexGatewayDetail // complex gateways' activation conditions (ADR-0551)
+	complexNoActivation []int32                // complex gateways with no activation condition (RuleComplexActivation)
+	adHocs              []AdHocDetail          // ad-hoc subprocess containers (ADR-0138)
+	compensationThrows  []CompensationDetail   // shared by compensation throw and end events (ADR-0103)
+	timerStarts         []TimerStartDetail
+	dataObjects         []CompiledDataObject
+	dataStores          []CompiledDataStore
+	dataOutAssocs       []pendingDataOut             // data-output associations, grouped by node in Build
+	dataInAssocs        []pendingDataIn              // data-input associations, grouped by node in Build
+	ioInputs            []pendingIO                  // zeebe:ioMapping inputs, grouped by node in Build
+	ioOutputs           []pendingIO                  // zeebe:ioMapping outputs, grouped by node in Build
+	elementIds          []int32                      // interned source BPMN id per node, -1 if unset
+	flowIds             []int32                      // interned source BPMN id per flow, -1 if unset (a link goto, or a flow built in code)
+	agentParams         map[string][]agentParamSpec  // element id → declared tool parameters
+	agentOutputs        map[string][]agentOutputSpec // element id → declared answer fields
+	elementDocs         []int32                      // interned <bpmn:documentation> per node, -1 if undocumented (ADR-0025)
+	repairForms         []int32                      // interned repair form id per node, -1 if none (ADR-0169)
+	lanes               []LaneDetail                 // organizational lanes (ADR-0121)
+	documentation       int32                        // interned <bpmn:documentation> of the process itself, -1 if none
+	startFormId         int32                        // interned start-form id (ADR-0028), -1 if the process has none
+	startVars           []StartVariable              // declared start variables (atlas:startForm), nil = none
+	constants           []Constant                   // process constants (atlas:constants), nil = none
+	conditionalStarts   []int32                      // process-level start nodes that carried a conditional event definition (RuleConditionalStart)
+	defaultDecls        []defaultDeclaration         // which gateway declared which flow its default (RuleGatewayDefaultNotOutgoing)
+	eventGatewayKinds   []eventGatewayKind           // event-based gateways of a kind atlas does not run (RuleEventGatewayKind)
+	invalidWizards      []int32                      // subprocess nodes whose atlas:wizard named no kind (RuleWizardValue, ADR-0449)
+	invalidAnsweredBy   []int32                      // user task nodes whose atlas:answeredBy named no way (RuleAnswerValue)
+	answerTasks         map[int32]int32              // mail task node → interned BPMN id of the task it carries the link of
+	passwordFor         map[int32]RestExpr           // mail task node → the account whose password link it carries
+	versionTag          int32                        // interned atlas:versionTag revision label, -1 if none
+	instanceTtlNanos    int64                        // per-definition instance TTL in nanoseconds, 0 = off (ADR-0085)
+	historyTtlNanos     int64                        // per-definition history TTL in nanoseconds, 0 = off (ADR-0144)
+	searchableVars      []string                     // variable names the value index is maintained for, nil = none
+	personalVars        []string                     // variable names holding personal data, nil = none (ADR-0314)
+	dataSubjectVar      string                       // variable holding the data subject's id, "" = none (ADR-0314)
+	isExecutable        bool                         // bpmn:isExecutable; defaults true (set in NewBuilder)
 
 	// flowScope is the enclosing scope every node added now lands in: -1 for the
 	// process root, or a subprocess node's ElementId while its children are being
@@ -3294,6 +3296,19 @@ func (b *Builder) AddTask() int32 { return b.addNode(TypeTask, -1) }
 // way as for an exclusive gateway.
 func (b *Builder) AddInclusiveGateway() int32 { return b.addNode(TypeInclusiveGateway, -1) }
 
+// AddComplexGateway adds a complex gateway with its activation condition and returns its
+// element id (ADR-0551 part 2). A nil activation compiles, and stage 5 refuses it at deploy
+// (RuleComplexActivation), so the refusal carries a rule and the element.
+func (b *Builder) AddComplexGateway(activation *expr.Compiled) int32 {
+	detail := int32(len(b.complexGateways))
+	b.complexGateways = append(b.complexGateways, ComplexGatewayDetail{Activation: activation})
+	id := b.addNode(TypeComplexGateway, detail)
+	if activation == nil {
+		b.complexNoActivation = append(b.complexNoActivation, id)
+	}
+	return id
+}
+
 // AddParallelGateway adds a parallel (AND) gateway and returns its element id. It
 // forks a token onto every outgoing flow and joins by waiting until a token has
 // arrived on each of its incoming flows.
@@ -3955,41 +3970,46 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 		func(fid int32) int32 { return b.flows[fid].Target })
 
 	p := &CompiledProcess{
-		Key:                 b.key,
-		BpmnProcessId:       b.intern(b.bpmnProcessId),
-		Version:             b.version,
-		hasConditional:      hasConditional,
-		nodes:               b.nodes,
-		flows:               b.flows,
-		joinReach:           joinReach,
-		outgoingFlows:       outgoing,
-		boundaryEvents:      boundary,
-		scopeStarts:         scopeStarts,
-		serviceTasks:        b.serviceTasks,
-		scriptTasks:         b.scriptTasks,
-		callActivities:      b.callActivities,
-		multiInstances:      b.multiInstances,
-		scriptJobTasks:      b.scriptJobTasks,
-		businessRuleTasks:   b.businessRuleTasks,
-		timerCatches:        b.timerCatches,
-		connectorTasks:      b.connectorTasks,
-		mockupTasks:         b.mockupTasks,
-		userTasks:           b.userTasks,
-		boundaryEventDets:   b.boundaryEventDets,
-		eventSubProcesses:   b.eventSubProcesses,
-		caughtErrorCodes:    caughtErrorCodes(b.boundaryEventDets, b.eventSubProcesses),
-		eventSubs:           eventSubs,
-		rootEventSubs:       rootEventSubs,
-		messageCatches:      b.messageCatches,
-		receiveTasks:        b.receiveTasks,
-		messageThrows:       b.messageThrows,
-		messageStarts:       b.messageStarts,
-		signalCatches:       b.signalCatches,
-		signalThrows:        b.signalThrows,
-		signalStarts:        b.signalStarts,
-		errorEnds:           b.errorEnds,
-		escalations:         b.escalations,
-		conditionals:        b.conditionals,
+		Key:               b.key,
+		BpmnProcessId:     b.intern(b.bpmnProcessId),
+		Version:           b.version,
+		hasConditional:    hasConditional,
+		nodes:             b.nodes,
+		flows:             b.flows,
+		joinReach:         joinReach,
+		outgoingFlows:     outgoing,
+		boundaryEvents:    boundary,
+		scopeStarts:       scopeStarts,
+		serviceTasks:      b.serviceTasks,
+		scriptTasks:       b.scriptTasks,
+		callActivities:    b.callActivities,
+		multiInstances:    b.multiInstances,
+		scriptJobTasks:    b.scriptJobTasks,
+		businessRuleTasks: b.businessRuleTasks,
+		timerCatches:      b.timerCatches,
+		connectorTasks:    b.connectorTasks,
+		mockupTasks:       b.mockupTasks,
+		userTasks:         b.userTasks,
+		boundaryEventDets: b.boundaryEventDets,
+		eventSubProcesses: b.eventSubProcesses,
+		caughtErrorCodes:  caughtErrorCodes(b.boundaryEventDets, b.eventSubProcesses),
+		eventSubs:         eventSubs,
+		rootEventSubs:     rootEventSubs,
+		messageCatches:    b.messageCatches,
+		receiveTasks:      b.receiveTasks,
+		messageThrows:     b.messageThrows,
+		messageStarts:     b.messageStarts,
+		signalCatches:     b.signalCatches,
+		signalThrows:      b.signalThrows,
+		signalStarts:      b.signalStarts,
+		errorEnds:         b.errorEnds,
+		escalations:       b.escalations,
+		conditionals:      b.conditionals,
+		complexGateways:   b.complexGateways,
+		complexReach: computeComplexReach(b.nodes, len(b.flows),
+			func(fid int32) int32 { return b.flows[fid].Source },
+			func(fid int32) int32 { return b.flows[fid].Target }),
+		complexNoActivation: b.complexNoActivation,
 		adHocs:              b.adHocs,
 		compensationThrows:  b.compensationThrows,
 		timerStarts:         b.timerStarts,

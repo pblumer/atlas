@@ -4,10 +4,10 @@
   "summary": "Normative BPMN 2.0.2 execution and import coverage, explicit unsupported/partial feature inventory, reviewed semantic tests, mid-flight recovery evidence and independently reproducible conformance reporting. No certification claim.",
   "status": "active",
   "owner": "pblumer",
-  "last_reviewed": "2026-12-02",
+  "last_reviewed": "2026-12-03",
   "plan": "../../planning/bpmn-conformance-program.md",
   "milestone": "../../../ROADMAP.md#milestone-1--core-bpmn-",
-  "next_action": "Owner review of ADR-0551: accept, amend or reject; on acceptance PR 1 (inclusive-join re-check, fixes the CON2 hang) then PR 2 (Complex Gateway). Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
+  "next_action": "Review ADR-0572 (inclusive join by Table 13.3's per-flow path rule, shared with the complex gateway's reset). Further CON6 candidates: parallel/instantiating event gateways, sequential ad-hoc, process-level conditional start, repeatable conditional triggers. Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
   "slices": [
     {
       "id": "CON0",
@@ -62,10 +62,9 @@
         1619
       ],
       "prs": [
-        1622,
-        1738
+        1622
       ],
-      "note": "First increment (PR #1622): execution outcomes for exclusive event race, parallel/inclusive joins and boundary paths; exact rule/severity/element diagnostics for unsupported variants and Complex Gateway. Second increment: inline oracles for terminate end (root and subprocess scope), link throw/catch, error end interrupting a concurrent sibling, escalation end (interrupting) and throw (non-interrupting), signal end, message end and message throw, exclusive default flow and no-route incident, uncontrolled flow without gateways; register now links CON2/CON3 tests to 27 rows (unverified 50 -> 40). Third increment: exact negative diagnostics (normative_diagnostics_test.go) — 8 located rule+element errors, 10 element-local refusals that carry only rule \"compile\" with no element field, 2 non-blocking warnings, and a characterisation of three spec-forbidden shapes atlas deploys without error (end-event outgoing flow silently never taken; non-outgoing default ignored). FLOW-14 moves to partial. No spec-wide support claim; clause anchors are the provisional register anchors. Owner review of clauses and remaining variants pending. Open since 2026-11-25: PR #1738 (ADR-0551 part 1) replaces the inclusive-join hang characterisation in normative_joins_test.go with passing oracles; its CI is green and it has no review. It also carries the update of CON6 and of the programme's next action, so both stay as they are on main until it merges.",
+      "note": "First increment (PR #1622): execution outcomes for exclusive event race, parallel/inclusive joins and boundary paths; exact rule/severity/element diagnostics for unsupported variants and Complex Gateway. Second increment: inline oracles for terminate end (root and subprocess scope), link throw/catch, error end interrupting a concurrent sibling, escalation end (interrupting) and throw (non-interrupting), signal end, message end and message throw, exclusive default flow and no-route incident, uncontrolled flow without gateways; register now links CON2/CON3 tests to 27 rows (unverified 50 -> 40). Third increment: exact negative diagnostics (normative_diagnostics_test.go) — 8 located rule+element errors, 10 element-local refusals that carry only rule \"compile\" with no element field, 2 non-blocking warnings, and a characterisation of three spec-forbidden shapes atlas deploys without error (end-event outgoing flow silently never taken; non-outgoing default ignored). FLOW-14 moves to partial. No spec-wide support claim; clause anchors are the provisional register anchors. Owner review of clauses and remaining variants pending. PR #1738 (ADR-0551 part 1, merged 2026-12-02, listed under CON6) replaced the inclusive-join hang characterisation in normative_joins_test.go with passing oracles.",
       "evidence": [
         "../../../conformance/normative_oracles_test.go",
         "../../../conformance/normative_events_oracles_test.go",
@@ -146,8 +145,15 @@
         "CON1"
       ],
       "issues": [],
-      "prs": [],
-      "note": "Prioritize Complex Gateway, parallel/instantiating event gateways, cyclic joins and conditional/ad-hoc limits; each approved engine change needs its own ADR and recovery tests. First slice ADR-0547 (Accepted, Landed): part 1 refuses start events with incoming flows, end events with outgoing flows and gateway defaults that are not the gateway's own outgoing flow, with stored definitions reloading and routing unchanged; part 2 gives element-local compile diagnostics their element. Second slice proposed: ADR-0551 (Proposed, not accepted), clause-13 Complex Gateway on reset markers in the element-instance lifecycle, preceded by an inclusive-join re-check when an upstream token leaves (fixes a hang found in CON2). Further candidates need their own ADRs: parallel/instantiating event gateways, cyclic inclusive joins, sequential ad-hoc, process-level conditional start, repeatable conditional triggers.",
+      "prs": [
+        1658,
+        1660,
+        1670,
+        1738,
+        1771,
+        1772
+      ],
+      "note": "Prioritize Complex Gateway, parallel/instantiating event gateways, cyclic joins and conditional/ad-hoc limits; each approved engine change needs its own ADR and recovery tests. First slice ADR-0547 (Accepted, Landed): part 1 refuses start events with incoming flows, end events with outgoing flows and gateway defaults that are not the gateway's own outgoing flow, with stored definitions reloading and routing unchanged; part 2 gives element-local compile diagnostics their element. Second slice ADR-0551 (Accepted, Landed): part 1 re-checks a parked inclusive join when a token leaves its instance (fixes the CON2 hang; releasing hangs that predate it needs no mechanism, as no production installation exists); part 2 runs the clause-13 Complex Gateway on reset markers, with oracles for WCP-9, -28, -30 and -31 and a CON3 restart; FLOW-10 is partial. Further candidates need their own ADRs: parallel/instantiating event gateways, cyclic inclusive joins, sequential ad-hoc, process-level conditional start, repeatable conditional triggers. Pull requests: ADR-0547 in #1658 and #1660; ADR-0551 proposed in #1670, part 1 in #1738 and part 2 in #1771 (both merged 2026-12-02); ADR-0572 proposed in #1772 (merged 2026-12-03). None of #1738, #1771 and #1772 has a human review.",
       "evidence": [
         "../../adr/0547-refuse-forbidden-sequence-flow-shapes.md",
         "../../../compiler/forbidden_flow_shapes_test.go",
@@ -155,7 +161,9 @@
         "../../../api/forbiddenflowshapes_test.go",
         "../../../conformance/normative_diagnostics_test.go",
         "../../adr/0551-complex-gateway.md",
-        "../../../conformance/normative_joins_test.go"
+        "../../../conformance/normative_joins_test.go",
+        "../../../conformance/normative_complex_test.go",
+        "../../adr/0572-inclusive-join-path-rule.md"
       ]
     }
   ]

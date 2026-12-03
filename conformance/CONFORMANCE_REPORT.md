@@ -32,7 +32,7 @@ Each class is its own denominator. Rows outside `process-execution` and `process
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `bpel-execution` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
 | `choreography-modeling` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
-| `process-execution` | 91 | 41 | 18 | 5 | 27 | 39 | 27 | 25 |
+| `process-execution` | 91 | 41 | 19 | 4 | 27 | 39 | 28 | 24 |
 | `process-import` | 8 | 3 | 2 | 0 | 3 | 0 | 0 | 8 |
 | `process-modeling` | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 4 |
 
@@ -43,12 +43,12 @@ The axes are separate; a row can sit on several. None of them is a specification
 | Evidence | Rows |
 | --- | --- |
 | Registered scenario sample (golden trace and replay projection) | 39 |
-| At least one linked test function (package or CON2/CON3 oracle) | 37 |
+| At least one linked test function (package or CON2/CON3 oracle) | 38 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 8 |
 | Specification-reviewed expected outcome | 0 |
 
-## Unsupported (5)
+## Unsupported (4)
 
 Refused at deploy with a diagnostic. A refusal is evidence of a truthful diagnostic, never of support.
 
@@ -56,17 +56,17 @@ Refused at deploy with a diagnostic. A refusal is evidence of a truthful diagnos
 | --- | --- | --- | --- |
 | FLOW-08 | Parallel event-based gateway | 13.4 | Refused at deploy with rule `event-gateway.kind` on the gateway (`eventGatewayType="Parallel"`); a stored definition reloads as the exclusive choice it compiled to (ADR-0177). No parallel event-gateway semantics run. CON6 candidate. |
 | FLOW-09 | Instantiating event-based gateway | 13.4 | Refused at deploy with rule `event-gateway.kind` on the gateway (`instantiate="true"`); no instantiating event gateway runs. CON6 candidate. |
-| FLOW-10 | Complex Gateway | 13.4 | Refused at deploy by name as `<complexGateway>`, anchored on the gateway element (ADR-0547); never interpreted as another gateway kind. CON6 candidate. |
 | ACT-12 | Ad-hoc Subprocess, sequential ordering | 13.3.5 | An ad-hoc subprocess with `ordering="Sequential"` is refused at compile (ADR-0138); only parallel ordering runs. CON6 candidate. |
 | EVT-05 | Process-root Conditional Start | 13.2 | A process-level conditional start is refused with rule `start.conditional`; conditions run only inside an instance (intermediate catch, boundary, event subprocess, ADR-0137). CON6 candidate. |
 
-## Partially supported (20)
+## Partially supported (21)
 
 Some variants run; the limitations say which do not.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
-| FLOW-05 | Inclusive choice/synchronizing merge | 13.4 | `inclusive-gateway`; ADR-0033 limits cycles. Known gap (CON2): a join re-checks only when a token arrives at it, so it hangs when an upstream token ends elsewhere (Table 13.3 states activation as a condition on the diagram's tokens); fix proposed in ADR-0551 part 1. Atlas also blocks on any ancestor token, stricter than the Table 13.3 path rule (to be classified). |
+| FLOW-05 | Inclusive choice/synchronizing merge | 13.4 | `inclusive-gateway`; ADR-0033 limits cycles. Since ADR-0551 part 1 a parked join is re-checked when a token leaves its instance (Table 13.3 states activation as a condition on the tokens), so a branch that ends elsewhere or is interrupted no longer hangs it; a hang that predates the upgrade with nothing else live is not released automatically. Atlas also blocks on any ancestor token, stricter than the Table 13.3 path rule: characterised by a CON2 test, ADR-0572 proposes adopting the rule. |
+| FLOW-10 | Complex Gateway | 13.4 | Runs both phases of Table 13.5 since ADR-0551 part 2: activation over `activationCount`/`activatedFlows`, reset by the inclusive-join rule over per-flow reach sets, outgoing flows evaluated with `waitingForStart`. Follows Table 13.5 where §10.6.5 contradicts it (a reset may produce tokens). A gateway without an activation condition is refused (`complex.activation-condition`), stricter than the optional attribute. The token simulation does not model it. WCP-9/28/30/31 have own oracles, not independent pattern verification. |
 | ACT-04 | Script Task; FEEL execution and script errors | 13.3 | `script-task`; dialect distinction required |
 | ACT-09 | Event Subprocess: interrupting / non-interrupting | 13.3 | concurrent non-interrupting scenario only |
 | ACT-10 | Transaction: normal commit, cancel, compensation | 13.3 | `transaction-cancel` narrow variant |
@@ -105,7 +105,7 @@ Not yet classified by source audit. Unknown is never counted as supported.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
-| FLOW-06 | Cyclic or unstructured inclusive join | 13.4 | ADR-0033 explicitly notes open gap |
+| FLOW-06 | Cyclic or unstructured inclusive join | 13.4 | ADR-0033 declares cycles unmodelled. Two joins that each wait only for the other stop the instance (characterised by a CON2 test); the literal Table 13.3 formula blocks them the same way. ADR-0572 proposes the per-flow rule, which is defined on cycles. |
 | FLOW-11 | Multiple incoming/outgoing flows without gateways | 13.3.1 | CON2 oracle covers an unconditional implicit split from an activity only; conditional flows leaving an activity are not covered. Implementation status left for reviewer. |
 | FLOW-12 | Unstructured cycles and process completion | 13.2 | add divergent token/recovery tests |
 | FLOW-13 | Gateway default-flow and no-match failure | 13.4 | CON2 oracle covers exclusive gateway default flow and the no-route incident (ADR-0273); inclusive-gateway default/no-match not covered. Implementation status left for reviewer. |

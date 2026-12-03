@@ -1,7 +1,7 @@
 # ADR-0551: Run the Complex Gateway, on an inclusive join that re-checks when a token leaves
 
-- **Status:** Proposed
-- **Implementation:** Not started
+- **Status:** Accepted
+- **Implementation:** Landed
 - **Date:** 2026-11-10
 - **Deciders:** Patrick Blumer (programme owner, BPMN conformance)
 - **Open question:** OMG BPMN 2.0.2 contradicts itself on reset. §10.6.5 (p. 295) says "a token
@@ -217,6 +217,68 @@ phase, so the deployed model would run differently from the one drawn.
   - the ancestor-versus-path difference of the inclusive join still needs a decision.
 
 ### Delivery and acceptance
+
+> **Implementation status.** Accepted by the programme owner. **Part 1 has landed.**
+> - The command-only `IntentJoinRecheck` is appended after every existing intent.
+> - `AppendElementEvent` marks an instance when it records `Completed` or `Terminated` and its
+>   process has inclusive joins (`HasInclusiveJoins`).
+> - The processor schedules one re-check per marked instance at the end of the batch.
+> - `handleJoinRecheck` runs `fireInclusiveJoinIfReady`, the join's own rule now shared with an
+>   arrival, once per parked join.
+> - A join parked on a routing incident is skipped, so the incident is not raised again.
+>
+> Tests in `conformance/normative_joins_test.go` cover a branch that ends elsewhere, a branch
+> interrupted by a boundary timer, a re-check that must not raise a second incident, and a
+> restart from the WAL with one branch parked. Mutating the schedule or the incident guard makes
+> them fail.
+>
+> **Part 2 has landed (2026-12-02).**
+> - `<complexGateway>` compiles to `TypeComplexGateway`; `activationCondition` is compiled FEEL and
+>   required (`complex.activation-condition`). Per incoming flow the compiler precomputes the nodes
+>   that reach it without passing the gateway (`ComplexIncomingReach`).
+> - The engine (`engine/complexgateway.go`) parks every arrival and advances the gateway on an
+>   arrival and on Part 1's re-check: activation, then reset, then another activation if tokens
+>   already wait, each step a persisted fact. The reset markers are element instances of
+>   `TypeComplexGatewayReset`; they keep the scope open, are not token visits or steps, and do not
+>   count as tokens for an inclusive join (`TokenCanStillReach`).
+> - The reset rule is `TokenBlocksComplexReset`: a token blocks only if it reaches a missing flow
+>   and no marked or occupied one, and a token on its way into the gateway on a missing flow blocks
+>   too.
+> - The re-check advances complex gateways before inclusive joins, so a reset token on its way to a
+>   join further on counts for that join.
+> - Two warnings beyond the record: `complex.reset-token` for an outgoing flow that fires on both
+>   activation and reset (§10.6.5's recommendation), and `complex.binding-shadowed` for a variable
+>   written under `activationCount`, `activatedFlows` or `waitingForStart`, which is how "the modeler
+>   warns" is realised: the Problems bar shows it.
+> - An activation condition FEEL cannot evaluate yields `null`, which is not true, so the gateway
+>   keeps waiting; an evaluation error proper raises an incident.
+> - Resolving a complex gateway's incident re-runs the gateway (`resumeParkedElement`), as for the
+>   exclusive and inclusive gateways: still unroutable, it parks again on a fresh incident.
+>
+> Tests: `engine/complexgateway_test.go`, `compiler/complex_gateway_test.go` and
+> `conformance/normative_complex_test.go` (WCP-9, -28, -30, -31, a reset without a token, the
+> no-route incident, the refusal, and a CON3 restart in waiting for reset). Mutating the reset's
+> consumption, the scope completion, the satisfied-flow exemption or the re-check order makes them
+> fail. FLOW-10 is `partial` in the register: the WCP rows stay unverified, because the register
+> requires independent pattern verification, not atlas's own oracles; no TCK case was added.
+>
+> **Still open after Part 2:** the token
+> simulation in the Design view, and instance migration. A migration carries flow indexes over
+> unchanged, and the gateway's state is keyed by incoming flow, so `ValidateMigration` refuses an
+> instance with a token or marker on a complex gateway until flows are mapped.
+>
+> **Correction found while implementing.** The consequence below says an instance hung today
+> "will move on at the next event in its scope". That is true only if something still happens
+> in the instance. The re-check is triggered by a token leaving. An instance that hangs with
+> nothing else live has no such event, so it stays as it is after the upgrade. Releasing it
+> needs an operator action, or a sweep at startup, which this record did not decide. That is a
+> follow-up, not part 1.
+>
+> **Follow-up closed (2026-12-02).** No mechanism is built. When part 1 landed there was no
+> production installation; the only running one is the owner's own (atlas.blumer.cloud), so no
+> instance needs releasing. A new hang of this kind cannot arise since part 1. Should one be found
+> there, it is terminated or migrated by hand. An operator action with a listing was drafted and
+> withdrawn for this reason.
 
 1. **PR 1 — join re-check (Part 1).**
    - Engine change, with `engine` unit tests for an end event, a termination and an interrupting

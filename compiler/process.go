@@ -86,8 +86,17 @@ const (
 
 	TypeNoneThrowEvent // an intermediate throw event with no event definition: it throws nothing and waits for nothing, and runs as a pass-through. Its whole purpose is the fact it leaves behind — one named point in the instance's history, on the path, where no task sits (ADR-0307; the method's milestone marker, ADR-0305)
 
+	TypeComplexGateway // a complex gateway (ADR-0551 part 2): waits for its activation condition over the tokens on its incoming flows, then consumes one per occupied flow and routes like an inclusive split; it then waits for reset, which the inclusive-join rule decides, and routes again (OMG BPMN 2.0.2 Table 13.5)
+
+	// TypeComplexGatewayReset is a runtime-only element type: one per incoming flow a
+	// complex gateway consumed a token from on activation, recording that the gateway
+	// is waiting for reset (ADR-0551). No compiled node carries it; it lives on the
+	// gateway's node in the gateway's scope, counts as an active child so the scope does
+	// not complete while the gateway waits, and is never a token that can arrive anywhere.
+	TypeComplexGatewayReset
+
 	// numBpmnTypes bounds behavior dispatch tables. Grow as element types land.
-	numBpmnTypes = 43
+	numBpmnTypes = 45
 )
 
 // NumBpmnTypes is the size a behavior dispatch table indexed by BpmnType needs.
@@ -177,6 +186,10 @@ func (t BpmnType) String() string {
 		return "LinkCatchEvent"
 	case TypeConditionalCatchEvent:
 		return "ConditionalCatchEvent"
+	case TypeComplexGateway:
+		return "ComplexGateway"
+	case TypeComplexGatewayReset:
+		return "ComplexGatewayReset"
 	case TypeNoneThrowEvent:
 		return "NoneThrowEvent"
 	default:
@@ -1571,6 +1584,23 @@ type ConditionalDetail struct {
 	Condition *expr.Compiled
 }
 
+// ComplexGatewayDetail is a complex gateway's activation condition (ADR-0551 part 2): a
+// boolean FEEL expression over activationCount (a context from incoming-flow id to the
+// tokens on that flow), activatedFlows (how many incoming flows have one) and the
+// process's variables. Nil when the model gave none, which stage 5 refuses.
+type ComplexGatewayDetail struct {
+	Activation *expr.Compiled
+}
+
+// FlowReach is one incoming flow of a complex gateway and the nodes a token can be on and
+// still reach that flow without passing through the gateway: the flow's source and every
+// node from which the source is reachable (ADR-0551). Table 13.5's reset rule is stated
+// over these sets.
+type FlowReach struct {
+	Flow  int32
+	Reach NodeSet
+}
+
 // AdHocDetail is the per-ad-hoc-subprocess configuration the runtime needs (ADR-0138).
 // CompletionCondition is an optional boolean FEEL expression re-evaluated after each contained
 // activity completes; nil means the ad-hoc completes when its scope drains instead. When it
@@ -1781,11 +1811,14 @@ type CompiledProcess struct {
 	signalCatches       []SignalDetail
 	signalThrows        []SignalDetail // shared by signal throw and signal end events
 	signalStarts        []SignalDetail
-	errorEnds           []ErrorEndDetail     // error end events (ADR-0089)
-	escalations         []EscalationDetail   // shared by escalation throw and end events (ADR-0125)
-	conditionals        []ConditionalDetail  // conditional intermediate catch events (ADR-0137)
-	adHocs              []AdHocDetail        // ad-hoc subprocess containers (ADR-0138)
-	compensationThrows  []CompensationDetail // shared by compensation throw and end events (ADR-0103)
+	errorEnds           []ErrorEndDetail       // error end events (ADR-0089)
+	escalations         []EscalationDetail     // shared by escalation throw and end events (ADR-0125)
+	conditionals        []ConditionalDetail    // conditional intermediate catch events (ADR-0137)
+	complexGateways     []ComplexGatewayDetail // complex gateways' activation conditions (ADR-0551)
+	complexReach        map[int32][]FlowReach  // per complex gateway, the reach of each incoming flow (ADR-0551)
+	complexNoActivation []int32                // complex gateways the model gave no activation condition; read by stage 5 only
+	adHocs              []AdHocDetail          // ad-hoc subprocess containers (ADR-0138)
+	compensationThrows  []CompensationDetail   // shared by compensation throw and end events (ADR-0103)
 	timerStarts         []TimerStartDetail
 	dataObjects         []CompiledDataObject
 	dataStores          []CompiledDataStore
@@ -2072,6 +2105,79 @@ func (s *NodeSet) add(id int32) {
 // per token movement. That is topology, and topology is compiled, not interpreted
 // (invariants I1 and I5, ADR-0279).
 func (p *CompiledProcess) InclusiveJoinReach(node int32) NodeSet { return p.joinReach[node] }
+
+// HasInclusiveJoins reports whether the process has an inclusive gateway with more than
+// one incoming flow, so the engine knows whether a token leaving can matter to a parked
+// join at all (ADR-0551). A process without one pays nothing for the re-check.
+func (p *CompiledProcess) HasInclusiveJoins() bool { return len(p.joinReach) > 0 }
+
+// HasComplexGateways reports whether the process has a complex gateway, whose reset the
+// engine re-checks when a token leaves, like an inclusive join (ADR-0551).
+func (p *CompiledProcess) HasComplexGateways() bool { return len(p.complexGateways) > 0 }
+
+// ComplexGateway returns a complex gateway's detail (ADR-0551).
+func (p *CompiledProcess) ComplexGateway(detail int32) *ComplexGatewayDetail {
+	return &p.complexGateways[detail]
+}
+
+// ComplexIncomingReach returns, for each incoming flow of the complex gateway node, the
+// nodes from which a token can still reach that flow without passing the gateway.
+func (p *CompiledProcess) ComplexIncomingReach(node int32) []FlowReach { return p.complexReach[node] }
+
+// computeComplexReach builds ComplexIncomingReach for every complex gateway: for each
+// incoming flow, a reverse walk from the flow's source that does not expand the gateway
+// itself, so a path that loops back through the gateway does not count (Table 13.5:
+// paths "that do not visit the Complex Gateway").
+func computeComplexReach(nodes []CompiledNode, flowCount int, sourceOf, targetOf func(int32) int32) map[int32][]FlowReach {
+	var gateways []int32
+	for i := range nodes {
+		if nodes[i].Type == TypeComplexGateway {
+			gateways = append(gateways, int32(i))
+		}
+	}
+	if len(gateways) == 0 {
+		return nil
+	}
+	preds := make([][]int32, len(nodes))
+	for fid := 0; fid < flowCount; fid++ {
+		t := targetOf(int32(fid))
+		preds[t] = append(preds[t], sourceOf(int32(fid)))
+	}
+	out := make(map[int32][]FlowReach, len(gateways))
+	for _, g := range gateways {
+		var reaches []FlowReach
+		for fid := 0; fid < flowCount; fid++ {
+			if targetOf(int32(fid)) != g {
+				continue
+			}
+			src := sourceOf(int32(fid))
+			var set NodeSet
+			seen := make([]bool, len(nodes))
+			if src != g {
+				set.add(src)
+				seen[src] = true
+			}
+			stack := []int32{src}
+			for len(stack) > 0 {
+				n := stack[len(stack)-1]
+				stack = stack[:len(stack)-1]
+				if n == g {
+					continue // a path through the gateway does not count
+				}
+				for _, pd := range preds[n] {
+					if !seen[pd] && pd != g {
+						seen[pd] = true
+						set.add(pd)
+						stack = append(stack, pd)
+					}
+				}
+			}
+			reaches = append(reaches, FlowReach{Flow: int32(fid), Reach: set})
+		}
+		out[g] = reaches
+	}
+	return out
+}
 
 // computeJoinReach builds the ancestor set of each inclusive join in nodes, given
 // the flow graph. It is the compile-time half of InclusiveJoinReach and runs once

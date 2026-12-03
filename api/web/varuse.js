@@ -17,7 +17,7 @@ import { tokenize } from "./feel.js";
 
 // The formal expressions that hold FEEL whether or not they start with "=". A timer's
 // duration (PT5M) or date is a literal unless it is "="-prefixed, so it is not here.
-const FEEL_EXPRESSIONS = new Set(["conditionExpression", "completionCondition", "loopCardinality", "loopCondition", "condition"]);
+const FEEL_EXPRESSIONS = new Set(["conditionExpression", "completionCondition", "activationCondition", "loopCardinality", "loopCondition", "condition"]);
 
 // The words a FEEL expression binds for itself.
 const BINDERS = new Set(["for", "some", "every"]);

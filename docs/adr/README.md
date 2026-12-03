@@ -638,7 +638,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0548](0548-bulk-validation-evaluates-a-decision-per-row-in-one-job.md) | Bulk validation evaluates a decision per row inside one job, not one token per row | Proposed | Partial |
 | [0549](0549-collection-by-round.md) | A loop's collection is retained one element per round | Accepted | Landed |
 | [0550](0550-mcp-shop-customer-side.md) | The shop's customer side is offered over MCP, as the connected person, unless the server switches it off | Accepted | Landed |
-| [0551](0551-complex-gateway.md) | Run the Complex Gateway, on an inclusive join that re-checks when a token leaves | Proposed | Not started |
+| [0551](0551-complex-gateway.md) | Run the Complex Gateway, on an inclusive join that re-checks when a token leaves | Accepted | Landed |
 | [0552](0552-calendar-worker-type.md) | A calendar Worker Type finds free slots and books them on Microsoft 365, Google, CalDAV and Exchange Server | Accepted | Partial |
 | [0553](0553-entra-delta-keep.md) | A delta query's keep is applied by the Entra Worker, before it answers | Accepted | Landed |
 | [0554](0554-completed-tasks-stay-readable.md) | A completed task stays readable to the person who completed it, in the form they answered | Accepted | Partial |
@@ -659,6 +659,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0569](0569-catalogue-reference-to-another-portal.md) | A catalogue may carry a reference, an entry that sends the reader to another portal and is never ordered in Atlas | Accepted | Landed |
 | [0570](0570-entitlement-per-position.md) | A hold is a position, not a product | Accepted | Landed |
 | [0571](0571-application-copy.md) | Copying an application on the same server | Accepted | Landed |
+| [0572](0572-inclusive-join-path-rule.md) | Fire the inclusive join by Table 13.3's path rule | Proposed | Not started |
 
 ## The two states of a record
 
