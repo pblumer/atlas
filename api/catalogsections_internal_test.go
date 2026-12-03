@@ -6,7 +6,7 @@ import (
 )
 
 // The catalogue page in tabs (catalog-admin.js pageSection, catalogTabs,
-// ADR-draft-catalogue-page-in-tabs): one tab per step, in the order a catalogue is
+// ADR-0573): one tab per step, in the order a catalogue is
 // filled — products, descriptions, assemble, publish — and one more, set apart, for
 // the catalogue's own settings and maintenance, whose topics are a second row of tabs
 // inside it. The tab open is part of the address (#/catalog/c/<id>/<tab>), so a link

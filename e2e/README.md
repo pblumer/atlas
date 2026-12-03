@@ -625,7 +625,7 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   its row, and puts the products tab's address back; a product offered
   but not readable is marked instead, and one no longer offered is said.
 
-- **`catalog-sections.spec.mjs`** (ADR-draft-catalogue-page-in-tabs): a catalogue's page
+- **`catalog-sections.spec.mjs`** (ADR-0573): a catalogue's page
   in **tabs** — the four steps in the order a catalogue is filled, each saying its number and
   what it holds, then the settings and maintenance set apart with their topics as a second row.
   A click writes the tab into the address and Back returns to the tab before, through the router

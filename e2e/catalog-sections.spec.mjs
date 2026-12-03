@@ -1,5 +1,5 @@
 // The catalogue page in tabs (catalog-admin.js catalogTabs,
-// ADR-draft-catalogue-page-in-tabs): one tab per step in the order a catalogue is
+// ADR-0573): one tab per step in the order a catalogue is
 // filled, then, set apart, one for the catalogue's settings and maintenance with its
 // topics as a second row of tabs. Each step's tab says what it holds. The tab open is
 // part of the address: a click writes it, Back returns to the tab before, and what

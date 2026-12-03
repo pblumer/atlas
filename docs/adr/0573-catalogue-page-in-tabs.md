@@ -1,4 +1,4 @@
-# ADR-DRAFT: A catalogue's own page is a row of tabs, and the tab open is in its address
+# ADR-0573: A catalogue's own page is a row of tabs, and the tab open is in its address
 
 - **Status:** Accepted
 - **Implementation:** Landed

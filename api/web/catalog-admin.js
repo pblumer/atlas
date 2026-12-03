@@ -2591,7 +2591,7 @@ function publishNeedsHTML(needs) {
       outside this product, and says which.</p>`;
 }
 
-// The catalogue page in tabs (ADR-draft-catalogue-page-in-tabs), in the order a
+// The catalogue page in tabs (ADR-0573), in the order a
 // catalogue is filled — products in, described, assembled, published — and then, set
 // apart at the end of the row, one tab for what is done to the catalogue as a whole,
 // whose topics are a second row of tabs inside it. A tab says its step, its title and
