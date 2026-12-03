@@ -444,7 +444,8 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   is today's. A user id no enabled account answers to is marked *no account*, with
   deleted and disabled both named; a group nobody lists is *no group*, and only deleted
   is named, since a group cannot be disabled. A process links to its newest deployment's live view and a
-  product or position to its home catalogue, and neither links without the role. A
+  product or position to the product in its home catalogue
+  (`#/catalog/c/<catalogue>/p/<product>`), and neither links without the role. A
   filter containing an id, a sentence, an unknown word and a number get no chip. Each
   directory is read once however often the rows are redrawn. A directory that fails
   leaves its ids unclaimed. The value column's filter finds a row by the resolved name.

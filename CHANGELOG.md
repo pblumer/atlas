@@ -46,6 +46,11 @@ _Changed_ / _Removed_ for each version.
   bookmark leads to it, a reload stays on it and Back returns to the tab before; switching tabs
   keeps what was typed in the others. The sections no longer fold
   ([ADR-draft-catalogue-page-in-tabs](docs/adr/draft-catalogue-page-in-tabs.md)).
+- **Panorama and variable references open the product itself.** A product node's *Open in
+  Catalogue* in Panorama and a product or position chip in an instance's Variables tab used to
+  open only the product's home catalogue. Both now lead to `#/catalog/c/<catalogue>/p/<product>`,
+  which opens that catalogue with the product's editor open, the address the catalogue list's
+  product search already uses. A position leads to its product; the variant is edited inside it.
 
 ### Fixed
 - **An inclusive join no longer waits for a branch that ended elsewhere.** A join fires when no
