@@ -262,7 +262,7 @@ phase, so the deployed model would run differently from the one drawn.
 > fail. FLOW-10 is `partial` in the register: the WCP rows stay unverified, because the register
 > requires independent pattern verification, not atlas's own oracles; no TCK case was added.
 >
-> **Still open after Part 2:** releasing instances hung before Part 1 (below), the token
+> **Still open after Part 2:** the token
 > simulation in the Design view, and instance migration. A migration carries flow indexes over
 > unchanged, and the gateway's state is keyed by incoming flow, so `ValidateMigration` refuses an
 > instance with a token or marker on a complex gateway until flows are mapped.
@@ -273,6 +273,12 @@ phase, so the deployed model would run differently from the one drawn.
 > nothing else live has no such event, so it stays as it is after the upgrade. Releasing it
 > needs an operator action, or a sweep at startup, which this record did not decide. That is a
 > follow-up, not part 1.
+>
+> **Follow-up closed (2026-12-02).** No mechanism is built. When part 1 landed there was no
+> production installation; the only running one is the owner's own (atlas.blumer.cloud), so no
+> instance needs releasing. A new hang of this kind cannot arise since part 1. Should one be found
+> there, it is terminated or migrated by hand. An operator action with a listing was drafted and
+> withdrawn for this reason.
 
 1. **PR 1 — join re-check (Part 1).**
    - Engine change, with `engine` unit tests for an end event, a termination and an interrupting
