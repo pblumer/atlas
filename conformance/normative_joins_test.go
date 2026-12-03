@@ -189,7 +189,7 @@ func TestCON3InclusiveJoinRecoversWithABranchParked(t *testing.T) {
 // to b, so it can also reach the empty flow from b. Table 13.3 lets a token block only
 // when it can reach an empty incoming flow and no occupied one, so the join should fire
 // for a now and once more when x's token arrives. Atlas waits for x because x can reach
-// the join at all. This test pins today's behaviour; ADR-draft-inclusive-join-path-rule
+// the join at all. This test pins today's behaviour; ADR-0572
 // proposes to change it.
 func TestCON2InclusiveJoinWaitsForATokenThatCanAlsoReachAnOccupiedFlow(t *testing.T) {
 	S, F, W := con2Script, con2Flow, con2Wait

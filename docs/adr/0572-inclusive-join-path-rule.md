@@ -1,4 +1,4 @@
-# ADR-DRAFT: Fire the inclusive join by Table 13.3's path rule
+# ADR-0572: Fire the inclusive join by Table 13.3's path rule
 
 - **Status:** Proposed
 - **Implementation:** Not started
