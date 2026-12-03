@@ -38,6 +38,13 @@ _Changed_ / _Removed_ for each version.
   waiting-for-reset state is a new element-instance type in the log, so a binary from before this
   change cannot replay a log that contains one (ADR-0551).
 
+### Changed
+- **Panorama and variable references open the product itself.** A product node's *Open in
+  Catalogue* in Panorama and a product or position chip in an instance's Variables tab used to
+  open only the product's home catalogue. Both now lead to `#/catalog/c/<catalogue>/p/<product>`,
+  which opens that catalogue with the product's editor open, the address the catalogue list's
+  product search already uses. A position leads to its product; the variant is edited inside it.
+
 ### Fixed
 - **An inclusive join no longer waits for a branch that ended elsewhere.** A join fires when no
   token can still reach it (BPMN 2.0.2 Table 13.3). Atlas checked that only when a token arrived
