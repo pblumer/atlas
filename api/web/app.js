@@ -13065,7 +13065,9 @@ async function route() {
       const { viewCatalogs } = await import("./catalog-admin.js");
       return await viewCatalogs({ api, toast, view, isSuperseded: () => superseded(gen) });
     }
-    const cd = path.match(/^#\/catalog\/c\/(.+)$/);
+    // A catalogue, or one product in it: #/catalog/c/<id>/p/<product> opens the page with
+    // that product's editor open, which is where a match on the list of catalogues leads.
+    const cd = path.match(/^#\/catalog\/c\/([^/]+)(?:\/p\/([^/]+))?$/);
     if (cd) {
       const gen = navGen;
       const { viewCatalogDetail } = await import("./catalog-admin.js");
@@ -13074,7 +13076,7 @@ async function route() {
       return await viewCatalogDetail({
         api, apiBytes, toast, view, isSuperseded: () => superseded(gen),
         me: AUTH.user, enforced: AUTH.enabled,
-      }, decodeURIComponent(cd[1]));
+      }, decodeURIComponent(cd[1]), cd[2] ? decodeURIComponent(cd[2]) : "");
     }
     if (path === "#/modeler") return await viewModelerHome();
     if (path === "#/modeler/repository") return await viewRepository();

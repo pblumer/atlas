@@ -39,7 +39,7 @@ import { uploadPicture, PRODUCT } from "./picturescale.js";
 import { mountContentPanel, mountCatalogRefresh } from "./catalog-content.js";
 import { t } from "./i18n.js";
 import { deliveryCard, wireDelivery } from "./deliveryreport.js";
-import { foldCards, pageOf } from "./fold.js";
+import { foldCards, pageOf, unfold } from "./fold.js";
 // The symbols the shop's tile layout draws (ADR-0525); the keys are
 // the only names a product may carry as its icon.
 import { PRODUCT_ICONS, drawIcon } from "./shop-icons.js";
@@ -189,11 +189,16 @@ export async function viewCatalogs({ api, toast, view, isSuperseded }) {
   let translation = null;
   let mappings = null;
   let accounts = null;
+  // The products, so the list can be searched by what the catalogues offer and not
+  // only by what they are called. null is "could not be read": the search then
+  // matches product ids, which is what a catalogue itself holds, rather than nothing.
+  let products = null;
   // null means the directory could not be read, which is different from an empty
   // one: the first degrades to typed ids, the second says there are no groups yet.
   let dir = null;
   try {
     cats = (await api("GET", "/api/v1/catalogs")) || [];
+    products = await api("GET", "/api/v1/catalog-products").catch(() => null);
     dir = await api("GET", "/api/v1/principals").catch(() => null);
     // Which approval rules reach nobody. null is "could not be read", which the
     // card below says out loud rather than rendering as "nothing is wrong".
@@ -215,12 +220,15 @@ export async function viewCatalogs({ api, toast, view, isSuperseded }) {
   }
   if (isSuperseded()) return;
 
-  const rows = cats.map((c) => `<tr>
+  const offers = catalogOffers(cats, products);
+  const rows = cats.map((c) => `<tr data-cat="${esc(c.id)}">
     <td><a href="#/catalog/c/${encodeURIComponent(c.id)}">${esc(textOf(c.texts, c.languages, c.id))}</a>
       <div class="muted">${esc(c.id)}</div></td>
     <td>${c.rank}</td>
     <td>${esc((c.languages || []).join(", ")) || "—"}</td>
-    <td>${(c.items || []).length}</td>
+    <td data-sort="${(c.items || []).length}"
+      data-filter="${esc(productFilterText(c, offers.get(c.id)))}">${(c.items || []).length}<div
+      class="cat-prod-hits" hidden></div></td>
     <td>${(c.groups || []).length
     ? esc((c.groups || []).map((g) => nameOfPrincipal(dir, g)).join(", "))
     : "<span class='muted'>nobody yet</span>"}</td>
@@ -236,9 +244,10 @@ export async function viewCatalogs({ api, toast, view, isSuperseded }) {
       they reach wins — so two catalogues may not share a rank. A catalogue naming no
       group reaches <b>nobody</b>: the dangerous default is the one where a catalogue
       somebody is still filling is already open to everybody.</p>
+    ${cats.length ? `<p class="muted cat-prod-search-hint" style="max-width:62ch">${esc(t("catalog.list.productSearch"))}</p>` : ""}
     <div class="cat-cols">
       <div class="cat-main">
-        ${cats.length ? `<table class="table">
+        ${cats.length ? `<table class="table cat-list">
           <thead><tr><th>Catalogue</th><th>Rank</th><th>Languages</th><th>Products</th><th>Audience</th><th>Changed</th></tr></thead>
           <tbody>${rows}</tbody></table>`
     : `<div class="empty"><p>No catalogue yet. The one beside it is the first.</p></div>`}
@@ -265,6 +274,7 @@ export async function viewCatalogs({ api, toast, view, isSuperseded }) {
     ${translationCard(translation)}
     ${deliveryCard()}`;
 
+  wireProductSearch(view.querySelector("table.cat-list"), offers);
   wireImport({ api, toast, view });
   wireDelivery({ api, view });
   wireMappings({ api, toast, view, dir, accounts, redraw });
@@ -286,6 +296,97 @@ export async function viewCatalogs({ api, toast, view, isSuperseded }) {
       location.hash = `#/catalog/c/${encodeURIComponent(c.id)}`;
     } catch (err) {
       toast(err.message, "err");
+    }
+  });
+}
+
+// ---------- Finding a product from the list ----------
+//
+// Somebody looking for a product rarely knows which catalogue offers it, and the
+// list of catalogues only said how many products each had. So the Products column's
+// filter searches the products themselves — every name in every language, and the
+// id — and a row that matched names the products that did.
+//
+// It is the column's own filter and not a box above the table (ADR-0286): the
+// question "which catalogues offer this" is a narrowing of this list, and a second
+// search over it would be a second way to narrow it that behaves differently. What
+// the filter cannot do by itself is say *which* product matched, and that is the
+// part drawn here.
+
+// PRODUCT_COL is the Products column of the list: the cell that carries the search
+// text and the matches. Spelled once, for the header and the listener to agree on.
+const PRODUCT_COL = 3;
+
+// PRODUCT_HITS is how many matches a row names before it counts the rest: a term of
+// one letter matches most of a large catalogue, and a cell listing all of them would
+// push every other catalogue off the screen.
+const PRODUCT_HITS = 8;
+
+// catalogOffers resolves each catalogue's product ids to what the search needs: the
+// name shown, every text matched, and the id. A product the caller cannot read — its
+// home is a catalogue somebody else maintains, or the list did not answer — is still
+// offered here, and is found by its id rather than missing from the search.
+function catalogOffers(cats, products) {
+  const byID = new Map((products || []).map((p) => [p.id, p]));
+  const out = new Map();
+  for (const c of cats) {
+    out.set(c.id, (c.items || []).map((iid) => {
+      const p = byID.get(iid);
+      const texts = Object.values((p && p.texts) || {}).filter(Boolean);
+      return {
+        id: iid,
+        name: p ? textOf(p.texts, c.languages, iid) : iid,
+        texts,
+        hay: [iid, ...texts].join("\u0000").toLowerCase(),
+      };
+    }));
+  }
+  return out;
+}
+
+// productFilterText is what the Products column is filtered on: the count it shows,
+// so a count typed there still finds its row, then every product's id and names.
+function productFilterText(c, offered) {
+  return [String((c.items || []).length), ...(offered || []).flatMap((o) => [o.id, ...o.texts])].join(" ");
+}
+
+// productMatches lists the products of one catalogue the term matches, in the
+// catalogue's order. Matched one product at a time, unlike the column filter, which
+// matches the cell's whole text: a term spanning the end of one name and the start of
+// the next keeps the row there, and naming no product for it is the honest answer.
+function productMatches(offered, term) {
+  if (!term) return [];
+  return (offered || []).filter((o) => o.hay.includes(term));
+}
+
+// productHitsHTML draws the matches of one row. A product found by a name in another
+// language than the one shown says that name too, or the row would name a product
+// with nothing in it like what was typed.
+function productHitsHTML(catID, hits, term) {
+  const shown = hits.slice(0, PRODUCT_HITS).map((o) => {
+    const other = o.name.toLowerCase().includes(term) || o.id.toLowerCase().includes(term)
+      ? "" : o.texts.find((x) => x.toLowerCase().includes(term)) || "";
+    return `<li><a href="#/catalog/c/${encodeURIComponent(catID)}/p/${encodeURIComponent(o.id)}">${esc(o.name)}</a>${other
+      ? ` <span class="muted">(${esc(other)})</span>` : ""}<div class="muted">${esc(o.id)}</div></li>`;
+  }).join("");
+  const rest = hits.length - PRODUCT_HITS;
+  return `<ul>${shown}</ul>${rest > 0 ? `<div class="muted">${esc(t("catalog.list.productHitsMore", { n: rest }))}</div>` : ""}`;
+}
+
+// wireProductSearch redraws the matches whenever the list is filtered. It listens to
+// the table's own pass (table.js, dt-apply) rather than to the input: a box emptied by
+// its cross or by Escape fires no input event, and the matches of a search nobody is
+// running any more must not stay on the screen.
+function wireProductSearch(table, offers) {
+  if (!table) return;
+  table.addEventListener("dt-apply", (e) => {
+    const term = (e.detail && e.detail.filters && e.detail.filters[PRODUCT_COL]) || "";
+    for (const row of table.tBodies[0].rows) {
+      const box = row.querySelector(".cat-prod-hits");
+      if (!box) continue;
+      const hits = productMatches(offers.get(row.dataset.cat), term);
+      box.hidden = hits.length === 0;
+      box.innerHTML = hits.length ? productHitsHTML(row.dataset.cat, hits, term) : "";
     }
   });
 }
@@ -1181,7 +1282,7 @@ const maxDaysFrom = (f) => {
 
 // ---------- One catalogue ----------
 
-export async function viewCatalogDetail({ api, apiBytes, toast, view, isSuperseded, me, enforced }, id) {
+export async function viewCatalogDetail({ api, apiBytes, toast, view, isSuperseded, me, enforced }, id, focus) {
   let cat, items, releases, processes, forms, dir, people, unpublished, apps;
   try {
     [cat, items, releases, processes, forms, dir, people, unpublished, apps] = await Promise.all([
@@ -1413,6 +1514,36 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
     holdEditing(view, held);
     wireTakeBack({ api, toast, view }, cat);
   }
+  // Last, once every control is wired and the held ones are disabled: opening the
+  // product is a click on its own edit button, and that has to mean what it means
+  // when somebody presses it.
+  if (focus) focusProduct({ toast, view }, cat.id, focus);
+}
+
+// focusProduct opens the product an address named (#/catalog/c/<id>/p/<product>):
+// its section unfolded, its row on screen, its editor open beneath it — what pressing
+// its edit button does, because that is what "open this product" means on this page.
+// A product offered here and defined nowhere this maintainer can read has no editor,
+// and a product whose catalogue is maintained elsewhere has its button disabled; both
+// are marked in the list instead. One the catalogue no longer offers is said.
+//
+// The address is then put back to the catalogue's own. The page redraws itself by
+// re-entering its address after every save, and an address still naming the product
+// would open its editor again after saving another product, or after closing it.
+function focusProduct({ toast, view }, catID, pid) {
+  const page = pageOf(location.hash);
+  try { history.replaceState(null, "", `#/catalog/c/${encodeURIComponent(catID)}`); } catch { /* the address stays; the page still opens the product */ }
+  const row = [...view.querySelectorAll(".product-list tbody tr")]
+    .find((r) => [...r.querySelectorAll("[data-id]")].some((b) => b.dataset.id === pid));
+  if (!row) {
+    toast(t("catalog.focus.notOffered", { id: pid }), "err");
+    return;
+  }
+  unfold(view.querySelector('section[data-section="products"]'), page);
+  const edit = row.querySelector('button[data-act="edit"]');
+  if (edit && !edit.disabled) edit.click();
+  else row.classList.add("product-focus");
+  row.scrollIntoView({ block: "start" });
 }
 
 // ---------- A catalogue maintained in another system ----------

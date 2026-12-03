@@ -98,7 +98,8 @@
         }
         if (/\/catalogs\/import.*dryRun=true/.test(url)) return { dryRun: true, created: [], updated: [], artifacts: window.__importPlan };
         if (/\/catalogs\/import/.test(url)) return { created: ["product:p1"], updated: [], deployed: ["prov"] };
-        if (/\/catalogs$/.test(url)) return [CAT];
+        // The list of catalogues: CAT alone unless a spec sets more before it mounts.
+        if (/\/catalogs$/.test(url)) return window.__catalogs || [CAT];
         if (/approver-report/.test(url)) return { problems: [] };
         if (/\/unpublished$/.test(url)) return window.__unpublished;
         if (/\/catalogs\/[^/]+\/releases/.test(url)) return [];
@@ -137,10 +138,11 @@
         }
       };
 
-      window.__mount = () => viewCatalogDetail({
+      // focus names a product to open, as the address #/catalog/c/c1/p/<product> does.
+      window.__mount = (focus) => viewCatalogDetail({
         api, apiBytes, toast, view,
         isSuperseded: () => false, me: { id: "u1", roles: ["admin"] }, enforced: false,
-      }, "c1");
+      }, "c1", focus);
       window.__ready = true;
     </script>
   </body>
