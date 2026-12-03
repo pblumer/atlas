@@ -20,7 +20,8 @@ async function open(page) {
   await page.setViewportSize({ width: 1600, height: 800 });
   await page.goto("/catalog-editor-harness.html");
   await page.waitForFunction(() => window.__ready === true);
-  await page.evaluate(() => window.__mount());
+  // The tab that holds the catalogue's name and languages (catalog-admin.js catalogTabs).
+  await page.evaluate(() => window.__mount("", "settings"));
   await expect(page.locator(".cat-meta")).toBeVisible();
   // The mount itself reads a handful of routes; only what happens after matters.
   await page.evaluate(() => { window.__sent.length = 0; window.__toasts.length = 0; });

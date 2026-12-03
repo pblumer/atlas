@@ -2800,16 +2800,18 @@ function hrefFor(node) {
   }
   // A catalogue's inside is the screen it is maintained on, and a product's is the
   // same screen — the catalogue it is edited through (ADR-0315), which is what the
-  // node carries. A product whose home this reader cannot see carries none, and is
-  // opened here like everything else rather than being given a link into a catalogue
-  // they would be refused.
+  // node carries — opened at that product, with its editor open (#/catalog/c/<id>/p/
+  // <product>, catalog-admin.js focusProduct). A product whose home this reader cannot
+  // see carries none, and is opened here like everything else rather than being given
+  // a link into a catalogue they would be refused.
   if (node.kind === "catalog") {
     const id = node.id.slice("catalog:".length);
     return `#/catalog/c/${encodeURIComponent(id)}`;
   }
   if (node.kind === "product" && node.catalog) {
     const id = node.catalog.slice("catalog:".length);
-    return `#/catalog/c/${encodeURIComponent(id)}`;
+    const pid = node.id.slice("product:".length);
+    return `#/catalog/c/${encodeURIComponent(id)}/p/${encodeURIComponent(pid)}`;
   }
   // A capability and a value stream are records in Panorama's own register (ADR-0305),
   // and their inside is that record's page — the same href capabilities.js builds

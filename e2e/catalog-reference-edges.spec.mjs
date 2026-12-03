@@ -89,6 +89,7 @@ test("a reference has no kit of its own", async ({ page }) => {
 });
 
 test("the pairwise form refuses a reference with the reason and writes nothing", async ({ page }) => {
+  await page.locator('.cat-tabs > [data-tab="relations"]').click();
   const form = page.locator("form.edge-new");
   await form.locator('select[name="from"]').selectOption("phone");
   await form.locator('select[name="kind"]').selectOption("requires");

@@ -22,8 +22,9 @@ const open = async (page, diff) => {
   await page.goto("/catalog-editor-harness.html");
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 20000 });
   await page.evaluate((d) => { window.__unpublished = d; }, diff ?? null);
-  await page.evaluate(() => window.__mount());
-  await page.waitForSelector(".product-list tbody tr");
+  // The tab Publish (catalog-admin.js catalogTabs).
+  await page.evaluate(() => window.__mount("", "publish"));
+  await page.waitForSelector('section[data-section="publish"]');
   expect(errors).toEqual([]);
 };
 

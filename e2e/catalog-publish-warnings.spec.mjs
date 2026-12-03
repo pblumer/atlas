@@ -43,7 +43,7 @@ function installMock(page, warnings) {
 }
 
 async function publish(page) {
-  await page.goto("/index.html#/catalog/c/cat_1");
+  await page.goto("/index.html#/catalog/c/cat_1/publish");
   const button = page.locator('[data-act="publish"]');
   await expect(button).toBeVisible({ timeout: 15000 });
   await button.click();

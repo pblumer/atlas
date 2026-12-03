@@ -431,6 +431,8 @@ export default {
   "content.pill": "Wiki",
   "content.pillTitle": "The description, keywords and picture come from the wiki",
   "catalog.focus.notOffered": "This catalogue no longer offers the product “{id}”.",
+  "catalog.tabs.label": "The catalogue’s steps and settings",
+  "catalog.tabs.upkeep": "Settings and maintenance",
   "catalog.list.productSearch": "To find a product, type its name or id into the Products column's filter. The list keeps the catalogues that offer it and names the matching products in each.",
   "catalog.list.productHitsMore": "+{n} more",
   "content.catalog.title": "Content from the wiki",

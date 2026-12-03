@@ -13,7 +13,8 @@ async function open(page) {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/catalog-editor-harness.html");
   await page.waitForFunction(() => window.__ready === true);
-  await page.evaluate(() => window.__mount());
+  // The tab Export and import (catalog-admin.js catalogTabs).
+  await page.evaluate(() => window.__mount("", "transfer"));
   await expect(page.locator(".cat-transfer")).toBeVisible();
   await page.evaluate(() => { window.__sent.length = 0; window.__toasts.length = 0; });
 }
@@ -41,8 +42,13 @@ test("the ticked products export, and none ticked asks for some", async ({ page 
   await expect.poll(() => page.evaluate(() => window.__toasts.filter((t) => t.kind === "err").length)).toBe(1);
   expect(await sent(page, "GET")).toEqual([]);
 
+  // The products are ticked in their own tab, and the ticks are still there when the
+  // Export and import tab is opened again: a switch keeps what was chosen.
+  await page.locator('.cat-tabs > [data-tab="products"]').click();
   await page.locator('.export-pick[value="p2"]').check();
   await page.locator('.export-pick[value="p3"]').check();
+  await page.locator('.cat-tabs > [data-group="upkeep"]').click();
+  await expect(page.locator(".cat-transfer")).toBeVisible();
   const download = page.waitForEvent("download");
   await page.locator('.cat-transfer [data-act="export-products"]').click();
   expect((await download).suggestedFilename()).toBe("products-c1.json");
@@ -52,7 +58,10 @@ test("the ticked products export, and none ticked asks for some", async ({ page 
 
 test("a row's export downloads that one product, without ticking it", async ({ page }) => {
   await open(page);
+  // The choice about processes is made in Export and import; the row follows it from
+  // the Products tab.
   await page.locator('.cat-transfer [name="withProcesses"]').check();
+  await page.locator('.cat-tabs > [data-tab="products"]').click();
   const download = page.waitForEvent("download");
   await page.locator('.product-list tr [data-act="export-product"][data-id="p2"]').click();
   expect((await download).suggestedFilename()).toBe("product-p2.json");
