@@ -50,6 +50,18 @@ test("the ticked products export, and none ticked asks for some", async ({ page 
   expect(call.url).toBe("/api/v1/catalog-products/document?ids=p2,p3");
 });
 
+test("a row's export downloads that one product, without ticking it", async ({ page }) => {
+  await open(page);
+  await page.locator('.cat-transfer [name="withProcesses"]').check();
+  const download = page.waitForEvent("download");
+  await page.locator('.product-list tr [data-act="export-product"][data-id="p2"]').click();
+  expect((await download).suggestedFilename()).toBe("product-p2.json");
+  const [call] = await sent(page, "GET");
+  expect(call.url).toBe("/api/v1/catalog-products/document?ids=p2&processes=true");
+  // The row's own export leaves the ticks as they were.
+  await expect(page.locator(".export-pick:checked")).toHaveCount(0);
+});
+
 test("importing products posts the file into this catalogue", async ({ page }) => {
   await open(page);
   const doc = { products: [{ id: "neu", texts: { de: "Neu" } }] };

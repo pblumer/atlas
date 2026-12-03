@@ -13,6 +13,11 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **A single product exports from its row.** Each row of a catalogue's product table has an
+  `export` action that downloads that one product as `product-<id>.json`, the document
+  `GET /api/v1/catalog-products/document?ids=<id>` answers and the import takes, without ticking it
+  and scrolling to *Export and import*. It follows that section's choice to include the bound
+  processes, and stays available while a catalogue is maintained elsewhere, because exporting reads.
 - **Products are found from the list of catalogues.** The Products column's filter on the
   catalogue list searches the products the catalogues offer — every name in every language, and the
   id — instead of only the count. The list keeps the catalogues that offer a match, and each row
