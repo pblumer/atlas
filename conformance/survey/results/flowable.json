@@ -1,0 +1,251 @@
+{
+  "engine": "flowable",
+  "product": "Flowable (flowable-engine)",
+  "version": "8.0.0.0",
+  "runtime": "Java 21.0.12.1",
+  "measuredOn": "2026-12-04",
+  "cases": {
+    "incl-split-every-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "25062d0e9fc0630d"
+    },
+    "incl-split-only-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "7e08c560f9c075ea"
+    },
+    "incl-split-default": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "1f4877ac42e77923"
+    },
+    "incl-split-default-cond-false": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "1499d7fe1167adee"
+    },
+    "incl-split-default-cond-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "4e912ed0f007a939"
+    },
+    "incl-split-uncond": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "0412e02ed157ffaa"
+    },
+    "incl-split-no-route": {
+      "deploy": "ok",
+      "start": "raised",
+      "observations": {},
+      "stepFailures": [],
+      "startMessage": "No outgoing sequence flow of element 'split' could be selected for continuing the process for Execution[ id '82' ] - definition 'splitNoRoute:1:80' - activity 'split' - parent '81'",
+      "digest": "456ba8b4975447dc"
+    },
+    "incl-join-unreachable": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "b1eb58b0575fc747"
+    },
+    "incl-join-pathrule-occupied": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "2f06bef098287a45"
+    },
+    "incl-join-pathrule-empty": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "d37a3571e98a7a55"
+    },
+    "incl-join-cycle": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "0ba6df230f605ed8"
+    },
+    "incl-join-boundary-not-taken": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "afc67469924045a2"
+    },
+    "incl-join-boundary-taken": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "3063fd0f1ef94d55"
+    }
+  }
+}

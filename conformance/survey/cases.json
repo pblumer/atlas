@@ -1,0 +1,469 @@
+{
+  "schemaVersion": 1,
+  "standard": "OMG BPMN 2.0.2 (formal/2013-12-09)",
+  "note": "Cases of the engine survey. Each case names the register rows it belongs to, the clause its expectation is derived from, and how. 'basis' is 'text' when the quoted clause decides the case, 'reading' when it decides only under the reading named, and 'none' when the text does not decide. See README.md. A quote from a table cell is given without the cell's list markers.",
+  "cases": [
+    {
+      "id": "incl-split-every-true",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive split: every true condition gets a token, the default none",
+      "model": "split-true-true",
+      "watch": [
+        "a",
+        "b",
+        "d"
+      ],
+      "steps": [
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
+      "quote": "For every condition which evaluates to true, a token MUST be passed on the respective Sequence Flow.",
+      "basis": "text",
+      "derivation": "Two conditions are true: a and b run. A condition is true, so the default flow to d is not taken.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "end": {
+            "ended": true,
+            "counts": {
+              "a": 1,
+              "b": 1,
+              "d": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "incl-split-only-true",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive split: a false condition gets no token",
+      "model": "split-true-false",
+      "watch": [
+        "a",
+        "b",
+        "d"
+      ],
+      "steps": [
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
+      "quote": "For every condition which evaluates to true, a token MUST be passed on the respective Sequence Flow.",
+      "basis": "text",
+      "derivation": "Only the condition to a is true.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "end": {
+            "ended": true,
+            "counts": {
+              "a": 1,
+              "b": 0,
+              "d": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "incl-split-default",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive split: the default if and only if no condition is true",
+      "model": "split-none-true",
+      "watch": [
+        "a",
+        "b",
+        "d"
+      ],
+      "steps": [
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
+      "quote": "If and only if none of the conditions evaluates to true, the token is passed on the default Sequence Flow.",
+      "basis": "text",
+      "derivation": "No condition is true: only the default flow to d is taken.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "end": {
+            "ended": true,
+            "counts": {
+              "a": 0,
+              "b": 0,
+              "d": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "incl-split-default-cond-false",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive split: a false condition on the default flow is ignored",
+      "model": "split-default-cond-false",
+      "watch": [
+        "a",
+        "b",
+        "d"
+      ],
+      "steps": [
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 10.124 (p. 292)",
+      "quote": "The default Sequence Flow should not have a conditionExpression. Any such Expression SHALL be ignored.",
+      "basis": "text",
+      "derivation": "No other condition is true, so the default flow to d is taken although its own condition is false.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "end": {
+            "ended": true,
+            "counts": {
+              "a": 0,
+              "b": 0,
+              "d": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "incl-split-default-cond-true",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive split: a true condition on the default flow is ignored",
+      "model": "split-default-cond-true",
+      "watch": [
+        "a",
+        "b",
+        "d"
+      ],
+      "steps": [
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 10.124 (p. 292)",
+      "quote": "The default Sequence Flow should not have a conditionExpression. Any such Expression SHALL be ignored.",
+      "basis": "text",
+      "derivation": "The condition to a is true, so the default flow to d is not taken although its own condition is true.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "end": {
+            "ended": true,
+            "counts": {
+              "a": 1,
+              "b": 0,
+              "d": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "incl-split-uncond",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive split: a flow without a condition is taken and keeps the default out",
+      "model": "split-uncond",
+      "watch": [
+        "a",
+        "b",
+        "d"
+      ],
+      "steps": [
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 section 8.3.13 (p. 95)",
+      "quote": "The default Sequence Flow is taken (a token is passed) only if all the other outgoing Sequence Flows from the Activity or Gateway are not valid (i.e., their condition Expressions are false).",
+      "basis": "text",
+      "derivation": "The flow to a has no condition and is therefore not 'not valid': a runs and the default flow to d is not taken. Table 13.3 does not name a flow without a condition.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "end": {
+            "ended": true,
+            "counts": {
+              "a": 1,
+              "b": 0,
+              "d": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "incl-split-no-route",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive split: no condition true and no default",
+      "model": "split-no-route",
+      "watch": [
+        "a",
+        "b",
+        "d"
+      ],
+      "steps": [
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
+      "quote": "In case all conditions evaluate to false and a default flow has not been specified, the Inclusive Gateway throws an exception.",
+      "basis": "reading",
+      "reading": "The text does not say what throwing an exception looks like from outside. The expectation reads it as an error raised to whoever started the instance. An incident that keeps the token on the gateway is not counted as one; the conformance register reads it the same way (DEV-02).",
+      "derivation": "Starting the instance is expected to raise an error. The text does not say what becomes of the instance, so nothing after the start is expected.",
+      "expected": {
+        "start": "raised"
+      },
+      "atlasRecord": {
+        "ref": "DEV-02",
+        "note": "Atlas raises an incident on the gateway and keeps the token there (ADR-0273)."
+      }
+    },
+    {
+      "id": "incl-join-unreachable",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive join: a waiting token that cannot reach the join does not hold it",
+      "model": "join-unreachable",
+      "watch": [
+        "after"
+      ],
+      "steps": [
+        "observe waiting",
+        "complete x",
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
+      "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway, There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
+      "basis": "reading",
+      "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",
+      "derivation": "The token in x reaches no incoming flow of the join, so the join fires for a's token while x waits, and once only.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "waiting": {
+            "ended": false,
+            "counts": {
+              "after": 1
+            }
+          },
+          "end": {
+            "ended": true,
+            "counts": {
+              "after": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "incl-join-pathrule-occupied",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive join: a token that reaches an empty and an occupied flow does not hold it; it takes the occupied flow",
+      "model": "join-pathrule-occupied",
+      "watch": [
+        "after"
+      ],
+      "steps": [
+        "observe waiting",
+        "complete x",
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
+      "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway, There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
+      "basis": "reading",
+      "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",
+      "derivation": "The token in x reaches the empty flow inB and the occupied flow inA, so the join fires while x waits. x then routes to a, whose token arrives on inA and fires the join a second time.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "waiting": {
+            "ended": false,
+            "counts": {
+              "after": 1
+            }
+          },
+          "end": {
+            "ended": true,
+            "counts": {
+              "after": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "incl-join-pathrule-empty",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive join: the same, and the token takes the empty flow",
+      "model": "join-pathrule-empty",
+      "watch": [
+        "after"
+      ],
+      "steps": [
+        "observe waiting",
+        "complete x",
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
+      "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway, There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
+      "basis": "reading",
+      "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",
+      "derivation": "As above; x then routes to b, whose token arrives on inB and fires the join a second time.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "waiting": {
+            "ended": false,
+            "counts": {
+              "after": 1
+            }
+          },
+          "end": {
+            "ended": true,
+            "counts": {
+              "after": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "incl-join-cycle",
+      "rows": [
+        "FLOW-06"
+      ],
+      "title": "Inclusive join on a cycle: a loop token that returns only to an occupied flow does not hold it",
+      "model": "join-cycle",
+      "watch": [
+        "after"
+      ],
+      "steps": [
+        "observe waiting",
+        "complete x",
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
+      "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway, There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
+      "basis": "reading",
+      "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",
+      "derivation": "The token in x reaches only inP, which has a token, so the join fires while x waits. x then leaves the loop to loopEnd.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "waiting": {
+            "ended": false,
+            "counts": {
+              "after": 1
+            }
+          },
+          "end": {
+            "ended": true,
+            "counts": {
+              "after": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "incl-join-boundary-not-taken",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive join and a boundary timer on the waiting task: the task completes",
+      "model": "join-boundary",
+      "watch": [
+        "after"
+      ],
+      "steps": [
+        "observe waiting",
+        "complete x",
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
+      "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway, There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
+      "basis": "reading",
+      "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",
+      "derivation": "Over sequence flows x reaches only xEnd; the boundary event bx is no sequence flow out of x. The join therefore fires while x waits. x completes to xEnd and nothing arrives at the join again.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "waiting": {
+            "ended": false,
+            "counts": {
+              "after": 1
+            }
+          },
+          "end": {
+            "ended": true,
+            "counts": {
+              "after": 1
+            }
+          }
+        }
+      },
+      "atlasRecord": {
+        "ref": "ADR-0572",
+        "note": "Atlas counts an armed boundary event as a token on the boundary event's node (reading 3) and waits; kept by the programme owner's decision of 2026-12-04."
+      }
+    },
+    {
+      "id": "incl-join-boundary-taken",
+      "rows": [
+        "FLOW-05"
+      ],
+      "title": "Inclusive join and a boundary timer on the waiting task: the timer fires",
+      "model": "join-boundary",
+      "watch": [
+        "after"
+      ],
+      "steps": [
+        "observe waiting",
+        "timer",
+        "observe end"
+      ],
+      "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
+      "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway, There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
+      "basis": "reading",
+      "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",
+      "derivation": "As above the join fires while x waits. The timer then interrupts x; its token runs b and arrives on inB, which fires the join a second time.",
+      "expected": {
+        "start": "ok",
+        "observations": {
+          "waiting": {
+            "ended": false,
+            "counts": {
+              "after": 1
+            }
+          },
+          "end": {
+            "ended": true,
+            "counts": {
+              "after": 2
+            }
+          }
+        }
+      },
+      "atlasRecord": {
+        "ref": "ADR-0572",
+        "note": "Atlas counts an armed boundary event as a token on the boundary event's node (reading 3) and waits; kept by the programme owner's decision of 2026-12-04."
+      }
+    }
+  ]
+}

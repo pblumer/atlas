@@ -1,0 +1,242 @@
+{
+  "engine": "jbpm",
+  "product": "jBPM 7 (jbpm-bpmn2)",
+  "version": "7.74.1.Final",
+  "runtime": "Java 17.0.21.1",
+  "measuredOn": "2026-12-04",
+  "cases": {
+    "incl-split-every-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "73a765c6827a9716"
+    },
+    "incl-split-only-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "e5fc9244d462b8d1"
+    },
+    "incl-split-default": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "2d8c61f74c7cbcde"
+    },
+    "incl-split-default-cond-false": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "4f5608944beb4b13"
+    },
+    "incl-split-default-cond-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "fc01488c57271abf"
+    },
+    "incl-split-uncond": {
+      "deploy": "refused",
+      "start": null,
+      "observations": {},
+      "stepFailures": [],
+      "deployMessage": "[Message [id=1, kieBase=defaultKieBase, level=ERROR, path=incl-split-uncond.bpmn, line=-1, column=0 text=Process 'splitUncond' [splitUncond]: Node 'null' [2] Split does not have a constraint for Connection null [type=DROOLS_DEFAULT] - a [type=DROOLS_DEFAULT].]]",
+      "digest": "1b33f268aa0bff06"
+    },
+    "incl-split-no-route": {
+      "deploy": "ok",
+      "start": "raised",
+      "observations": {},
+      "stepFailures": [],
+      "startMessage": "[splitNoRoute:1 - ?:2] -- OR split could not find at least one valid outgoing connection for split null",
+      "digest": "c634245891883ff3"
+    },
+    "incl-join-unreachable": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "e71a9742329daaff"
+    },
+    "incl-join-pathrule-occupied": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "373554d9d9f0e3e6"
+    },
+    "incl-join-pathrule-empty": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "8ef943d84265b36a"
+    },
+    "incl-join-cycle": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "dcd7f46142cf9eaa"
+    },
+    "incl-join-boundary-not-taken": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "03f9ca7817b7a42a"
+    },
+    "incl-join-boundary-taken": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "11a362d26ab88a0f"
+    }
+  }
+}
