@@ -148,3 +148,54 @@ test("OR-join fires again when the waiting token takes the empty flow", async ({
   });
   expect(await stats(page)).toMatchObject({ completed: 2, live: 0, deciding: false });
 });
+
+// orJoinWaitsForBoundary drives inclusive-boundary.bpmn to the point where one token is
+// parked on the join and one rests on TaskX. TaskX's own flow reaches no flow of the join,
+// but its boundary event Bx leads to the join's empty flow. The engine counts the armed
+// boundary event as a token of its own, so the join waits: one resting token, not two.
+async function orJoinWaitsForBoundary(page) {
+  await open(page, "inclusive-boundary.bpmn");
+  await spawn(page, "Start");
+  await call(page, "step"); // Start -> split
+  await waitForStats(page, () => window.__sim.stats().deciding === true);
+  await click(page, "fa");
+  await click(page, "fx");
+  await click(page, "Gw_s");
+  // Settled: nothing travels, TaskX holds one token and the join holds the other.
+  await waitForStats(page, () => {
+    const s = window.__sim.stats();
+    return s.flying === 0 && s.live === 1 && s.parked === 1;
+  });
+  expect(await hasHere(page, "TaskX")).toBe(true);
+  expect(await hasHere(page, "Gw_j")).toBe(false);
+  expect(await stats(page)).toMatchObject({ completed: 0, live: 1, parked: 1 });
+}
+
+// settled waits until no token travels, rests or is parked, so the completion count read
+// afterwards is final.
+const settled = (page) =>
+  waitForStats(page, () => {
+    const s = window.__sim.stats();
+    return s.flying === 0 && s.live === 0 && s.parked === 0;
+  });
+
+test("OR-join waits for a boundary event that leads to its empty flow, and joins its token", async ({
+  page,
+}) => {
+  await orJoinWaitsForBoundary(page);
+  // The boundary event fires: its token arrives on the empty flow and the join fires once
+  // for both flows.
+  await click(page, "Bx");
+  await call(page, "play");
+  await settled(page);
+  expect(await stats(page)).toMatchObject({ completed: 1, live: 0, deciding: false });
+});
+
+test("OR-join fires once the activity with the boundary event has completed", async ({ page }) => {
+  await orJoinWaitsForBoundary(page);
+  // TaskX completes without its boundary event: nothing can reach the empty flow any
+  // more, so the join fires for the token it holds. One completion at EndX, one at End.
+  await call(page, "play");
+  await settled(page);
+  expect(await stats(page)).toMatchObject({ completed: 2, live: 0, deciding: false });
+});

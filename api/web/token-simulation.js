@@ -383,11 +383,19 @@ TokenSimulation.prototype.reset = function () {
 TokenSimulation.prototype.stats = function () {
   let live = 0;
   for (const n of this._resting.values()) live += n;
+  // Tokens travelling along a flow and tokens held by a join that has not fired: with
+  // both known, a caller can tell a settled state from one that is still moving.
+  let flying = 0;
+  for (const fl of this._flights) if (!fl.dead) flying++;
+  let parked = 0;
+  for (const w of this._joinWait.values()) for (const c of w.values()) parked += c;
   return {
     active: this._active,
     playing: this._playing,
     auto: this._auto,
     live,
+    flying,
+    parked,
     completed: this._completed,
     deciding: this._deciding.size > 0,
     waiting: this._hasPendingTrigger(),
@@ -846,6 +854,11 @@ TokenSimulation.prototype._settleJoins = function () {
 // on an occupied flow belongs to a later firing. A token is a resting token, a token in
 // flight, or a token parked in another gateway's join-wait. One flying into this join blocks
 // only if it arrives on a flow without a token.
+//
+// A boundary event on an activity that holds a token counts as a token of its own, on the
+// boundary event: in the engine it is armed as an element instance next to its host. So a
+// boundary event that leads to an empty flow and to no occupied one keeps the join waiting,
+// whatever its host can reach.
 TokenSimulation.prototype._orJoinReady = function (join, wait) {
   const incoming = inFlows(join);
   const occupied = new Set(incoming.filter((f) => (wait.get(f.id) || 0) > 0).map((f) => f.id));
@@ -862,7 +875,11 @@ TokenSimulation.prototype._orJoinReady = function (join, wait) {
     return reachesEmpty;
   };
   for (const [id, n] of this._resting) {
-    if (n > 0 && blocks(id)) return false;
+    if (n <= 0) continue;
+    if (blocks(id)) return false;
+    for (const b of this._boundaries.get(id) || []) {
+      if (blocks(b.id)) return false;
+    }
   }
   for (const fl of this._flights) {
     if (fl.dead) continue;
