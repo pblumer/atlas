@@ -41,6 +41,7 @@ It is an internal working paper. It is no conformance claim for any engine, atla
 | [`harness/`](harness/) | One harness per engine; `harness/common/` is shared by the four JVM harnesses |
 | [`../survey_atlas_test.go`](../survey_atlas_test.go) | atlas's harness (build tag `survey`) |
 | [`results/`](results/) | What each engine did when it was last measured, with version and date |
+| [`reach.json`](reach.json) | Which register rows the method can reach, and what the others need |
 | [`ENGINE_COMPARISON.md`](ENGINE_COMPARISON.md) | The report, generated |
 | [`../../scripts/engine_survey.py`](../../scripts/engine_survey.py) | Validates, generates the dialects, runs the harnesses, writes the report |
 
@@ -86,6 +87,20 @@ A case is one model, a few steps, and what the text gives for them.
 
 A verdict (`conforms`, `deviates`, `refused`, `observed`, `no result`, `not measured`) is computed
 from the stored observation and the expectation. Nobody types a verdict.
+
+## Reach
+
+[`reach.json`](reach.json) classifies every register row once: `today` (a case can be written in the
+present subset), `extension` (it names every capability a first case needs) or `no` (the method cannot
+measure the row, with the reason). The report prints the classification, what each capability
+touches, and an order of capabilities computed from it.
+
+- It is an **estimate made by reading the register rows**. No capability was tried on any engine.
+  Change it when a capability is built or a row turns out differently.
+- That an engine cannot express an element does not change a row's reach. The engine's cell then
+  reads `refused`, which is a result.
+- A row that has a case must be `today`; the check enforces it. When a capability is built, its
+  rows move to `today` in the same change.
 
 ## Adding a case
 

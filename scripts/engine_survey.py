@@ -8,6 +8,7 @@ behaviour. Its parts:
   conformance/survey/models/        the models, in a neutral subset of BPMN
   conformance/survey/harness/       one harness per engine
   conformance/survey/results/       what each engine did when it was last measured (dated)
+  conformance/survey/reach.json     which register rows the method can reach, and what the others need
   conformance/survey/ENGINE_COMPARISON.md   the report, generated from the above
 
 Commands:
@@ -41,6 +42,7 @@ MODELS = SURVEY / "models"
 HARNESS = SURVEY / "harness"
 RESULTS = SURVEY / "results"
 REPORT = SURVEY / "ENGINE_COMPARISON.md"
+REACH = SURVEY / "reach.json"
 REGISTRY = ROOT / "conformance" / "registry" / "registry.json"
 
 BPMN = "http://www.omg.org/spec/BPMN/20100524/MODEL"
@@ -373,6 +375,88 @@ def case_digest(case: dict, engine: str) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
+# --------------------------------------------------------------------------- reach
+
+REACHES = ("today", "extension", "no")
+TOUCHES = ("script", "dialect", "harness")
+
+
+def load_reach() -> dict:
+    return json.loads(REACH.read_text(encoding="utf-8"))
+
+
+def validate_reach(reach: dict, doc: dict, rows: list[dict]) -> list[str]:
+    """Problems of the reach classification, as messages. Every register row is classified
+    exactly once, and a row that has a case cannot be classified as out of reach."""
+    problems = []
+    capabilities = reach.get("capabilities", {})
+    reasons = reach.get("reasons", {})
+    for name, cap in capabilities.items():
+        if cap.get("touches") not in TOUCHES or not cap.get("title") or not cap.get("work"):
+            problems.append(f"reach: capability {name} needs touches ({', '.join(TOUCHES)}), a title and its work")
+    row_ids = [r["id"] for r in rows]
+    classified = reach.get("rows", {})
+    for missing in sorted(set(row_ids) - set(classified)):
+        problems.append(f"reach: register row {missing} is not classified")
+    for extra in sorted(set(classified) - set(row_ids)):
+        problems.append(f"reach: {extra} is not a register row")
+    used = set()
+    for row, entry in classified.items():
+        kind = entry.get("reach")
+        allowed = {"reach", "note"} | {"today": {"rest"}, "extension": {"needs"}, "no": {"reason"}}.get(kind, set())
+        if kind not in REACHES:
+            problems.append(f"reach: {row}: reach must be one of {', '.join(REACHES)}")
+            continue
+        if set(entry) - allowed:
+            problems.append(f"reach: {row}: unexpected keys {sorted(set(entry) - allowed)}")
+        named = entry.get("needs", []) + entry.get("rest", [])
+        for cap in named:
+            if cap not in capabilities:
+                problems.append(f"reach: {row}: unknown capability {cap}")
+        used.update(named)
+        if kind == "extension" and not entry.get("needs"):
+            problems.append(f"reach: {row}: an extension row names what it needs")
+        if kind == "no" and entry.get("reason") not in reasons:
+            problems.append(f"reach: {row}: a row out of reach names one of the reasons")
+    for unused in sorted(set(capabilities) - used):
+        problems.append(f"reach: capability {unused} is needed by no row")
+    for case in doc.get("cases", []):
+        for row in case.get("rows", []):
+            if row in classified and classified[row].get("reach") != "today":
+                problems.append(f"reach: {row} has the case {case.get('id')} and must be classified 'today'")
+    return problems
+
+
+def rows_open(reach: dict, touches: list[str]) -> list[str]:
+    """The extension rows whose every need is a capability of one of the given kinds."""
+    have = {name for name, cap in reach["capabilities"].items() if cap["touches"] in touches}
+    return [row for row, e in reach["rows"].items() if e["reach"] == "extension" and set(e["needs"]) <= have]
+
+
+def opening_order(reach: dict) -> list[dict]:
+    """An order in which to add capabilities, each step the one that opens most rows for
+    the capabilities it adds. A row opens when everything it needs is there. Ties go to
+    the smaller step, then to the name, so that the order is the same on every run."""
+    locked = {row: set(e["needs"]) for row, e in reach["rows"].items() if e["reach"] == "extension"}
+    have: set[str] = set()
+    steps = []
+    opened_total = 0
+    while locked:
+        best = None
+        for missing in {frozenset(needs - have) for needs in locked.values()}:
+            opens = sorted(row for row, needs in locked.items() if needs - have <= missing)
+            key = (-len(opens) / len(missing), len(missing), sorted(missing))
+            if best is None or key < best[0]:
+                best = (key, missing, opens)
+        _, missing, opens = best
+        have |= missing
+        for row in opens:
+            del locked[row]
+        opened_total += len(opens)
+        steps.append({"add": sorted(missing), "opens": opens, "total": opened_total})
+    return steps
+
+
 # --------------------------------------------------------------------------- running
 
 def write_plan(engine: str, doc: dict, work: Path) -> Path:
@@ -601,7 +685,7 @@ def expected_text(case: dict) -> str:
 # --------------------------------------------------------------------------- report
 
 
-def render(doc: dict, rows: list[dict], results: dict) -> str:
+def render(doc: dict, rows: list[dict], results: dict, reach: dict) -> str:
     cases = doc["cases"]
     engines = list(ENGINES)
     table = {c["id"]: {e: verdict(c, e, results.get(e)) for e in engines} for c in cases}
@@ -655,7 +739,8 @@ def render(doc: dict, rows: list[dict], results: dict) -> str:
     w("")
     w("## Register rows")
     w("")
-    w("Cases per row and engine: conforming / deviating / refused. Rows without a case follow below.")
+    w("Cases per row and engine: conforming / deviating / refused. All rows, with what the survey can")
+    w("reach, follow under [Reach of the method](#reach-of-the-method).")
     w("")
     w("| Row | Title | Cases | " + " | ".join(ENGINES[e]["label"] for e in engines) + " |")
     w("|---|---|---|" + "---|" * len(engines))
@@ -706,16 +791,75 @@ def render(doc: dict, rows: list[dict], results: dict) -> str:
                 got = None
             w(f"| {ENGINES[e]['label']} | {v} | {observed_text(c, got)} |")
     w("")
-    w("## Rows without a case")
+    w("## Reach of the method")
     w("")
+    classified = reach["rows"]
+    counts = {kind: sum(1 for e in classified.values() if e["reach"] == kind) for kind in REACHES}
     untested = [r for r in rows if r["id"] not in by_row]
-    areas: dict[str, list[str]] = {}
-    for r in untested:
-        areas.setdefault(r["id"].split("-")[0], []).append(r["id"])
     w(f"{len(untested)} of {len(rows)} register rows have no case yet. Nothing is said about them for any engine.")
+    w(f"Which of them the survey could reach was estimated on {reach['assessedOn']}, by reading the register rows.")
+    w("**No capability named here was tried on any engine.**")
     w("")
-    for area, ids in areas.items():
-        w(f"- **{area}** ({len(ids)}): {', '.join(ids)}")
+    w("| Reach | Rows | Meaning |")
+    w("|---|---|---|")
+    w(f"| today | {counts['today']} | A case of the row can be written in the present neutral subset. |")
+    w(f"| extension | {counts['extension']} | No case can be written today; the row names every capability a first case needs. |")
+    w(f"| no | {counts['no']} | The method cannot measure the row. |")
+    w("")
+    w("That an engine cannot express an element does not change a row's reach: the engine's cell then reads `refused`.")
+    w("")
+    w("| Row | Title | Reach | Needs, or why not | Cases |")
+    w("|---|---|---|---|---|")
+    for r in rows:
+        e = classified[r["id"]]
+        if e["reach"] == "today":
+            parts = ["Rest of the row: " + ", ".join(f"`{c}`" for c in e["rest"]) + "."] if e.get("rest") else []
+        elif e["reach"] == "extension":
+            parts = [", ".join(f"`{c}`" for c in e["needs"]) + ("." if e.get("note") else "")]
+        else:
+            parts = [reach["reasons"][e["reason"]]]
+        if e.get("note"):
+            parts.append(e["note"])
+        detail = " ".join(parts)
+        w(f"| {r['id']} | {r['title']} | {e['reach']} | {detail} | {len(by_row.get(r['id'], [])) or ''} |")
+    w("")
+    w("### What an extension would take")
+    w("")
+    w("A capability touches the script only (`script`), the neutral subset and the six dialects (`dialect`),")
+    w("or these and the six harnesses (`harness`). Rows: extension rows that need it for a first case.")
+    w("")
+    w("| Capability | What | Touches | Work | Rows |")
+    w("|---|---|---|---|---|")
+    for name, cap in reach["capabilities"].items():
+        n = sum(1 for e in classified.values() if e["reach"] == "extension" and name in e["needs"])
+        w(f"| `{name}` | {cap['title']} | {cap['touches']} | {cap['work']} | {n} |")
+    w("")
+    w("### How far each kind of work reaches")
+    w("")
+    w("| Work | Rows it opens | Rows within reach then |")
+    w("|---|---|---|")
+    w(f"| none: the present subset | | {counts['today']} of {len(rows)} |")
+    within = counts["today"]
+    allowed: list[str] = []
+    labels = {"script": "the script", "dialect": "the subset and the dialects", "harness": "the harnesses too"}
+    for touch in TOUCHES:
+        before = len(rows_open(reach, allowed))
+        allowed.append(touch)
+        opened = len(rows_open(reach, allowed)) - before
+        within += opened
+        w(f"| capabilities that touch {labels[touch]} | {opened} | {within} of {len(rows)} |")
+    w(f"| out of the method's reach | | {counts['no']} of {len(rows)} |")
+    w("")
+    w("### An order that opens rows fastest")
+    w("")
+    w("Computed from the table above: each step adds the capabilities that open most rows per capability")
+    w("added. It counts rows and knows nothing about the work a capability takes.")
+    w("")
+    w("| Step | Add | Rows it opens | Opened so far |")
+    w("|---|---|---|---|")
+    for i, step in enumerate(opening_order(reach), 1):
+        w(f"| {i} | {', '.join(f'`{c}`' for c in step['add'])} | {len(step['opens'])}: {', '.join(step['opens'])} | "
+          f"{step['total']} of {counts['extension']} |")
     w("")
     w("## Limits")
     w("")
@@ -752,7 +896,8 @@ def main(argv=None) -> int:
 
     doc = load_cases()
     rows = registry_rows()
-    problems = validate(doc, rows)
+    reach = load_reach()
+    problems = validate(doc, rows) + validate_reach(reach, doc, rows)
     if problems:
         for p in problems:
             print("engine survey: " + p, file=sys.stderr)
@@ -783,7 +928,7 @@ def main(argv=None) -> int:
         if failed:
             return 1
 
-    text = render(doc, rows, load_results())
+    text = render(doc, rows, load_results(), reach)
     if args.check:
         if not REPORT.is_file() or REPORT.read_text(encoding="utf-8") != text:
             print("engine survey: ENGINE_COMPARISON.md is stale; run scripts/engine_survey.py", file=sys.stderr)
