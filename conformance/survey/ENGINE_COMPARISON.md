@@ -12,7 +12,7 @@ and it is not a ranking. Read the limits below before quoting a cell.
 
 | Engine | Version | Runtime | Measured on |
 |---|---|---|---|
-| atlas (this repository) | commit adfd3f936004 | in-process engine, conformance driver | 2026-12-04 |
+| atlas (this repository) | commit 49ba461d16b4 | in-process engine, conformance driver | 2026-12-04 |
 | bpmn-engine (paed01) | 26.0.6 (bpmn-elements 18.1.2) | Node.js 22.23.4 | 2026-12-04 |
 | Camunda 7 (camunda-engine) | 7.24.0 | Java 21.0.12.1 | 2026-12-04 |
 | Zeebe (zeebe-process-test-engine) | 8.9.31 | Java 21.0.12.1 | 2026-12-04 |

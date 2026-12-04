@@ -1,7 +1,7 @@
 {
   "engine": "atlas",
   "product": "atlas (this repository)",
-  "version": "commit adfd3f936004",
+  "version": "commit 49ba461d16b4",
   "runtime": "in-process engine, conformance driver",
   "measuredOn": "2026-12-04",
   "cases": {
