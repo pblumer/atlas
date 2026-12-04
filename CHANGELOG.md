@@ -44,6 +44,16 @@ _Changed_ / _Removed_ for each version.
   change cannot replay a log that contains one (ADR-0551).
 
 ### Changed
+- **An inclusive join fires by the path rule of BPMN 2.0.2 Table 13.3.** A join used to wait while
+  any token could still reach it. Now a token keeps it waiting only if it can reach an incoming
+  flow that has no token and none that has one; a token that could also arrive on an occupied flow
+  belongs to the next activation. A join can therefore fire earlier than before and, in some
+  models, more often: a token that later arrives on a flow the join already fired without starts
+  a firing of its own instead of joining the first. Where a model relied on the old, stricter
+  synchronisation, a parallel join or a complex gateway that counts flows expresses it. Two joins
+  that each wait only for the other still stop the instance, as the rule leaves them. The inclusive
+  join and the complex gateway's reset now share one rule and one implementation. The Design
+  view's token simulation still joins by the old rule (ADR-0572).
 - **A catalogue's page is a row of tabs.** The four steps — Products, Descriptions, Assemble,
   Publish — are tabs in that order, each saying its number and what it holds, and the catalogue's
   settings and maintenance are one more tab at the end of the row, with its topics as a second row

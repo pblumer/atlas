@@ -10,7 +10,7 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 
 ## Provisional inventory
 
-- Candidate requirements: **105**; implementation provisionally **44** implemented, **21** partial, **4** unsupported, **36** unknown.
+- Candidate requirements: **105**; implementation provisionally **44** implemented, **22** partial, **4** unsupported, **35** unknown.
 - Evidence levels: **39** scenario samples, **28** package tests, **38** unverified; **0 independently specification-reviewed passes**.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
@@ -24,7 +24,7 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 | FLOW-03 | Exclusive choice and simple merge | 13.4 | process-execution | required | implemented | sample-tested |
 | FLOW-04 | Parallel split and synchronizing join | 13.4 | process-execution | required | implemented | sample-tested |
 | FLOW-05 | Inclusive choice/synchronizing merge | 13.4 | process-execution | required | partial | sample-tested |
-| FLOW-06 | Cyclic or unstructured inclusive join | 13.4 | process-execution | required | unknown | package-tested |
+| FLOW-06 | Cyclic or unstructured inclusive join | 13.4 | process-execution | required | partial | package-tested |
 | FLOW-07 | Exclusive event-based gateway | 13.4 | process-execution | required | implemented | sample-tested |
 | FLOW-08 | Parallel event-based gateway | 13.4 | process-execution | required | unsupported | package-tested |
 | FLOW-09 | Instantiating event-based gateway | 13.4 | process-execution | required | unsupported | package-tested |

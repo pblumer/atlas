@@ -170,17 +170,13 @@ func resetComplexGateway(c *ProcessingContext, arrivals, markers []complexToken)
 	for _, a := range arrivals {
 		occupied[a.v.SourceFlowId] = true
 	}
-	var missing, satisfied []compiler.NodeSet
-	var missingFlows []int32
-	for _, fr := range cp.ComplexIncomingReach(m.v.ElementId) {
-		if marked[fr.Flow] || occupied[fr.Flow] {
-			satisfied = append(satisfied, fr.Reach)
-		} else {
-			missing = append(missing, fr.Reach)
-			missingFlows = append(missingFlows, fr.Flow)
-		}
+	reach := cp.IncomingReach(m.v.ElementId)
+	satisfied := c.p.joinSatBuf[:0]
+	for _, fr := range reach {
+		satisfied = append(satisfied, marked[fr.Flow] || occupied[fr.Flow])
 	}
-	if len(missingFlows) > 0 && c.TokenBlocksComplexReset(m.v.ProcessInstanceKey, m.v.FlowScopeKey, m.v.ElementId, missingFlows, missing, satisfied) {
+	c.p.joinSatBuf = satisfied
+	if c.TokenBlocksJoin(m.v.ProcessInstanceKey, m.v.FlowScopeKey, m.v.ElementId, reach, satisfied) {
 		return false
 	}
 	flows, fork, ok := complexRouteOrPark(c, m.key, &m.v, false)
@@ -221,7 +217,7 @@ func activationBindings(cp *compiler.CompiledProcess, node int32, counts map[int
 	}
 	var entries []entry
 	activated := 0
-	for _, fr := range cp.ComplexIncomingReach(node) {
+	for _, fr := range cp.IncomingReach(node) {
 		n := counts[fr.Flow]
 		if n > 0 {
 			activated++

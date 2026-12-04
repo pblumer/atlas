@@ -381,59 +381,6 @@ func (c *ProcessingContext) OldestPerFlow(arrivals []Arrival) []Arrival {
 	return set
 }
 
-// TokenCanStillReach reports whether any live token in scopeKey could still arrive
-// at nodeId: an active element instance sitting on a node from which nodeId is
-// reachable (per reaches), or a token in flight as an element-activating command not
-// yet processed — the rest of this batch's queue plus followups generated so far —
-// targeting such a node or nodeId itself. Tokens already parked on nodeId are the
-// join's own arrivals and are excluded. An inclusive join fires only when this is
-// false. Considering in-flight commands is what keeps two pass-through branches from
-// each firing the join separately.
-//
-// scopeKey scopes the question the same way it scopes a parallel join's count
-// (ADR-0277): a token in a *sibling* iteration of a
-// multi-instance subprocess is on the same node ids but can never arrive here, and
-// letting it hold the join open made every iteration wait for the slowest one.
-//
-// Narrowing to one scope does not blind the join to a token running inside a nested
-// subprocess on one of its branches: reaches follows sequence flows, which never
-// cross a scope boundary, so an inner node is not in reaches at all — what keeps the
-// join waiting is the subprocess's own element instance, which sits in *this* scope
-// on a node that does reach the join.
-func (c *ProcessingContext) TokenCanStillReach(procKey, scopeKey uint64, nodeId int32, reaches compiler.NodeSet) bool {
-	upstream := false
-	err := c.tx.ElementInstancesOfProcess(procKey, func(_ uint64, v *model.ElementInstanceValue) error {
-		// A complex gateway's reset marker records a wait, not a token: it can arrive
-		// nowhere (ADR-0551).
-		if v.FlowScopeKey == scopeKey && v.ElementId != nodeId && reaches.Has(v.ElementId) &&
-			v.BpmnElementType != uint8(compiler.TypeComplexGatewayReset) {
-			upstream = true
-		}
-		return nil
-	})
-	c.p.fail(err)
-	if upstream {
-		return true
-	}
-	scan := func(cmds []Command) bool {
-		for i := range cmds {
-			cmd := &cmds[i]
-			if cmd.ValueType != model.VTElementInstance || cmd.Intent != model.IntentActivating {
-				continue
-			}
-			e := &cmd.Value.element
-			if e.ProcessInstanceKey != procKey || e.FlowScopeKey != scopeKey {
-				continue
-			}
-			if e.ElementId == nodeId || reaches.Has(e.ElementId) {
-				return true
-			}
-		}
-		return false
-	}
-	return scan(c.p.queue[c.p.batchPos+1:]) || scan(c.p.followups)
-}
-
 // TokenEntering reports whether a token is on its way into scopeKey over a sequence
 // flow: an element that completed and took a flow has written its Completed already,
 // and its successor's activation is still a queued command, so the token is in
@@ -442,7 +389,7 @@ func (c *ProcessingContext) TokenCanStillReach(procKey, scopeKey uint64, nodeId 
 // trigger, a compensation handler or an ad-hoc activity is entered some other way,
 // and none of them is a token a scope waits for in order to drain.
 //
-// It reads the queue the way [ProcessingContext.TokenCanStillReach] does, and for the
+// It reads the queue the way [ProcessingContext.TokenBlocksJoin] does, and for the
 // same reason that is safe across a restart: the queue is the batch's continuation,
 // restored on recovery (ADR-0271), so the commands seen here are the ones a resumed
 // processor sees.
@@ -509,35 +456,57 @@ func (c *ProcessingContext) AppendElementEvent(key uint64, intent model.Intent, 
 	}
 }
 
-// TokenBlocksComplexReset reports whether a token in scopeKey keeps a complex gateway
-// waiting for reset (ADR-0551, OMG BPMN 2.0.2 Table 13.5). A token blocks when it sits on
-// a node that reaches a missing incoming flow (one with no token that gave none on
-// activation) and reaches no satisfied one; missing and satisfied are those flows' reach
-// sets. A token on its way into the gateway on a missing flow blocks too. The gateway's
-// own arrivals and markers do not count; like TokenCanStillReach, in-flight activations
-// in this batch's queue and followups do.
-func (c *ProcessingContext) TokenBlocksComplexReset(procKey, scopeKey uint64, gateway int32, missingFlows []int32, missing, satisfied []compiler.NodeSet) bool {
+// TokenBlocksJoin is OMG BPMN 2.0.2 Table 13.3's rule for an inclusive join, which Table
+// 13.5 repeats for a complex gateway's reset (ADR-0572, ADR-0551): it reports whether a
+// token in scopeKey keeps the gateway waiting. reach is the gateway's per-flow reach
+// (compiler.CompiledProcess.IncomingReach) and satisfied says, flow by flow, which ones
+// already have their token: for an inclusive join the flows with an arrival parked on it,
+// for a complex gateway's reset also the flows that gave one on activation.
+//
+// A token blocks when it sits on a node that reaches a flow that is not satisfied and
+// reaches no flow that is. A token that can also arrive on a satisfied flow belongs to a
+// later activation, and waiting for it would merge two activations into one. A token on
+// its way into the gateway on a flow that is not satisfied blocks too.
+//
+// Tokens are the live element instances in scopeKey and the activations still in flight:
+// the rest of this batch's queue and the followups generated so far. Considering the
+// in-flight ones is what keeps two pass-through branches from each firing the join
+// separately (ADR-0033). The gateway's own arrivals and a complex gateway's reset markers
+// do not count: a marker records a wait, not a token, and can arrive nowhere.
+//
+// scopeKey scopes the question the same way it scopes a parallel join's count
+// (ADR-0277): a token in a *sibling* iteration of a multi-instance subprocess is on the
+// same node ids but can never arrive here. Narrowing to one scope does not blind the
+// gateway to a token running inside a nested subprocess on one of its branches: sequence
+// flows never cross a scope boundary, so an inner node is in no reach set, and what keeps
+// the gateway waiting is the subprocess's own element instance, which sits in *this*
+// scope on a node that does reach it.
+func (c *ProcessingContext) TokenBlocksJoin(procKey, scopeKey uint64, gateway int32, reach []compiler.FlowReach, satisfied []bool) bool {
+	open := false
+	for _, s := range satisfied {
+		if !s {
+			open = true
+			break
+		}
+	}
+	if !open {
+		return false // every flow has its token: nothing can be waited for
+	}
 	blocks := func(node int32) bool {
-		reachesMissing := false
-		for _, m := range missing {
-			if m.Has(node) {
-				reachesMissing = true
-				break
+		reachesOpen := false
+		for i := range reach {
+			if reach[i].Reach.Has(node) {
+				if satisfied[i] {
+					return false
+				}
+				reachesOpen = true
 			}
 		}
-		if !reachesMissing {
-			return false
-		}
-		for _, s := range satisfied {
-			if s.Has(node) {
-				return false
-			}
-		}
-		return true
+		return reachesOpen
 	}
 	found := false
 	err := c.tx.ElementInstancesOfProcess(procKey, func(_ uint64, v *model.ElementInstanceValue) error {
-		if v.FlowScopeKey == scopeKey && v.ElementId != gateway &&
+		if !found && v.FlowScopeKey == scopeKey && v.ElementId != gateway &&
 			v.BpmnElementType != uint8(compiler.TypeComplexGatewayReset) && blocks(v.ElementId) {
 			found = true
 		}
@@ -558,8 +527,8 @@ func (c *ProcessingContext) TokenBlocksComplexReset(procKey, scopeKey uint64, ga
 				continue
 			}
 			if e.ElementId == gateway {
-				for _, f := range missingFlows {
-					if e.SourceFlowId == f {
+				for i := range reach {
+					if !satisfied[i] && reach[i].Flow == e.SourceFlowId {
 						return true
 					}
 				}

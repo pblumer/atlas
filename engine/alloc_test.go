@@ -158,10 +158,11 @@ func TestJoinReachabilityNoAlloc(t *testing.T) {
 
 	var hits int
 	allocs := testing.AllocsPerRun(1000, func() {
-		reaches := cp.InclusiveJoinReach(join)
-		for id := int32(0); id <= end; id++ {
-			if reaches.Has(id) {
-				hits++
+		for _, fr := range cp.IncomingReach(join) {
+			for id := int32(0); id <= end; id++ {
+				if fr.Reach.Has(id) {
+					hits++
+				}
 			}
 		}
 	})

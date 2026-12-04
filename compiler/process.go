@@ -1592,10 +1592,11 @@ type ComplexGatewayDetail struct {
 	Activation *expr.Compiled
 }
 
-// FlowReach is one incoming flow of a complex gateway and the nodes a token can be on and
-// still reach that flow without passing through the gateway: the flow's source and every
-// node from which the source is reachable (ADR-0551). Table 13.5's reset rule is stated
-// over these sets.
+// FlowReach is one incoming flow of an inclusive join or a complex gateway and the nodes a
+// token can be on and still reach that flow without passing through the gateway: the
+// flow's source and every node from which the source is reachable on a path that does not
+// visit the gateway. Table 13.3's inclusive-join rule and Table 13.5's complex-gateway
+// reset are stated over these sets (ADR-0551, ADR-0572).
 type FlowReach struct {
 	Flow  int32
 	Reach NodeSet
@@ -1778,10 +1779,12 @@ type CompiledProcess struct {
 	nodes []CompiledNode
 	flows []CompiledFlow
 
-	// joinReach is each inclusive join's ancestor set, computed at compile time
-	// (ADR-0279). Nil when the process has no
-	// inclusive join, which is the common case.
-	joinReach map[int32]NodeSet
+	// incomingReach is, for each inclusive join and each complex gateway, the reach of
+	// every incoming flow, computed at compile time (ADR-0279, ADR-0551, ADR-0572). Nil
+	// when the process has neither, which is the common case.
+	incomingReach map[int32][]FlowReach
+	// hasInclusiveJoins is whether incomingReach holds an inclusive join.
+	hasInclusiveJoins bool
 
 	outgoingFlows     []int32 // shared topology: flow ids grouped by source node
 	boundaryEvents    []int32 // shared topology: boundary-event node ids grouped by host node
@@ -1815,7 +1818,6 @@ type CompiledProcess struct {
 	escalations         []EscalationDetail     // shared by escalation throw and end events (ADR-0125)
 	conditionals        []ConditionalDetail    // conditional intermediate catch events (ADR-0137)
 	complexGateways     []ComplexGatewayDetail // complex gateways' activation conditions (ADR-0551)
-	complexReach        map[int32][]FlowReach  // per complex gateway, the reach of each incoming flow (ADR-0551)
 	complexNoActivation []int32                // complex gateways the model gave no activation condition; read by stage 5 only
 	adHocs              []AdHocDetail          // ad-hoc subprocess containers (ADR-0138)
 	compensationThrows  []CompensationDetail   // shared by compensation throw and end events (ADR-0103)
@@ -2090,26 +2092,25 @@ func (s *NodeSet) add(id int32) {
 	s.bits[w] |= 1 << (uint(id) & 63)
 }
 
-// InclusiveJoinReach returns the set of node ids from which the given node is
-// reachable by following sequence flows — its ancestors in the flow graph. An
-// inclusive join uses it to decide whether any live token upstream could still
-// arrive (if none can, and at least one has, it fires).
+// IncomingReach returns, for each incoming flow of an inclusive join or a complex gateway,
+// the nodes from which a token can still reach that flow without passing the gateway, in
+// flow order. Anything else gets nil.
 //
-// It is computed once, at compile time, for exactly the nodes that need it: the
-// inclusive gateways with more than one incoming flow. Anything else gets the empty
-// set, which is why the name says which nodes it answers for — a join that had no
-// set would look like a join with nothing upstream, and fire early.
+// It is computed once, at compile time, for exactly the nodes that need it: the inclusive
+// gateways with more than one incoming flow and the complex gateways. It used to be
+// derived at runtime, on every arrival at every such join: a reverse adjacency over the
+// whole graph, a map and a stack, all allocated and thrown away per token movement. That
+// is topology, and topology is compiled, not interpreted (invariants I1 and I5, ADR-0279).
 //
-// It used to be derived at runtime, on every arrival at every such join: a reverse
-// adjacency over the whole graph, a map and a stack, all allocated and thrown away
-// per token movement. That is topology, and topology is compiled, not interpreted
-// (invariants I1 and I5, ADR-0279).
-func (p *CompiledProcess) InclusiveJoinReach(node int32) NodeSet { return p.joinReach[node] }
+// Per flow rather than one set per gateway, because Table 13.3 asks per flow: a token
+// holds an inclusive join back only if it can reach an incoming flow without a token and
+// none with one (ADR-0572).
+func (p *CompiledProcess) IncomingReach(node int32) []FlowReach { return p.incomingReach[node] }
 
 // HasInclusiveJoins reports whether the process has an inclusive gateway with more than
 // one incoming flow, so the engine knows whether a token leaving can matter to a parked
 // join at all (ADR-0551). A process without one pays nothing for the re-check.
-func (p *CompiledProcess) HasInclusiveJoins() bool { return len(p.joinReach) > 0 }
+func (p *CompiledProcess) HasInclusiveJoins() bool { return p.hasInclusiveJoins }
 
 // HasComplexGateways reports whether the process has a complex gateway, whose reset the
 // engine re-checks when a token leaves, like an inclusive join (ADR-0551).
@@ -2120,18 +2121,21 @@ func (p *CompiledProcess) ComplexGateway(detail int32) *ComplexGatewayDetail {
 	return &p.complexGateways[detail]
 }
 
-// ComplexIncomingReach returns, for each incoming flow of the complex gateway node, the
-// nodes from which a token can still reach that flow without passing the gateway.
-func (p *CompiledProcess) ComplexIncomingReach(node int32) []FlowReach { return p.complexReach[node] }
+// isReachGateway reports whether node n gets per-flow reach sets: an inclusive join (an
+// inclusive gateway with more than one incoming flow) or a complex gateway.
+func isReachGateway(n *CompiledNode) bool {
+	return n.Type == TypeComplexGateway || (n.Type == TypeInclusiveGateway && n.IncomingCount > 1)
+}
 
-// computeComplexReach builds ComplexIncomingReach for every complex gateway: for each
-// incoming flow, a reverse walk from the flow's source that does not expand the gateway
-// itself, so a path that loops back through the gateway does not count (Table 13.5:
-// paths "that do not visit the Complex Gateway").
-func computeComplexReach(nodes []CompiledNode, flowCount int, sourceOf, targetOf func(int32) int32) map[int32][]FlowReach {
+// computeIncomingReach builds IncomingReach for every inclusive join and complex gateway:
+// for each incoming flow, a reverse walk from the flow's source that does not expand the
+// gateway itself, so a path that loops back through the gateway does not count (Tables
+// 13.3 and 13.5: paths "that do not visit" the gateway). It runs once per process, so the
+// reverse adjacency it needs is built once rather than per arrival.
+func computeIncomingReach(nodes []CompiledNode, flowCount int, sourceOf, targetOf func(int32) int32) map[int32][]FlowReach {
 	var gateways []int32
 	for i := range nodes {
-		if nodes[i].Type == TypeComplexGateway {
+		if isReachGateway(&nodes[i]) {
 			gateways = append(gateways, int32(i))
 		}
 	}
@@ -2175,48 +2179,6 @@ func computeComplexReach(nodes []CompiledNode, flowCount int, sourceOf, targetOf
 			reaches = append(reaches, FlowReach{Flow: int32(fid), Reach: set})
 		}
 		out[g] = reaches
-	}
-	return out
-}
-
-// computeJoinReach builds the ancestor set of each inclusive join in nodes, given
-// the flow graph. It is the compile-time half of InclusiveJoinReach and runs once
-// per process, so the reverse adjacency it needs is built once rather than per
-// arrival.
-func computeJoinReach(nodes []CompiledNode, outgoingOf func(int32) []int32, targetOf func(int32) int32) map[int32]NodeSet {
-	var joins []int32
-	for i := range nodes {
-		if nodes[i].Type == TypeInclusiveGateway && nodes[i].IncomingCount > 1 {
-			joins = append(joins, int32(i))
-		}
-	}
-	if len(joins) == 0 {
-		return nil
-	}
-	preds := make([][]int32, len(nodes))
-	for i := range nodes {
-		for _, fid := range outgoingOf(int32(i)) {
-			t := targetOf(fid)
-			preds[t] = append(preds[t], int32(i))
-		}
-	}
-	out := make(map[int32]NodeSet, len(joins))
-	for _, target := range joins {
-		var set NodeSet
-		seen := make([]bool, len(nodes))
-		stack := []int32{target}
-		for len(stack) > 0 {
-			n := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-			for _, pd := range preds[n] {
-				if !seen[pd] {
-					seen[pd] = true
-					set.add(pd)
-					stack = append(stack, pd)
-				}
-			}
-		}
-		out[target] = set
 	}
 	return out
 }

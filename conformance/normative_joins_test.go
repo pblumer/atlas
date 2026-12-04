@@ -14,11 +14,12 @@ import (
 	"github.com/pblumer/atlas/wal"
 )
 
-// Inclusive-join oracles for registry row FLOW-05. OMG BPMN 2.0.2 Table 13.3 states the
-// join's activation as a condition on the tokens in the diagram: it fires once no token
-// can reach an incoming flow that has none. Until ADR-0551 part 1 atlas checked that rule
-// only when a token arrived at the join, so a join whose remaining branch ended elsewhere
-// waited for an arrival that never came and the instance never completed.
+// Inclusive-join oracles for registry rows FLOW-05 and FLOW-06. OMG BPMN 2.0.2 Table 13.3
+// states the join's activation as a condition on the tokens in the diagram: it fires once
+// no token can reach an incoming flow that has none without also being able to reach one
+// that has (ADR-0572). Until ADR-0551 part 1 atlas checked that rule only when a token
+// arrived at the join, so a join whose remaining branch ended elsewhere waited for an
+// arrival that never came and the instance never completed.
 
 // con2JoinModel builds start → inclusive split → a (script, reaches the join) and b (a
 // service task) → exclusive "route" whose default goes to end event "elsewhere"; the
@@ -112,7 +113,19 @@ func TestCON2InclusiveJoinRecheckRaisesNoSecondIncident(t *testing.T) {
 // durable state, and completing b on the recovered engine must let the join fire, which
 // shows the re-check is driven by live facts after a restart, not by memory of the run.
 func TestCON3InclusiveJoinRecoversWithABranchParked(t *testing.T) {
-	xml := con2JoinModel("", "", "", "")
+	got := con3JoinRestart(t, con2JoinModel("", "", "", ""), 1, Complete("b"))
+	if got.State != model.PICompleted {
+		t.Fatalf("after restart: state %v, want completed; path=%v", got.State, got.Path)
+	}
+	con2Expect(t, "FLOW-05 restart", got, map[string]int{"join": 1, "elsewhere": 1, "after": 1, "end": 1})
+}
+
+// con3JoinRestart runs xml to its first wait, which must leave wantJobs jobs pending,
+// restarts the engine from the log into a fresh store, checks that the recovered durable
+// state equals the live one, then applies steps on the recovered engine and returns the
+// result.
+func con3JoinRestart(t *testing.T, xml []byte, wantJobs int, steps ...Step) RunResult {
+	t.Helper()
 	defs, err := compiler.ParseAll(defKey, 1, bytes.NewReader(xml))
 	if err != nil {
 		t.Fatal(err)
@@ -140,8 +153,8 @@ func TestCON3InclusiveJoinRecoversWithABranchParked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(waiting.jobs) != 1 {
-		t.Fatalf("checkpoint: want b's job pending, got %+v", waiting)
+	if len(waiting.jobs) != wantJobs {
+		t.Fatalf("checkpoint: want %d jobs pending, got %+v", wantJobs, waiting)
 	}
 	closeStores(log, store)
 
@@ -169,57 +182,122 @@ func TestCON3InclusiveJoinRecoversWithABranchParked(t *testing.T) {
 		t.Fatalf("replay diverged\nlive=%+v\nreplay=%+v", waiting, after)
 	}
 	continued := &driver{p: restarted, store: recovered, cp: root, clock: restartClock, deployables: defs}
-	if err := continued.apply(Complete("b")); err != nil {
-		t.Fatal(err)
+	for _, step := range steps {
+		if err := continued.apply(step); err != nil {
+			t.Fatal(err)
+		}
 	}
 	got, err := capture(recovered, root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.State != model.PICompleted {
-		t.Fatalf("after restart: state %v, want completed; path=%v", got.State, got.Path)
-	}
-	con2Expect(t, "FLOW-05 restart", got, map[string]int{"join": 1, "elsewhere": 1, "after": 1, "end": 1})
+	return got
 }
 
-// TestCON2InclusiveJoinWaitsForATokenThatCanAlsoReachAnOccupiedFlow characterises where
-// atlas's join rule is stricter than OMG BPMN 2.0.2 Table 13.3 (FLOW-05). The split takes
-// a (a script, at the join at once) and x (a waiting service task), not b. x routes by
-// default to a, so it can reach the join's occupied flow from a, and by a false condition
-// to b, so it can also reach the empty flow from b. Table 13.3 lets a token block only
-// when it can reach an empty incoming flow and no occupied one, so the join should fire
-// for a now and once more when x's token arrives. Atlas waits for x because x can reach
-// the join at all. This test pins today's behaviour; ADR-0572
-// proposes to change it.
-func TestCON2InclusiveJoinWaitsForATokenThatCanAlsoReachAnOccupiedFlow(t *testing.T) {
+// con2PathRuleModel: the split takes a (a script, at the join at once) and x (a waiting
+// service task), not b. x routes by default to a, which feeds the join's flow inA, and by
+// routeB to b, which feeds inB; routeB is the given condition. So while x waits it can
+// reach the occupied flow inA as well as the empty flow inB.
+func con2PathRuleModel(routeB string) []byte {
 	S, F, W := con2Script, con2Flow, con2Wait
-	xml := con2Defs("", `<startEvent id="s"/><inclusiveGateway id="split"/>`+S("a")+S("b")+W("x")+
+	return con2Defs("", `<startEvent id="s"/><inclusiveGateway id="split"/>`+S("a")+S("b")+W("x")+
 		`<exclusiveGateway id="route" default="toA"/><inclusiveGateway id="join"/>`+S("after")+`<endEvent id="end"/>`+
 		F("f0", "s", "split")+F("toAFromSplit", "split", "a")+F("toX", "split", "x")+
 		`<sequenceFlow id="toB" sourceRef="split" targetRef="b"><conditionExpression>= false</conditionExpression></sequenceFlow>`+
 		F("fx", "x", "route")+F("toA", "route", "a")+
-		`<sequenceFlow id="routeB" sourceRef="route" targetRef="b"><conditionExpression>= false</conditionExpression></sequenceFlow>`+
+		`<sequenceFlow id="routeB" sourceRef="route" targetRef="b"><conditionExpression>`+routeB+`</conditionExpression></sequenceFlow>`+
 		F("inA", "a", "join")+F("inB", "b", "join")+F("out", "join", "after")+F("f9", "after", "end"))
+}
+
+// TestCON2InclusiveJoinFiresForATokenThatCanAlsoReachAnOccupiedFlow is the Table 13.3
+// oracle for FLOW-05 (ADR-0572). A token keeps the join waiting only if it can reach an
+// empty incoming flow and no occupied one. x can reach the occupied flow inA, so it does
+// not block: the join fires for a at once. x's token later arrives on inA and is a second
+// activation. Before ADR-0572 atlas waited for x, because x could reach the join at all.
+func TestCON2InclusiveJoinFiresForATokenThatCanAlsoReachAnOccupiedFlow(t *testing.T) {
+	xml := con2PathRuleModel("= false")
 	waiting := con2Run(t, xml)
 	if waiting.State != model.PIActive {
 		t.Fatalf("state %v, want active while x waits; path=%v", waiting.State, waiting.Path)
 	}
-	// Today: the join waits for x. Table 13.3 would already have fired it once here.
-	con2Expect(t, "FLOW-05 path rule (today)", waiting, map[string]int{"a": 1, "join": 1, "after": 0})
+	con2Expect(t, "FLOW-05 path rule", waiting, map[string]int{"a": 1, "join": 1, "after": 1})
 	done := con2Run(t, xml, Complete("x"))
 	if done.State != model.PICompleted {
 		t.Fatalf("state %v, want completed after x; path=%v", done.State, done.Path)
 	}
-	// Both rules end with two firings; they differ in when the first one happens.
-	con2Expect(t, "FLOW-05 path rule (today)", done, map[string]int{"a": 2, "after": 2, "b": 0})
+	con2Expect(t, "FLOW-05 path rule", done, map[string]int{"a": 2, "after": 2, "b": 0})
 }
 
-// TestCON2InclusiveJoinsThatWaitForEachOtherDeadlock characterises FLOW-06's "vicious
-// circle": two inclusive joins, each on the other's only path to one of its own empty
-// incoming flows. a parks at j1 and b at j2; each waits for the other's token, so the
-// instance stops with both parked and nothing else to do. The literal Table 13.3 formula
-// blocks both joins in the same way, so this is not a deviation from the text; it is the
-// case the text leaves without progress.
+// TestCON2InclusiveJoinFiresAgainWhenTheTokenTakesTheEmptyFlow: the same model, with x's
+// token going to b. The join already fired for a, so b's token on the empty flow inB is a
+// second activation and fires the join again: two firings where atlas fired once before
+// ADR-0572.
+func TestCON2InclusiveJoinFiresAgainWhenTheTokenTakesTheEmptyFlow(t *testing.T) {
+	xml := con2PathRuleModel("= true")
+	waiting := con2Run(t, xml)
+	con2Expect(t, "FLOW-05 path rule (x to b)", waiting, map[string]int{"a": 1, "join": 1, "after": 1, "b": 0})
+	done := con2Run(t, xml, Complete("x"))
+	if done.State != model.PICompleted {
+		t.Fatalf("state %v, want completed after x; path=%v", done.State, done.Path)
+	}
+	con2Expect(t, "FLOW-05 path rule (x to b)", done, map[string]int{"a": 1, "b": 1, "after": 2})
+}
+
+// TestCON2InclusiveJoinOnACycleIsNotHeldByALoopTokenThatReturnsToAnOccupiedFlow is the
+// cyclic oracle for FLOW-06 (ADR-0572). The split takes p (a script, at the join's flow
+// inP at once) and body (a waiting service task), not q. body lies on a loop: body →
+// check → p → join, a back flow the model never takes here. body can reach the join only
+// through inP, which is occupied, so it does not block, and the join fires for p while
+// body still waits. Before ADR-0572 the join's ancestor set held body, and it waited.
+func TestCON2InclusiveJoinOnACycleIsNotHeldByALoopTokenThatReturnsToAnOccupiedFlow(t *testing.T) {
+	S, F, W := con2Script, con2Flow, con2Wait
+	xml := con2Defs("", `<startEvent id="s"/><inclusiveGateway id="split"/>`+S("p")+S("q")+W("body")+
+		`<exclusiveGateway id="check" default="done"/><inclusiveGateway id="join"/>`+S("after")+
+		`<endEvent id="end"/><endEvent id="loopEnd"/>`+
+		F("f0", "s", "split")+F("toP", "split", "p")+F("toBody", "split", "body")+
+		`<sequenceFlow id="toQ" sourceRef="split" targetRef="q"><conditionExpression>= false</conditionExpression></sequenceFlow>`+
+		F("inP", "p", "join")+F("inQ", "q", "join")+F("out", "join", "after")+F("f9", "after", "end")+
+		F("fb", "body", "check")+F("done", "check", "loopEnd")+
+		`<sequenceFlow id="again" sourceRef="check" targetRef="p"><conditionExpression>= false</conditionExpression></sequenceFlow>`)
+	waiting := con2Run(t, xml)
+	if waiting.State != model.PIActive {
+		t.Fatalf("state %v, want active while body waits; path=%v", waiting.State, waiting.Path)
+	}
+	con2Expect(t, "FLOW-06 cycle", waiting, map[string]int{"p": 1, "join": 1, "after": 1, "end": 1})
+	done := con2Run(t, xml, Complete("body"))
+	if done.State != model.PICompleted {
+		t.Fatalf("state %v, want completed after body; path=%v", done.State, done.Path)
+	}
+	con2Expect(t, "FLOW-06 cycle", done, map[string]int{"after": 1, "loopEnd": 1, "q": 0})
+}
+
+// TestCON3InclusiveJoinRecoversUnderThePathRule restarts with the join parked on a's
+// token, b waiting at its task (it can reach only the empty flow, so it blocks) and x
+// waiting at its task (it can also reach the occupied flow, so it does not). After the
+// restart x sends a second token to the occupied flow, which still waits for b; b's token
+// then fires the join, and the re-test before the second firing finds nothing left to wait
+// for, so it fires again (ADR-0572).
+func TestCON3InclusiveJoinRecoversUnderThePathRule(t *testing.T) {
+	S, F, W := con2Script, con2Flow, con2Wait
+	xml := con2Defs("", `<startEvent id="s"/><inclusiveGateway id="split"/>`+S("a")+W("b")+W("x")+
+		`<exclusiveGateway id="route" default="toA"/><inclusiveGateway id="join"/>`+S("after")+`<endEvent id="end"/>`+
+		F("f0", "s", "split")+F("f1", "split", "a")+F("f2", "split", "b")+F("f3", "split", "x")+
+		F("fx", "x", "route")+F("toA", "route", "a")+
+		`<sequenceFlow id="routeB" sourceRef="route" targetRef="b"><conditionExpression>= false</conditionExpression></sequenceFlow>`+
+		F("inA", "a", "join")+F("inB", "b", "join")+F("out", "join", "after")+F("f9", "after", "end"))
+	got := con3JoinRestart(t, xml, 2, Complete("x"), Complete("b"))
+	if got.State != model.PICompleted {
+		t.Fatalf("after restart: state %v, want completed; path=%v", got.State, got.Path)
+	}
+	con2Expect(t, "FLOW-05 restart (path rule)", got, map[string]int{"a": 2, "b": 1, "join": 3, "after": 2})
+}
+
+// TestCON2InclusiveJoinsThatWaitForEachOtherDeadlock pins FLOW-06's stated limit, the
+// "vicious circle": two inclusive joins, each on the other's only path to one of its own
+// empty incoming flows. a parks at j1 and b at j2; each waits for the other's token, so
+// the instance stops with both parked and nothing else to do. Table 13.3's formula, which
+// atlas follows since ADR-0572, blocks both joins in the same way: this is not a deviation
+// from the text, it is the case the text leaves without progress.
 func TestCON2InclusiveJoinsThatWaitForEachOtherDeadlock(t *testing.T) {
 	S, F := con2Script, con2Flow
 	xml := con2Defs("", `<startEvent id="s"/><parallelGateway id="split"/>`+S("a")+S("b")+
@@ -231,5 +309,5 @@ func TestCON2InclusiveJoinsThatWaitForEachOtherDeadlock(t *testing.T) {
 	if got.State != model.PIActive {
 		t.Fatalf("state %v, want active (both joins parked); path=%v", got.State, got.Path)
 	}
-	con2Expect(t, "FLOW-06 vicious circle (today)", got, map[string]int{"j1": 1, "j2": 1, "e1": 0, "e2": 0})
+	con2Expect(t, "FLOW-06 vicious circle", got, map[string]int{"j1": 1, "j2": 1, "e1": 0, "e2": 0})
 }

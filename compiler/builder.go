@@ -3959,56 +3959,57 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 		}
 	}
 
-	// The inclusive joins' ancestor sets, derived once here from the finished
-	// topology rather than per arrival at runtime
-	// (ADR-0279).
-	joinReach := computeJoinReach(b.nodes,
-		func(id int32) []int32 {
-			n := &b.nodes[id]
-			return outgoing[n.OutgoingStart : n.OutgoingStart+n.OutgoingCount]
-		},
+	// The per-flow reach sets of inclusive joins and complex gateways, derived once here
+	// from the finished topology rather than per arrival at runtime (ADR-0279, ADR-0572).
+	incomingReach := computeIncomingReach(b.nodes, len(b.flows),
+		func(fid int32) int32 { return b.flows[fid].Source },
 		func(fid int32) int32 { return b.flows[fid].Target })
+	hasInclusiveJoins := false
+	for i := range b.nodes {
+		if b.nodes[i].Type == TypeInclusiveGateway && b.nodes[i].IncomingCount > 1 {
+			hasInclusiveJoins = true
+			break
+		}
+	}
 
 	p := &CompiledProcess{
-		Key:               b.key,
-		BpmnProcessId:     b.intern(b.bpmnProcessId),
-		Version:           b.version,
-		hasConditional:    hasConditional,
-		nodes:             b.nodes,
-		flows:             b.flows,
-		joinReach:         joinReach,
-		outgoingFlows:     outgoing,
-		boundaryEvents:    boundary,
-		scopeStarts:       scopeStarts,
-		serviceTasks:      b.serviceTasks,
-		scriptTasks:       b.scriptTasks,
-		callActivities:    b.callActivities,
-		multiInstances:    b.multiInstances,
-		scriptJobTasks:    b.scriptJobTasks,
-		businessRuleTasks: b.businessRuleTasks,
-		timerCatches:      b.timerCatches,
-		connectorTasks:    b.connectorTasks,
-		mockupTasks:       b.mockupTasks,
-		userTasks:         b.userTasks,
-		boundaryEventDets: b.boundaryEventDets,
-		eventSubProcesses: b.eventSubProcesses,
-		caughtErrorCodes:  caughtErrorCodes(b.boundaryEventDets, b.eventSubProcesses),
-		eventSubs:         eventSubs,
-		rootEventSubs:     rootEventSubs,
-		messageCatches:    b.messageCatches,
-		receiveTasks:      b.receiveTasks,
-		messageThrows:     b.messageThrows,
-		messageStarts:     b.messageStarts,
-		signalCatches:     b.signalCatches,
-		signalThrows:      b.signalThrows,
-		signalStarts:      b.signalStarts,
-		errorEnds:         b.errorEnds,
-		escalations:       b.escalations,
-		conditionals:      b.conditionals,
-		complexGateways:   b.complexGateways,
-		complexReach: computeComplexReach(b.nodes, len(b.flows),
-			func(fid int32) int32 { return b.flows[fid].Source },
-			func(fid int32) int32 { return b.flows[fid].Target }),
+		Key:                 b.key,
+		BpmnProcessId:       b.intern(b.bpmnProcessId),
+		Version:             b.version,
+		hasConditional:      hasConditional,
+		nodes:               b.nodes,
+		flows:               b.flows,
+		incomingReach:       incomingReach,
+		hasInclusiveJoins:   hasInclusiveJoins,
+		outgoingFlows:       outgoing,
+		boundaryEvents:      boundary,
+		scopeStarts:         scopeStarts,
+		serviceTasks:        b.serviceTasks,
+		scriptTasks:         b.scriptTasks,
+		callActivities:      b.callActivities,
+		multiInstances:      b.multiInstances,
+		scriptJobTasks:      b.scriptJobTasks,
+		businessRuleTasks:   b.businessRuleTasks,
+		timerCatches:        b.timerCatches,
+		connectorTasks:      b.connectorTasks,
+		mockupTasks:         b.mockupTasks,
+		userTasks:           b.userTasks,
+		boundaryEventDets:   b.boundaryEventDets,
+		eventSubProcesses:   b.eventSubProcesses,
+		caughtErrorCodes:    caughtErrorCodes(b.boundaryEventDets, b.eventSubProcesses),
+		eventSubs:           eventSubs,
+		rootEventSubs:       rootEventSubs,
+		messageCatches:      b.messageCatches,
+		receiveTasks:        b.receiveTasks,
+		messageThrows:       b.messageThrows,
+		messageStarts:       b.messageStarts,
+		signalCatches:       b.signalCatches,
+		signalThrows:        b.signalThrows,
+		signalStarts:        b.signalStarts,
+		errorEnds:           b.errorEnds,
+		escalations:         b.escalations,
+		conditionals:        b.conditionals,
+		complexGateways:     b.complexGateways,
 		complexNoActivation: b.complexNoActivation,
 		adHocs:              b.adHocs,
 		compensationThrows:  b.compensationThrows,
