@@ -12,7 +12,7 @@ and it is not a ranking. Read the limits below before quoting a cell.
 
 | Engine | Version | Runtime | Measured on |
 |---|---|---|---|
-| atlas (this repository) | commit 761cfa2a931f | in-process engine, conformance driver | 2026-12-04 |
+| atlas (this repository) | commit e0b5111281f4 | in-process engine, conformance driver | 2026-12-04 |
 | bpmn-engine (paed01) | 26.0.6 (bpmn-elements 18.1.2) | Node.js 22.23.4 | 2026-12-04 |
 | Camunda 7 (camunda-engine) | 7.24.0 | Java 21.0.12.1 | 2026-12-04 |
 | Zeebe (zeebe-process-test-engine) | 8.9.31 | Java 21.0.12.1 | 2026-12-04 |
@@ -50,15 +50,15 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 | Row | Title | Cases | Situations | atlas | bpmn-engine | Camunda 7 | Zeebe | Flowable | jBPM |
 |---|---|---|---|---|---|---|---|---|---|
 | FLOW-01 | Process and explicit creation; none start/end | 3 | 6 of 6 | 2 / 0 / 1 | 3 / 0 / 0 | 2 / 0 / 1 | 2 / 0 / 1 | 2 / 1 / 0 | 2 / 0 / 1 |
-| FLOW-02 | Sequence flow, conditions, defaults | 8 | 9 of 9 | 5 / 3 / 0 | 7 / 1 / 0 | 7 / 0 / 1 | 4 / 4 / 0 | 8 / 0 / 0 | 5 / 2 / 1 |
+| FLOW-02 | Sequence flow, conditions, defaults | 8 | 9 of 9 | 7 / 1 / 0 | 7 / 1 / 0 | 7 / 0 / 1 | 4 / 4 / 0 | 8 / 0 / 0 | 5 / 2 / 1 |
 | FLOW-03 | Exclusive choice and simple merge | 6 | 9 of 9 | 5 / 1 / 0 | 6 / 0 / 0 | 5 / 0 / 1 | 3 / 3 / 0 | 6 / 0 / 0 | 5 / 0 / 1 |
 | FLOW-04 | Parallel split and synchronizing join | 3 | 6 of 6 | 3 / 0 / 0 | 2 / 1 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 2 / 1 / 0 | 3 / 0 / 0 |
 | FLOW-05 | Inclusive choice/synchronizing merge | 14 | 19 of 19 | 11 / 3 / 0 | 11 / 3 / 0 | 11 / 3 / 0 | 7 / 7 / 0 | 11 / 3 / 0 | 10 / 3 / 1 |
 | FLOW-06 | Cyclic or unstructured inclusive join | 1 | 1 of 1 | 1 / 0 / 0 | 0 / 1 / 0 | 0 / 1 / 0 | 1 / 0 / 0 | 0 / 1 / 0 | 0 / 1 / 0 |
-| FLOW-11 | Multiple incoming/outgoing flows without gateways | 5 | 6 of 6 | 3 / 2 / 0 | 4 / 1 / 0 | 5 / 0 / 0 | 3 / 2 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
+| FLOW-11 | Multiple incoming/outgoing flows without gateways | 5 | 6 of 6 | 4 / 1 / 0 | 4 / 1 / 0 | 5 / 0 / 0 | 3 / 2 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
 | FLOW-12 | Unstructured cycles and process completion | 3 | 4 of 4 | 3 / 0 / 0 | 2 / 1 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 2 / 0 / 1 |
 | FLOW-13 | Gateway default-flow and no-match failure | 9 | 11 of 11 | 7 / 2 / 0 | 9 / 0 / 0 | 8 / 0 / 1 | 5 / 4 / 0 | 9 / 0 / 0 | 7 / 0 / 2 |
-| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 7 | 8 of 8 | 4 / 3 / 0 | 6 / 1 / 0 | 7 / 0 / 0 | 4 / 3 / 0 | 7 / 0 / 0 | 5 / 2 / 0 |
+| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 7 | 8 of 8 | 6 / 1 / 0 | 6 / 1 / 0 | 7 / 0 / 0 | 4 / 3 / 0 | 7 / 0 / 0 | 5 / 2 / 0 |
 | FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | 3 | 7 of 7 | 3 / 0 / 0 | 2 / 1 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 2 / 0 / 1 |
 | ACT-21 | Activity lifecycle, boundary interruption, nested termination | 5 | 9 of 9 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
 | EVT-01 | None Start | 2 | 5 of 5 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
@@ -101,10 +101,10 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 | [`activity-merge`](#activity-merge) | FLOW-11, FLOW-15, ACT-21 | text | conforms | conforms | conforms | conforms | conforms | conforms |
 | [`activity-split`](#activity-split) | FLOW-11, FLOW-15, ACT-21 | text | conforms | conforms | conforms | conforms | conforms | conforms |
 | [`activity-cond-both-true`](#activity-cond-both-true) | FLOW-02, FLOW-11, FLOW-15 | text | conforms | conforms | conforms | conforms | conforms | conforms |
-| [`activity-cond-one-true`](#activity-cond-one-true) | FLOW-02, FLOW-11, FLOW-15 | text | **deviates** | conforms | conforms | **deviates** | conforms | conforms |
+| [`activity-cond-one-true`](#activity-cond-one-true) | FLOW-02, FLOW-11, FLOW-15 | text | conforms | conforms | conforms | **deviates** | conforms | conforms |
 | [`activity-cond-none-true`](#activity-cond-none-true) | FLOW-02, FLOW-11, FLOW-15 | reading | **deviates** | **deviates** | conforms | **deviates** | conforms | conforms |
 | [`activity-mixed-true`](#activity-mixed-true) | FLOW-02, FLOW-15 | text | conforms | conforms | conforms | conforms | conforms | **deviates** |
-| [`activity-mixed-false`](#activity-mixed-false) | FLOW-02, FLOW-15 | text | **deviates** | conforms | conforms | **deviates** | conforms | **deviates** |
+| [`activity-mixed-false`](#activity-mixed-false) | FLOW-02, FLOW-15 | text | conforms | conforms | conforms | **deviates** | conforms | **deviates** |
 | [`completion-token-left`](#completion-token-left) | FLOW-12, FLOW-16, EVT-33 | text | conforms | **deviates** | conforms | conforms | conforms | conforms |
 | [`completion-last-token`](#completion-last-token) | FLOW-12, FLOW-16, EVT-33 | text | conforms | conforms | conforms | conforms | conforms | conforms |
 | [`completion-node-without-outgoing`](#completion-node-without-outgoing) | FLOW-12, FLOW-16, EVT-33 | text | conforms | conforms | conforms | conforms | conforms | refused |
@@ -718,7 +718,7 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 
 | Engine | Verdict | Observed |
 |---|---|---|
-| atlas | deviates | end: b=1, c=1; ended |
+| atlas | conforms | end: b=1, c=0; ended |
 | bpmn-engine | conforms | end: b=1, c=0; ended |
 | Camunda 7 | conforms | end: b=1, c=0; ended |
 | Zeebe | deviates | end: b=1, c=1; ended |
@@ -738,7 +738,7 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 
 | Engine | Verdict | Observed |
 |---|---|---|
-| atlas | deviates | end: b=1, c=1; ended |
+| atlas | deviates | end: b=0, c=0; not ended, 1 incident |
 | bpmn-engine | deviates | end: b=0, c=0; ended |
 | Camunda 7 | conforms | start raised an error: ENGINE-02006 No conditional sequence flow leaving the Flow Node 'a' could be selected for continuing the process. |
 | Zeebe | deviates | end: b=1, c=1; ended |
@@ -776,7 +776,7 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 
 | Engine | Verdict | Observed |
 |---|---|---|
-| atlas | deviates | end: b=1, c=1; ended |
+| atlas | conforms | end: b=1, c=0; ended |
 | bpmn-engine | conforms | end: b=1, c=0; ended |
 | Camunda 7 | conforms | end: b=1, c=0; ended |
 | Zeebe | deviates | end: b=1, c=1; ended |

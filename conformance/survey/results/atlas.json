@@ -1,7 +1,7 @@
 {
   "engine": "atlas",
   "product": "atlas (this repository)",
-  "version": "commit 761cfa2a931f",
+  "version": "commit e0b5111281f4",
   "runtime": "in-process engine, conformance driver",
   "measuredOn": "2026-12-04",
   "cases": {
@@ -595,7 +595,7 @@
         "end": {
           "counts": {
             "b": 1,
-            "c": 1
+            "c": 0
           },
           "ended": true,
           "incidents": 0
@@ -610,11 +610,11 @@
       "observations": {
         "end": {
           "counts": {
-            "b": 1,
-            "c": 1
+            "b": 0,
+            "c": 0
           },
-          "ended": true,
-          "incidents": 0
+          "ended": false,
+          "incidents": 1
         }
       },
       "stepFailures": [],
@@ -643,7 +643,7 @@
         "end": {
           "counts": {
             "b": 1,
-            "c": 1
+            "c": 0
           },
           "ended": true,
           "incidents": 0
