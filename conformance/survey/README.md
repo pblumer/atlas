@@ -42,8 +42,11 @@ It is an internal working paper. It is no conformance claim for any engine, atla
 | [`../survey_atlas_test.go`](../survey_atlas_test.go) | atlas's harness (build tag `survey`) |
 | [`results/`](results/) | What each engine did when it was last measured, with version and date |
 | [`reach.json`](reach.json) | Which register rows the method can reach, and what the others need |
+| [`clauses.json`](clauses.json) | The sentences of the specification the rows rest on, and which can be tested |
 | [`ENGINE_COMPARISON.md`](ENGINE_COMPARISON.md) | The report, generated |
-| [`../../scripts/engine_survey.py`](../../scripts/engine_survey.py) | Validates, generates the dialects, runs the harnesses, writes the report |
+| [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md) | The sentences per row and which of them a case tests, generated |
+| [`../../scripts/engine_survey.py`](../../scripts/engine_survey.py) | Validates, generates the dialects, runs the harnesses, writes the reports |
+| [`../../scripts/survey_clauses.py`](../../scripts/survey_clauses.py) | The sentence list: validation, the check against the text, its report |
 
 ## Running it
 
@@ -57,8 +60,8 @@ python3 scripts/engine_survey.py --run all
 
 - `--run ENGINE...` measures the engines named (`atlas`, `bpmn-engine`, `camunda7`, `zeebe`,
   `flowable`, `jbpm`), stores `results/<engine>.json` with today's date and regenerates the report.
-- Without arguments the script regenerates the report from the stored results. `--check` fails if
-  the cases are invalid or the report is stale. Neither starts an engine.
+- Without arguments the script regenerates both reports from the stored results. `--check` fails if
+  the cases or the sentence list are invalid or a report is stale. Neither starts an engine.
 - `--dialect ENGINE DIR` writes the models and the plan one engine would get, and runs nothing.
 - `ATLAS_SURVEY_JAVA_HOME_<ENGINE>` selects the JDK of one JVM harness.
 
@@ -88,6 +91,46 @@ A case is one model, a few steps, and what the text gives for them.
 A verdict (`conforms`, `deviates`, `refused`, `observed`, `no result`, `not measured`) is computed
 from the stored observation and the expectation. Nobody types a verdict.
 
+## Clause sentences
+
+A row of the register cites a clause; a case tests a sentence. [`clauses.json`](clauses.json) lists
+the sentences in between, so that a row's cell can be read against what the row asks:
+[`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md) shows per row how many sentences there are, how many can
+be tested today and how many a case names.
+
+- **A passage** is a clause or a table of the specification. One marked `complete` lists every
+  sentence between its heading and the next one; an extract lists the sentences named. A sentence is
+  what the text ends with a full stop or a colon; a sentence that carries a list is one sentence, a
+  list of full sentences is several. Headings, captions and table labels are `skipped`, and figures
+  are not listed.
+- **A sentence** has a kind (`rule`, `constraint`, `permission`, `context`). A rule or constraint names
+  its register rows and whether a case can test it: `today`, `extension` with the capabilities it
+  needs, or `no` with a reason. Kind, rows and reach are a reading, like everything else here.
+- **The text is not in the repository.** A sentence is recorded by its page, its first three and
+  last two words, its length and a digest; `gist` says in our words what it is about and is no
+  substitute for it. (A sentence of five words or fewer is thereby given in full.) The specification's notice of terms restricts copying. Whether listing whole clauses word for
+  word would be within it was not judged, so the list points at the text and does not carry it.
+- **A case names the sentences it tests** (`sentences`), each a rule or constraint of one of the
+  case's rows that can be tested today. A case counts for a sentence under a row only if it names
+  both.
+- **A row within reach today has a sentence that can be tested today.** The check enforces it. It is
+  how ACT-01 turned out to be out of reach: the survey's self-running task is a script task in three
+  dialects.
+
+Checking the list against the text needs your own copy of the specification:
+
+```bash
+pdftotext -layout formal-13-12-09.pdf bpmn.txt
+python3 scripts/engine_survey.py --spec-text bpmn.txt      # every sentence and every quote stands as recorded
+python3 scripts/engine_survey.py --spec-listing bpmn.txt   # every sentence in full, for reading
+```
+
+`--spec-text` finds each sentence by its digest, checks its page, and in a complete passage checks
+that nothing stands between two sentences but what the passage lists as skipped. It also checks that
+every case's quote stands in the text. The digests were made with pdftotext 24.02.0; another
+extraction can break a line or a table differently, and a sentence is then reported as not found.
+CI does not run this check, because it has no copy of the text.
+
 ## Reach
 
 [`reach.json`](reach.json) classifies every register row once: `today` (a case can be written in the
@@ -108,8 +151,10 @@ touches, and an order of capabilities computed from it.
    or any other engine does.
 2. Write the model in `models/`, in the neutral subset. Give every outgoing flow of a split an
    explicit condition unless the missing condition is what the case is about.
-3. Add the case to `cases.json` with the register rows it belongs to, the basis and the derivation.
-   Where atlas is known to differ, name the record (`atlasRecord`: an ADR or a deviation).
+3. Add the case to `cases.json` with the register rows it belongs to, the sentences it tests, the
+   basis and the derivation. If the sentence is not in `clauses.json` yet, list its passage first and
+   run `--spec-text`. Where atlas is known to differ, name the record (`atlasRecord`: an ADR or a
+   deviation).
 4. `python3 scripts/engine_survey.py --run all`, then read the detail of the new case for every
    engine: a `refused` or a failed step can be the dialect's fault and not the engine's.
 
@@ -127,3 +172,6 @@ extended first, with tests in `scripts/test_engine_survey.py`.
 - One version per engine.
 - The expectations are atlas's reading of the text. A case with basis `reading` says so; under
   another reading its verdicts can turn around.
+- The sentence list covers the passages of clause 13 that the rows within reach cite, clause 8.4.13
+  and one table of clause 10. What clauses 8 and 10 say about the same elements is otherwise not
+  listed, nor is any figure. A row's count of sentences is a count within these passages.

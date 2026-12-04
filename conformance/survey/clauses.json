@@ -1,0 +1,3597 @@
+{
+  "schemaVersion": 1,
+  "standard": "OMG BPMN 2.0.2 (formal/2013-12-09)",
+  "listedOn": "2026-12-04",
+  "extraction": "pdftotext 24.02.0 -layout",
+  "note": "The sentences the engine survey's register rows rest on. The specification's text is not reproduced: a sentence is identified by its place, its first three and last two words, its length without white space and list markers, and a digest of that text. 'gist' is our wording and no substitute for the sentence. Kind, rows and reach are atlas's reading. See README.md.",
+  "kinds": {
+    "rule": "Says what happens when a process runs.",
+    "constraint": "Says what a model has to be; an engine can at most accept or refuse a model that breaks it.",
+    "permission": "Leaves something open (MAY, NOT REQUIRED); nothing can be held against an engine.",
+    "context": "Explains, defines, advises the modeller or points elsewhere; it asks nothing of an engine."
+  },
+  "reasons": {
+    "not-observable": "What the sentence states cannot be seen, or cannot be brought about, from outside with models and calls that are the same for every engine.",
+    "not-execution": "The sentence is about notation, the diagram or a choreography; process execution does not come into it.",
+    "non-operational": "Clause 13.1 lists the element as non-operational: an implementation may ignore it, so nothing can be held against an engine.",
+    "engine-defined": "What happens is defined by each engine's own extension, not by the BPMN text.",
+    "unclear": "What the sentence asks is not settled here; no expectation is derived from it."
+  },
+  "capabilities": {
+    "activity-default": {
+      "touches": "dialect",
+      "title": "A default flow on an activity.",
+      "work": "The attribute `default` on a task in the neutral subset and in every dialect; standard XML."
+    },
+    "quantities": {
+      "touches": "dialect",
+      "title": "startQuantity and completionQuantity of an activity.",
+      "work": "Two attributes in the neutral subset and in every dialect; standard XML."
+    }
+  },
+  "listedRows": [
+    "FLOW-01",
+    "FLOW-02",
+    "FLOW-03",
+    "FLOW-04",
+    "FLOW-05",
+    "FLOW-06",
+    "FLOW-11",
+    "FLOW-12",
+    "FLOW-13",
+    "FLOW-15",
+    "FLOW-16",
+    "ACT-01",
+    "ACT-21",
+    "EVT-01",
+    "EVT-21",
+    "EVT-22",
+    "EVT-33"
+  ],
+  "passages": [
+    {
+      "id": "8.4.13",
+      "clause": "8.4.13",
+      "heading": "8.4.13 Sequence Flow",
+      "until": "Flow Node",
+      "complete": true,
+      "note": "Clause 13.3.1 refers to this clause for the nature and behaviour of sequence flows. Listed up to the heading 'Flow Node'.",
+      "skipped": [
+        "Figure 8.32 – A Sequence Flow",
+        "Figure 8.33 – A Conditional Sequence Flow",
+        "Figure 8.34 – A Default Sequence Flow",
+        "Figure 8.35 – SequenceFlow class diagram",
+        "Table 8.51 – SequenceFlow attributes and model associations",
+        "Attribute Name",
+        "Description/Usage",
+        "sourceRef: FlowNode",
+        "targetRef: FlowNode",
+        "conditionExpression:",
+        "isImmediate: boolean"
+      ],
+      "sentences": [
+        {
+          "id": "8.4.13-01",
+          "page": 95,
+          "opens": "A Sequence Flow",
+          "closes": "a Choreography.",
+          "chars": 73,
+          "digest": "68b509c10f9e",
+          "kind": "context",
+          "gist": "What a sequence flow is for."
+        },
+        {
+          "id": "8.4.13-02",
+          "page": 95,
+          "opens": "Each Sequence Flow",
+          "closes": "one target.",
+          "chars": 49,
+          "digest": "1cb57e04d06d",
+          "kind": "constraint",
+          "gist": "A sequence flow has exactly one source and one target.",
+          "rows": [
+            "FLOW-02",
+            "FLOW-14"
+          ],
+          "reach": "extension",
+          "needs": [
+            "raw-import",
+            "expect-refusal"
+          ]
+        },
+        {
+          "id": "8.4.13-03",
+          "page": 95,
+          "opens": "The source and",
+          "closes": "and Gateways.",
+          "chars": 229,
+          "digest": "6da6ecb75514",
+          "kind": "constraint",
+          "gist": "Source and target are events, activities, choreography activities or gateways.",
+          "rows": [
+            "FLOW-02",
+            "FLOW-14"
+          ],
+          "reach": "extension",
+          "needs": [
+            "raw-import",
+            "expect-refusal"
+          ]
+        },
+        {
+          "id": "8.4.13-04",
+          "page": 95,
+          "opens": "A Sequence Flow",
+          "closes": "Figure 8.32).",
+          "chars": 94,
+          "digest": "23ec12b8ed30",
+          "kind": "constraint",
+          "gist": "How a sequence flow is drawn.",
+          "rows": [
+            "MODEL-02"
+          ],
+          "reach": "no",
+          "reason": "not-execution"
+        },
+        {
+          "id": "8.4.13-05",
+          "page": 95,
+          "opens": "The use of",
+          "closes": "page 39.",
+          "chars": 125,
+          "digest": "76e965e3d877",
+          "kind": "constraint",
+          "gist": "Text, colour, size and lines of a sequence flow follow the diagram rules.",
+          "rows": [
+            "MODEL-02"
+          ],
+          "reach": "no",
+          "reason": "not-execution"
+        },
+        {
+          "id": "8.4.13-06",
+          "page": 95,
+          "opens": "A Sequence Flow",
+          "closes": "to true.",
+          "chars": 141,
+          "digest": "741127cf7a73",
+          "kind": "rule",
+          "gist": "A flow may carry a condition; the token passes only if the condition is true.",
+          "rows": [
+            "FLOW-02"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "8.4.13-07",
+          "page": 95,
+          "opens": "This Expression is",
+          "closes": "an Activity.",
+          "chars": 82,
+          "digest": "69bef1551e36",
+          "kind": "context",
+          "gist": "Where conditions are typically used."
+        },
+        {
+          "id": "8.4.13-08",
+          "page": 95,
+          "opens": "A conditional outgoing",
+          "closes": "Figure 8.33).",
+          "chars": 129,
+          "digest": "673f94875ddd",
+          "kind": "constraint",
+          "gist": "A conditional flow out of an activity is drawn with a mini-diamond.",
+          "rows": [
+            "MODEL-02"
+          ],
+          "reach": "no",
+          "reason": "not-execution"
+        },
+        {
+          "id": "8.4.13-09",
+          "page": 95,
+          "opens": "If a conditional",
+          "closes": "that Activity.",
+          "chars": 119,
+          "digest": "c33d62b94b04",
+          "kind": "constraint",
+          "gist": "An activity with a conditional outgoing flow has at least one other outgoing flow.",
+          "rows": [
+            "FLOW-02",
+            "FLOW-14"
+          ],
+          "reach": "extension",
+          "needs": [
+            "expect-refusal"
+          ]
+        },
+        {
+          "id": "8.4.13-10",
+          "page": 95,
+          "opens": "Conditional outgoing Sequence",
+          "closes": "the connector.",
+          "chars": 110,
+          "digest": "0d99843a14c8",
+          "kind": "constraint",
+          "gist": "A conditional flow out of a gateway is drawn without the mini-diamond.",
+          "rows": [
+            "MODEL-02"
+          ],
+          "reach": "no",
+          "reason": "not-execution"
+        },
+        {
+          "id": "8.4.13-11",
+          "page": 95,
+          "opens": "A source Gateway",
+          "closes": "or Event.",
+          "chars": 45,
+          "digest": "e482903d1e70",
+          "kind": "constraint",
+          "gist": "A conditional flow does not leave a parallel or an event-based gateway.",
+          "rows": [
+            "FLOW-02",
+            "FLOW-04",
+            "FLOW-14"
+          ],
+          "reach": "extension",
+          "needs": [
+            "expect-refusal"
+          ],
+          "note": "The event-based gateway also needs `event-gateway`."
+        },
+        {
+          "id": "8.4.13-12",
+          "page": 96,
+          "opens": "A Sequence Flow",
+          "closes": "as default.",
+          "chars": 111,
+          "digest": "a97dbde97a54",
+          "kind": "permission",
+          "gist": "A flow out of an exclusive, inclusive or complex gateway or an activity may be the default flow."
+        },
+        {
+          "id": "8.4.13-13",
+          "page": 96,
+          "opens": "Such a Sequence",
+          "closes": "default flow.",
+          "chars": 59,
+          "digest": "dfeb168d7cde",
+          "kind": "constraint",
+          "gist": "A default flow carries a marker.",
+          "rows": [
+            "MODEL-02"
+          ],
+          "reach": "no",
+          "reason": "not-execution"
+        },
+        {
+          "id": "8.4.13-14",
+          "page": 96,
+          "opens": "The default Sequence",
+          "closes": "are false).",
+          "chars": 159,
+          "digest": "307ccac70c2b",
+          "kind": "rule",
+          "gist": "The default flow is taken only if none of the other outgoing flows is valid, that is, all their conditions are false.",
+          "rows": [
+            "FLOW-02",
+            "FLOW-03",
+            "FLOW-05",
+            "FLOW-13"
+          ],
+          "reach": "today",
+          "rest": [
+            "activity-default"
+          ],
+          "note": "A flow without a condition is not 'not valid'; Table 13.3 does not name that case."
+        },
+        {
+          "id": "8.4.13-15",
+          "page": 96,
+          "opens": "A default outgoing",
+          "closes": "Figure 8.34).",
+          "chars": 104,
+          "digest": "0fd41c5ed313",
+          "kind": "constraint",
+          "gist": "A default flow is drawn with a slash.",
+          "rows": [
+            "MODEL-02"
+          ],
+          "reach": "no",
+          "reason": "not-execution"
+        },
+        {
+          "id": "8.4.13-16",
+          "page": 96,
+          "opens": "The Sequence Flow",
+          "closes": "Table 8.44).",
+          "chars": 91,
+          "digest": "631f0de9e1de",
+          "kind": "context",
+          "gist": "Inheritance of the element."
+        },
+        {
+          "id": "8.4.13-17",
+          "page": 96,
+          "opens": "Table 8.51 presents",
+          "closes": "Flow element.",
+          "chars": 85,
+          "digest": "0073ec46ecae",
+          "kind": "context",
+          "gist": "Pointer to the attribute table."
+        },
+        {
+          "id": "8.4.13-18",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "The FlowNode that",
+          "closes": "connecting from.",
+          "chars": 47,
+          "digest": "770b6cf462c4",
+          "kind": "context",
+          "gist": "What sourceRef is."
+        },
+        {
+          "id": "8.4.13-19",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "For a Process:",
+          "closes": "the source.",
+          "chars": 81,
+          "digest": "e4b256e571fb",
+          "kind": "constraint",
+          "gist": "In a process only activities, gateways and events are sources.",
+          "rows": [
+            "FLOW-02",
+            "FLOW-14"
+          ],
+          "reach": "extension",
+          "needs": [
+            "raw-import",
+            "expect-refusal"
+          ]
+        },
+        {
+          "id": "8.4.13-20",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "However, Activities that",
+          "closes": "a source.",
+          "chars": 68,
+          "digest": "ae4b8e062b1a",
+          "kind": "constraint",
+          "gist": "An event sub-process is not the source of a flow.",
+          "rows": [
+            "ACT-09",
+            "FLOW-14"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-subprocess",
+            "expect-refusal"
+          ]
+        },
+        {
+          "id": "8.4.13-21",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "For a Choreography:",
+          "closes": "the source.",
+          "chars": 98,
+          "digest": "59410d53e1a1",
+          "kind": "constraint",
+          "gist": "Sources in a choreography.",
+          "rows": [
+            "MODEL-05"
+          ],
+          "reach": "no",
+          "reason": "not-execution"
+        },
+        {
+          "id": "8.4.13-22",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "The FlowNode that",
+          "closes": "connecting to.",
+          "chars": 45,
+          "digest": "ce6f9a132cee",
+          "kind": "context",
+          "gist": "What targetRef is."
+        },
+        {
+          "id": "8.4.13-23",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "For a Process:",
+          "closes": "the target.",
+          "chars": 81,
+          "digest": "7cbc52d5e04f",
+          "kind": "constraint",
+          "gist": "In a process only activities, gateways and events are targets.",
+          "rows": [
+            "FLOW-02",
+            "FLOW-14"
+          ],
+          "reach": "extension",
+          "needs": [
+            "raw-import",
+            "expect-refusal"
+          ]
+        },
+        {
+          "id": "8.4.13-24",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "However, Activities that",
+          "closes": "a target.",
+          "chars": 68,
+          "digest": "021559833158",
+          "kind": "constraint",
+          "gist": "An event sub-process is not the target of a flow.",
+          "rows": [
+            "ACT-09",
+            "FLOW-14"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-subprocess",
+            "expect-refusal"
+          ]
+        },
+        {
+          "id": "8.4.13-25",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "For a Choreography:",
+          "closes": "the target.",
+          "chars": 98,
+          "digest": "1f96e995d297",
+          "kind": "constraint",
+          "gist": "Targets in a choreography.",
+          "rows": [
+            "MODEL-05"
+          ],
+          "reach": "no",
+          "reason": "not-execution"
+        },
+        {
+          "id": "8.4.13-26",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "An optional boolean",
+          "closes": "gating condition.",
+          "chars": 54,
+          "digest": "c29ecdbedb12",
+          "kind": "context",
+          "gist": "What conditionExpression is."
+        },
+        {
+          "id": "8.4.13-27",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "A token will",
+          "closes": "to true.",
+          "chars": 97,
+          "digest": "6a942bc430ca",
+          "kind": "rule",
+          "gist": "A token is placed on the flow only if its condition is true.",
+          "rows": [
+            "FLOW-02"
+          ],
+          "reach": "today",
+          "note": "In the text extraction the table's label column runs into this sentence; the recorded length and digest include it."
+        },
+        {
+          "id": "8.4.13-28",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "An optional boolean",
+          "closes": "Sequence Flow.",
+          "chars": 170,
+          "digest": "619fa9b0995f",
+          "kind": "context",
+          "gist": "What isImmediate is.",
+          "note": "In the text extraction the table's label column runs into this sentence; the recorded length and digest include it."
+        },
+        {
+          "id": "8.4.13-29",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "If the value",
+          "closes": "NOT occur.",
+          "chars": 33,
+          "digest": "3eb189c576cb",
+          "kind": "rule",
+          "gist": "With isImmediate true, activities outside the model do not occur on the flow.",
+          "rows": [
+            "FLOW-02"
+          ],
+          "reach": "no",
+          "reason": "non-operational"
+        },
+        {
+          "id": "8.4.13-30",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "If the value",
+          "closes": "MAY occur.",
+          "chars": 31,
+          "digest": "cd379ada9e45",
+          "kind": "permission",
+          "gist": "With isImmediate false they may occur."
+        },
+        {
+          "id": "8.4.13-31",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "Also see the",
+          "closes": "and Collaboration.",
+          "chars": 67,
+          "digest": "41d643d2e604",
+          "kind": "context",
+          "gist": "Cross-reference."
+        },
+        {
+          "id": "8.4.13-32",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "When the attribute",
+          "closes": "Sequence Flows:",
+          "chars": 93,
+          "digest": "794638473562",
+          "kind": "context",
+          "gist": "Introduces the defaults of isImmediate."
+        },
+        {
+          "id": "8.4.13-33",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "For non-executable Processes",
+          "closes": "were false.",
+          "chars": 141,
+          "digest": "6cca7c5dd6fb",
+          "kind": "rule",
+          "gist": "Without a value, isImmediate counts as false in non-executable processes and choreographies.",
+          "rows": [
+            "FLOW-02"
+          ],
+          "reach": "no",
+          "reason": "non-operational"
+        },
+        {
+          "id": "8.4.13-34",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "For an executable",
+          "closes": "were true.",
+          "chars": 71,
+          "digest": "e3eb799f1e55",
+          "kind": "rule",
+          "gist": "Without a value, isImmediate counts as true in an executable process.",
+          "rows": [
+            "FLOW-02"
+          ],
+          "reach": "no",
+          "reason": "non-operational"
+        },
+        {
+          "id": "8.4.13-35",
+          "page": 97,
+          "source": "Table 8.51",
+          "opens": "For executable Processes,",
+          "closes": "be false.",
+          "chars": 50,
+          "digest": "92d42b5b934f",
+          "kind": "constraint",
+          "gist": "In an executable process isImmediate is not false.",
+          "rows": [
+            "FLOW-02",
+            "FLOW-14"
+          ],
+          "reach": "no",
+          "reason": "non-operational"
+        }
+      ]
+    },
+    {
+      "id": "10.6.3",
+      "clause": "10.6.3",
+      "heading": "10.6.3 Inclusive Gateway",
+      "until": "10.6.4 Parallel Gateway",
+      "complete": false,
+      "note": "The description of the attribute `default` in Table 10.124, which two cases quote.",
+      "sentences": [
+        {
+          "id": "10.6.3-01",
+          "page": 292,
+          "source": "Table 10.124",
+          "opens": "The Sequence Flow",
+          "closes": "to true.",
+          "chars": 104,
+          "digest": "f6a2de63a1e5",
+          "kind": "rule",
+          "gist": "The default flow receives a token when none of the conditions on the other flows is true.",
+          "rows": [
+            "FLOW-05",
+            "FLOW-13"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "10.6.3-02",
+          "page": 292,
+          "source": "Table 10.124",
+          "opens": "The default Sequence",
+          "closes": "a conditionExpression.",
+          "chars": 56,
+          "digest": "34b68d252425",
+          "kind": "context",
+          "gist": "Advice to the modeller: the default flow should carry no condition."
+        },
+        {
+          "id": "10.6.3-03",
+          "page": 292,
+          "source": "Table 10.124",
+          "opens": "Any such Expression",
+          "closes": "be ignored.",
+          "chars": 32,
+          "digest": "c02a431fba93",
+          "kind": "rule",
+          "gist": "A condition on the default flow is ignored.",
+          "rows": [
+            "FLOW-05",
+            "FLOW-13"
+          ],
+          "reach": "today"
+        }
+      ]
+    },
+    {
+      "id": "13.2",
+      "clause": "13.2",
+      "heading": "13.2 Process Instantiation and Termination",
+      "until": "13.3 Activities",
+      "complete": true,
+      "sentences": [
+        {
+          "id": "13.2-01",
+          "page": 426,
+          "opens": "A Process is",
+          "closes": "Events occurs.",
+          "chars": 52,
+          "digest": "b20011e1fb7a",
+          "kind": "rule",
+          "gist": "A process is instantiated when one of its start events occurs.",
+          "rows": [
+            "FLOW-01",
+            "EVT-01"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.2-02",
+          "page": 426,
+          "opens": "Each occurrence of",
+          "closes": "Start Events.",
+          "chars": 128,
+          "digest": "35fab0ff0195",
+          "kind": "rule",
+          "gist": "Every occurrence of a start event creates a new instance, unless the start event takes part in a conversation with other start events.",
+          "rows": [
+            "FLOW-01",
+            "EVT-01"
+          ],
+          "reach": "today",
+          "rest": [
+            "message-events",
+            "collaboration"
+          ],
+          "note": "Today: one start gives one instance. The harness starts each case once; a second start and the conversation need more."
+        },
+        {
+          "id": "13.2-03",
+          "page": 426,
+          "opens": "In that case,",
+          "closes": "Event occurrence.",
+          "chars": 163,
+          "digest": "8e0c65fcec89",
+          "kind": "rule",
+          "gist": "In a conversation a new instance is created only if none exists for it yet.",
+          "rows": [
+            "EVT-02",
+            "EVT-43"
+          ],
+          "reach": "extension",
+          "needs": [
+            "message-events",
+            "collaboration"
+          ]
+        },
+        {
+          "id": "13.2-04",
+          "page": 426,
+          "opens": "Subsequent Start Events",
+          "closes": "Process instance.",
+          "chars": 130,
+          "digest": "daba7ed1c684",
+          "kind": "rule",
+          "gist": "Later start events with the same correlation are routed to the existing instance.",
+          "rows": [
+            "EVT-02",
+            "EVT-43"
+          ],
+          "reach": "extension",
+          "needs": [
+            "message-events",
+            "collaboration"
+          ]
+        },
+        {
+          "id": "13.2-05",
+          "page": 426,
+          "opens": "Note that a",
+          "closes": "Sequence Flows.",
+          "chars": 107,
+          "digest": "311ff2b891d8",
+          "kind": "constraint",
+          "gist": "A global process has no empty start event and no gateway or activity without incoming flows.",
+          "rows": [
+            "FLOW-14"
+          ],
+          "reach": "no",
+          "reason": "unclear",
+          "note": "As printed the sentence forbids a none start event in a global process, which the rest of the clause presupposes, and clause 13.3.1 instantiates an activity without incoming flows."
+        },
+        {
+          "id": "13.2-06",
+          "page": 426,
+          "opens": "An exception is",
+          "closes": "Event Gateway.",
+          "chars": 29,
+          "digest": "4d4173c49154",
+          "kind": "constraint",
+          "gist": "The event gateway is excepted from the sentence before.",
+          "rows": [
+            "FLOW-09",
+            "FLOW-14"
+          ],
+          "reach": "no",
+          "reason": "unclear",
+          "note": "Depends on the sentence before it."
+        },
+        {
+          "id": "13.2-07",
+          "page": 426,
+          "opens": "A Process can",
+          "closes": "to true.",
+          "chars": 122,
+          "digest": "d19d33d49019",
+          "kind": "rule",
+          "gist": "An event-based gateway or a receive task without incoming flows and with instantiate set can start a process.",
+          "rows": [
+            "FLOW-09",
+            "ACT-22"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events",
+            "task-types"
+          ]
+        },
+        {
+          "id": "13.2-08",
+          "page": 426,
+          "opens": "If the Event-Based",
+          "closes": "the Process.",
+          "chars": 91,
+          "digest": "715d7e937ad5",
+          "kind": "rule",
+          "gist": "With an exclusive instantiating event gateway the first matching event creates the instance.",
+          "rows": [
+            "FLOW-09"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.2-09",
+          "page": 426,
+          "opens": "The Process then",
+          "closes": "page 437).",
+          "chars": 142,
+          "digest": "f570ba1fc715",
+          "kind": "rule",
+          "gist": "The instance then does not wait for the gateway's other events.",
+          "rows": [
+            "FLOW-09"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.2-10",
+          "page": 426,
+          "opens": "If the Event-Based",
+          "closes": "Process instance.",
+          "chars": 86,
+          "digest": "876008ac8c60",
+          "kind": "rule",
+          "gist": "With a parallel instantiating event gateway the first matching event also creates the instance.",
+          "rows": [
+            "FLOW-08",
+            "FLOW-09"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.2-11",
+          "page": 426,
+          "opens": "However, the Process",
+          "closes": "to arrive.",
+          "chars": 53,
+          "digest": "b4f7b451c03e",
+          "kind": "rule",
+          "gist": "The instance then waits for the other events.",
+          "rows": [
+            "FLOW-08",
+            "FLOW-09"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.2-12",
+          "page": 426,
+          "opens": "As stated above,",
+          "closes": "arrived first.",
+          "chars": 89,
+          "digest": "f9f3afd62583",
+          "kind": "rule",
+          "gist": "Those events carry the same correlation as the first.",
+          "rows": [
+            "FLOW-08",
+            "FLOW-09",
+            "EVT-43"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.2-13",
+          "page": 426,
+          "opens": "A Process instance",
+          "closes": "have occurred.",
+          "chars": 91,
+          "digest": "66c6ebf242b8",
+          "kind": "rule",
+          "gist": "An instance completes only if all events behind a parallel event-based gateway have occurred.",
+          "rows": [
+            "FLOW-08",
+            "FLOW-09"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.2-14",
+          "page": 426,
+          "opens": "To specify that",
+          "closes": "be used.",
+          "chars": 112,
+          "digest": "1cb54187400f",
+          "kind": "context",
+          "gist": "A parallel multiple start event waits for several start events."
+        },
+        {
+          "id": "13.2-15",
+          "page": 426,
+          "opens": "Note that two",
+          "closes": "to occur.",
+          "chars": 128,
+          "digest": "ebe81338dab8",
+          "kind": "rule",
+          "gist": "Start events are alternatives: an instance started by one does not wait for another.",
+          "rows": [
+            "FLOW-01",
+            "EVT-07"
+          ],
+          "reach": "extension",
+          "needs": [
+            "message-events"
+          ],
+          "note": "Two start events need two different triggers. How a process with two none start events is started is each engine's own. Clause 13.5.6 asks, for completion, that all start events have been triggered; the two do not obviously agree."
+        },
+        {
+          "id": "13.2-16",
+          "page": 426,
+          "opens": "Note that there",
+          "closes": "Event-Based Gateways.",
+          "chars": 67,
+          "digest": "5b4328fea59e",
+          "kind": "permission",
+          "gist": "Several instantiating parallel event gateways are allowed."
+        },
+        {
+          "id": "13.2-17",
+          "page": 426,
+          "opens": "This allows the",
+          "closes": "so forth.",
+          "chars": 122,
+          "digest": "c98317143414",
+          "kind": "context",
+          "gist": "What that is for."
+        },
+        {
+          "id": "13.2-18",
+          "page": 426,
+          "opens": "Each Start Event",
+          "closes": "Process elements.",
+          "chars": 130,
+          "digest": "64c3dc0faad7",
+          "kind": "rule",
+          "gist": "A start event that occurs puts a token on its outgoing flows, which is then followed.",
+          "rows": [
+            "FLOW-01",
+            "EVT-01"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.2-19",
+          "page": 426,
+          "opens": "A Process instance",
+          "closes": "conditions hold:",
+          "chars": 71,
+          "digest": "1f18f37c85f2",
+          "kind": "rule",
+          "gist": "An instance is completed if and only if the three conditions that follow hold. Read here as the 'if': when they hold, it is completed.",
+          "rows": [
+            "FLOW-01",
+            "FLOW-12",
+            "FLOW-16"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.2-20",
+          "page": 426,
+          "opens": "If the instance",
+          "closes": "have occurred.",
+          "chars": 116,
+          "digest": "a6090c88486b",
+          "kind": "rule",
+          "gist": "Condition 1: after an instantiating parallel gateway all its events have occurred.",
+          "rows": [
+            "FLOW-09",
+            "FLOW-16"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.2-21",
+          "page": 426,
+          "opens": "There is no",
+          "closes": "Process instance.",
+          "chars": 48,
+          "digest": "b026e10c3741",
+          "kind": "rule",
+          "gist": "Condition 2: no token is left in the instance.",
+          "rows": [
+            "FLOW-12",
+            "FLOW-16"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.2-22",
+          "page": 426,
+          "opens": "No Activity of",
+          "closes": "still active.",
+          "chars": 36,
+          "digest": "5479d2cb70ef",
+          "kind": "rule",
+          "gist": "Condition 3: no activity of the process is still active.",
+          "rows": [
+            "FLOW-16"
+          ],
+          "reach": "today",
+          "rest": [
+            "event-subprocess",
+            "multi-instance"
+          ]
+        },
+        {
+          "id": "13.2-23",
+          "page": 426,
+          "opens": "For a Process",
+          "closes": "Sequence Flows.",
+          "chars": 118,
+          "digest": "4527c2e622af",
+          "kind": "rule",
+          "gist": "To complete, every token reaches an end node, a node without outgoing flows.",
+          "rows": [
+            "FLOW-12",
+            "FLOW-16",
+            "EVT-33"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.2-24",
+          "page": 426,
+          "opens": "A token reaching",
+          "closes": "so on.",
+          "chars": 173,
+          "digest": "9d70c461587e",
+          "kind": "rule",
+          "gist": "A token that reaches an end event triggers the behaviour of the event's type.",
+          "rows": [
+            "EVT-34",
+            "EVT-37"
+          ],
+          "reach": "extension",
+          "needs": [
+            "message-events",
+            "signal-events"
+          ],
+          "note": "A none end event has no behaviour of its own."
+        },
+        {
+          "id": "13.2-25",
+          "page": 426,
+          "opens": "If a token",
+          "closes": "abnormally terminated.",
+          "chars": 73,
+          "digest": "7ad1a4f78bf7",
+          "kind": "rule",
+          "gist": "A terminate end event terminates the whole process.",
+          "rows": [
+            "EVT-38"
+          ],
+          "reach": "extension",
+          "needs": [
+            "terminate-end"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "13.3",
+      "clause": "13.3",
+      "heading": "13.3 Activities",
+      "until": "13.3.1 Sequence Flow Considerations",
+      "complete": true,
+      "sentences": [
+        {
+          "id": "13.3-01",
+          "page": 426,
+          "opens": "This sub clause",
+          "closes": "of Activities.",
+          "chars": 47,
+          "digest": "429adec5fd7c",
+          "kind": "context",
+          "gist": "Purpose of the clause."
+        },
+        {
+          "id": "13.3-02",
+          "page": 426,
+          "opens": "First the semantics",
+          "closes": "is described.",
+          "chars": 56,
+          "digest": "5bdb777289be",
+          "kind": "context",
+          "gist": "Order of the clause."
+        },
+        {
+          "id": "13.3-03",
+          "page": 426,
+          "opens": "Subsequently the semantics",
+          "closes": "is described.",
+          "chars": 62,
+          "digest": "faa64ed5039c",
+          "kind": "context",
+          "gist": "Order of the clause."
+        }
+      ]
+    },
+    {
+      "id": "13.3.1",
+      "clause": "13.3.1",
+      "heading": "13.3.1 Sequence Flow Considerations",
+      "until": "13.3.2 Activity",
+      "complete": true,
+      "skipped": [
+        "Figure 13.1 – Behavior of multiple outgoing Sequence Flows of an Activity"
+      ],
+      "sentences": [
+        {
+          "id": "13.3.1-01",
+          "page": 427,
+          "opens": "The nature and",
+          "closes": "page 95.",
+          "chars": 71,
+          "digest": "90b8492adfd9",
+          "kind": "context",
+          "gist": "Pointer to clause 8.4.13."
+        },
+        {
+          "id": "13.3.1-02",
+          "page": 427,
+          "opens": "But there are",
+          "closes": "to Activities.",
+          "chars": 79,
+          "digest": "4608221726be",
+          "kind": "context",
+          "gist": "Introduction."
+        },
+        {
+          "id": "13.3.1-03",
+          "page": 427,
+          "opens": "An Activity that",
+          "closes": "“uncontrolled flow.”",
+          "chars": 81,
+          "digest": "26314bb326fa",
+          "kind": "context",
+          "gist": "Names 'uncontrolled flow'."
+        },
+        {
+          "id": "13.3.1-04",
+          "page": 427,
+          "opens": "To facilitate the",
+          "closes": "the Process.",
+          "chars": 169,
+          "digest": "23e5c0c843e5",
+          "kind": "context",
+          "gist": "Introduces the token."
+        },
+        {
+          "id": "13.3.1-05",
+          "page": 427,
+          "opens": "A token is",
+          "closes": "being performed.",
+          "chars": 94,
+          "digest": "d1d0659fea0c",
+          "kind": "context",
+          "gist": "A token is a theoretical concept."
+        },
+        {
+          "id": "13.3.1-06",
+          "page": 427,
+          "opens": "The behavior of",
+          "closes": "the Process.",
+          "chars": 117,
+          "digest": "33bc05c831a7",
+          "kind": "context",
+          "gist": "Behaviour is described through tokens."
+        },
+        {
+          "id": "13.3.1-07",
+          "page": 427,
+          "opens": "However, modeling and",
+          "closes": "of token.",
+          "chars": 90,
+          "digest": "b7cdf973b888",
+          "kind": "permission",
+          "gist": "A tool need not implement tokens."
+        },
+        {
+          "id": "13.3.1-08",
+          "page": 427,
+          "opens": "Uncontrolled flow means",
+          "closes": "Sequence Flows.",
+          "chars": 170,
+          "digest": "1ea3d891f1e1",
+          "kind": "rule",
+          "gist": "Every token that arrives on any incoming flow enables the activity by itself.",
+          "rows": [
+            "FLOW-11",
+            "FLOW-15"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.3.1-09",
+          "page": 427,
+          "opens": "The presence of",
+          "closes": "exclusive gateway.",
+          "chars": 70,
+          "digest": "15aea2cc2041",
+          "kind": "rule",
+          "gist": "Several incoming flows of an activity behave as an exclusive gateway.",
+          "rows": [
+            "FLOW-11",
+            "FLOW-15"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.3.1-10",
+          "page": 427,
+          "opens": "If the flow",
+          "closes": "semantic ambiguities.",
+          "chars": 174,
+          "digest": "71849828842b",
+          "kind": "context",
+          "gist": "Advice to the modeller: use a gateway to control the flow."
+        },
+        {
+          "id": "13.3.1-11",
+          "page": 427,
+          "opens": "If an Activity",
+          "closes": "is instantiated.",
+          "chars": 120,
+          "digest": "d94460df3b86",
+          "kind": "rule",
+          "gist": "An activity without incoming flows is instantiated together with its process or sub-process.",
+          "rows": [
+            "FLOW-01"
+          ],
+          "reach": "today",
+          "rest": [
+            "subprocess"
+          ]
+        },
+        {
+          "id": "13.3.1-12",
+          "page": 427,
+          "opens": "Exceptions to this",
+          "closes": "instantiation behavior.",
+          "chars": 85,
+          "digest": "f6ddf83ed6fb",
+          "kind": "rule",
+          "gist": "Compensation activities are excepted.",
+          "rows": [
+            "ACT-20"
+          ],
+          "reach": "extension",
+          "needs": [
+            "compensation"
+          ]
+        },
+        {
+          "id": "13.3.1-13",
+          "page": 427,
+          "opens": "Activities can also",
+          "closes": "Sequence Flows.",
+          "chars": 41,
+          "digest": "17346a807e66",
+          "kind": "context",
+          "gist": "Introduction."
+        },
+        {
+          "id": "13.3.1-14",
+          "page": 427,
+          "opens": "If an Activity",
+          "closes": "Completed state.",
+          "chars": 117,
+          "digest": "8a06c5b3e8ed",
+          "kind": "rule",
+          "gist": "When an activity completes, each of its outgoing flows receives a token.",
+          "rows": [
+            "FLOW-11",
+            "FLOW-15"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.3.1-15",
+          "page": 427,
+          "opens": "Semantics for token",
+          "closes": "defined below.",
+          "chars": 68,
+          "digest": "5f6f48c9c82b",
+          "kind": "context",
+          "gist": "Pointer."
+        },
+        {
+          "id": "13.3.1-16",
+          "page": 427,
+          "opens": "Thus, multiple outgoing",
+          "closes": "parallel split.",
+          "chars": 58,
+          "digest": "1bda3daa1caa",
+          "kind": "rule",
+          "gist": "Several outgoing flows of an activity behave as a parallel split.",
+          "rows": [
+            "FLOW-11",
+            "FLOW-15"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.3.1-17",
+          "page": 427,
+          "opens": "Multiple outgoing Sequence",
+          "closes": "inclusive split.",
+          "chars": 69,
+          "digest": "28fd4c06e1bf",
+          "kind": "rule",
+          "gist": "Several conditional outgoing flows of an activity behave as an inclusive split.",
+          "rows": [
+            "FLOW-02",
+            "FLOW-11",
+            "FLOW-15"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.3.1-18",
+          "page": 427,
+          "opens": "A mix of",
+          "closes": "Figure 13.1.",
+          "chars": 138,
+          "digest": "ce73abaa904d",
+          "kind": "rule",
+          "gist": "Flows with and without conditions together behave as a parallel and an inclusive split combined.",
+          "rows": [
+            "FLOW-02",
+            "FLOW-15"
+          ],
+          "reach": "today",
+          "note": "Figure 13.1 is not listed."
+        },
+        {
+          "id": "13.3.1-19",
+          "page": 427,
+          "opens": "If the Activity",
+          "closes": "then applied.",
+          "chars": 141,
+          "digest": "0a8443c0176d",
+          "kind": "rule",
+          "gist": "An activity without outgoing flows ends without producing a token; the container's termination rules then apply.",
+          "rows": [
+            "FLOW-16"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.3.1-20",
+          "page": 427,
+          "opens": "Token movement across",
+          "closes": "timing constraints.",
+          "chars": 64,
+          "digest": "fa98b1af9528",
+          "kind": "permission",
+          "gist": "A token may take any time to cross a flow."
+        },
+        {
+          "id": "13.3.1-21",
+          "page": 427,
+          "opens": "A token might",
+          "closes": "Sequence Flow.",
+          "chars": 59,
+          "digest": "2609d6d3ddca",
+          "kind": "context",
+          "gist": "Explanation."
+        },
+        {
+          "id": "13.3.1-22",
+          "page": 427,
+          "opens": "If the isImmediate",
+          "closes": "Sequence Flow.",
+          "chars": 173,
+          "digest": "97ed213bc5ba",
+          "kind": "permission",
+          "gist": "With isImmediate false, activities outside the model may run while the token crosses the flow."
+        },
+        {
+          "id": "13.3.1-23",
+          "page": 427,
+          "opens": "If the isImmediate",
+          "closes": "Sequence Flow.",
+          "chars": 174,
+          "digest": "45cf031115fe",
+          "kind": "rule",
+          "gist": "With isImmediate true, no activity outside the model runs while the token crosses the flow.",
+          "rows": [
+            "FLOW-02"
+          ],
+          "reach": "no",
+          "reason": "non-operational"
+        }
+      ]
+    },
+    {
+      "id": "13.3.2",
+      "clause": "13.3.2",
+      "heading": "13.3.2 Activity",
+      "until": "13.3.3 Task",
+      "complete": true,
+      "note": "Figure 13.2, the state diagram of the lifecycle, is part of the clause and is not listed.",
+      "skipped": [
+        "Figure 13.2 – The Lifecycle of a BPMN Activity"
+      ],
+      "sentences": [
+        {
+          "id": "13.3.2-01",
+          "page": 428,
+          "opens": "An Activity is",
+          "closes": "humans (manual).",
+          "chars": 131,
+          "digest": "be09ec9e9ae0",
+          "kind": "context",
+          "gist": "What an activity is."
+        },
+        {
+          "id": "13.3.2-02",
+          "page": 428,
+          "opens": "All Activities share",
+          "closes": "state transitions.",
+          "chars": 77,
+          "digest": "577100f6cee0",
+          "kind": "context",
+          "gist": "Activities share states and transitions."
+        },
+        {
+          "id": "13.3.2-03",
+          "page": 428,
+          "opens": "An Activity, regardless",
+          "closes": "operational semantics.",
+          "chars": 87,
+          "digest": "c109903e7f59",
+          "kind": "context",
+          "gist": "An activity has a lifecycle."
+        },
+        {
+          "id": "13.3.2-04",
+          "page": 428,
+          "opens": "The lifecycle, described",
+          "closes": "the states.",
+          "chars": 97,
+          "digest": "e676e9d23ea8",
+          "kind": "context",
+          "gist": "Pointer to Figure 13.2, which is not listed."
+        },
+        {
+          "id": "13.3.2-05",
+          "page": 429,
+          "opens": "The lifecycle of",
+          "closes": "as follows:",
+          "chars": 45,
+          "digest": "9bffa6eef17f",
+          "kind": "context",
+          "gist": "Introduces the lifecycle."
+        },
+        {
+          "id": "13.3.2-06",
+          "page": 429,
+          "opens": "An Activity is",
+          "closes": "the Activity.",
+          "chars": 89,
+          "digest": "301f8d247175",
+          "kind": "rule",
+          "gist": "An activity is Ready when the required number of tokens is available.",
+          "rows": [
+            "ACT-21"
+          ],
+          "reach": "today",
+          "note": "Seen only as: the activity is entered when a token arrives."
+        },
+        {
+          "id": "13.3.2-07",
+          "page": 429,
+          "opens": "The REQUIRED number",
+          "closes": "attribute StartQuantity.",
+          "chars": 75,
+          "digest": "2b833461079a",
+          "kind": "rule",
+          "gist": "StartQuantity gives the required number of tokens.",
+          "rows": [
+            "ACT-21"
+          ],
+          "reach": "extension",
+          "needs": [
+            "quantities"
+          ]
+        },
+        {
+          "id": "13.3.2-08",
+          "page": 429,
+          "opens": "If the Activity",
+          "closes": "the behavior.",
+          "chars": 104,
+          "digest": "345a94d32b63",
+          "kind": "rule",
+          "gist": "Several incoming flows imply an exclusive gateway.",
+          "rows": [
+            "FLOW-11",
+            "FLOW-15",
+            "ACT-21"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.3.2-09",
+          "page": 429,
+          "opens": "When some data",
+          "closes": "Active state.",
+          "chars": 81,
+          "digest": "e25826731b98",
+          "kind": "rule",
+          "gist": "The activity goes from Ready to Active when an input set becomes available.",
+          "rows": [
+            "ACT-21",
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-10",
+          "page": 429,
+          "opens": "The availability of",
+          "closes": "as follows.",
+          "chars": 51,
+          "digest": "754b0bb34a8b",
+          "kind": "context",
+          "gist": "Introduction."
+        },
+        {
+          "id": "13.3.2-11",
+          "page": 429,
+          "opens": "The data InputSets",
+          "closes": "in order.",
+          "chars": 36,
+          "digest": "9738a9995383",
+          "kind": "rule",
+          "gist": "Input sets are evaluated in order.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-12",
+          "page": 429,
+          "opens": "For each InputSet,",
+          "closes": "Data Associations.",
+          "chars": 145,
+          "digest": "0fd795d5f69e",
+          "kind": "rule",
+          "gist": "The data inputs are filled through the input data associations.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-13",
+          "page": 429,
+          "opens": "An InputSet is",
+          "closes": "is available.",
+          "chars": 62,
+          "digest": "33a50193e89f",
+          "kind": "rule",
+          "gist": "An input set is available if each required data input is.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-14",
+          "page": 429,
+          "opens": "A data input",
+          "closes": "that InputSet.",
+          "chars": 67,
+          "digest": "cb9416a50149",
+          "kind": "rule",
+          "gist": "A data input is required unless it is optional in the set.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-15",
+          "page": 429,
+          "opens": "If an InputSet",
+          "closes": "the Activity.",
+          "chars": 51,
+          "digest": "d232cf3042fa",
+          "kind": "rule",
+          "gist": "An available input set starts the activity.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-16",
+          "page": 429,
+          "opens": "Further InputSets are",
+          "closes": "not evaluated.",
+          "chars": 32,
+          "digest": "d541b1050323",
+          "kind": "rule",
+          "gist": "The other input sets are then not evaluated.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-17",
+          "page": 429,
+          "opens": "If an InputSet",
+          "closes": "is evaluated.",
+          "chars": 54,
+          "digest": "b93a9d0f9deb",
+          "kind": "rule",
+          "gist": "Otherwise the next input set is evaluated.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-18",
+          "page": 429,
+          "opens": "The Activity waits",
+          "closes": "becomes available.",
+          "chars": 49,
+          "digest": "87d3e4f02927",
+          "kind": "rule",
+          "gist": "The activity waits until an input set is available.",
+          "rows": [
+            "ACT-21",
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-19",
+          "page": 429,
+          "opens": "Please refer to",
+          "closes": "Data Associations.",
+          "chars": 86,
+          "digest": "e1b50bf18703",
+          "kind": "context",
+          "gist": "Pointer."
+        },
+        {
+          "id": "13.3.2-20",
+          "page": 429,
+          "opens": "An Activity, if",
+          "closes": "race condition.",
+          "chars": 93,
+          "digest": "0b42b2a1d4b2",
+          "kind": "rule",
+          "gist": "A Ready or Active activity can be withdrawn in a race.",
+          "rows": [
+            "FLOW-07",
+            "ACT-21"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events",
+            "task-types"
+          ]
+        },
+        {
+          "id": "13.3.2-21",
+          "page": 429,
+          "opens": "This situation occurs",
+          "closes": "Exclusive Gateway.",
+          "chars": 77,
+          "digest": "5ad76f763311",
+          "kind": "context",
+          "gist": "Where that happens: behind an event-based gateway."
+        },
+        {
+          "id": "13.3.2-22",
+          "page": 429,
+          "opens": "The first element",
+          "closes": "be withdrawn.",
+          "chars": 74,
+          "digest": "c1ace23f75f7",
+          "kind": "rule",
+          "gist": "The first to complete withdraws all the others.",
+          "rows": [
+            "FLOW-07"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events",
+            "task-types"
+          ]
+        },
+        {
+          "id": "13.3.2-23",
+          "page": 429,
+          "opens": "If an Activity",
+          "closes": "to Failed.",
+          "chars": 69,
+          "digest": "1b6ea3f97592",
+          "kind": "rule",
+          "gist": "An activity that fails goes from Active to Failed.",
+          "rows": [
+            "ACT-21"
+          ],
+          "reach": "extension",
+          "needs": [
+            "error-events",
+            "subprocess"
+          ],
+          "note": "Seen only through what catches the failure."
+        },
+        {
+          "id": "13.3.2-24",
+          "page": 429,
+          "opens": "If a fault",
+          "closes": "state Terminated.",
+          "chars": 126,
+          "digest": "9885895859c1",
+          "kind": "rule",
+          "gist": "A fault in the activity's environment terminates it.",
+          "rows": [
+            "ACT-21"
+          ],
+          "reach": "no",
+          "reason": "not-observable"
+        },
+        {
+          "id": "13.3.2-25",
+          "page": 429,
+          "opens": "If an Activity’s",
+          "closes": "to Completing.",
+          "chars": 82,
+          "digest": "a2861279b6f4",
+          "kind": "rule",
+          "gist": "An activity that ends normally goes to Completing.",
+          "rows": [
+            "ACT-21"
+          ],
+          "reach": "no",
+          "reason": "not-observable",
+          "note": "The state is not visible; what follows from it is in the sentences below."
+        },
+        {
+          "id": "13.3.2-26",
+          "page": 429,
+          "opens": "This intermediate state",
+          "closes": "the Activity.",
+          "chars": 76,
+          "digest": "871875684ca8",
+          "kind": "context",
+          "gist": "What Completing is for."
+        },
+        {
+          "id": "13.3.2-27",
+          "page": 429,
+          "opens": "An example of",
+          "closes": "an Activity.",
+          "chars": 107,
+          "digest": "c84b5db0c2e9",
+          "kind": "context",
+          "gist": "Example: non-interrupting event handlers."
+        },
+        {
+          "id": "13.3.2-28",
+          "page": 429,
+          "opens": "They need to",
+          "closes": "can complete.",
+          "chars": 66,
+          "digest": "f079127d7f2a",
+          "kind": "rule",
+          "gist": "Non-interrupting event handlers complete before their activity can complete.",
+          "rows": [
+            "ACT-09",
+            "ACT-21"
+          ],
+          "reach": "extension",
+          "needs": [
+            "subprocess",
+            "event-subprocess",
+            "timer-events"
+          ]
+        },
+        {
+          "id": "13.3.2-29",
+          "page": 429,
+          "opens": "The state Completing",
+          "closes": "to complete.",
+          "chars": 217,
+          "digest": "8e5371272a65",
+          "kind": "rule",
+          "gist": "In Completing the activity has finished its work and waits for its non-interrupting handlers.",
+          "rows": [
+            "ACT-09",
+            "ACT-21"
+          ],
+          "reach": "extension",
+          "needs": [
+            "subprocess",
+            "event-subprocess",
+            "timer-events"
+          ]
+        },
+        {
+          "id": "13.3.2-30",
+          "page": 429,
+          "opens": "The state Completing",
+          "closes": "the Activity.",
+          "chars": 101,
+          "digest": "463c0def8222",
+          "kind": "rule",
+          "gist": "No further processing steps are allowed in Completing.",
+          "rows": [
+            "ACT-21"
+          ],
+          "reach": "extension",
+          "needs": [
+            "subprocess",
+            "event-subprocess",
+            "timer-events"
+          ]
+        },
+        {
+          "id": "13.3.2-31",
+          "page": 429,
+          "opens": "For example, new",
+          "closes": "state Active.",
+          "chars": 102,
+          "digest": "583d25ca7d2d",
+          "kind": "permission",
+          "gist": "New non-interrupting handlers may start while the activity is Active."
+        },
+        {
+          "id": "13.3.2-32",
+          "page": 429,
+          "opens": "However, once in",
+          "closes": "new ones.",
+          "chars": 98,
+          "digest": "4bda2b226e84",
+          "kind": "rule",
+          "gist": "In Completing running handlers finish and no new one starts.",
+          "rows": [
+            "ACT-09",
+            "ACT-21"
+          ],
+          "reach": "extension",
+          "needs": [
+            "subprocess",
+            "event-subprocess",
+            "timer-events"
+          ]
+        },
+        {
+          "id": "13.3.2-33",
+          "page": 429,
+          "opens": "An Activity’s execution",
+          "closes": "interrupting Event).",
+          "chars": 233,
+          "digest": "6e8743556b94",
+          "kind": "rule",
+          "gist": "An interrupting event or event sub-process interrupts the activity: Failing for an error, Terminating otherwise.",
+          "rows": [
+            "ACT-21",
+            "EVT-21"
+          ],
+          "reach": "today",
+          "rest": [
+            "error-events",
+            "event-subprocess"
+          ],
+          "note": "Today: an interrupting boundary timer ends a waiting task. The states are not visible."
+        },
+        {
+          "id": "13.3.2-34",
+          "page": 429,
+          "opens": "All nested Activities",
+          "closes": "are terminated.",
+          "chars": 142,
+          "digest": "cc2616b82cd6",
+          "kind": "rule",
+          "gist": "The nested activities and the non-interrupting event sub-processes are terminated.",
+          "rows": [
+            "ACT-21"
+          ],
+          "reach": "extension",
+          "needs": [
+            "subprocess"
+          ],
+          "note": "As printed, activities in Ready or Active are excepted along with those in a final state. That is a question of reading."
+        },
+        {
+          "id": "13.3.2-35",
+          "page": 429,
+          "opens": "The data context",
+          "closes": "is invoked.",
+          "chars": 84,
+          "digest": "3acfc84a6c07",
+          "kind": "rule",
+          "gist": "The activity's data stays available to an interrupting event sub-process.",
+          "rows": [
+            "ACT-09",
+            "ACT-21"
+          ],
+          "reach": "extension",
+          "needs": [
+            "subprocess",
+            "event-subprocess",
+            "variables"
+          ]
+        },
+        {
+          "id": "13.3.2-36",
+          "page": 429,
+          "opens": "The data context",
+          "closes": "final state.",
+          "chars": 67,
+          "digest": "c07acc73c4c8",
+          "kind": "rule",
+          "gist": "The data is released when the event sub-process has ended.",
+          "rows": [
+            "ACT-09"
+          ],
+          "reach": "no",
+          "reason": "not-observable"
+        },
+        {
+          "id": "13.3.2-37",
+          "page": 429,
+          "opens": "After all completion",
+          "closes": "to Completed.",
+          "chars": 88,
+          "digest": "6b81aab9669e",
+          "kind": "rule",
+          "gist": "With all completion dependencies met the activity is Completed.",
+          "rows": [
+            "ACT-21"
+          ],
+          "reach": "today",
+          "note": "Seen only as: the outgoing flows are taken."
+        },
+        {
+          "id": "13.3.2-38",
+          "page": 429,
+          "opens": "The outgoing Sequence",
+          "closes": "on it.",
+          "chars": 111,
+          "digest": "19d44bfe6caa",
+          "kind": "rule",
+          "gist": "The outgoing flows become active; CompletionQuantity tokens are placed.",
+          "rows": [
+            "ACT-21",
+            "FLOW-02"
+          ],
+          "reach": "today",
+          "rest": [
+            "quantities"
+          ]
+        },
+        {
+          "id": "13.3.2-39",
+          "page": 429,
+          "opens": "If there is",
+          "closes": "Parallel Gateway.",
+          "chars": 94,
+          "digest": "b0462e384b78",
+          "kind": "rule",
+          "gist": "Several outgoing flows behave like an implicit parallel gateway.",
+          "rows": [
+            "FLOW-11",
+            "FLOW-15",
+            "ACT-21"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.3.2-40",
+          "page": 429,
+          "opens": "Upon completion, also",
+          "closes": "as follows.",
+          "chars": 66,
+          "digest": "541d8db28bd2",
+          "kind": "context",
+          "gist": "Introduction."
+        },
+        {
+          "id": "13.3.2-41",
+          "page": 429,
+          "opens": "All OutputSets are",
+          "closes": "in order.",
+          "chars": 46,
+          "digest": "9c9cb1616dce",
+          "kind": "rule",
+          "gist": "Output sets are checked in order.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-42",
+          "page": 429,
+          "opens": "An OutputSet is",
+          "closes": "are available.",
+          "chars": 62,
+          "digest": "d886b8febf7b",
+          "kind": "rule",
+          "gist": "An output set is available if all required data outputs are.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-43",
+          "page": 429,
+          "opens": "A data output",
+          "closes": "that OutputSet.",
+          "chars": 67,
+          "digest": "447ef0988a9c",
+          "kind": "rule",
+          "gist": "A data output is required unless it is optional in the set.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-44",
+          "page": 429,
+          "opens": "If the data",
+          "closes": "data outputs.",
+          "chars": 126,
+          "digest": "56647b8846c2",
+          "kind": "rule",
+          "gist": "An available output set is written through the output data associations.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-45",
+          "page": 429,
+          "opens": "Further OutputSets are",
+          "closes": "not evaluated.",
+          "chars": 33,
+          "digest": "1ccbd738fc40",
+          "kind": "rule",
+          "gist": "The other output sets are then not evaluated.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-46",
+          "page": 429,
+          "opens": "If the data",
+          "closes": "is checked.",
+          "chars": 63,
+          "digest": "18fde47f4614",
+          "kind": "rule",
+          "gist": "Otherwise the next output set is checked.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-47",
+          "page": 429,
+          "opens": "If no OutputSet",
+          "closes": "is thrown.",
+          "chars": 51,
+          "digest": "ce864821486f",
+          "kind": "rule",
+          "gist": "With no output set available a runtime exception is thrown.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.2-48",
+          "page": 429,
+          "opens": "If the Activity",
+          "closes": "the IORule.",
+          "chars": 209,
+          "digest": "8846e0dedfd2",
+          "kind": "rule",
+          "gist": "The chosen output set is checked against the IORule.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "no",
+          "reason": "non-operational"
+        },
+        {
+          "id": "13.3.2-49",
+          "page": 429,
+          "opens": "If not, a",
+          "closes": "is thrown.",
+          "chars": 32,
+          "digest": "6c0d7b683af4",
+          "kind": "rule",
+          "gist": "A violated IORule throws a runtime exception.",
+          "rows": [
+            "DATA-04"
+          ],
+          "reach": "no",
+          "reason": "non-operational"
+        },
+        {
+          "id": "13.3.2-50",
+          "page": 430,
+          "opens": "Only completed Activities",
+          "closes": "handler specified.",
+          "chars": 175,
+          "digest": "6f19d3e8abb9",
+          "kind": "rule",
+          "gist": "Only a completed activity can be compensated; it may stay Completed.",
+          "rows": [
+            "ACT-20"
+          ],
+          "reach": "extension",
+          "needs": [
+            "compensation"
+          ]
+        },
+        {
+          "id": "13.3.2-51",
+          "page": 430,
+          "opens": "If the compensation",
+          "closes": "(state Terminated).",
+          "chars": 230,
+          "digest": "53e282839df5",
+          "kind": "rule",
+          "gist": "With its handler invoked the activity is Compensating, then Compensated, Failed or Terminated.",
+          "rows": [
+            "ACT-20"
+          ],
+          "reach": "extension",
+          "needs": [
+            "compensation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "13.3.3",
+      "clause": "13.3.3",
+      "heading": "13.3.3 Task",
+      "until": "13.3.4 Sub-Process/Call Activity",
+      "complete": true,
+      "sentences": [
+        {
+          "id": "13.3.3-01",
+          "page": 430,
+          "opens": "Task execution and",
+          "closes": "as follows:",
+          "chars": 63,
+          "digest": "885109837dd1",
+          "kind": "context",
+          "gist": "Introduction."
+        },
+        {
+          "id": "13.3.3-02",
+          "page": 430,
+          "opens": "Service Task: Upon",
+          "closes": "is invoked.",
+          "chars": 135,
+          "digest": "6870c1df4d7a",
+          "kind": "rule",
+          "gist": "A service task assigns its data input to the operation's message and invokes the operation.",
+          "rows": [
+            "ACT-03"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types",
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.3-03",
+          "page": 430,
+          "opens": "On completion of",
+          "closes": "Task completes.",
+          "chars": 141,
+          "digest": "5595d0db3dc7",
+          "kind": "rule",
+          "gist": "When the service ends the output is assigned and the task completes.",
+          "rows": [
+            "ACT-03"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types",
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.3-04",
+          "page": 430,
+          "opens": "If the invoked",
+          "closes": "Activity fails.",
+          "chars": 91,
+          "digest": "1ccc7d1c611d",
+          "kind": "rule",
+          "gist": "A fault of the service is an interrupting error; the activity fails.",
+          "rows": [
+            "ACT-03"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types",
+            "error-events"
+          ]
+        },
+        {
+          "id": "13.3.3-05",
+          "page": 430,
+          "opens": "Send Task: Upon",
+          "closes": "Send Task.",
+          "chars": 102,
+          "digest": "b8f451d1c111",
+          "kind": "rule",
+          "gist": "A send task assigns its data input to the message.",
+          "rows": [
+            "ACT-06"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types",
+            "message-events",
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.3-06",
+          "page": 430,
+          "opens": "The Message is",
+          "closes": "Task completes.",
+          "chars": 40,
+          "digest": "62ed09e212a2",
+          "kind": "rule",
+          "gist": "The message is sent and the send task completes.",
+          "rows": [
+            "ACT-06"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.3.3-07",
+          "page": 430,
+          "opens": "Receive Task: Upon",
+          "closes": "associated Message.",
+          "chars": 78,
+          "digest": "57c549bb7539",
+          "kind": "rule",
+          "gist": "A receive task waits for its message.",
+          "rows": [
+            "ACT-07"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.3.3-08",
+          "page": 430,
+          "opens": "When the Message",
+          "closes": "Task completes.",
+          "chars": 118,
+          "digest": "082d8f6fe3d8",
+          "kind": "rule",
+          "gist": "When the message arrives its data is assigned and the task completes.",
+          "rows": [
+            "ACT-07"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types",
+            "message-events",
+            "data"
+          ]
+        },
+        {
+          "id": "13.3.3-09",
+          "page": 430,
+          "opens": "For key-based correlation,",
+          "closes": "Process instance.",
+          "chars": 126,
+          "digest": "0455ad04dd6d",
+          "kind": "rule",
+          "gist": "With key-based correlation one receive per key is active; a message matches at most one instance.",
+          "rows": [
+            "ACT-07",
+            "EVT-43"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.3.3-10",
+          "page": 430,
+          "opens": "For predicate-based correlation,",
+          "closes": "Receive Tasks.",
+          "chars": 74,
+          "digest": "1c42d0c83af0",
+          "kind": "rule",
+          "gist": "With predicate-based correlation a message can go to several receive tasks.",
+          "rows": [
+            "ACT-07",
+            "EVT-43"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.3.3-11",
+          "page": 430,
+          "opens": "If the Receive",
+          "closes": "Process instance.",
+          "chars": 98,
+          "digest": "256f677e229e",
+          "kind": "rule",
+          "gist": "A receive task with instantiate set can start an instance.",
+          "rows": [
+            "ACT-22"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.3.3-12",
+          "page": 430,
+          "opens": "User Task: Upon",
+          "closes": "of people.",
+          "chars": 83,
+          "digest": "415b4e0a23c7",
+          "kind": "rule",
+          "gist": "A user task is distributed to the assigned people.",
+          "rows": [
+            "ACT-02"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types"
+          ]
+        },
+        {
+          "id": "13.3.3-13",
+          "page": 430,
+          "opens": "When the work",
+          "closes": "Task completes.",
+          "chars": 44,
+          "digest": "65f2df301fc3",
+          "kind": "rule",
+          "gist": "When the work is done the user task completes.",
+          "rows": [
+            "ACT-02"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types"
+          ]
+        },
+        {
+          "id": "13.3.3-14",
+          "page": 430,
+          "opens": "Manual Task: Upon",
+          "closes": "of people.",
+          "chars": 87,
+          "digest": "205988d5e375",
+          "kind": "rule",
+          "gist": "A manual task is distributed to the assigned people.",
+          "rows": [
+            "ACT-01"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types"
+          ],
+          "note": "Clause 13.1 lists the manual task as non-operational."
+        },
+        {
+          "id": "13.3.3-15",
+          "page": 430,
+          "opens": "When the work",
+          "closes": "Task completes.",
+          "chars": 46,
+          "digest": "65ed051041c4",
+          "kind": "rule",
+          "gist": "When the work is done the manual task completes.",
+          "rows": [
+            "ACT-01"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types"
+          ],
+          "note": "Clause 13.1 lists the manual task as non-operational."
+        },
+        {
+          "id": "13.3.3-16",
+          "page": 430,
+          "opens": "This is a",
+          "closes": "IT system.",
+          "chars": 74,
+          "digest": "e51d7da34275",
+          "kind": "context",
+          "gist": "A manual task is never executed by an IT system."
+        },
+        {
+          "id": "13.3.3-17",
+          "page": 430,
+          "opens": "Business Rule Task:",
+          "closes": "is called.",
+          "chars": 66,
+          "digest": "ee21122fbd13",
+          "kind": "rule",
+          "gist": "A business rule task calls its rule.",
+          "rows": [
+            "ACT-05"
+          ],
+          "reach": "no",
+          "reason": "engine-defined"
+        },
+        {
+          "id": "13.3.3-18",
+          "page": 430,
+          "opens": "On completion of",
+          "closes": "Task completes.",
+          "chars": 59,
+          "digest": "2d62b9396b1e",
+          "kind": "rule",
+          "gist": "When the rule ends the task completes.",
+          "rows": [
+            "ACT-05"
+          ],
+          "reach": "no",
+          "reason": "engine-defined"
+        },
+        {
+          "id": "13.3.3-19",
+          "page": 430,
+          "opens": "Script Task: Upon",
+          "closes": "is invoked.",
+          "chars": 55,
+          "digest": "048b37e39208",
+          "kind": "rule",
+          "gist": "A script task invokes its script.",
+          "rows": [
+            "ACT-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types",
+            "variables"
+          ]
+        },
+        {
+          "id": "13.3.3-20",
+          "page": 430,
+          "opens": "On completion of",
+          "closes": "Task completes.",
+          "chars": 47,
+          "digest": "7ceebea53242",
+          "kind": "rule",
+          "gist": "When the script ends the task completes.",
+          "rows": [
+            "ACT-04"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types"
+          ]
+        },
+        {
+          "id": "13.3.3-21",
+          "page": 430,
+          "opens": "Abstract Task: Upon",
+          "closes": "Task completes.",
+          "chars": 53,
+          "digest": "4351aba15a7d",
+          "kind": "rule",
+          "gist": "An abstract task completes on activation.",
+          "rows": [
+            "ACT-01"
+          ],
+          "reach": "extension",
+          "needs": [
+            "task-types"
+          ],
+          "note": "Clause 13.1 lists the abstract task as non-operational. Three dialects write the survey's self-running task as a script task today, so it is not an abstract task on every engine."
+        },
+        {
+          "id": "13.3.3-22",
+          "page": 430,
+          "opens": "This is a",
+          "closes": "IT system.",
+          "chars": 77,
+          "digest": "3f266856bbbd",
+          "kind": "context",
+          "gist": "An abstract task is never executed by an IT system."
+        }
+      ]
+    },
+    {
+      "id": "13.4",
+      "clause": "13.4",
+      "heading": "13.4 Gateways",
+      "until": "13.4.1 Parallel Gateway (Fork and Join)",
+      "complete": true,
+      "sentences": [
+        {
+          "id": "13.4-01",
+          "page": 434,
+          "opens": "This sub clause",
+          "closes": "of Gateways.",
+          "chars": 44,
+          "digest": "0c2c22de4c2e",
+          "kind": "context",
+          "gist": "Purpose of the clause."
+        }
+      ]
+    },
+    {
+      "id": "13.4.1",
+      "clause": "13.4.1",
+      "heading": "13.4.1 Parallel Gateway (Fork and Join)",
+      "until": "13.4.2 Exclusive Gateway (Exclusive Decision (data-based) and Exclusive Merge)",
+      "complete": true,
+      "skipped": [
+        "X1 Y1 Xm Yn",
+        "Figure 13.3 – Merging and Branching Sequence Flows for a Parallel Gateway",
+        "Table 13.1 – Parallel Gateway Execution Semantic",
+        "Operational Semantics",
+        "Exception Issues",
+        "Workflow Patterns Support"
+      ],
+      "sentences": [
+        {
+          "id": "13.4.1-01",
+          "page": 434,
+          "opens": "On the one",
+          "closes": "(merging behavior).",
+          "chars": 94,
+          "digest": "5af328ec13f7",
+          "kind": "context",
+          "gist": "The gateway synchronises concurrent branches."
+        },
+        {
+          "id": "13.4.1-02",
+          "page": 434,
+          "opens": "On the other",
+          "closes": "(branching behavior).",
+          "chars": 88,
+          "digest": "b7d7c7b7f7b4",
+          "kind": "context",
+          "gist": "The gateway creates concurrent branches."
+        },
+        {
+          "id": "13.4.1-03",
+          "page": 434,
+          "source": "Table 13.1",
+          "opens": "The Parallel Gateway",
+          "closes": "Sequence Flow.",
+          "chars": 80,
+          "digest": "9c85003dfe98",
+          "kind": "rule",
+          "gist": "The gateway is activated when every incoming flow has at least one token.",
+          "rows": [
+            "FLOW-04"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.1-04",
+          "page": 434,
+          "source": "Table 13.1",
+          "opens": "The Parallel Gateway",
+          "closes": "Sequence Flow.",
+          "chars": 122,
+          "digest": "54ea3ad69a37",
+          "kind": "rule",
+          "gist": "It consumes exactly one token from each incoming flow and produces exactly one on each outgoing flow.",
+          "rows": [
+            "FLOW-04"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.1-05",
+          "page": 434,
+          "source": "Table 13.1",
+          "opens": "If there are",
+          "closes": "the Gateway.",
+          "chars": 109,
+          "digest": "3db5f2d363a6",
+          "kind": "rule",
+          "gist": "Further tokens on an incoming flow stay there.",
+          "rows": [
+            "FLOW-04"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.1-06",
+          "page": 434,
+          "source": "Table 13.1",
+          "opens": "The Parallel Gateway",
+          "closes": "any exception.",
+          "chars": 42,
+          "digest": "244359bb4640",
+          "kind": "rule",
+          "gist": "The parallel gateway throws no exception.",
+          "rows": [
+            "FLOW-04"
+          ],
+          "reach": "no",
+          "reason": "not-observable",
+          "note": "No finite set of cases shows that something never happens."
+        },
+        {
+          "id": "13.4.1-07",
+          "page": 434,
+          "source": "Table 13.1",
+          "opens": "Parallel Split (WCP-2)",
+          "closes": "Synchronization (WCP-3)",
+          "chars": 42,
+          "digest": "5548a66c8d32",
+          "kind": "context",
+          "gist": "The workflow patterns the gateway supports."
+        }
+      ]
+    },
+    {
+      "id": "13.4.2",
+      "clause": "13.4.2",
+      "heading": "13.4.2 Exclusive Gateway (Exclusive Decision (data-based) and Exclusive Merge)",
+      "until": "13.4.3 Inclusive Gateway (Inclusive Decision and Inclusive Merge)",
+      "complete": true,
+      "skipped": [
+        "C on d1 X1 Y1 C o n d2 Y2 Xm Y3 D e f a u lt",
+        "Figure 13.4 – Merging and Branching Sequence Flows for an Exclusive Gateway",
+        "Table 13.2 – Exclusive Gateway Execution Semantics",
+        "Operational Semantics",
+        "Exception Issues",
+        "Workflow Patterns Support"
+      ],
+      "sentences": [
+        {
+          "id": "13.4.2-01",
+          "page": 435,
+          "opens": "The Exclusive Gateway",
+          "closes": "(merging behavior).",
+          "chars": 86,
+          "digest": "699027c8bbd4",
+          "kind": "context",
+          "gist": "Incoming branches pass through."
+        },
+        {
+          "id": "13.4.2-02",
+          "page": 435,
+          "opens": "Further on, each",
+          "closes": "(branching behavior).",
+          "chars": 105,
+          "digest": "fd2dbfeaee7a",
+          "kind": "context",
+          "gist": "Each activation takes exactly one outgoing branch."
+        },
+        {
+          "id": "13.4.2-03",
+          "page": 435,
+          "source": "Table 13.2",
+          "opens": "Each token arriving",
+          "closes": "Sequence Flows.",
+          "chars": 112,
+          "digest": "37fa47a9b18a",
+          "kind": "rule",
+          "gist": "Every arriving token activates the gateway and is routed to exactly one outgoing flow.",
+          "rows": [
+            "FLOW-03"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.2-04",
+          "page": 435,
+          "source": "Table 13.2",
+          "opens": "In order to",
+          "closes": "in order.",
+          "chars": 96,
+          "digest": "0b8e532fecff",
+          "kind": "rule",
+          "gist": "The conditions are evaluated in order.",
+          "rows": [
+            "FLOW-03"
+          ],
+          "reach": "today",
+          "note": "Seen through which of two true conditions wins."
+        },
+        {
+          "id": "13.4.2-05",
+          "page": 435,
+          "source": "Table 13.2",
+          "opens": "The first condition",
+          "closes": "sent to.",
+          "chars": 78,
+          "digest": "361eafb5b997",
+          "kind": "rule",
+          "gist": "The first true condition decides the flow.",
+          "rows": [
+            "FLOW-03"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.2-06",
+          "page": 435,
+          "source": "Table 13.2",
+          "opens": "No more conditions",
+          "closes": "henceforth evaluated.",
+          "chars": 39,
+          "digest": "d1ce1a95931b",
+          "kind": "rule",
+          "gist": "No further condition is evaluated.",
+          "rows": [
+            "FLOW-03"
+          ],
+          "reach": "no",
+          "reason": "not-observable"
+        },
+        {
+          "id": "13.4.2-07",
+          "page": 435,
+          "source": "Table 13.2",
+          "opens": "If and only",
+          "closes": "Sequence Flow.",
+          "chars": 87,
+          "digest": "f188adfc0aeb",
+          "kind": "rule",
+          "gist": "The default flow is taken if and only if no condition is true.",
+          "rows": [
+            "FLOW-03",
+            "FLOW-13"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.2-08",
+          "page": 435,
+          "source": "Table 13.2",
+          "opens": "In case all",
+          "closes": "is thrown.",
+          "chars": 89,
+          "digest": "a4135c99dce5",
+          "kind": "rule",
+          "gist": "With all conditions false and no default flow an exception is thrown.",
+          "rows": [
+            "FLOW-03",
+            "FLOW-13"
+          ],
+          "reach": "today",
+          "note": "What an exception looks like from outside is not said."
+        },
+        {
+          "id": "13.4.2-09",
+          "page": 435,
+          "source": "Table 13.2",
+          "opens": "The exclusive gateway",
+          "closes": "been specified.",
+          "chars": 105,
+          "digest": "94c852bf9ab4",
+          "kind": "rule",
+          "gist": "The same, under 'Exception Issues'.",
+          "rows": [
+            "FLOW-03",
+            "FLOW-13"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.2-10",
+          "page": 435,
+          "source": "Table 13.2",
+          "opens": "Exclusive Choice (WCP-4)",
+          "closes": "Multi-Merge (WCP-8)",
+          "chars": 58,
+          "digest": "21df59ec8846",
+          "kind": "context",
+          "gist": "The workflow patterns the gateway supports."
+        }
+      ]
+    },
+    {
+      "id": "13.4.3",
+      "clause": "13.4.3",
+      "heading": "13.4.3 Inclusive Gateway (Inclusive Decision and Inclusive Merge)",
+      "until": "13.4.4 Event-based Gateway (Exclusive Decision (event-based))",
+      "complete": true,
+      "skipped": [
+        "C on d1 X1 Y1 C o n d2 Y2 Xm Y3 D e f a u lt",
+        "Figure 13.5 – Merging and Branching Sequence Flows for an Inclusive Gateway",
+        "Table 13.3 – Inclusive Gateway Execution Semantics",
+        "Operational Semantics",
+        "Exception Issues",
+        "Workflow Patterns Support"
+      ],
+      "sentences": [
+        {
+          "id": "13.4.3-01",
+          "page": 435,
+          "opens": "The Inclusive Gateway",
+          "closes": "(merging behavior).",
+          "chars": 112,
+          "digest": "aeb8ae5034f8",
+          "kind": "context",
+          "gist": "The gateway synchronises a subset of the incoming branches."
+        },
+        {
+          "id": "13.4.3-02",
+          "page": 435,
+          "opens": "Further on, each",
+          "closes": "(branching behavior).",
+          "chars": 112,
+          "digest": "7d28c4481100",
+          "kind": "context",
+          "gist": "Each firing creates threads on a subset of the outgoing branches."
+        },
+        {
+          "id": "13.4.3-03",
+          "page": 436,
+          "source": "Table 13.3",
+          "opens": "The Inclusive Gateway",
+          "closes": "Inclusive Gateway.",
+          "chars": 438,
+          "digest": "87b166eecfe7",
+          "kind": "rule",
+          "gist": "The gateway is activated if an incoming flow has a token and no token elsewhere can reach an empty incoming flow without also being able to reach one that has a token; paths through the gateway do not count.",
+          "rows": [
+            "FLOW-05",
+            "FLOW-06"
+          ],
+          "reach": "today",
+          "note": "One sentence with a nested list. Whether a waiting activity counts as a token, and whether a boundary event is on a path, are readings (ADR-0572)."
+        },
+        {
+          "id": "13.4.3-04",
+          "page": 436,
+          "source": "Table 13.3",
+          "opens": "Upon execution, a",
+          "closes": "a token.",
+          "chars": 72,
+          "digest": "8621912f7c07",
+          "kind": "rule",
+          "gist": "One token is consumed from each incoming flow that has one.",
+          "rows": [
+            "FLOW-05"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.3-05",
+          "page": 436,
+          "source": "Table 13.3",
+          "opens": "A token will",
+          "closes": "Sequence Flows.",
+          "chars": 53,
+          "digest": "7cd00a037c33",
+          "kind": "rule",
+          "gist": "A token is produced on some of the outgoing flows.",
+          "rows": [
+            "FLOW-05"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.3-06",
+          "page": 436,
+          "source": "Table 13.3",
+          "opens": "In order to",
+          "closes": "are evaluated.",
+          "chars": 112,
+          "digest": "f1b62fc88d9b",
+          "kind": "rule",
+          "gist": "All conditions on the outgoing flows are evaluated.",
+          "rows": [
+            "FLOW-05"
+          ],
+          "reach": "no",
+          "reason": "not-observable",
+          "note": "That a condition was evaluated is not visible; its effect is in the next sentences."
+        },
+        {
+          "id": "13.4.3-07",
+          "page": 436,
+          "source": "Table 13.3",
+          "opens": "The evaluation does",
+          "closes": "certain order.",
+          "chars": 47,
+          "digest": "9f3b5ac459b9",
+          "kind": "permission",
+          "gist": "The order of evaluation is free."
+        },
+        {
+          "id": "13.4.3-08",
+          "page": 436,
+          "source": "Table 13.3",
+          "opens": "For every condition",
+          "closes": "Sequence Flow.",
+          "chars": 84,
+          "digest": "278ba7891742",
+          "kind": "rule",
+          "gist": "Every flow whose condition is true gets a token.",
+          "rows": [
+            "FLOW-05"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.3-09",
+          "page": 436,
+          "source": "Table 13.3",
+          "opens": "If and only",
+          "closes": "Sequence Flow.",
+          "chars": 87,
+          "digest": "f188adfc0aeb",
+          "kind": "rule",
+          "gist": "The default flow is taken if and only if no condition is true.",
+          "rows": [
+            "FLOW-05",
+            "FLOW-13"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.3-10",
+          "page": 436,
+          "source": "Table 13.3",
+          "opens": "In case all",
+          "closes": "an exception.",
+          "chars": 106,
+          "digest": "73f101dd9c38",
+          "kind": "rule",
+          "gist": "With all conditions false and no default flow the gateway throws an exception.",
+          "rows": [
+            "FLOW-05",
+            "FLOW-13"
+          ],
+          "reach": "today",
+          "note": "What an exception looks like from outside is not said."
+        },
+        {
+          "id": "13.4.3-11",
+          "page": 436,
+          "source": "Table 13.3",
+          "opens": "The inclusive gateway",
+          "closes": "been specified.",
+          "chars": 105,
+          "digest": "c25f6d2f2d9d",
+          "kind": "rule",
+          "gist": "The same, under 'Exception Issues'.",
+          "rows": [
+            "FLOW-05",
+            "FLOW-13"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.4.3-12",
+          "page": 436,
+          "source": "Table 13.3",
+          "opens": "Multi-Choice (WCP-6)",
+          "closes": "Merge (WCP-38)",
+          "chars": 120,
+          "digest": "30064dc167c7",
+          "kind": "context",
+          "gist": "The workflow patterns the gateway supports."
+        }
+      ]
+    },
+    {
+      "id": "13.5",
+      "clause": "13.5",
+      "heading": "13.5 Events",
+      "until": "13.5.1 Start Events",
+      "complete": true,
+      "sentences": [
+        {
+          "id": "13.5-01",
+          "page": 439,
+          "opens": "This sub clause",
+          "closes": "of Events.",
+          "chars": 42,
+          "digest": "521463506c87",
+          "kind": "context",
+          "gist": "Purpose of the clause."
+        }
+      ]
+    },
+    {
+      "id": "13.5.1",
+      "clause": "13.5.1",
+      "heading": "13.5.1 Start Events",
+      "until": "13.5.2 Intermediate Events",
+      "complete": true,
+      "sentences": [
+        {
+          "id": "13.5.1-01",
+          "page": 439,
+          "opens": "For single Start",
+          "closes": "Event occurs.",
+          "chars": 89,
+          "digest": "b58ef400999b",
+          "kind": "rule",
+          "gist": "Each occurrence of a single start event starts a new instance.",
+          "rows": [
+            "EVT-01"
+          ],
+          "reach": "today",
+          "note": "The harness starts each case once."
+        },
+        {
+          "id": "13.5.1-02",
+          "page": 439,
+          "opens": "Sequence Flows leaving",
+          "closes": "as usual.",
+          "chars": 51,
+          "digest": "9def78248ae3",
+          "kind": "rule",
+          "gist": "The flows leaving the start event are then followed.",
+          "rows": [
+            "EVT-01"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.5.1-03",
+          "page": 439,
+          "opens": "If the Start",
+          "closes": "Event occurrence.",
+          "chars": 223,
+          "digest": "65d6d5574ad8",
+          "kind": "rule",
+          "gist": "In a conversation with other start events a new instance is created only if none exists for it.",
+          "rows": [
+            "EVT-02",
+            "EVT-43"
+          ],
+          "reach": "extension",
+          "needs": [
+            "message-events",
+            "collaboration"
+          ]
+        },
+        {
+          "id": "13.5.1-04",
+          "page": 440,
+          "opens": "A Process can",
+          "closes": "Event-Based Gateway.",
+          "chars": 48,
+          "digest": "45efecd2870d",
+          "kind": "rule",
+          "gist": "An event-based gateway can start a process.",
+          "rows": [
+            "FLOW-09"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.5.1-05",
+          "page": 440,
+          "opens": "In that case,",
+          "closes": "Exclusive Gateway.",
+          "chars": 189,
+          "digest": "da74d03541ce",
+          "kind": "rule",
+          "gist": "The first matching event creates the instance; waiting for the others stops.",
+          "rows": [
+            "FLOW-09"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events"
+          ]
+        },
+        {
+          "id": "13.5.1-06",
+          "page": 440,
+          "opens": "Note that this",
+          "closes": "Sequence Flows.",
+          "chars": 79,
+          "digest": "0b70bde656b4",
+          "kind": "constraint",
+          "gist": "Only then may a gateway be without incoming flows.",
+          "rows": [
+            "FLOW-09",
+            "FLOW-14"
+          ],
+          "reach": "extension",
+          "needs": [
+            "expect-refusal"
+          ]
+        },
+        {
+          "id": "13.5.1-07",
+          "page": 440,
+          "opens": "It is possible",
+          "closes": "correlation information.",
+          "chars": 157,
+          "digest": "1484e581e7d1",
+          "kind": "permission",
+          "gist": "Several groups of event-based gateways may start a process if they share a conversation."
+        },
+        {
+          "id": "13.5.1-08",
+          "page": 440,
+          "opens": "In that case,",
+          "closes": "correlation information.",
+          "chars": 188,
+          "digest": "21326580bb8c",
+          "kind": "rule",
+          "gist": "One event of each group has to arrive; the first creates the instance, the others are routed to it.",
+          "rows": [
+            "FLOW-09",
+            "EVT-43"
+          ],
+          "reach": "extension",
+          "needs": [
+            "event-gateway",
+            "message-events"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "13.5.3",
+      "clause": "13.5.3",
+      "heading": "13.5.3 Intermediate Boundary Events",
+      "until": "13.5.4 Event Sub-Processes",
+      "complete": true,
+      "sentences": [
+        {
+          "id": "13.5.3-01",
+          "page": 440,
+          "opens": "For boundary Events,",
+          "closes": "Event occurrence.",
+          "chars": 69,
+          "digest": "544444071194",
+          "kind": "rule",
+          "gist": "The occurrence of a boundary event is consumed first.",
+          "rows": [
+            "EVT-21",
+            "EVT-22"
+          ],
+          "reach": "today",
+          "note": "Seen only as: the boundary flow is taken once per occurrence."
+        },
+        {
+          "id": "13.5.3-02",
+          "page": 440,
+          "opens": "If the cancelActivity",
+          "closes": "Error Events).",
+          "chars": 263,
+          "digest": "956f9763ed70",
+          "kind": "rule",
+          "gist": "With cancelActivity set the activity is cancelled; otherwise it continues.",
+          "rows": [
+            "EVT-21",
+            "EVT-22",
+            "ACT-21"
+          ],
+          "reach": "today",
+          "rest": [
+            "multi-instance"
+          ]
+        },
+        {
+          "id": "13.5.3-03",
+          "page": 440,
+          "opens": "Execution then follows",
+          "closes": "boundary Event.",
+          "chars": 63,
+          "digest": "3ae752e2e24f",
+          "kind": "rule",
+          "gist": "Execution follows the flow of the boundary event.",
+          "rows": [
+            "EVT-21",
+            "EVT-22"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.5.3-04",
+          "page": 440,
+          "opens": "For boundary Message",
+          "closes": "clause 13.3.3).",
+          "chars": 113,
+          "digest": "0f900c83e54b",
+          "kind": "rule",
+          "gist": "A boundary message event correlates like a receive task.",
+          "rows": [
+            "EVT-23"
+          ],
+          "reach": "extension",
+          "needs": [
+            "message-events"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "13.5.6",
+      "clause": "13.5.6",
+      "heading": "13.5.6 End Events",
+      "until": "14 Mapping BPMN Models to WS-BPEL",
+      "complete": true,
+      "note": "The last clause of chapter 13; listed up to the heading of chapter 14.",
+      "skipped": [
+        "Process level end events",
+        "Sub-process level end events"
+      ],
+      "sentences": [
+        {
+          "id": "13.5.6-01",
+          "page": 443,
+          "opens": "For a “terminate”",
+          "closes": "are affected.",
+          "chars": 99,
+          "digest": "ad3cfa25433f",
+          "kind": "rule",
+          "gist": "A terminate end event terminates the process; other instances are not affected.",
+          "rows": [
+            "EVT-38"
+          ],
+          "reach": "extension",
+          "needs": [
+            "terminate-end"
+          ]
+        },
+        {
+          "id": "13.5.6-02",
+          "page": 443,
+          "opens": "For all other",
+          "closes": "so on.",
+          "chars": 173,
+          "digest": "5e29375a4fb4",
+          "kind": "rule",
+          "gist": "For other end events the behaviour of the event's type is performed.",
+          "rows": [
+            "EVT-34",
+            "EVT-37"
+          ],
+          "reach": "extension",
+          "needs": [
+            "message-events",
+            "signal-events"
+          ],
+          "note": "A none end event has no behaviour of its own."
+        },
+        {
+          "id": "13.5.6-03",
+          "page": 443,
+          "opens": "The Process instance",
+          "closes": "conditions hold:",
+          "chars": 75,
+          "digest": "bd1811ad79d6",
+          "kind": "rule",
+          "gist": "The instance is then completed if and only if the two conditions that follow hold. Read here as the 'if'.",
+          "rows": [
+            "EVT-33",
+            "FLOW-16"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.5.6-04",
+          "page": 443,
+          "opens": "All start nodes",
+          "closes": "been visited.",
+          "chars": 41,
+          "digest": "6e2408315148",
+          "kind": "rule",
+          "gist": "Condition 1: all start nodes of the process have been visited.",
+          "rows": [
+            "EVT-33",
+            "EVT-07",
+            "FLOW-16"
+          ],
+          "reach": "extension",
+          "needs": [
+            "message-events"
+          ],
+          "note": "Clause 13.2 calls start events alternatives; the two do not obviously agree. A second start event needs its own trigger."
+        },
+        {
+          "id": "13.5.6-05",
+          "page": 443,
+          "opens": "More precisely, all",
+          "closes": "been triggered.",
+          "chars": 124,
+          "digest": "ba8a79599494",
+          "kind": "rule",
+          "gist": "That is: all start events were triggered, and one event of every starting event-based gateway.",
+          "rows": [
+            "EVT-07",
+            "FLOW-09",
+            "FLOW-16"
+          ],
+          "reach": "extension",
+          "needs": [
+            "message-events",
+            "event-gateway"
+          ]
+        },
+        {
+          "id": "13.5.6-06",
+          "page": 443,
+          "opens": "There is no",
+          "closes": "Process instance.",
+          "chars": 48,
+          "digest": "b026e10c3741",
+          "kind": "rule",
+          "gist": "Condition 2: no token is left in the instance.",
+          "rows": [
+            "EVT-33",
+            "FLOW-16"
+          ],
+          "reach": "today"
+        },
+        {
+          "id": "13.5.6-07",
+          "page": 443,
+          "opens": "For a “terminate”",
+          "closes": "abnormally terminated.",
+          "chars": 61,
+          "digest": "02e073277fc6",
+          "kind": "rule",
+          "gist": "A terminate end event terminates its sub-process.",
+          "rows": [
+            "EVT-38"
+          ],
+          "reach": "extension",
+          "needs": [
+            "terminate-end",
+            "subprocess"
+          ]
+        },
+        {
+          "id": "13.5.6-08",
+          "page": 443,
+          "opens": "In case of",
+          "closes": "are affected.",
+          "chars": 160,
+          "digest": "b88360d7d169",
+          "kind": "rule",
+          "gist": "In a multi-instance sub-process only the affected instance is terminated.",
+          "rows": [
+            "EVT-38"
+          ],
+          "reach": "extension",
+          "needs": [
+            "terminate-end",
+            "subprocess",
+            "multi-instance"
+          ]
+        },
+        {
+          "id": "13.5.6-09",
+          "page": 443,
+          "opens": "For a “cancel”",
+          "closes": "is aborted.",
+          "chars": 94,
+          "digest": "adb2f867e893",
+          "kind": "rule",
+          "gist": "A cancel end event terminates the sub-process and aborts the transaction.",
+          "rows": [
+            "EVT-39"
+          ],
+          "reach": "extension",
+          "needs": [
+            "transaction"
+          ]
+        },
+        {
+          "id": "13.5.6-10",
+          "page": 443,
+          "opens": "Control leaves the",
+          "closes": "boundary Event.",
+          "chars": 67,
+          "digest": "f513f886f04c",
+          "kind": "rule",
+          "gist": "Control leaves through the cancel boundary event.",
+          "rows": [
+            "EVT-29",
+            "EVT-39"
+          ],
+          "reach": "extension",
+          "needs": [
+            "transaction"
+          ]
+        },
+        {
+          "id": "13.5.6-11",
+          "page": 443,
+          "opens": "For all other",
+          "closes": "so on.",
+          "chars": 173,
+          "digest": "6fae43aa7056",
+          "kind": "rule",
+          "gist": "For other end events in a sub-process the behaviour of the event's type is performed.",
+          "rows": [
+            "EVT-34",
+            "EVT-37"
+          ],
+          "reach": "extension",
+          "needs": [
+            "subprocess",
+            "message-events",
+            "signal-events"
+          ]
+        },
+        {
+          "id": "13.5.6-12",
+          "page": 443,
+          "opens": "The Sub-Process instance",
+          "closes": "conditions hold:",
+          "chars": 79,
+          "digest": "34d7cacabfe6",
+          "kind": "rule",
+          "gist": "The sub-process instance is then completed if and only if the two conditions that follow hold.",
+          "rows": [
+            "ACT-08"
+          ],
+          "reach": "extension",
+          "needs": [
+            "subprocess"
+          ]
+        },
+        {
+          "id": "13.5.6-13",
+          "page": 443,
+          "opens": "All start nodes",
+          "closes": "been visited.",
+          "chars": 45,
+          "digest": "99c99e824408",
+          "kind": "rule",
+          "gist": "Condition 1: all start nodes of the sub-process have been visited.",
+          "rows": [
+            "ACT-08"
+          ],
+          "reach": "extension",
+          "needs": [
+            "subprocess"
+          ]
+        },
+        {
+          "id": "13.5.6-14",
+          "page": 443,
+          "opens": "More precisely, all",
+          "closes": "been triggered.",
+          "chars": 124,
+          "digest": "ba8a79599494",
+          "kind": "rule",
+          "gist": "That is: all start events were triggered, and one event of every starting event-based gateway.",
+          "rows": [
+            "ACT-08"
+          ],
+          "reach": "extension",
+          "needs": [
+            "subprocess",
+            "event-gateway"
+          ]
+        },
+        {
+          "id": "13.5.6-15",
+          "page": 443,
+          "opens": "There is no",
+          "closes": "Sub-Process instance.",
+          "chars": 52,
+          "digest": "e5b1df2b3226",
+          "kind": "rule",
+          "gist": "Condition 2: no token is left in the sub-process instance.",
+          "rows": [
+            "ACT-08"
+          ],
+          "reach": "extension",
+          "needs": [
+            "subprocess"
+          ]
+        }
+      ]
+    }
+  ]
+}
