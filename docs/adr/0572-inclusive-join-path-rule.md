@@ -332,7 +332,10 @@ The full check sequence in `AGENTS.md` must be green.
 >   model whose inclusive split has a flow without a condition.
 >
 > The versions are the ones named; other versions were not run. The harnesses were small Java
-> programs written for this measurement and are not part of the repository. The sources read are
+> programs written for this measurement and are not part of the repository. (Since 2026-12-04 the
+> measurement can be repeated by hand with the engine survey in `conformance/survey/`, which runs
+> the same engines on these models, each split flow given an explicit condition; its first run
+> gave the counts of the table above.) The sources read are
 > the `sources` jars of the same versions on Maven Central (`camunda-engine` 7.24.0,
 > `zeebe-workflow-engine` 8.9.31, `flowable-engine` 8.0.0, `jbpm-flow` 7.74.1.Final), read on
 > 2026-12-04. Only the classes

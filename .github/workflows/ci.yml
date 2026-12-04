@@ -76,6 +76,10 @@ jobs:
           # CON5: the public report and every documented count are derived, never typed.
           python3 scripts/conformance_report.py --check
           python3 -m unittest discover -s scripts -p 'test_conformance_report.py'
+          # The engine survey is run by hand; this only checks that its cases are sound and
+          # that its report matches the stored results. It starts no engine.
+          python3 scripts/engine_survey.py --check
+          python3 -m unittest discover -s scripts -p 'test_engine_survey.py'
 
   check:
     name: build · vet · fmt · race
@@ -147,7 +151,11 @@ jobs:
         run: go build ./...
 
       - name: Vet
-        run: go vet ./...
+        run: |
+          go vet ./...
+          # atlas's harness for the engine survey is built only under its tag and is run
+          # by hand; vet it here so that it cannot rot unnoticed between two surveys.
+          go vet -tags survey ./conformance/
 
       - name: Format check
         run: |

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Neutral survey model: see ../README.md. The engine dialects are generated from
+     this file by scripts/engine_survey.py; do not add engine extensions here. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_joinCycle" targetNamespace="http://atlas/conformance/survey">
+  <process id="joinCycle" isExecutable="true">
+    <startEvent id="s"/>
+    <inclusiveGateway id="split"/>
+    <task id="p"/>
+    <task id="q"/>
+    <userTask id="x"/>
+    <exclusiveGateway id="check" default="done"/>
+    <inclusiveGateway id="join"/>
+    <task id="after"/>
+    <endEvent id="end"/>
+    <endEvent id="loopEnd"/>
+    <sequenceFlow id="f0" sourceRef="s" targetRef="split"/>
+    <sequenceFlow id="toP" sourceRef="split" targetRef="p"><conditionExpression>true</conditionExpression></sequenceFlow>
+    <sequenceFlow id="toX" sourceRef="split" targetRef="x"><conditionExpression>true</conditionExpression></sequenceFlow>
+    <sequenceFlow id="toQ" sourceRef="split" targetRef="q"><conditionExpression>false</conditionExpression></sequenceFlow>
+    <sequenceFlow id="inP" sourceRef="p" targetRef="join"/>
+    <sequenceFlow id="inQ" sourceRef="q" targetRef="join"/>
+    <sequenceFlow id="out" sourceRef="join" targetRef="after"/>
+    <sequenceFlow id="f9" sourceRef="after" targetRef="end"/>
+    <sequenceFlow id="fx" sourceRef="x" targetRef="check"/>
+    <sequenceFlow id="done" sourceRef="check" targetRef="loopEnd"/>
+    <sequenceFlow id="again" sourceRef="check" targetRef="p"><conditionExpression>false</conditionExpression></sequenceFlow>
+  </process>
+</definitions>

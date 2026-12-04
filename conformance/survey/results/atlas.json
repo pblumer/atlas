@@ -1,0 +1,260 @@
+{
+  "engine": "atlas",
+  "product": "atlas (this repository)",
+  "version": "commit 7cb0e3ab5659",
+  "runtime": "in-process engine, conformance driver",
+  "measuredOn": "2026-12-04",
+  "cases": {
+    "incl-split-every-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "e4ea4be52565e8f4"
+    },
+    "incl-split-only-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "b15f5d0cb5456512"
+    },
+    "incl-split-default": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "227a2277cc709a78"
+    },
+    "incl-split-default-cond-false": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "695e719dae438863"
+    },
+    "incl-split-default-cond-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "389c599b1f180da1"
+    },
+    "incl-split-uncond": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "a108ff9df301909b"
+    },
+    "incl-split-no-route": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 0
+          },
+          "ended": false,
+          "incidents": 1
+        }
+      },
+      "stepFailures": [],
+      "digest": "0acbb386fa758b38"
+    },
+    "incl-join-unreachable": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "6c7db92abba04e81"
+    },
+    "incl-join-pathrule-occupied": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "5f5d6822d2cf9911"
+    },
+    "incl-join-pathrule-empty": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "05303e5a38c6423f"
+    },
+    "incl-join-cycle": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "edfd2b9f076c5e09"
+    },
+    "incl-join-boundary-not-taken": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "a8bae9216f1b33b9"
+    },
+    "incl-join-boundary-taken": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "3c559c2b5e8636de"
+    }
+  }
+}

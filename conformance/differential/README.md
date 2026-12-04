@@ -111,7 +111,9 @@ Camunda 7.24.0, Zeebe 8.9.31, Flowable 8.0.0 and jBPM 7.74.1 were run once on th
 models on 2026-12-04. None uses the path rule. Flowable gives the counts of
 `bpmn-engine` in every model; Camunda 7, jBPM and Zeebe each leave at least one model
 without an end. The rule of each of the four was also read in its source. The table is
-in ADR-0572; nothing in this suite repeats that measurement.
+in ADR-0572; nothing in this suite repeats that measurement. The engine survey in
+[`../survey/`](../survey/) does: it is run by hand, from time to time, and writes a dated
+comparison of six engines against the text. It is no CI gate.
 
 The runner drives these models with `--signal <task>`: when the named user task waits
 and the engine has nothing left to do, it records the counts, then signals the task.
