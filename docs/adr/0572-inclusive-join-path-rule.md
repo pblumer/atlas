@@ -287,10 +287,30 @@ The full check sequence in `AGENTS.md` must be green.
 > - **The vicious circle.** The text has no clause for two joins that wait for each other. The
 >   formula leaves both waiting, as this record says.
 >
-> Not covered by this check: the other sentences of Table 13.3 (outgoing conditions, default flow,
-> exception), earlier editions of the specification and ISO/IEC 19510, and the owner's per-clause
-> review of rows FLOW-05 and FLOW-06, which stay `provisional`. WCP-37 and WCP-38, which the table
-> lists, are unverified in the register.
+> **The table's other sentences.** They govern the outgoing flows, and this record does not change
+> them. Checked against the engine on 2026-12-04, with CON2 oracles in
+> `conformance/normative_inclusive_split_test.go`:
+>
+> - "For every condition which evaluates to true, a token MUST be passed on the respective
+>   Sequence Flow." Atlas does so.
+> - "If and only if none of the conditions evaluates to true, the token is passed on the default
+>   Sequence Flow." Atlas does so. A condition on the default flow is ignored, as Table 10.124
+>   (p. 292) requires: "Any such Expression SHALL be ignored."
+> - A flow without a condition is not named by the table. §8.3.13 (p. 95) takes the default "only
+>   if all the other outgoing Sequence Flows from the Activity or Gateway are not valid (i.e.,
+>   their condition Expressions are false)". Atlas takes a flow without a condition always, and
+>   then not the default. That follows §8.3.13; read alone, the table's sentence would also give
+>   the default a token.
+> - "In case all conditions evaluate to false and a default flow has not been specified, the
+>   Inclusive Gateway throws an exception." **Atlas deviates:** it raises an incident on the
+>   gateway and keeps the token there (ADR-0273). The register had this as DEV-02 for the
+>   exclusive gateway only; it now names the inclusive gateway too.
+> - The text says nothing about a condition that cannot be evaluated. Atlas raises the same
+>   incident.
+>
+> Not covered by this check: earlier editions of the specification and ISO/IEC 19510, and the
+> owner's per-clause review of rows FLOW-05 and FLOW-06, which stay `provisional`. WCP-37 and
+> WCP-38, which the table lists, are unverified in the register.
 
 ## Pros and cons of the options
 
