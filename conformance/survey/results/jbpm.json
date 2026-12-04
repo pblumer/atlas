@@ -283,8 +283,8 @@
       "start": null,
       "observations": {},
       "stepFailures": [],
-      "deployMessage": "[Message [id=1, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Process has no start node.], Message [id=2, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Node 'z' [1] Action has no incoming connection.], Message [id=3, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Node 'null' [2] Has no connection to the start node.], Message [id=4, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Node 'z' [1] Has no connection to the start node.]]",
-      "digest": "7d8004619845e53b"
+      "deployMessage": "[Message [id=1, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Process has no start node.], Message [id=2, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Process has no end node.], Message [id=3, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Node 'z' [1] Action has no incoming connection.], Message [id=4, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Node 'y' [2] Action has no outgoing connection.], Message [id=5, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Node 'z' [1] Has no connection to the start node.], Message [id=6, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Node 'y' [2] Has no connection to the start node.]]",
+      "digest": "67209816430dd994"
     },
     "task-completes": {
       "deploy": "ok",
@@ -645,8 +645,8 @@
       "start": null,
       "observations": {},
       "stepFailures": [],
-      "deployMessage": "[Message [id=1, kieBase=defaultKieBase, level=ERROR, path=completion-node-without-outgoing.bpmn, line=-1, column=0 text=Process 'endNoOutgoing' [endNoOutgoing]: Process has no end node.], Message [id=2, kieBase=defaultKieBase, level=ERROR, path=completion-node-without-outgoing.bpmn, line=-1, column=0 text=Process 'endNoOutgoing' [endNoOutgoing]: Node 'a' [2] Action has no outgoing connection.]]",
-      "digest": "8334e75c76265b6c"
+      "deployMessage": "[Message [id=1, kieBase=defaultKieBase, level=ERROR, path=completion-node-without-outgoing.bpmn, line=-1, column=0 text=Process 'endNoOutgoing' [endNoOutgoing]: Node 'a' [3] Action has no outgoing connection.]]",
+      "digest": "1cf30daf9344c0d7"
     },
     "boundary-interrupting": {
       "deploy": "ok",

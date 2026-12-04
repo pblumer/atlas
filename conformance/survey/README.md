@@ -76,7 +76,9 @@ A case is one model, a few steps, and what the text gives for them.
 - **Model.** Written once, in a neutral subset: none start and end events, tasks that run by
   themselves (`task`), tasks that wait (`userTask`), exclusive, inclusive and parallel gateways,
   sequence flows with the condition `true` or `false`, and an interrupting or non-interrupting
-  boundary timer on a waiting task. Anything else is refused by the validator.
+  boundary timer on a waiting task. Anything else is refused by the validator. So is a model with
+  a start event and no end event, or the reverse: the text forbids one without the other (clauses
+  10.5.2 and 10.5.3) and gives such a model no behaviour to expect.
 - **Dialect.** Each engine gets the model in its own writing, generated: ids, nodes, flows and
   conditions are kept one for one. A dialect never adds or drops a condition. Where an engine needs
   one that the model does not have, the engine's answer is the result.

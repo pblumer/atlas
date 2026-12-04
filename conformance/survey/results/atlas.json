@@ -1,7 +1,7 @@
 {
   "engine": "atlas",
   "product": "atlas (this repository)",
-  "version": "commit 07334b93b4e1",
+  "version": "commit 761cfa2a931f",
   "runtime": "in-process engine, conformance driver",
   "measuredOn": "2026-12-04",
   "cases": {
@@ -302,7 +302,7 @@
       "observations": {},
       "stepFailures": [],
       "deployMessage": "compiler: no executable <process> (a process needs a start event)",
-      "digest": "70bad047b881fa45"
+      "digest": "689d1bf137413e58"
     },
     "task-completes": {
       "deploy": "ok",
@@ -698,14 +698,15 @@
       "observations": {
         "end": {
           "counts": {
-            "a": 1
+            "a": 1,
+            "end": 1
           },
           "ended": true,
           "incidents": 0
         }
       },
       "stepFailures": [],
-      "digest": "196bf9a396a04d62"
+      "digest": "61f6923d7b3d0048"
     },
     "boundary-interrupting": {
       "deploy": "ok",

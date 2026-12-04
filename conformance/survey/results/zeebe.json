@@ -302,7 +302,7 @@
       "observations": {},
       "stepFailures": [],
       "deployMessage": "Command 'CREATE' rejected with code 'INVALID_ARGUMENT': Expected to deploy new resources, but encountered the following errors: 'activity-without-incoming.bpmn': - Element: noStartEvent - ERROR: Must have at least one start event / INVALID_ARGUMENT: Command 'CREATE' rejected with code 'INVALID_ARGUMENT': Expected to deploy new resources, but encountered the following errors: 'activity-without-incoming.bpmn': - Element: noStartEvent - ERROR: Must have at least one start event",
-      "digest": "6b8449088ab428a3"
+      "digest": "7bad07c5cae30899"
     },
     "task-completes": {
       "deploy": "ok",
@@ -698,14 +698,15 @@
       "observations": {
         "end": {
           "counts": {
-            "a": 1
+            "a": 1,
+            "end": 1
           },
           "ended": true,
           "incidents": 0
         }
       },
       "stepFailures": [],
-      "digest": "f24771664fcdc63c"
+      "digest": "bd2a4539b76ff560"
     },
     "boundary-interrupting": {
       "deploy": "ok",

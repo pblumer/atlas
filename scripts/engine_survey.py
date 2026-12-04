@@ -136,6 +136,15 @@ class Neutral:
                 raise SurveyError(f"model {name}: default flow of {n['id']} is unknown")
             if n["kind"] == "boundaryEvent" and self.kind_of(n["attachedTo"]) != "userTask":
                 raise SurveyError(f"model {name}: boundary event {n['id']} must sit on a userTask")
+        # The text allows a process level without a start event and without an end event,
+        # and forbids one of them without the other (clause 10.5.2, p. 238: "If there is an
+        # End Event, then there MUST be at least one Start Event"; clause 10.5.3, p. 246:
+        # "If there is a Start Event, then there MUST be at least one End Event"). A model
+        # that breaks this is one the text gives no behaviour for, so no case may rest on it.
+        kinds = {n["kind"] for n in self.nodes}
+        if ("startEvent" in kinds) != ("endEvent" in kinds):
+            raise SurveyError(f"model {name}: a start event without an end event, or the reverse, "
+                              "is forbidden by clauses 10.5.2 and 10.5.3; use both or neither")
 
     def _flow(self, el, ident):
         cond = None

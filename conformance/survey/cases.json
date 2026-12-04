@@ -618,7 +618,7 @@
       "model": "no-start-event",
       "watch": [
         "z",
-        "end"
+        "y"
       ],
       "steps": [
         "observe end"
@@ -629,7 +629,7 @@
         "13.3.1-11.a"
       ],
       "basis": "text",
-      "derivation": "The process has no start event and one task without incoming flows. Instantiating the process instantiates the task; it runs and its token reaches the end event.",
+      "derivation": "The process has no start event and, as clause 10.5.2 then requires, no end event; task z has no incoming flows. Instantiating the process instantiates z; it runs and its token goes on to y. y has no outgoing flows, so the token ends there and the instance is completed.",
       "expected": {
         "start": "ok",
         "observations": {
@@ -637,7 +637,7 @@
             "ended": true,
             "counts": {
               "z": 1,
-              "end": 1
+              "y": 1
             }
           }
         }
@@ -1458,10 +1458,11 @@
         "FLOW-16",
         "EVT-33"
       ],
-      "title": "Completion: a task without outgoing flows ends the instance",
+      "title": "Completion: a task without outgoing flows ends its path",
       "model": "end-no-outgoing",
       "watch": [
-        "a"
+        "a",
+        "end"
       ],
       "steps": [
         "observe end"
@@ -1473,14 +1474,15 @@
         "13.2-23.b"
       ],
       "basis": "text",
-      "derivation": "a has no outgoing flows and the model has no end event. a runs and produces no token; a is an end node, the only token has reached it and nothing is left, so the instance is completed.",
+      "derivation": "The fork sends one token to task a and one to the end event. a has no outgoing flows: it runs and produces no token, so a is an end node for its token. The other token reaches the end event. Nothing is left, so the instance is completed.",
       "expected": {
         "start": "ok",
         "observations": {
           "end": {
             "ended": true,
             "counts": {
-              "a": 1
+              "a": 1,
+              "end": 1
             }
           }
         }

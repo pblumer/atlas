@@ -12,7 +12,7 @@ and it is not a ranking. Read the limits below before quoting a cell.
 
 | Engine | Version | Runtime | Measured on |
 |---|---|---|---|
-| atlas (this repository) | commit 07334b93b4e1 | in-process engine, conformance driver | 2026-12-04 |
+| atlas (this repository) | commit 761cfa2a931f | in-process engine, conformance driver | 2026-12-04 |
 | bpmn-engine (paed01) | 26.0.6 (bpmn-elements 18.1.2) | Node.js 22.23.4 | 2026-12-04 |
 | Camunda 7 (camunda-engine) | 7.24.0 | Java 21.0.12.1 | 2026-12-04 |
 | Zeebe (zeebe-process-test-engine) | 8.9.31 | Java 21.0.12.1 | 2026-12-04 |
@@ -408,13 +408,13 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 - **Clause:** OMG BPMN 2.0.2 clause 13.3.1 (p. 427): "If an Activity has no incoming Sequence Flows, the Activity will be instantiated when the containing Process or Sub-Process is instantiated."
 - **Situations shown:** 13.3.1-11.a ([list](CLAUSE_SENTENCES.md)).
 - **Basis:** text.
-- **Derivation:** The process has no start event and one task without incoming flows. Instantiating the process instantiates the task; it runs and its token reaches the end event.
-- **Expected:** end: z=1, end=1, ended
+- **Derivation:** The process has no start event and, as clause 10.5.2 then requires, no end event; task z has no incoming flows. Instantiating the process instantiates z; it runs and its token goes on to y. y has no outgoing flows, so the token ends there and the instance is completed.
+- **Expected:** end: z=1, y=1, ended
 
 | Engine | Verdict | Observed |
 |---|---|---|
 | atlas | refused | model refused: compiler: no executable <process> (a process needs a start event) |
-| bpmn-engine | conforms | end: z=1, end=1; ended |
+| bpmn-engine | conforms | end: z=1, y=1; ended |
 | Camunda 7 | refused | model refused: ENGINE-09005 Could not parse BPMN process. Errors: * process must define a startEvent element / resource activity-without-incoming.bpmn / line 3 / column 50 |
 | Zeebe | refused | model refused: Command 'CREATE' rejected with code 'INVALID_ARGUMENT': Expected to deploy new resources, but encountered the following errors: 'activity-without-incoming.bpmn': - Element: noStartEvent - ERROR: Must have at least one start event / INVALID_ARGUMENT: Command 'CREATE' rejected with code 'INVALID_ARGUMENT': Expected to d… |
 | Flowable | deviates | start raised an error: No start element found for process definition noStartEvent:1:270 |
@@ -822,22 +822,22 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 
 ### completion-node-without-outgoing
 
-**Completion: a task without outgoing flows ends the instance.** Rows: FLOW-12, FLOW-16, EVT-33. Model: [`models/end-no-outgoing.bpmn`](models/end-no-outgoing.bpmn). Steps: observe end.
+**Completion: a task without outgoing flows ends its path.** Rows: FLOW-12, FLOW-16, EVT-33. Model: [`models/end-no-outgoing.bpmn`](models/end-no-outgoing.bpmn). Steps: observe end.
 
 - **Clause:** OMG BPMN 2.0.2 clause 13.3.1 (p. 427): "If the Activity has no outgoing Sequence Flows, the Activity will terminate without producing any tokens and termination semantics for the container is then applied."
 - **Situations shown:** 13.3.1-19.a, 13.2-23.b ([list](CLAUSE_SENTENCES.md)).
 - **Basis:** text.
-- **Derivation:** a has no outgoing flows and the model has no end event. a runs and produces no token; a is an end node, the only token has reached it and nothing is left, so the instance is completed.
-- **Expected:** end: a=1, ended
+- **Derivation:** The fork sends one token to task a and one to the end event. a has no outgoing flows: it runs and produces no token, so a is an end node for its token. The other token reaches the end event. Nothing is left, so the instance is completed.
+- **Expected:** end: a=1, end=1, ended
 
 | Engine | Verdict | Observed |
 |---|---|---|
-| atlas | conforms | end: a=1; ended |
-| bpmn-engine | conforms | end: a=1; ended |
-| Camunda 7 | conforms | end: a=1; ended |
-| Zeebe | conforms | end: a=1; ended |
-| Flowable | conforms | end: a=1; ended |
-| jBPM | refused | model refused: [Message [id=1, kieBase=defaultKieBase, level=ERROR, path=completion-node-without-outgoing.bpmn, line=-1, column=0 text=Process 'endNoOutgoing' [endNoOutgoing]: Process has no end node.], Message [id=2, kieBase=defaultKieBase, level=ERROR, path=completion-node-without-outgoing.bpmn, line=-1, column=0 text=Process 'end… |
+| atlas | conforms | end: a=1, end=1; ended |
+| bpmn-engine | conforms | end: a=1, end=1; ended |
+| Camunda 7 | conforms | end: a=1, end=1; ended |
+| Zeebe | conforms | end: a=1, end=1; ended |
+| Flowable | conforms | end: a=1, end=1; ended |
+| jBPM | refused | model refused: [Message [id=1, kieBase=defaultKieBase, level=ERROR, path=completion-node-without-outgoing.bpmn, line=-1, column=0 text=Process 'endNoOutgoing' [endNoOutgoing]: Node 'a' [3] Action has no outgoing connection.]] |
 
 ### boundary-interrupting
 

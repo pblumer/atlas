@@ -4,7 +4,7 @@
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_noStartEvent" targetNamespace="http://atlas/conformance/survey">
   <process id="noStartEvent" isExecutable="true">
     <task id="z"/>
-    <endEvent id="end"/>
-    <sequenceFlow id="f0" sourceRef="z" targetRef="end"/>
+    <task id="y"/>
+    <sequenceFlow id="f0" sourceRef="z" targetRef="y"/>
   </process>
 </definitions>

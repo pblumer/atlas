@@ -293,7 +293,7 @@
       "observations": {},
       "stepFailures": [],
       "deployMessage": "ENGINE-09005 Could not parse BPMN process. Errors: * process must define a startEvent element | resource activity-without-incoming.bpmn | line 3 | column 50",
-      "digest": "6b8449088ab428a3"
+      "digest": "7bad07c5cae30899"
     },
     "task-completes": {
       "deploy": "ok",
@@ -663,14 +663,15 @@
       "observations": {
         "end": {
           "counts": {
-            "a": 1
+            "a": 1,
+            "end": 1
           },
           "ended": true,
           "incidents": 0
         }
       },
       "stepFailures": [],
-      "digest": "f24771664fcdc63c"
+      "digest": "bd2a4539b76ff560"
     },
     "boundary-interrupting": {
       "deploy": "ok",

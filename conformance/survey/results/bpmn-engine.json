@@ -294,14 +294,14 @@
         "end": {
           "counts": {
             "z": 1,
-            "end": 1
+            "y": 1
           },
           "ended": true,
           "incidents": 0
         }
       },
       "stepFailures": [],
-      "digest": "41f16e93d878ef93"
+      "digest": "61685fbce148073f"
     },
     "task-completes": {
       "deploy": "ok",
@@ -688,14 +688,15 @@
       "observations": {
         "end": {
           "counts": {
-            "a": 1
+            "a": 1,
+            "end": 1
           },
           "ended": true,
           "incidents": 0
         }
       },
       "stepFailures": [],
-      "digest": "4debabe5ef3de581"
+      "digest": "18b7cdf23b7bff03"
     },
     "boundary-interrupting": {
       "deploy": "ok",
