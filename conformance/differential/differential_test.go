@@ -33,7 +33,10 @@ var subset = map[string]string{
 	"inclusive-gateway":    "inclusive-gateway.bpmn",
 }
 
-func TestDifferential(t *testing.T) {
+// requireReference skips the test when Node or the reference's npm dependencies are
+// missing, and fails it instead when CI demands the reference.
+func requireReference(t *testing.T) {
+	t.Helper()
 	required := os.Getenv("ATLAS_DIFFERENTIAL_REQUIRED") == "1"
 	if _, err := exec.LookPath("node"); err != nil {
 		if required {
@@ -47,6 +50,10 @@ func TestDifferential(t *testing.T) {
 		}
 		t.Skip("reference/node_modules missing; run npm ci in conformance/differential/reference")
 	}
+}
+
+func TestDifferential(t *testing.T) {
+	requireReference(t)
 
 	byName := map[string]conformance.Scenario{}
 	for _, sc := range conformance.Scenarios {

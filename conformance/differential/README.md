@@ -67,6 +67,43 @@ independent conformance of the other task/event families.
 Without the tag, `go test ./conformance/differential/` runs only the pure
 projection unit tests (no Node required) — those are what the coverage gate sees.
 
+## Recorded divergence: when an inclusive join fires
+
+`TestDifferentialInclusiveJoinRule` (`joinrule_test.go`) is not an agreement test. It
+answers ADR-0572's open question for this reference: atlas and `bpmn-engine` decide an
+inclusive join by different rules, and the test pins both sides.
+
+- **atlas** follows the path rule of OMG BPMN 2.0.2 Table 13.3 as ADR-0572 reads it: a
+  token holds the join only if it can reach an incoming flow without a token and none
+  with one.
+- **bpmn-engine** 26.0.6 (`bpmn-elements` 18.1.2, `ConvergingGateway`) watches the
+  activities upstream of the join and fires once none of them is running. That is the
+  rule atlas had before ADR-0572 (ADR-0033). It also joins every token that arrived
+  meanwhile in one firing, where atlas takes one token per flow per firing (ADR-0290).
+
+The test counts how often the task behind the join has run while another task still
+waits, and at the end:
+
+| Case | atlas (waiting / end) | bpmn-engine (waiting / end) | |
+|------|-----------------------|-----------------------------|---|
+| `unreachable` — the waiting token cannot reach the join | 1 / 1 | 1 / 1 | agree |
+| `path-rule-occupied` — it can reach an occupied and an empty flow, and takes the occupied one | 1 / 2 | 0 / 1 | differ |
+| `path-rule-empty` — the same, and it takes the empty one | 1 / 2 | 0 / 1 | differ |
+| `cycle` — it sits on a loop that returns only to an occupied flow | 1 / 1 | 0 / 1 | differ in time only |
+
+What this does and does not show:
+
+- The reference is **no independent oracle for Table 13.3** in these cases. Its agreement
+  on `inclusive-gateway` covers a structured split and join only.
+- It does not decide which reading of the text is right. The atlas column is ADR-0572's
+  reading; the per-clause review of the wording (CON0) is still open.
+- The reference column is a record of one pinned version. If it fails, `bpmn-engine`
+  changed or its version was raised: re-read the comparison and update ADR-0572 and the
+  register rows FLOW-05 and FLOW-06.
+
+The runner drives these models with `--signal <task>`: when the named user task waits
+and the engine has nothing left to do, it records the counts, then signals the task.
+
 ## Adding a reference scenario
 
 1. Hand-translate the Atlas model under [`reference/models/`](reference/models/),
