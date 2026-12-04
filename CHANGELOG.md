@@ -53,7 +53,8 @@ _Changed_ / _Removed_ for each version.
   synchronisation, a parallel join or a complex gateway that counts flows expresses it. Two joins
   that each wait only for the other still stop the instance, as the rule leaves them. The inclusive
   join and the complex gateway's reset now share one rule and one implementation. The Design
-  view's token simulation still joins by the old rule (ADR-0572).
+  view's token simulation joins by the same rule: a step-through of a model where a token could
+  still reach an occupied flow now shows the join firing without it.
 - **A catalogue's page is a row of tabs.** The four steps — Products, Descriptions, Assemble,
   Publish — are tabs in that order, each saying its number and what it holds, and the catalogue's
   settings and maintenance are one more tab at the end of the row, with its topics as a second row

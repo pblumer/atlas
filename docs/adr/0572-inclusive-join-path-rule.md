@@ -156,7 +156,7 @@ production installation exists.
   - a deploy-time warning for joins that can only wait for each other;
   - the open question on other engines, answerable through CON4;
   - the token simulation in the Design view joins by quiescence (ADR-0033's rule), and should
-    follow.
+    follow (done 2026-12-04, see the note below).
 
 ### Delivery and acceptance
 
@@ -200,8 +200,16 @@ The full check sequence in `AGENTS.md` must be green.
 >   ignoring satisfied flows, and ignoring the join's own in-flight activation each make tests fail.
 > - **Unchanged and still open.** A boundary event is not an edge from its host in the reach sets,
 >   under the old rule and the new one: a token on a host reaches what the host's outgoing flows
->   reach, not what its boundary events reach. The Design view's token simulation still joins by
->   quiescence. The open question on other engines stands.
+>   reach, not what its boundary events reach. The open question on other engines stands.
+>
+> **Token simulation (2026-12-04).** The Design view's token simulation (ADR-0096) joins by the
+> same rule. Its join waits while a resting token, an in-flight token or a token parked on another
+> join can reach an incoming flow without a token and none with one; paths do not pass the join.
+> A firing consumes one token per occupied flow, and the rule is re-tested before each firing.
+> As in the engine, a boundary event is not an edge from its host. End-to-end tests
+> (`e2e/gateways.spec.mjs`, `e2e/inclusive-pathrule.bpmn`) show the join firing for the first
+> branch while a token that can still reach the occupied flow waits upstream, and a second firing
+> when that token takes the other flow.
 
 ## Pros and cons of the options
 

@@ -1,7 +1,7 @@
 // End-to-end tests for gateway behaviour in the token simulation
 // (api/web/token-simulation.js), driven through the real vendored bpmn-js in a headless
-// browser. Covers the exclusive choice (and auto-decide), the parallel fork/join, and the
-// inclusive subset split with a quiescence OR-join (ADR-0096).
+// browser. Covers the exclusive choice (and auto-decide), the parallel fork/join, the
+// inclusive subset split (ADR-0096), and the OR-join by Table 13.3's path rule (ADR-0572).
 import { test, expect } from "@playwright/test";
 import { open, spawn, call, click, stats, waitForStats, hasHere } from "./lib.mjs";
 
@@ -72,7 +72,7 @@ test("parallel gateway forks both branches and the join merges to one completion
   expect(await stats(page)).toMatchObject({ completed: 1, live: 0 });
 });
 
-test("inclusive gateway activates a subset and the OR-join quiesces to one completion", async ({
+test("inclusive gateway activates a subset and the OR-join fires once for it", async ({
   page,
 }) => {
   await open(page, "inclusive.bpmn");
@@ -97,4 +97,54 @@ test("inclusive gateway activates a subset and the OR-join quiesces to one compl
     12000,
   );
   expect(await stats(page)).toMatchObject({ completed: 1, live: 0 });
+});
+
+// orJoinFiresEarly drives inclusive-pathrule.bpmn up to the point where the two rules part:
+// A's token reaches the join while X's token waits at the choice Gw_r. Gw_r can still reach
+// the join's occupied flow (via A), so under Table 13.3 it does not block and the join fires
+// for A at once. Under the old quiescence rule it waited, and nothing completed here.
+async function orJoinFiresEarly(page) {
+  await open(page, "inclusive-pathrule.bpmn");
+  await spawn(page, "Start");
+  await call(page, "step"); // Start -> split
+  await waitForStats(page, () => window.__sim.stats().deciding === true);
+  await click(page, "fa");
+  await click(page, "fx");
+  await click(page, "Gw_s");
+  await call(page, "play");
+  await waitForStats(
+    page,
+    () => {
+      const s = window.__sim.stats();
+      return s.completed === 1 && s.deciding === true;
+    },
+    12000,
+  );
+  expect(await hasHere(page, "Gw_r")).toBe(true);
+}
+
+test("OR-join fires for a token that can also reach its occupied flow, then again for it", async ({
+  page,
+}) => {
+  await orJoinFiresEarly(page);
+  // X's token goes to A, the flow the join already fired for: a second firing of its own.
+  await click(page, "ta");
+  await call(page, "play");
+  await waitForStats(page, () => {
+    const s = window.__sim.stats();
+    return s.completed === 2 && s.live === 0;
+  });
+  expect(await stats(page)).toMatchObject({ completed: 2, live: 0, deciding: false });
+});
+
+test("OR-join fires again when the waiting token takes the empty flow", async ({ page }) => {
+  await orJoinFiresEarly(page);
+  // X's token goes to B: under the old rule the join merged it with A's into one completion.
+  await click(page, "tb");
+  await call(page, "play");
+  await waitForStats(page, () => {
+    const s = window.__sim.stats();
+    return s.completed === 2 && s.live === 0;
+  });
+  expect(await stats(page)).toMatchObject({ completed: 2, live: 0, deciding: false });
 });
