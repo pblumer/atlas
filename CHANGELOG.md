@@ -96,7 +96,7 @@ _Changed_ / _Removed_ for each version.
   event-based gateway, which atlas still does not evaluate). An activity's default that names
   another element's flow is refused at deploy (`gateway.default-not-outgoing`). The modeler's panel
   does not offer the condition of such a flow yet; it is read from the XML. Found by the engine
-  survey of the conformance programme (ADR-draft-activity-conditional-flows).
+  survey of the conformance programme (ADR-0574).
 - **An inclusive join no longer waits for a branch that ended elsewhere.** A join fires when no
   token can still reach it (BPMN 2.0.2 Table 13.3). Atlas checked that only when a token arrived
   at the join, so a join whose remaining branch ended at another end event, was interrupted by a

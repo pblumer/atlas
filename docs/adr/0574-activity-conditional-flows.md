@@ -1,4 +1,4 @@
-# ADR-DRAFT: An activity evaluates the conditions on its outgoing flows
+# ADR-0574: An activity evaluates the conditions on its outgoing flows
 
 - **Status:** Accepted
 - **Implementation:** Landed

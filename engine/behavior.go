@@ -2316,7 +2316,7 @@ func inclusiveRoute(c *ProcessingContext, ei *model.ElementInstanceValue) (flows
 const activityNoRouteMessage = "the activity finished, but no outgoing sequence flow was taken: no condition held and it has neither a default flow nor a flow without a condition"
 
 // activityRouteOrPark decides which outgoing flows a completing activity takes
-// (ADR-draft-activity-conditional-flows): the rule of the inclusive split,
+// (ADR-0574): the rule of the inclusive split,
 // which BPMN 2.0.2 clause 13.3.1 gives an activity whose flows carry conditions, with
 // the flows that carry none always taken beside it and the default flow of clause
 // 8.4.13 taken when no other is.

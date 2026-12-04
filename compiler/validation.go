@@ -54,7 +54,7 @@ const (
 	// RuleActivityMissingDefault marks an activity all of whose outgoing flows carry a
 	// condition and which names no default flow: if no condition holds when it
 	// completes, it has no flow to take and stops with an incident
-	// (ADR-draft-activity-conditional-flows). A warning for the reason
+	// (ADR-0574). A warning for the reason
 	// RuleGatewayMissingDefault is one: whether a condition holds is data. With a single
 	// outgoing flow it is also a shape BPMN forbids (clause 8.4.13: a conditional flow
 	// from an activity needs at least one other outgoing flow), and the message says so.
@@ -64,7 +64,7 @@ const (
 	// event-based gateway. atlas takes the flow whenever its source completes. BPMN
 	// forbids the condition on the two gateways (clause 8.4.13) and lets it gate the
 	// flow of an event; atlas does neither yet, and says so instead of leaving the
-	// author to find out (ADR-draft-activity-conditional-flows). A warning.
+	// author to find out (ADR-0574). A warning.
 	RuleFlowConditionIgnored = "flow.condition-ignored"
 	// RuleEndWithoutStart marks an end event in a process or sub-process that has no
 	// start event. BPMN allows a level without a start event — it then starts at its
@@ -933,7 +933,7 @@ func checkDefaultDeclarations(cp *CompiledProcess) []Problem {
 }
 
 // checkConditionalFlowSources reads every conditional sequence flow by what it leaves
-// (ADR-draft-activity-conditional-flows). An activity evaluates its
+// (ADR-0574). An activity evaluates its
 // conditions when it completes, so one with nothing to fall back on is warned about
 // like a gateway (RuleActivityMissingDefault). An event, a parallel gateway and an
 // event-based gateway do not evaluate them, and the author is told that the condition
