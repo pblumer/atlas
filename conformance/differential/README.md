@@ -104,9 +104,10 @@ What this does and does not show:
   changed or its version was raised: re-read the comparison and update ADR-0572 and the
   register rows FLOW-05 and FLOW-06.
 
-Camunda 7.24.0 and Zeebe 8.9.31 were run once on the same four models on 2026-12-04.
-Neither uses the path rule, and each leaves one of the models without an end. The
-table is in ADR-0572; nothing in this suite repeats that measurement.
+Camunda 7.24.0, Zeebe 8.9.31 and Flowable 8.0.0 were run once on the same four models
+on 2026-12-04. None uses the path rule. Flowable gives the counts of `bpmn-engine` in
+all four; Camunda 7 and Zeebe each leave one of the models without an end. The table
+is in ADR-0572; nothing in this suite repeats that measurement.
 
 The runner drives these models with `--signal <task>`: when the named user task waits
 and the engine has nothing left to do, it records the counts, then signals the task.

@@ -5,8 +5,9 @@
 - **Date:** 2026-12-02
 - **Deciders:** Patrick Blumer (programme owner, BPMN conformance)
 - **Open question:** how other engines decide the join. Answered on 2026-12-04 for bpmn-engine
-  (in CI), Camunda 7 and Zeebe (measured once), see the notes under *Delivery and acceptance*:
-  none of the three uses the path rule, and no two of them agree on all four models. The wording of Table 13.3 was checked against the PDF on 2026-12-04
+  (in CI), Camunda 7, Zeebe and Flowable (measured once), see the notes under *Delivery and acceptance*:
+  none of the four uses the path rule; bpmn-engine and Flowable agree with each other on all four
+  models, Camunda 7 and Zeebe each differ from them in one or two. The wording of Table 13.3 was checked against the PDF on 2026-12-04
   (same place); two points where atlas reads more than the text says are recorded there. Also open: whether the "vicious circle" (two joins each waiting for
   the other) should be refused or warned about at deploy; this record leaves it as it is.
 - **Question checked:** 2026-12
@@ -232,25 +233,26 @@ The full check sequence in `AGENTS.md` must be green.
 >
 > What follows from it: bpmn-engine is no independent oracle for Table 13.3 in these cases, and
 > the decision above rests on the text alone. The comparison does not show which reading is
-> right. Camunda 7 and Zeebe follow in the next note.
+> right. Camunda 7, Zeebe and Flowable follow in the next note.
 >
-> **Camunda 7 and Zeebe (measured once, 2026-12-04).** The same four models were run once on
-> Camunda 7.24.0 (`org.camunda.bpm:camunda-engine`, in-memory H2) and on Zeebe 8.9.31
-> (`io.camunda:zeebe-process-test-engine`, the embedded engine), both from Maven Central on
-> Java 21. This is a record, not a test: nothing in the repository or in CI repeats it. The
-> models have the element ids and flows of the reference models under
-> `conformance/differential/reference/models/`. The tasks are plain tasks, the waiting task is a
-> user task on Camunda 7 and a job on Zeebe, and the conditions are constants. On Zeebe the
-> split's flows without a condition got the condition `=true` (see the last point).
+> **Camunda 7, Zeebe and Flowable (measured once, 2026-12-04).** The same four models were run
+> once on Camunda 7.24.0 (`org.camunda.bpm:camunda-engine`, in-memory H2), on Zeebe 8.9.31
+> (`io.camunda:zeebe-process-test-engine`, the embedded engine) and on Flowable 8.0.0
+> (`org.flowable:flowable-engine`, in-memory H2), all from Maven Central on Java 21. This is a
+> record, not a test: nothing in the repository or in CI repeats it. The models have the element
+> ids and flows of the reference models under `conformance/differential/reference/models/`. The
+> tasks are plain tasks, the waiting task is a user task on Camunda 7 and Flowable and a job on
+> Zeebe, and the conditions are constants. Flowable ran the files Camunda 7 ran, unchanged. On
+> Zeebe the split's flows without a condition got the condition `=true` (see the last point).
 >
 > Runs of the task behind the join, while the other task waits and at the end:
 >
-> | Model | atlas | bpmn-engine 26.0.6 | Camunda 7.24.0 | Zeebe 8.9.31 |
-> |-------|-------|--------------------|----------------|--------------|
-> | waiting token cannot reach the join | 1, 1 | 1, 1 | 1, 1 | 1, 1 |
-> | first model, `x` to `a` | 1, 2 | 0, 1 | 0, 1 | 0, 1; the instance does not end |
-> | first model, `x` to `b` | 1, 2 | 0, 1 | 0, 1 | 0, 1 |
-> | cyclic model | 1, 1 | 0, 1 | 0, 0; the instance does not end | 1, 1 |
+> | Model | atlas | bpmn-engine 26.0.6 | Camunda 7.24.0 | Zeebe 8.9.31 | Flowable 8.0.0 |
+> |-------|-------|--------------------|----------------|--------------|----------------|
+> | waiting token cannot reach the join | 1, 1 | 1, 1 | 1, 1 | 1, 1 | 1, 1 |
+> | first model, `x` to `a` | 1, 2 | 0, 1 | 0, 1 | 0, 1; the instance does not end | 0, 1 |
+> | first model, `x` to `b` | 1, 2 | 0, 1 | 0, 1 | 0, 1 | 0, 1 |
+> | cyclic model | 1, 1 | 0, 1 | 0, 0; the instance does not end | 1, 1 | 0, 1 |
 >
 > - **Camunda 7** waits while the other token can reach the join at all, and joins every token
 >   that arrived in one firing, like bpmn-engine. In the cyclic model the waiting token then ends
@@ -262,13 +264,21 @@ The full check sequence in `AGENTS.md` must be green.
 >   from four models; Zeebe's source was not read. In the first model with `x` going to `a`,
 >   Zeebe fires once when the second token arrives on the same flow and leaves the other token on
 >   that flow: the instance does not end.
-> - **No engine agrees with atlas** on the two variants of the first model, and no two of the
->   three agree with each other on all four models. What an inclusive join does outside
->   structured models is not common ground among engines. The table's text stays the only
->   authority for this record.
+> - **Flowable** gives the counts of bpmn-engine in all four models, and every instance ends. It
+>   waits while the other token can reach the join at all and joins every token that arrived in
+>   one firing. Unlike Camunda 7 it tests the join again in the cyclic model once the waiting
+>   token has ended elsewhere.
+> - **No engine agrees with atlas** on the two variants of the first model. Among the four,
+>   bpmn-engine and Flowable agree with each other on all four models; Camunda 7 differs from
+>   them in the cyclic model, Zeebe in the cyclic model and in the first model with `x` going to
+>   `a`. Three of the four wait while the other token can reach the join at all, which is the
+>   rule atlas had before this record. The comparison counts engines; it does not show which
+>   reading of the table is right, and the table's text stays the only authority for this
+>   record.
 > - **A difference at the split.** Zeebe did not take a flow without a condition out of an
 >   inclusive gateway: with no condition true and no default it raised an incident. Atlas takes
->   such a flow (§8.3.13, see *The table's other sentences* below). Camunda 7 and bpmn-engine took it.
+>   such a flow (§8.3.13, see *The table's other sentences* below). Camunda 7, Flowable and
+>   bpmn-engine took it.
 >
 > The versions are the ones named; other versions were not run. The harnesses were small Java
 > programs written for this measurement and are not part of the repository.
