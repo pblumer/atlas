@@ -384,7 +384,8 @@ The full check sequence in `AGENTS.md` must be green.
 > 3. **An armed boundary event is a token.** Added on 2026-12-04, see *A boundary event at the
 >    join* below. The text names no boundary events. Atlas arms a boundary event as an element
 >    instance next to its host, and reading 1 then makes it a token on the boundary event's
->    node. A join waits for it like for any other token.
+>    node. A join waits for it like for any other token. The programme owner decided on
+>    2026-12-04 to keep this.
 >
 > Where the text settles something this record listed as open:
 >
@@ -425,7 +426,8 @@ The full check sequence in `AGENTS.md` must be green.
 >   reading beyond the text, recorded under *Where atlas reads more than the text says*. The
 >   case for it: the join does not fire twice for what a modeller draws as one merge. The case
 >   against: four of the five other engines fire at once, and the text does not ask for the
->   wait. This record does not decide between them; the behaviour is pinned as it is.
+>   wait. **Decided by the programme owner on 2026-12-04: atlas keeps waiting.** It stays a
+>   reading beyond the text and is recorded as one; the oracles below pin it.
 > - **Tests.** `TestCON2InclusiveJoinWaitsForAnArmedBoundaryEvent` and
 >   `TestCON2ArmedBoundaryEventIsATokenOfItsOwn` in `conformance/normative_joins_test.go`; the
 >   cases `boundary-not-taken` and `boundary-taken` of `TestDifferentialInclusiveJoinRule` with
