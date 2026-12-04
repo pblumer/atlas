@@ -5,10 +5,10 @@
 - **Date:** 2026-12-02
 - **Deciders:** Patrick Blumer (programme owner, BPMN conformance)
 - **Open question:** how other engines decide the join. Answered on 2026-12-04 for bpmn-engine
-  (in CI), Camunda 7, Zeebe and Flowable (measured once and read in their sources), see the notes under *Delivery and acceptance*:
-  none of the four uses the path rule; bpmn-engine and Flowable agree with each other on all four
-  models, Camunda 7 and Zeebe each differ from them in one or two. The wording of Table 13.3 was checked against the PDF on 2026-12-04
-  (same place); two points where atlas reads more than the text says are recorded there. Also open: whether the "vicious circle" (two joins each waiting for
+  (in CI), Camunda 7, Zeebe, Flowable and jBPM (measured once and read in their sources), see the notes under *Delivery and acceptance*:
+  none of the five uses the path rule; bpmn-engine and Flowable agree with each other on all
+  models, Camunda 7 and jBPM differ from them in the cyclic model, Zeebe in three. The wording of Table 13.3 was checked against the PDF on 2026-12-04
+  (same place); three points where atlas reads more than the text says are recorded there. Also open: whether the "vicious circle" (two joins each waiting for
   the other) should be refused or warned about at deploy; this record leaves it as it is.
 - **Question checked:** 2026-12
 
@@ -203,18 +203,25 @@ The full check sequence in `AGENTS.md` must be green.
 >   reach the occupied flow. Mutation checks: testing the rule only before the first firing,
 >   ignoring satisfied flows, and ignoring the join's own in-flight activation each make tests fail.
 > - **Unchanged.** A boundary event is not an edge from its host in the reach sets,
->   under the old rule and the new one: a token on a host reaches what the host's outgoing flows
->   reach, not what its boundary events reach. (The wording check of 2026-12-04 below finds this
->   is what the text gives.) The open question on other engines stands.
+>   under the old rule and the new one: the host is in the reach set of what its outgoing flows
+>   reach, not of what its boundary events reach. **Corrected on 2026-12-04:** this sentence went
+>   on to say that a token on a host therefore does not hold a join its boundary events lead to.
+>   That is wrong. A boundary event armed on the host is an element instance of its own, on the
+>   boundary event's node, and the token test counts it; see *A boundary event at the join*
+>   below. The open question on other engines stands.
 >
 > **Token simulation (2026-12-04).** The Design view's token simulation (ADR-0096) joins by the
 > same rule. Its join waits while a resting token, an in-flight token or a token parked on another
 > join can reach an incoming flow without a token and none with one; paths do not pass the join.
 > A firing consumes one token per occupied flow, and the rule is re-tested before each firing.
-> As in the engine, a boundary event is not an edge from its host. End-to-end tests
+> End-to-end tests
 > (`e2e/gateways.spec.mjs`, `e2e/inclusive-pathrule.bpmn`) show the join firing for the first
 > branch while a token that can still reach the occupied flow waits upstream, and a second firing
-> when that token takes the other flow.
+> when that token takes the other flow. **Corrected on 2026-12-04:** the simulation was written to
+> treat a boundary event as no edge from its host, "as in the engine", and so fired a join the
+> engine holds. It now counts a boundary event on an activity that holds a token as a token of
+> its own (`e2e/inclusive-boundary.bpmn`, two tests that fail without it); see *A boundary event
+> at the join* below.
 >
 > **Comparison with bpmn-engine (CON4, 2026-12-04).** `TestDifferentialInclusiveJoinRule` in
 > `conformance/differential/joinrule_test.go` runs this record's models on atlas and on
@@ -230,29 +237,43 @@ The full check sequence in `AGENTS.md` must be green.
 >   `x` to `a`: atlas 1 and 2, bpmn-engine 0 and 1. `x` to `b`: atlas 1 and 2, bpmn-engine 0 and 1.
 >   Cyclic model: atlas 1 and 1, bpmn-engine 0 and 1. A control whose waiting token cannot reach
 >   the join: both 1 and 1.
+> - The boundary model (added 2026-12-04, see *A boundary event at the join* below): atlas 0 and
+>   1 whether the waiting task completes or its boundary timer fires; bpmn-engine 1 and 1 when
+>   the task completes, 1 and 2 when the timer fires. bpmn-engine does not wait for a boundary
+>   event.
 >
 > What follows from it: bpmn-engine is no independent oracle for Table 13.3 in these cases, and
 > the decision above rests on the text alone. The comparison does not show which reading is
-> right. Camunda 7, Zeebe and Flowable follow in the next note.
+> right. Camunda 7, Zeebe, Flowable and jBPM follow in the next note.
 >
-> **Camunda 7, Zeebe and Flowable (measured once, 2026-12-04).** The same four models were run
+> **Camunda 7, Zeebe, Flowable and jBPM (measured once, 2026-12-04).** The same models were run
 > once on Camunda 7.24.0 (`org.camunda.bpm:camunda-engine`, in-memory H2), on Zeebe 8.9.31
-> (`io.camunda:zeebe-process-test-engine`, the embedded engine) and on Flowable 8.0.0
-> (`org.flowable:flowable-engine`, in-memory H2), all from Maven Central on Java 21. This is a
+> (`io.camunda:zeebe-process-test-engine`, the embedded engine), on Flowable 8.0.0
+> (`org.flowable:flowable-engine`, in-memory H2) and on jBPM 7.74.1.Final (`org.jbpm:jbpm-bpmn2`,
+> a session without persistence), all from Maven Central. The first three ran on Java 21. jBPM
+> did not start on Java 21 and ran on Java 17. This is a
 > record, not a test: nothing in the repository or in CI repeats it. The models have the element
 > ids and flows of the reference models under `conformance/differential/reference/models/`. The
-> tasks are plain tasks, the waiting task is a user task on Camunda 7 and Flowable and a job on
-> Zeebe, and the conditions are constants. Flowable ran the files Camunda 7 ran, unchanged. On
-> Zeebe the split's flows without a condition got the condition `=true` (see the last point).
+> tasks are plain tasks (script tasks on jBPM), the waiting task is a user task on Camunda 7,
+> Flowable and jBPM and a job on Zeebe, and the conditions are constants. Flowable ran the files
+> Camunda 7 ran, unchanged. On Zeebe and on jBPM the split's flows without a condition got a
+> condition that is true (see the last point). jBPM refused a task with more than one incoming
+> flow until the system property `jbpm.enable.multi.con` was set; without it jBPM built only
+> the control model.
 >
 > Runs of the task behind the join, while the other task waits and at the end:
 >
-> | Model | atlas | bpmn-engine 26.0.6 | Camunda 7.24.0 | Zeebe 8.9.31 | Flowable 8.0.0 |
-> |-------|-------|--------------------|----------------|--------------|----------------|
-> | waiting token cannot reach the join | 1, 1 | 1, 1 | 1, 1 | 1, 1 | 1, 1 |
-> | first model, `x` to `a` | 1, 2 | 0, 1 | 0, 1 | 0, 1; the instance does not end | 0, 1 |
-> | first model, `x` to `b` | 1, 2 | 0, 1 | 0, 1 | 0, 1 | 0, 1 |
-> | cyclic model | 1, 1 | 0, 1 | 0, 0; the instance does not end | 1, 1 | 0, 1 |
+> | Model | atlas | bpmn-engine 26.0.6 | Camunda 7.24.0 | Zeebe 8.9.31 | Flowable 8.0.0 | jBPM 7.74.1 |
+> |-------|-------|--------------------|----------------|--------------|----------------|-------------|
+> | waiting token cannot reach the join | 1, 1 | 1, 1 | 1, 1 | 1, 1 | 1, 1 | 1, 1 |
+> | first model, `x` to `a` | 1, 2 | 0, 1 | 0, 1 | 0, 1; does not end | 0, 1 | 0, 1 |
+> | first model, `x` to `b` | 1, 2 | 0, 1 | 0, 1 | 0, 1 | 0, 1 | 0, 1 |
+> | cyclic model | 1, 1 | 0, 1 | 0, 0; does not end | 1, 1 | 0, 1 | 0, 0; does not end |
+> | boundary model, the task completes | 0, 1 | 1, 1 | 1, 1 | 0, 0; does not end | 1, 1 | 1, 1 |
+> | boundary model, the timer fires | 0, 1 | 1, 2 | 1, 2 | 0, 1 | 1, 2 | 1, 2 |
+>
+> "Does not end" means the process instance was still active when the measurement stopped. The
+> boundary model is described in *A boundary event at the join* below.
 >
 > - **Camunda 7** waits while the other token can reach the join at all, and joins every token
 >   that arrived in one firing, like bpmn-engine. In the cyclic model the waiting token then ends
@@ -283,27 +304,38 @@ The full check sequence in `AGENTS.md` must be green.
 >   CAN reach the inclusive gateway have reached it" and repeats the check "on execution
 >   changes". It tests whether an execution can reach the gateway, not which incoming flow it
 >   can reach, and on firing it removes every other execution waiting in the gateway.
-> - **No engine agrees with atlas** on the two variants of the first model. Among the four,
->   bpmn-engine and Flowable agree with each other on all four models; Camunda 7 differs from
->   them in the cyclic model, Zeebe in the cyclic model and in the first model with `x` going to
->   `a`. Three of the four wait while the other token can reach the join at all, which is the
->   rule atlas had before this record. The comparison counts engines; it does not show which
->   reading of the table is right, and the table's text stays the only authority for this
->   record.
-> - **Boundary events in the sources.** The searches of Camunda 7 and Flowable do not visit an
->   activity's boundary events, so a boundary event is no edge from its host, as in atlas.
->   Zeebe's search visits them. This was read, not measured: none of the four models has a
->   boundary event.
+> - **jBPM** gives the counts of Camunda 7 in every model, the cyclic model that does not end
+>   included. Its source states the rule (`JoinInstance.existsActiveDirectFlow` in `jbpm-flow`):
+>   the join fires unless an active node instance of the same level has a path to the join over
+>   its outgoing connections. In the source the test runs where the join is triggered by an
+>   arriving token.
+> - **No engine agrees with atlas** on the two variants of the first model. Among the five,
+>   bpmn-engine and Flowable agree with each other on all models; Camunda 7 and jBPM differ from
+>   them in the cyclic model only; Zeebe differs in the cyclic model, in the first model with
+>   `x` going to `a` and in the boundary model. Four of the five wait while the other token can
+>   reach the join at all, which is the rule atlas had before this record. The comparison counts
+>   engines; it does not show which reading of the table is right, and the table's text stays
+>   the only authority for this record.
+> - **Boundary events.** bpmn-engine, Camunda 7, Flowable and jBPM do not wait for a boundary
+>   event: the join fires while the task with the boundary event waits, and fires a second time
+>   when the timer's token arrives. Zeebe waits, and its search visits an activity's boundary
+>   events in the source. When the task then completes without the timer, Zeebe does not test
+>   the join again and the instance does not end. Atlas waits too, tests again when the boundary
+>   event is disarmed, and ends in both cases. An earlier version of this note said that atlas,
+>   like Camunda 7 and Flowable, does not follow boundary events; that was read from the reach
+>   sets and not measured, and it is wrong.
 > - **A difference at the split.** Zeebe did not take a flow without a condition out of an
 >   inclusive gateway: with no condition true and no default it raised an incident. Its source
 >   evaluates only the flows that have a condition, unless the gateway has a single outgoing
 >   flow (`InclusiveGatewayProcessor`). Atlas takes such a flow (§8.3.13, see *The table's other
->   sentences* below). Camunda 7, Flowable and bpmn-engine took it.
+>   sentences* below). Camunda 7, Flowable and bpmn-engine took it. jBPM refused to build a
+>   model whose inclusive split has a flow without a condition.
 >
 > The versions are the ones named; other versions were not run. The harnesses were small Java
 > programs written for this measurement and are not part of the repository. The sources read are
 > the `sources` jars of the same versions on Maven Central (`camunda-engine` 7.24.0,
-> `zeebe-workflow-engine` 8.9.31, `flowable-engine` 8.0.0), read on 2026-12-04. Only the classes
+> `zeebe-workflow-engine` 8.9.31, `flowable-engine` 8.0.0, `jbpm-flow` 7.74.1.Final), read on
+> 2026-12-04. Only the classes
 > named were read; that no other code changes the result is not shown by the reading, only by
 > the four measurements.
 >
@@ -349,16 +381,58 @@ The full check sequence in `AGENTS.md` must be green.
 >    instant at which it is tested. Atlas tests it when a token arrives at the join and whenever
 >    an element instance of the process instance completes or is terminated (ADR-0551 part 1).
 >    Those are the moments at which the positions of the tokens change.
+> 3. **An armed boundary event is a token.** Added on 2026-12-04, see *A boundary event at the
+>    join* below. The text names no boundary events. Atlas arms a boundary event as an element
+>    instance next to its host, and reading 1 then makes it a token on the boundary event's
+>    node. A join waits for it like for any other token.
 >
 > Where the text settles something this record listed as open:
 >
 > - **Boundary events.** The paths are "formed by sequence flow", and a boundary event's
->   attachment to its host is not a sequence flow. That a boundary event is no edge from its host
->   in the reach sets is therefore what the wording gives, not a shortfall against it. The
->   consequence stays: a join can fire while the host runs, and fire again when a token later
->   leaves through the boundary event. Whether the authors intended that is not stated.
+>   attachment to its host is not a sequence flow. So the wording gives no path from a host
+>   through its boundary event. **Corrected on 2026-12-04:** this point went on to say that atlas
+>   therefore fires a join while the host runs and fires again when a token leaves through the
+>   boundary event. Atlas does not; reading 3 above keeps the join waiting. What the wording
+>   alone gives is what bpmn-engine, Camunda 7, Flowable and jBPM do.
 > - **The vicious circle.** The text has no clause for two joins that wait for each other. The
 >   formula leaves both waiting, as this record says.
+>
+> **A boundary event at the join (measured 2026-12-04).** The comparison had no model with a
+> boundary event, and this record said in three places that a boundary event is no edge from its
+> host and that a join therefore does not wait for one. The reach sets are as described, the
+> conclusion was not measured, and it is wrong.
+>
+> - **The model.** The control model with an interrupting boundary timer `bx` on the waiting
+>   task `x`. `x` leads to an end event and reaches no incoming flow of the join. `bx` leads to
+>   `b`, which feeds the join's empty flow.
+> - **What atlas does.** The join waits while `x` waits. If `x` completes, `bx` is disarmed and
+>   the join fires for the one token it holds. If the timer fires, its token arrives on the
+>   empty flow and the join fires once for both flows. One firing in both cases.
+> - **Why.** A boundary event is armed as an element instance of its own, in the scope of its
+>   host and on the boundary event's node (ADR-0040). The token test counts live element
+>   instances, and the boundary event's node is in the reach set of the flow its outgoing flows
+>   lead to. Disarming terminates the instance, which is one of the moments the join is tested
+>   again (ADR-0551 part 1). No code decides this for boundary events; it follows from reading 1
+>   of the wording note.
+> - **A token of its own, not a way out of its host.** The armed boundary event is tested apart
+>   from its host. In the same model with `x` leading to `a`, `x` reaches the occupied flow and
+>   does not block, but `bx` reaches only the empty flow and does: the join waits. Read as one
+>   more way out of `x`, the boundary event would not block there, because `x` could also reach
+>   an occupied flow. Atlas waits in more cases than that reading would.
+> - **Against the text.** Table 13.3 speaks of tokens on sequence flows and of paths formed by
+>   sequence flow. It gives no path from an activity through its boundary event, and it does not
+>   name a token for a boundary event that has not fired. Atlas's waiting is therefore a third
+>   reading beyond the text, recorded under *Where atlas reads more than the text says*. The
+>   case for it: the join does not fire twice for what a modeller draws as one merge. The case
+>   against: four of the five other engines fire at once, and the text does not ask for the
+>   wait. This record does not decide between them; the behaviour is pinned as it is.
+> - **Tests.** `TestCON2InclusiveJoinWaitsForAnArmedBoundaryEvent` and
+>   `TestCON2ArmedBoundaryEventIsATokenOfItsOwn` in `conformance/normative_joins_test.go`; the
+>   cases `boundary-not-taken` and `boundary-taken` of `TestDifferentialInclusiveJoinRule` with
+>   `join-boundary.bpmn`. Mutation check: leaving boundary events out of the token test fails
+>   both oracles.
+> - **Not looked at.** A non-interrupting boundary event, a boundary event on a sub-process, and
+>   the complex gateway's reset, which uses the same token test.
 >
 > **The table's other sentences.** They govern the outgoing flows, and this record does not change
 > them. Checked against the engine on 2026-12-04, with CON2 oracles in

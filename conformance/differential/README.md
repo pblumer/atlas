@@ -90,6 +90,8 @@ waits, and at the end:
 | `path-rule-occupied` — it can reach an occupied and an empty flow, and takes the occupied one | 1 / 2 | 0 / 1 | differ |
 | `path-rule-empty` — the same, and it takes the empty one | 1 / 2 | 0 / 1 | differ |
 | `cycle` — it sits on a loop that returns only to an occupied flow | 1 / 1 | 0 / 1 | differ in time only |
+| `boundary-not-taken` — it reaches no flow of the join, but its boundary timer leads to the empty one; the task completes | 0 / 1 | 1 / 1 | differ in time only |
+| `boundary-taken` — the same, and the timer fires | 0 / 1 | 1 / 2 | differ |
 
 What this does and does not show:
 
@@ -99,19 +101,23 @@ What this does and does not show:
   reading. Its wording was checked against the PDF on 2026-12-04 (note in ADR-0572): the
   rule and "a token is consumed from each incoming Sequence Flow that has a token" are
   as atlas applies them; how a token inside a running activity counts is an
-  interpretation.
+  interpretation. So is the boundary case: atlas counts a boundary event armed on a
+  waiting task as a token on the boundary event, and the text names no such token.
 - The reference column is a record of one pinned version. If it fails, `bpmn-engine`
   changed or its version was raised: re-read the comparison and update ADR-0572 and the
   register rows FLOW-05 and FLOW-06.
 
-Camunda 7.24.0, Zeebe 8.9.31 and Flowable 8.0.0 were run once on the same four models
-on 2026-12-04. None uses the path rule. Flowable gives the counts of `bpmn-engine` in
-all four; Camunda 7 and Zeebe each leave one of the models without an end. The rule of
-each of the three was also read in its source. The table is in ADR-0572; nothing in
-this suite repeats that measurement.
+Camunda 7.24.0, Zeebe 8.9.31, Flowable 8.0.0 and jBPM 7.74.1 were run once on the same
+models on 2026-12-04. None uses the path rule. Flowable gives the counts of
+`bpmn-engine` in every model; Camunda 7, jBPM and Zeebe each leave at least one model
+without an end. The rule of each of the four was also read in its source. The table is
+in ADR-0572; nothing in this suite repeats that measurement.
 
 The runner drives these models with `--signal <task>`: when the named user task waits
 and the engine has nothing left to do, it records the counts, then signals the task.
+With `--hold <task>` it records the counts and leaves the task alone, so that the
+boundary timer on it fires. That timer runs in real time in the reference and is
+0.2 seconds there; the atlas model uses 30 seconds on a driven clock.
 
 ## Adding a reference scenario
 
