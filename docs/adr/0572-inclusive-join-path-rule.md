@@ -267,7 +267,12 @@ The full check sequence in `AGENTS.md` must be green.
 > - **Flowable** gives the counts of bpmn-engine in all four models, and every instance ends. It
 >   waits while the other token can reach the join at all and joins every token that arrived in
 >   one firing. Unlike Camunda 7 it tests the join again in the cyclic model once the waiting
->   token has ended elsewhere.
+>   token has ended elsewhere. Its source states this rule: `InclusiveGatewayActivityBehavior`
+>   (sources of `flowable-engine` 8.0.0) keeps the arrived executions "until ALL executions that
+>   CAN reach the inclusive gateway have reached it" and repeats the check "on execution
+>   changes". It tests whether an execution can reach the gateway, not which incoming flow it
+>   can reach, and on firing it removes every other execution waiting in the gateway. Of the
+>   three engines in this note, Flowable is the only one whose source was read.
 > - **No engine agrees with atlas** on the two variants of the first model. Among the four,
 >   bpmn-engine and Flowable agree with each other on all four models; Camunda 7 differs from
 >   them in the cyclic model, Zeebe in the cyclic model and in the first model with `x` going to
