@@ -40,7 +40,8 @@ another reading can turn a `deviates` into a `conforms`. The basis is given with
 
 ## Register rows
 
-Cases per row and engine: conforming / deviating / refused. Rows without a case follow below.
+Cases per row and engine: conforming / deviating / refused. All rows, with what the survey can
+reach, follow under [Reach of the method](#reach-of-the-method).
 
 | Row | Title | Cases | atlas | bpmn-engine | Camunda 7 | Zeebe | Flowable | jBPM |
 |---|---|---|---|---|---|---|---|---|
@@ -304,16 +305,203 @@ Cases per row and engine: conforming / deviating / refused. Rows without a case 
 | Flowable | conforms | waiting: after=1; not ended<br>end: after=2; ended |
 | jBPM | conforms | waiting: after=1; not ended<br>end: after=2; ended |
 
-## Rows without a case
+## Reach of the method
 
 103 of 105 register rows have no case yet. Nothing is said about them for any engine.
+Which of them the survey could reach was estimated on 2026-12-04, by reading the register rows.
+**No capability named here was tried on any engine.**
 
-- **FLOW** (14): FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-07, FLOW-08, FLOW-09, FLOW-10, FLOW-11, FLOW-12, FLOW-13, FLOW-14, FLOW-15, FLOW-16
-- **ACT** (22): ACT-01, ACT-02, ACT-03, ACT-04, ACT-05, ACT-06, ACT-07, ACT-08, ACT-09, ACT-10, ACT-11, ACT-12, ACT-13, ACT-14, ACT-15, ACT-16, ACT-17, ACT-18, ACT-19, ACT-20, ACT-21, ACT-22
-- **EVT** (44): EVT-01, EVT-02, EVT-03, EVT-04, EVT-05, EVT-06, EVT-07, EVT-08, EVT-09, EVT-10, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-16, EVT-17, EVT-18, EVT-19, EVT-20, EVT-21, EVT-22, EVT-23, EVT-24, EVT-25, EVT-26, EVT-27, EVT-28, EVT-29, EVT-30, EVT-31, EVT-32, EVT-33, EVT-34, EVT-35, EVT-36, EVT-37, EVT-38, EVT-39, EVT-40, EVT-41, EVT-42, EVT-43, EVT-44
-- **DATA** (9): DATA-01, DATA-02, DATA-03, DATA-04, DATA-05, DATA-06, DATA-07, DATA-08, DATA-09
-- **COLL** (6): COLL-01, COLL-02, COLL-03, COLL-04, COLL-05, COLL-06
-- **MODEL** (8): MODEL-01, MODEL-02, MODEL-03, MODEL-04, MODEL-05, MODEL-06, MODEL-07, MODEL-08
+| Reach | Rows | Meaning |
+|---|---|---|
+| today | 17 | A case of the row can be written in the present neutral subset. |
+| extension | 82 | No case can be written today; the row names every capability a first case needs. |
+| no | 6 | The method cannot measure the row. |
+
+That an engine cannot express an element does not change a row's reach: the engine's cell then reads `refused`.
+
+| Row | Title | Reach | Needs, or why not | Cases |
+|---|---|---|---|---|
+| FLOW-01 | Process and explicit creation; none start/end | today |  |  |
+| FLOW-02 | Sequence flow, conditions, defaults | today | Rest of the row: `variables`. Conditions are the literals true and false today. |  |
+| FLOW-03 | Exclusive choice and simple merge | today |  |  |
+| FLOW-04 | Parallel split and synchronizing join | today |  |  |
+| FLOW-05 | Inclusive choice/synchronizing merge | today |  | 12 |
+| FLOW-06 | Cyclic or unstructured inclusive join | today |  | 1 |
+| FLOW-07 | Exclusive event-based gateway | extension | `event-gateway`, `timer-events`, `message-events` |  |
+| FLOW-08 | Parallel event-based gateway | extension | `event-gateway`, `timer-events`, `message-events` |  |
+| FLOW-09 | Instantiating event-based gateway | extension | `event-gateway`, `message-events` |  |
+| FLOW-10 | Complex Gateway | extension | `complex-gateway`, `variables` |  |
+| FLOW-11 | Multiple incoming/outgoing flows without gateways | today |  |  |
+| FLOW-12 | Unstructured cycles and process completion | today | Rest of the row: `variables`. A cycle that is entered but not repeated can be written today; a loop that repeats needs a variable. |  |
+| FLOW-13 | Gateway default-flow and no-match failure | today |  |  |
+| FLOW-14 | Model validation: reachability/scope/refs | extension | `expect-refusal`. A flow into a start event or out of an end event can be written today; a reference to nothing needs `raw-import`. |  |
+| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | today |  |  |
+| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | today | Rest of the row: `event-subprocess`, `multi-instance`. |  |
+| ACT-01 | Generic task and manual task | today | Rest of the row: `task-types`. The generic task today; the manual task needs its own type. |  |
+| ACT-02 | User Task; start, park, complete | extension | `task-types` |  |
+| ACT-03 | Service Task; worker job completion | extension | `task-types` |  |
+| ACT-04 | Script Task; FEEL execution and script errors | extension | `task-types`, `variables`. The script language is each engine's own; only that a script runs, and what a failing script does, can be compared. |  |
+| ACT-05 | Business Rule Task; local/remote DMN | no | What happens is defined by each engine's own extension, not by the BPMN text. The binding of a decision to the task is an extension in every engine that has one. |  |
+| ACT-06 | Send Task; message kind and worker kind | extension | `task-types`, `message-events` |  |
+| ACT-07 | Receive Task; correlation and boundaries | extension | `task-types`, `message-events` |  |
+| ACT-08 | Embedded Subprocess and nested scope | extension | `subprocess` |  |
+| ACT-09 | Event Subprocess: interrupting / non-interrupting | extension | `event-subprocess`, `message-events`. Timer, signal and error variants need their capabilities too. |  |
+| ACT-10 | Transaction: normal commit, cancel, compensation | extension | `transaction`, `compensation` |  |
+| ACT-11 | Ad-hoc Subprocess, parallel ordering | extension | `ad-hoc` |  |
+| ACT-12 | Ad-hoc Subprocess, sequential ordering | extension | `ad-hoc` |  |
+| ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | extension | `ad-hoc`, `variables` |  |
+| ACT-14 | Call Activity, binding, child error/termination | extension | `call-activity`. A child that ends in an error needs `error-events` too. |  |
+| ACT-15 | Standard loop: before/after/max/zero repeats | extension | `loops`, `variables` |  |
+| ACT-16 | Parallel Multi-Instance; cardinality/empty input | extension | `multi-instance` |  |
+| ACT-17 | Sequential Multi-Instance; cancellation/outputs | extension | `multi-instance` |  |
+| ACT-18 | MI completionCondition and ordered outputCollection | extension | `multi-instance`, `variables` |  |
+| ACT-19 | Activity I/O mappings and variable scope | extension | `data`, `variables` |  |
+| ACT-20 | Compensation handler selection/reverse completion order | extension | `compensation`, `subprocess` |  |
+| ACT-21 | Activity lifecycle, boundary interruption, nested termination | today | Rest of the row: `subprocess`, `terminate-end`. The interruption of a waiting task by a boundary timer today. The lifecycle states of an activity are not visible in counts. |  |
+| ACT-22 | Receive Task with instantiate=true | extension | `task-types`, `message-events` |  |
+| EVT-01 | None Start | today |  |  |
+| EVT-02 | Message Start | extension | `message-events` |  |
+| EVT-03 | Timer Start: date, duration, cycle | extension | `timer-events` |  |
+| EVT-04 | Signal Start | extension | `signal-events` |  |
+| EVT-05 | Process-root Conditional Start | extension | `conditional-events`, `variables` |  |
+| EVT-06 | Conditional/Error/Escalation Start in event subprocess | extension | `event-subprocess`, `error-events`. Escalation and conditional variants need their capabilities too. |  |
+| EVT-07 | Multiple Start / Parallel Multiple Start | extension | `multiple-events`, `message-events`, `signal-events` |  |
+| EVT-08 | Intermediate Message Catch | extension | `message-events` |  |
+| EVT-09 | Intermediate Timer Catch | extension | `timer-events` |  |
+| EVT-10 | Intermediate Signal Catch | extension | `signal-events` |  |
+| EVT-11 | Intermediate Conditional Catch | extension | `conditional-events`, `variables` |  |
+| EVT-12 | Intermediate Link Catch | extension | `link-events` |  |
+| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | extension | `multiple-events`, `message-events`, `signal-events` |  |
+| EVT-14 | Intermediate None Throw | extension | `none-throw` |  |
+| EVT-15 | Intermediate Message Throw | extension | `message-events` |  |
+| EVT-16 | Intermediate Signal Throw | extension | `signal-events` |  |
+| EVT-17 | Intermediate Escalation Throw | extension | `escalation-events`, `subprocess` |  |
+| EVT-18 | Intermediate Compensation Throw | extension | `compensation` |  |
+| EVT-19 | Intermediate Link Throw | extension | `link-events` |  |
+| EVT-20 | Intermediate Multiple Throw | extension | `multiple-events`, `message-events`, `signal-events` |  |
+| EVT-21 | Boundary Timer interrupting | today |  |  |
+| EVT-22 | Boundary Timer non-interrupting, recurring | today | Rest of the row: `timer-events`. A non-interrupting boundary timer that fires once today; a recurring one needs timer cycles. |  |
+| EVT-23 | Boundary Message interrupting/non | extension | `message-events` |  |
+| EVT-24 | Boundary Signal interrupting/non | extension | `signal-events` |  |
+| EVT-25 | Boundary Error | extension | `error-events`, `subprocess` |  |
+| EVT-26 | Boundary Escalation interrupting/non | extension | `escalation-events`, `subprocess` |  |
+| EVT-27 | Boundary Conditional interrupting/non, repeatability | extension | `conditional-events`, `variables` |  |
+| EVT-28 | Boundary Compensation | extension | `compensation` |  |
+| EVT-29 | Boundary Cancel on Transaction | extension | `transaction` |  |
+| EVT-30 | Boundary Multiple/Parallel Multiple | extension | `multiple-events`, `message-events`, `signal-events` |  |
+| EVT-31 | Event Subprocess message/timer/signal start, both modes | extension | `event-subprocess`, `message-events`. Timer and signal variants need their capabilities too. |  |
+| EVT-32 | Event Subprocess Conditional non-interrupting repeat | extension | `event-subprocess`, `conditional-events`, `variables` |  |
+| EVT-33 | End None | today |  |  |
+| EVT-34 | End Message | extension | `message-events` |  |
+| EVT-35 | End Error | extension | `error-events`, `subprocess` |  |
+| EVT-36 | End Escalation | extension | `escalation-events`, `subprocess` |  |
+| EVT-37 | End Signal | extension | `signal-events` |  |
+| EVT-38 | End Terminate | extension | `terminate-end` |  |
+| EVT-39 | End Cancel in Transaction | extension | `transaction` |  |
+| EVT-40 | End Compensation | extension | `compensation` |  |
+| EVT-41 | End Multiple | extension | `multiple-events`, `message-events`, `signal-events` |  |
+| EVT-42 | Error and escalation propagation across scopes/call activity | extension | `error-events`, `subprocess`. Propagation out of a call activity needs `call-activity`, escalation needs `escalation-events`. |  |
+| EVT-43 | Message delivery, correlation, deduplication and races | extension | `message-events`. Whether the text decides buffering and deduplication was not checked. |  |
+| EVT-44 | Timer events across restart / cancelled losing waits | extension | `event-gateway`, `timer-events`, `message-events`. The waits that lose a race. The half of the row about a restart cannot be measured this way: the harnesses hold the engines in memory. |  |
+| DATA-01 | DataObject/Reference/DataState | extension | `data` |  |
+| DATA-02 | Collection DataObject | extension | `data` |  |
+| DATA-03 | Field-level DataObject writes | extension | `data`. Whether the text decides writes to a field was not checked. |  |
+| DATA-04 | DataInput/DataOutput and Associations | extension | `data` |  |
+| DATA-05 | Assignment/transformation and item definition | extension | `data`, `variables` |  |
+| DATA-06 | DataStore/DataStoreReference metadata | extension | `raw-import`. Acceptance only. |  |
+| DATA-07 | DataStore runtime reads/writes | extension | `data` |  |
+| DATA-08 | Property, variables and scope propagation | extension | `variables`, `subprocess` |  |
+| DATA-09 | Group, TextAnnotation, Association | extension | `raw-import`. Acceptance only. |  |
+| COLL-01 | Collaboration with multiple pools/participants | extension | `collaboration` |  |
+| COLL-02 | Black-box participants | extension | `collaboration` |  |
+| COLL-03 | Message flow and runtime message relationships | extension | `collaboration`, `message-events` |  |
+| COLL-04 | Lane/childLaneSet and flowNodeRef | extension | `raw-import`. Acceptance only; a lane has no behaviour. |  |
+| COLL-05 | Collaboration import, atomic multi-process deployment | extension | `collaboration`, `expect-refusal`. Also needs a way to ask an engine which processes it holds. |  |
+| COLL-06 | Resource/role and interface/operation metadata | extension | `raw-import`. Acceptance only. |  |
+| MODEL-01 | BPMN XML/XSD import and validation | extension | `raw-import`, `expect-refusal` |  |
+| MODEL-02 | BPMNDI/layout/visual round trip | no | Nothing happens on import or at run time that a harness could observe. Layout round trip is a modelling tool's work; an engine at most keeps the diagram. |  |
+| MODEL-03 | XML export/foreign namespaces and extensions | extension | `raw-import`. The import half. The export half cannot be measured this way: most of the engines export nothing. |  |
+| MODEL-04 | Documentation/artifacts | extension | `raw-import`. Acceptance only. |  |
+| MODEL-05 | Choreography Task/Sub-Choreography | no | Nothing happens on import or at run time that a harness could observe. Another conformance class; there is nothing to run. |  |
+| MODEL-06 | Conversation Node/Link | no | Nothing happens on import or at run time that a harness could observe. Another conformance class; there is nothing to run. |  |
+| MODEL-07 | BPEL Process Execution mapping | no | Nothing happens on import or at run time that a harness could observe. Another conformance class. |  |
+| MODEL-08 | Activity/process lifecycle and token semantics (OMG §13) | no | The row has no behaviour of its own; it is covered through the other rows. |  |
+
+### What an extension would take
+
+A capability touches the script only (`script`), the neutral subset and the six dialects (`dialect`),
+or these and the six harnesses (`harness`). Rows: extension rows that need it for a first case.
+
+| Capability | What | Touches | Work | Rows |
+|---|---|---|---|---|
+| `expect-refusal` | An expectation that the engine refuses the model. | script | Only the script changes: a case can expect `refused`. | 3 |
+| `raw-import` | A model handed to every engine as it is, to see whether it is accepted. | harness | No dialect; every harness gains a deploy-only case. Shows acceptance, not behaviour. | 7 |
+| `variables` | Conditions over variables; variables set at start or on completing a task and read at an observation. | harness | An expression per dialect and reading and writing variables in every harness. | 12 |
+| `subprocess` | Embedded sub-process. | dialect | Nesting in the neutral subset and in every dialect; standard XML. | 9 |
+| `terminate-end` | Terminate end event. | dialect | Standard XML. | 1 |
+| `link-events` | Link throw and catch events. | dialect | Standard XML. | 2 |
+| `none-throw` | Intermediate none throw event. | dialect | Standard XML. | 1 |
+| `error-events` | Error end, boundary and start events with an error definition. | dialect | Standard XML; the error is thrown by an error end event, so no step is needed. | 4 |
+| `escalation-events` | Escalation throw, end, boundary and start events. | dialect | Standard XML. | 3 |
+| `event-gateway` | Event-based gateway. | dialect | Standard XML; the events behind it need their own capability. | 4 |
+| `event-subprocess` | Event sub-process. | dialect | Standard XML; its start event needs its own capability. | 4 |
+| `compensation` | Compensation boundary, handler, throw and end. | dialect | Standard XML. | 5 |
+| `transaction` | Transaction sub-process, cancel end and cancel boundary. | dialect | Standard XML. | 3 |
+| `multiple-events` | Multiple and parallel multiple events. | dialect | Standard XML; the event definitions inside need their own capability. | 5 |
+| `collaboration` | Several pools, black-box participants and message flows. | dialect | More than one process in a neutral model and in every dialect. | 4 |
+| `timer-events` | Timer start, intermediate timer catch, timer dates and cycles. | harness | Every harness has to move its clock for more than one boundary timer; two engines run timers in real time. | 5 |
+| `message-events` | Message start, catch, throw, end and boundary events. | harness | Correlation is written differently for each engine, and every harness gains a step that publishes a message. | 21 |
+| `signal-events` | Signal start, catch, throw, end and boundary events. | harness | Every harness gains a step that broadcasts a signal. | 10 |
+| `conditional-events` | Conditional start, catch and boundary events. | harness | Needs `variables`; the condition is an expression per dialect. | 4 |
+| `call-activity` | Call activity. | harness | Several models per case; every harness deploys more than one and counts in the called instance. | 1 |
+| `loops` | Standard loop. | harness | Needs `variables` for the loop condition. | 1 |
+| `multi-instance` | Parallel and sequential multi-instance. | harness | The cardinality or collection is written differently for each engine. | 3 |
+| `complex-gateway` | Complex gateway. | harness | The activation condition is an expression per dialect. | 1 |
+| `ad-hoc` | Ad-hoc sub-process. | harness | Every harness gains a step that starts an inner activity, through whatever the engine offers for it. | 3 |
+| `task-types` | User, service, send, receive, manual and script task as themselves. | harness | Today a waiting task is a user task in four dialects and a service task in two. Each type needs its own wiring in every harness. | 6 |
+| `data` | Data objects, data inputs and outputs, associations and data stores. | harness | Every harness has to read data, through whatever the engine offers for it. | 7 |
+
+### How far each kind of work reaches
+
+| Work | Rows it opens | Rows within reach then |
+|---|---|---|
+| none: the present subset | | 17 of 105 |
+| capabilities that touch the script | 1 | 18 of 105 |
+| capabilities that touch the subset and the dialects | 22 | 40 of 105 |
+| capabilities that touch the harnesses too | 59 | 99 of 105 |
+| out of the method's reach | | 6 of 105 |
+
+### An order that opens rows fastest
+
+Computed from the table above: each step adds the capabilities that open most rows per capability
+added. It counts rows and knows nothing about the work a capability takes.
+
+| Step | Add | Rows it opens | Opened so far |
+|---|---|---|---|
+| 1 | `message-events` | 6: EVT-02, EVT-08, EVT-15, EVT-23, EVT-34, EVT-43 | 6 of 82 |
+| 2 | `raw-import` | 6: COLL-04, COLL-06, DATA-06, DATA-09, MODEL-03, MODEL-04 | 12 of 82 |
+| 3 | `data` | 5: DATA-01, DATA-02, DATA-03, DATA-04, DATA-07 | 17 of 82 |
+| 4 | `signal-events` | 5: EVT-04, EVT-10, EVT-16, EVT-24, EVT-37 | 22 of 82 |
+| 5 | `multiple-events` | 5: EVT-07, EVT-13, EVT-20, EVT-30, EVT-41 | 27 of 82 |
+| 6 | `task-types` | 5: ACT-02, ACT-03, ACT-06, ACT-07, ACT-22 | 32 of 82 |
+| 7 | `collaboration` | 3: COLL-01, COLL-02, COLL-03 | 35 of 82 |
+| 8 | `compensation` | 3: EVT-18, EVT-28, EVT-40 | 38 of 82 |
+| 9 | `expect-refusal` | 3: COLL-05, FLOW-14, MODEL-01 | 41 of 82 |
+| 10 | `transaction` | 3: ACT-10, EVT-29, EVT-39 | 44 of 82 |
+| 11 | `variables` | 3: ACT-04, ACT-19, DATA-05 | 47 of 82 |
+| 12 | `ad-hoc` | 3: ACT-11, ACT-12, ACT-13 | 50 of 82 |
+| 13 | `conditional-events` | 3: EVT-05, EVT-11, EVT-27 | 53 of 82 |
+| 14 | `event-subprocess` | 3: ACT-09, EVT-31, EVT-32 | 56 of 82 |
+| 15 | `error-events`, `subprocess` | 7: ACT-08, ACT-20, DATA-08, EVT-06, EVT-25, EVT-35, EVT-42 | 63 of 82 |
+| 16 | `escalation-events` | 3: EVT-17, EVT-26, EVT-36 | 66 of 82 |
+| 17 | `multi-instance` | 3: ACT-16, ACT-17, ACT-18 | 69 of 82 |
+| 18 | `event-gateway`, `timer-events` | 6: EVT-03, EVT-09, EVT-44, FLOW-07, FLOW-08, FLOW-09 | 75 of 82 |
+| 19 | `link-events` | 2: EVT-12, EVT-19 | 77 of 82 |
+| 20 | `call-activity` | 1: ACT-14 | 78 of 82 |
+| 21 | `complex-gateway` | 1: FLOW-10 | 79 of 82 |
+| 22 | `loops` | 1: ACT-15 | 80 of 82 |
+| 23 | `none-throw` | 1: EVT-14 | 81 of 82 |
+| 24 | `terminate-end` | 1: EVT-38 | 82 of 82 |
 
 ## Limits
 

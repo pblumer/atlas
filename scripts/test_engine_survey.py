@@ -200,11 +200,12 @@ class OutputAndVerdictTests(unittest.TestCase):
 class ReportTests(unittest.TestCase):
     def test_report_has_not_drifted(self):
         doc, rows = survey.load_cases(), survey.registry_rows()
-        self.assertEqual(survey.REPORT.read_text(encoding="utf-8"), survey.render(doc, rows, survey.load_results()))
+        self.assertEqual(survey.REPORT.read_text(encoding="utf-8"),
+                         survey.render(doc, rows, survey.load_results(), survey.load_reach()))
 
     def test_report_without_results_says_not_measured(self):
         doc, rows = survey.load_cases(), survey.registry_rows()
-        text = survey.render(doc, rows, {})
+        text = survey.render(doc, rows, {}, survey.load_reach())
         self.assertIn("| atlas (this repository) | not measured | | |", text)
         self.assertNotIn("conforms |", text.split("## Cases")[1].split("## Case details")[0])
 
@@ -213,6 +214,65 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(result["engine"], engine)
             self.assertTrue(result["version"], engine)
             self.assertRegex(result["measuredOn"], r"^\d{4}-\d{2}-\d{2}$", engine)
+
+
+class ReachTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = survey.load_cases()
+        cls.rows = survey.registry_rows()
+        cls.reach = survey.load_reach()
+
+    def test_every_register_row_is_classified_once(self):
+        self.assertEqual(survey.validate_reach(self.reach, self.doc, self.rows), [])
+        self.assertEqual(set(self.reach["rows"]), {r["id"] for r in self.rows})
+
+    def broken(self, change):
+        reach = deepcopy(self.reach)
+        change(reach)
+        return " ".join(survey.validate_reach(reach, self.doc, self.rows))
+
+    def test_validation_catches_a_classification_that_does_not_hold(self):
+        self.assertIn("EVT-02 is not classified", self.broken(lambda r: r["rows"].pop("EVT-02")))
+        self.assertIn("FLOW-99 is not a register row", self.broken(lambda r: r["rows"].update({"FLOW-99": {"reach": "today"}})))
+        self.assertIn("unknown capability telepathy", self.broken(lambda r: r["rows"]["EVT-02"].update(needs=["telepathy"])))
+        self.assertIn("names what it needs", self.broken(lambda r: r["rows"]["EVT-02"].update(needs=[])))
+        self.assertIn("names one of the reasons", self.broken(lambda r: r["rows"]["MODEL-08"].update(reason="because")))
+        self.assertIn("unexpected keys", self.broken(lambda r: r["rows"]["FLOW-01"].update(needs=["variables"])))
+        self.assertIn("is needed by no row", self.broken(lambda r: r["capabilities"].update(
+            {"spare": {"touches": "script", "title": "t", "work": "w"}})))
+        self.assertIn("needs touches", self.broken(lambda r: r["capabilities"]["variables"].update(touches="magic")))
+
+    def test_a_row_with_a_case_cannot_be_out_of_reach(self):
+        problems = self.broken(lambda r: r["rows"].update({"FLOW-05": {"reach": "extension", "needs": ["variables"]}}))
+        self.assertIn("FLOW-05 has the case", problems)
+        self.assertIn("must be classified 'today'", problems)
+
+    def test_the_order_opens_every_extension_row_once(self):
+        extension = sorted(row for row, e in self.reach["rows"].items() if e["reach"] == "extension")
+        steps = survey.opening_order(self.reach)
+        self.assertEqual(sorted(row for step in steps for row in step["opens"]), extension)
+        self.assertEqual(steps[-1]["total"], len(extension))
+        added = [c for step in steps for c in step["add"]]
+        self.assertEqual(len(added), len(set(added)))
+        self.assertEqual(survey.opening_order(self.reach), steps)
+
+    def test_a_row_opens_only_when_all_it_needs_is_there(self):
+        reach = {"capabilities": {k: {"touches": "dialect"} for k in "abc"},
+                 "rows": {"R1": {"reach": "extension", "needs": ["a", "b"]}, "R2": {"reach": "extension", "needs": ["c"]},
+                          "R3": {"reach": "extension", "needs": ["c"]}, "R4": {"reach": "today"}}}
+        self.assertEqual(survey.opening_order(reach), [{"add": ["c"], "opens": ["R2", "R3"], "total": 2},
+                                                       {"add": ["a", "b"], "opens": ["R1"], "total": 3}])
+        reach["capabilities"]["a"]["touches"] = "harness"
+        self.assertEqual(survey.rows_open(reach, ["dialect"]), ["R2", "R3"])
+        self.assertEqual(survey.rows_open(reach, ["dialect", "harness"]), ["R1", "R2", "R3"])
+
+    def test_the_report_counts_the_three_reaches(self):
+        counts = {k: sum(1 for e in self.reach["rows"].values() if e["reach"] == k) for k in survey.REACHES}
+        self.assertEqual(sum(counts.values()), len(self.rows))
+        text = survey.REPORT.read_text(encoding="utf-8")
+        for kind in survey.REACHES:
+            self.assertIn(f"| {kind} | {counts[kind]} |", text)
 
 
 if __name__ == "__main__":

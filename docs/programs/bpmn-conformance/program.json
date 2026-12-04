@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-04",
   "plan": "../../planning/bpmn-conformance-program.md",
   "milestone": "../../../ROADMAP.md#milestone-1--core-bpmn-",
-  "next_action": "Owner review of the engine survey's cases and bases (#1783), then cases for the next rows. Choose the next CON6 slice. Candidates: parallel/instantiating event gateways, sequential ad-hoc, process-level conditional start, repeatable conditional triggers. Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
+  "next_action": "Engine survey: owner review of the cases' bases and of the reach classification; then cases for the 15 rows reachable today that have none. Choose the next CON6 slice. Candidates: parallel/instantiating event gateways, sequential ad-hoc, process-level conditional start, repeatable conditional triggers. Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
   "slices": [
     {
       "id": "CON0",
@@ -104,9 +104,10 @@
       ],
       "prs": [
         1622,
-        1783
+        1783,
+        1784
       ],
-      "note": "CON4 expanded independent bpmn-engine translations from four to five control-flow models; enforce non-skipping pinned npm reference CI, compare atlas and portable TCK expected projection. Separate Node/version and executable-dialect limitations remain. Inclusive-join comparison (2026-12-04, joinrule_test.go): bpmn-engine 26.0.6 waits until no activity upstream of the join is running and joins all tokens in one firing; it agrees with atlas on a control model and differs on three ADR-0572 models. The test pins both sides as a recorded divergence, not an agreement, and the count of agreeing cases stays five. Full normative differential breadth and portability acceptance pending. Engine survey (2026-12-04, conformance/survey/): a comparison of atlas, bpmn-engine 26.0.6, Camunda 7.24.0, Zeebe 8.9.31, Flowable 8.0.0 and jBPM 7.74.1 against the text, run by hand from time to time and not in CI; CI only checks that the cases are sound and the report matches the stored results. First run: 13 cases on the inclusive gateway (rows FLOW-05 and FLOW-06 of 105). Each case quotes its clause and derives its expectation; atlas deviates in three of them, all recorded (DEV-02, ADR-0572 reading 3). Internal working paper, no conformance claim for any engine. Open: Kogito did not run the models; the Zeebe licence terms are unread; 103 rows have no case yet. The survey is #1783.",
+      "note": "CON4 expanded independent bpmn-engine translations from four to five control-flow models; enforce non-skipping pinned npm reference CI, compare atlas and portable TCK expected projection. Separate Node/version and executable-dialect limitations remain. Inclusive-join comparison (2026-12-04, joinrule_test.go): bpmn-engine 26.0.6 waits until no activity upstream of the join is running and joins all tokens in one firing; it agrees with atlas on a control model and differs on three ADR-0572 models. The test pins both sides as a recorded divergence, not an agreement, and the count of agreeing cases stays five. Full normative differential breadth and portability acceptance pending. Engine survey (2026-12-04, conformance/survey/): a comparison of atlas, bpmn-engine 26.0.6, Camunda 7.24.0, Zeebe 8.9.31, Flowable 8.0.0 and jBPM 7.74.1 against the text, run by hand from time to time and not in CI; CI only checks that the cases are sound and the report matches the stored results. First run: 13 cases on the inclusive gateway (rows FLOW-05 and FLOW-06 of 105). Each case quotes its clause and derives its expectation; atlas deviates in three of them, all recorded (DEV-02, ADR-0572 reading 3). Internal working paper, no conformance claim for any engine. Open: Kogito did not run the models; the Zeebe licence terms are unread; 103 rows have no case yet. The survey is #1783. Reach (2026-12-04, conformance/survey/reach.json, an estimate with nothing tried on an engine): of the 105 rows 17 can have a case in the present subset, 82 need a named extension (23 of them without touching a harness) and 6 are out of the method's reach (#1784).",
       "evidence": [
         "../../../conformance/differential/differential_test.go",
         "../../../conformance/differential/joinrule_test.go",
@@ -114,7 +115,8 @@
         "../../../.github/workflows/ci.yml",
         "../../../conformance/survey/README.md",
         "../../../conformance/survey/ENGINE_COMPARISON.md",
-        "../../../scripts/engine_survey.py"
+        "../../../scripts/engine_survey.py",
+        "../../../conformance/survey/reach.json"
       ]
     },
     {
