@@ -96,7 +96,10 @@ What this does and does not show:
 - The reference is **no independent oracle for Table 13.3** in these cases. Its agreement
   on `inclusive-gateway` covers a structured split and join only.
 - It does not decide which reading of the text is right. The atlas column is ADR-0572's
-  reading; the per-clause review of the wording (CON0) is still open.
+  reading. Its wording was checked against the PDF on 2026-12-04 (note in ADR-0572): the
+  rule and "a token is consumed from each incoming Sequence Flow that has a token" are
+  as atlas applies them; how a token inside a running activity counts is an
+  interpretation.
 - The reference column is a record of one pinned version. If it fails, `bpmn-engine`
   changed or its version was raised: re-read the comparison and update ADR-0572 and the
   register rows FLOW-05 and FLOW-06.

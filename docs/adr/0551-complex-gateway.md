@@ -66,7 +66,7 @@ Table 13.5 on pp. 437–438.
 - **A finding this record depends on.**
   `TestCON2InclusiveJoinWhoseUpstreamTokenEndsElsewhere` (in `conformance/normative_joins_test.go`)
   parks one branch at an inclusive join and routes the other branch to an end event. Table 13.3
-  (p. 435) states activation as a condition on the tokens in the diagram, so the join must then
+  (p. 436) states activation as a condition on the tokens in the diagram, so the join must then
   fire. Atlas leaves the token parked, and the instance never completes. The complex gateway's
   reset uses the same rule; built on the current join, it would hang the same way.
 - **A second, milder difference.** Atlas blocks an inclusive join while any token sits on any

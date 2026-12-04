@@ -6,15 +6,17 @@
 - **Deciders:** Patrick Blumer (programme owner, BPMN conformance)
 - **Open question:** how other engines decide the join. Camunda 7 and Zeebe were not checked for
   this record. bpmn-engine was, on 2026-12-04 (see the note under *Delivery and acceptance*): it
-  does not use the path rule. Also open: whether the "vicious circle" (two joins each waiting for
+  does not use the path rule. The wording of Table 13.3 was checked against the PDF on 2026-12-04
+  (same place); two points where atlas reads more than the text says are recorded there. Also open: whether the "vicious circle" (two joins each waiting for
   the other) should be refused or warned about at deploy; this record leaves it as it is.
 - **Question checked:** 2026-12
 
 ## Context and problem statement
 
-OMG BPMN 2.0.2 Table 13.3 (p. 435) states when an inclusive gateway with several incoming flows
-is activated. **Paraphrase, not a quotation:** this record was written without the PDF open, and
-the CON0 per-clause review must check the wording. The gateway is activated when:
+OMG BPMN 2.0.2 Table 13.3 (p. 436) states when an inclusive gateway with several incoming flows
+is activated. **Paraphrase:** this record was written without the PDF open. The wording was
+checked against it on 2026-12-04; the quotation and what the check found are in the note *The
+wording of Table 13.3* under *Delivery and acceptance*. The gateway is activated when:
 
 - at least one incoming flow has a token; and
 - for every path that starts at a sequence flow with a token, does not visit the gateway, and
@@ -199,9 +201,10 @@ The full check sequence in `AGENTS.md` must be green.
 >   limit, and a CON3 restart with the join parked, a blocking token and a token that can also
 >   reach the occupied flow. Mutation checks: testing the rule only before the first firing,
 >   ignoring satisfied flows, and ignoring the join's own in-flight activation each make tests fail.
-> - **Unchanged and still open.** A boundary event is not an edge from its host in the reach sets,
+> - **Unchanged.** A boundary event is not an edge from its host in the reach sets,
 >   under the old rule and the new one: a token on a host reaches what the host's outgoing flows
->   reach, not what its boundary events reach. The open question on other engines stands.
+>   reach, not what its boundary events reach. (The wording check of 2026-12-04 below finds this
+>   is what the text gives.) The open question on other engines stands.
 >
 > **Token simulation (2026-12-04).** The Design view's token simulation (ADR-0096) joins by the
 > same rule. Its join waits while a resting token, an in-flight token or a token parked on another
@@ -229,8 +232,65 @@ The full check sequence in `AGENTS.md` must be green.
 >
 > What follows from it: bpmn-engine is no independent oracle for Table 13.3 in these cases, and
 > the decision above rests on the text alone. The comparison does not show which reading is
-> right. The wording of Table 13.3 is still a paraphrase here, and the CON0 per-clause review
-> has to check it. Camunda 7 and Zeebe remain unchecked.
+> right. Camunda 7 and Zeebe remain unchecked.
+>
+> **The wording of Table 13.3 (checked 2026-12-04).** Verbatim from formal/2013-12-09, the PDF at
+> the register's `standardUrl`, read on 2026-12-04. §13.4.3 starts on p. 435; Table 13.3 is on
+> p. 436. The bullets and dashes of the table are written out as a sentence here:
+>
+> "The Inclusive Gateway is activated if • At least one incoming Sequence Flow has at least one
+> token and • For every directed path formed by sequence flow that - starts with a Sequence Flow f
+> of the diagram that has a token, - ends with an incoming Sequence Flow of the inclusive gateway
+> that has no token, and - does not visit the Inclusive Gateway. • There is also a directed path
+> formed by Sequence Flow that - starts with f, - ends with an incoming Sequence Flow of the
+> inclusive gateway that has a token, and - does not visit the Inclusive Gateway. Upon execution,
+> a token is consumed from each incoming Sequence Flow that has a token."
+>
+> What the check found:
+>
+> - **The paraphrase above agrees with the text.** The rule is stated per sequence flow `f` that
+>   has a token: if `f` reaches an incoming flow without a token, it must also reach one with a
+>   token, both over paths that do not visit the gateway. That is the test this record decided.
+> - **One token per flow.** "A token is consumed from each incoming Sequence Flow that has a
+>   token" is ADR-0290's one token per flow per firing. Joining two tokens of the same flow in
+>   one firing, as bpmn-engine does in the first model, is not what this sentence says.
+> - **It is the only statement of the rule.** §10.6.3 (p. 291) describes the converging gateway in
+>   prose only: a token "MAY be synchronized with some other tokens that arrive later at this
+>   Gateway", with a reference to the precise behaviour. No second formulation was found in the
+>   document.
+> - **No sub-process sentence.** Table 13.5 ends its rule with "If the Complex Gateway is
+>   contained in a Sub-Process, then no paths are considered that cross the boundary of that
+>   Sub-Process." Table 13.3 has no such sentence. Atlas looks only at the gateway's own scope for
+>   both gateways. For Table 13.3 that follows from the paths being formed by sequence flow:
+>   §7.6.1 (p. 40) says the objects within a Sub-Process cannot be connected to objects outside
+>   of it.
+>
+> Where atlas reads more than the text says:
+>
+> 1. **A token inside an element.** The text counts tokens on sequence flows. It does not say how
+>    a token counts that a running activity or a waiting event holds. Atlas treats a live element
+>    instance as a token that can go wherever its node's outgoing flows lead. Without that, a
+>    join would not wait for a running task, and the Structured Synchronizing Merge the table
+>    lists (WCP-7) would not hold. It is still an interpretation.
+> 2. **A condition, not a moment.** "Is activated if" states a condition on the tokens and no
+>    instant at which it is tested. Atlas tests it when a token arrives at the join and whenever
+>    an element instance of the process instance completes or is terminated (ADR-0551 part 1).
+>    Those are the moments at which the positions of the tokens change.
+>
+> Where the text settles something this record listed as open:
+>
+> - **Boundary events.** The paths are "formed by sequence flow", and a boundary event's
+>   attachment to its host is not a sequence flow. That a boundary event is no edge from its host
+>   in the reach sets is therefore what the wording gives, not a shortfall against it. The
+>   consequence stays: a join can fire while the host runs, and fire again when a token later
+>   leaves through the boundary event. Whether the authors intended that is not stated.
+> - **The vicious circle.** The text has no clause for two joins that wait for each other. The
+>   formula leaves both waiting, as this record says.
+>
+> Not covered by this check: the other sentences of Table 13.3 (outgoing conditions, default flow,
+> exception), earlier editions of the specification and ISO/IEC 19510, and the owner's per-clause
+> review of rows FLOW-05 and FLOW-06, which stay `provisional`. WCP-37 and WCP-38, which the table
+> lists, are unverified in the register.
 
 ## Pros and cons of the options
 
