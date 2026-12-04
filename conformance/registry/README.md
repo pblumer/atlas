@@ -14,9 +14,49 @@ Each requirement has a stable `id`, normative `clause` (currently a section-leve
 
 - `applicability` expresses **required / non-operational / out-of-scope**, not whether atlas happens to implement the behavior. Invalid event positions have a separate `not-applicable` state.
 - `implementation` is **implemented / partial / unsupported / unknown**, provisional until reviewed.
-- `verification` is **sample-tested / package-tested / unverified**; a positive sample or negative rejection **never** proves normative conformance. No row is marked spec-reviewed yet.
-- `reviewState` is provisional until a maintainer accepts the explicit formal scope, detailed semantics and evidence. `denominatorApproved` cannot be set just because a generator/test passes.
+- `verification` is **sample-tested / package-tested / unverified**; a positive sample or negative rejection **never** proves normative conformance.
+- `reviewState` is **provisional / reviewed** per requirement row; see *Reviewing a row* below. The register's own `reviewState` and `denominatorApproved` are a separate matter: they cannot be set just because a generator/test passes, and reviewing rows does not set them.
 - `wcp` holds all 43 classic workflow control-flow pattern titles; `suiteRegistered` is derived from the **nine** registrations in `conformance/scenario.go`, not an OMG requirement or a claim of semantic WCP implementation.
+
+## Reviewing a row
+
+A requirement row is `reviewed` when a reviewer listed under `reviewers` in the register has read it against the specification and accepts it **as it stands**: its clause, classification (`applicability`, `implementation`, `verification`), limitations, the tests and sources it names, and the deviations recorded against it.
+
+What a review is not:
+
+- It is not a pass. A `partial` or `unsupported` row can be reviewed; the review then says the row describes the gap truthfully.
+- It does not approve the denominator and makes no conformance claim. `denominatorApproved` stays `false` until CON0 is accepted.
+- It does not cover the content of the tests and sources the row names, only that the row names them.
+
+The review is a record on the row:
+
+```json
+"reviewState": "reviewed",
+"review": {
+  "by": "pblumer",
+  "on": "2026-12-04",
+  "against": "formal/2013-12-09, Table 13.3 (p. 436)",
+  "digest": "sha256:…"
+}
+```
+
+`against` says what the row was read against: document, clause or table, page. `note` is optional. `digest` is a fingerprint of the row and of the deviations recorded against it. The validator recomputes it, so **a row that changes after its review fails the check** until it is reviewed again or set back to `provisional`. Either way the change shows in the diff.
+
+Record a review, or withdraw one, with the script; it computes the digest and regenerates the candidate report:
+
+```sh
+python3 scripts/conformance_registry.py --review FLOW-05 FLOW-06 --by pblumer --against "formal/2013-12-09, Table 13.3 (p. 436)"
+python3 scripts/conformance_registry.py --unreview FLOW-05
+python3 scripts/conformance_report.py
+```
+
+Rules:
+
+- Only a person listed under `reviewers` records a review, and only for rows they have read against the text themselves. An agent does not review rows, and records one only when the reviewer says so for that row.
+- A change to a reviewed row goes with `--unreview` in the same commit, unless the reviewer reviews it again.
+- Event-position cells and control-flow patterns have no row review; they stay `provisional`.
+
+The reviewed rows are listed in the [candidate report](../NORMATIVE_COVERAGE.md) and the [conformance report](../CONFORMANCE_REPORT.md).
 
 ## Commands
 
@@ -27,7 +67,7 @@ python3 -m unittest discover -s scripts -p 'test_conformance_registry.py'
 go test ./conformance/...
 ```
 
-All Python commands use the standard library, are deterministic, require no network or running engine and run in GitHub Actions **for every PR**, including docs-only changes. The validator rejects missing/duplicate candidate IDs; drift of the 13×8 legality matrix or 43 WCPs; missing paths, test names or scenario references; unsupported cases incorrectly claimed as implemented; invalid spec positions counted as gaps; any unapproved normative denominator; and stale report text. To introduce new valid variants, extend the frozen-ID contract deliberately with reviewed references and tests, not by deleting existing requirements.
+All Python commands use the standard library, are deterministic, require no network or running engine and run in GitHub Actions **for every PR**, including docs-only changes. The validator rejects missing/duplicate candidate IDs; drift of the 13×8 legality matrix or 43 WCPs; missing paths, test names or scenario references; unsupported cases incorrectly claimed as implemented; invalid spec positions counted as gaps; any unapproved normative denominator; a review by someone who is not listed, or of a row that has changed since; and stale report text. To introduce new valid variants, extend the frozen-ID contract deliberately with reviewed references and tests, not by deleting existing requirements.
 
 ## Handoff
 

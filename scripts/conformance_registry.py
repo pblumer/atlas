@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import datetime
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -26,6 +28,7 @@ UNSUPPORTED = {"FLOW-08", "FLOW-09", "ACT-12", "EVT-05"}
 IMPL = {"implemented", "partial", "unsupported", "unknown"}
 VERIFY = {"sample-tested", "package-tested", "unverified"}
 CLASSES = {"process-execution", "process-import", "process-modeling", "choreography-modeling", "bpel-execution"}
+REVIEW_KEYS = {"by", "on", "against", "digest", "note"}
 
 
 class RegistryError(ValueError):
@@ -52,6 +55,10 @@ def validate(data: dict) -> None:
          "normative denominator requires separate reviewed owner sign-off")
     reqs = data.get("requirements", [])
     need(isinstance(reqs, list), "requirements must be an array")
+    reviewers = data.get("reviewers")
+    need(isinstance(reviewers, list) and all(isinstance(x, str) and x.strip() for x in reviewers)
+         and len(reviewers) == len(set(reviewers)), "reviewers must be a list of distinct names")
+    deviations = data.get("deviations", [])
     ids = [item["id"] for item in reqs]
     need(len(ids) == len(set(ids)), "duplicate requirement id")
     need(set(ids) == EXPECTED, f"frozen CON0 IDs changed: missing={sorted(EXPECTED-set(ids))} extra={sorted(set(ids)-EXPECTED)}")
@@ -66,7 +73,7 @@ def validate(data: dict) -> None:
         need(item.get("conformanceClass") in CLASSES, f"{ident}: invalid conformanceClass")
         need(item.get("applicability") in {"required", "non-operational", "out-of-scope"}, f"{ident}: invalid applicability")
         need(item.get("implementation") in IMPL and item.get("verification") in VERIFY, f"{ident}: invalid status")
-        need(item.get("reviewState") == "provisional", f"{ident}: unapproved certification")
+        check_review(item, reviewers, deviations)
         need(bool(item.get("limitations")), f"{ident}: missing context")
         if item["conformanceClass"] not in {"process-execution", "process-import"}:
             need(item["applicability"] == "out-of-scope", f"{ident}: separate conformance class counted in execution")
@@ -137,10 +144,68 @@ def cell(x: object) -> str:
     return str(x).replace("|", "\\|").replace("\n", " ").strip()
 
 
+def row_digest(item: dict, deviations: list) -> str:
+    """Fingerprint of what a reviewer signs: the row and the deviations recorded against it.
+
+    The review itself is left out, so recording it does not change the digest. The tests and
+    sources a row names are covered by name only; their content is not part of it.
+    """
+    body = {k: v for k, v in item.items() if k not in ("reviewState", "review")}
+    body["deviations"] = sorted((d for d in deviations if d.get("requirement") == item.get("id")),
+                                key=lambda d: d.get("id", ""))
+    raw = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def check_review(item: dict, reviewers: list, deviations: list) -> None:
+    """A row is provisional, or reviewed by a listed reviewer exactly as it now stands."""
+    ident, state, review = item["id"], item.get("reviewState"), item.get("review")
+    need(state in {"provisional", "reviewed"}, f"{ident}: invalid reviewState")
+    if state == "provisional":
+        need(review is None, f"{ident}: review recorded on a provisional row")
+        return
+    need(isinstance(review, dict) and set(review) <= REVIEW_KEYS, f"{ident}: reviewed without a review record")
+    need(review.get("by") in reviewers, f"{ident}: reviewed by someone who is not a listed reviewer")
+    try:
+        datetime.date.fromisoformat(review.get("on", ""))
+    except (TypeError, ValueError):
+        raise RegistryError(f"{ident}: review date is not YYYY-MM-DD") from None
+    need(isinstance(review.get("against"), str) and bool(review["against"].strip()),
+         f"{ident}: review does not say what the row was read against")
+    need("note" not in review or (isinstance(review["note"], str) and bool(review["note"].strip())),
+         f"{ident}: empty review note")
+    need(review.get("digest") == row_digest(item, deviations),
+         f"{ident}: changed since its review; review it again (--review) or withdraw the review (--unreview)")
+
+
+def apply_review(data: dict, ids: list, by: str, against: str, on: str, note: str | None = None) -> None:
+    """Record a review of the named rows as they stand now."""
+    by_id = {r["id"]: r for r in data["requirements"]}
+    for ident in ids:
+        need(ident in by_id, f"{ident}: no such requirement")
+        item = by_id[ident]
+        review = {"by": by, "on": on, "against": against}
+        if note:
+            review["note"] = note
+        review["digest"] = row_digest(item, data.get("deviations", []))
+        item["reviewState"] = "reviewed"
+        item["review"] = review
+
+
+def withdraw_review(data: dict, ids: list) -> None:
+    """Set the named rows back to provisional."""
+    by_id = {r["id"]: r for r in data["requirements"]}
+    for ident in ids:
+        need(ident in by_id, f"{ident}: no such requirement")
+        by_id[ident]["reviewState"] = "provisional"
+        by_id[ident].pop("review", None)
+
+
 def render(data: dict) -> str:
     reqs, events, patterns = data["requirements"], data["eventPositions"], data["wcp"]
     counts = Counter(r["implementation"] for r in reqs)
     proof = Counter(r["verification"] for r in reqs)
+    reviewed = [r for r in reqs if r["reviewState"] == "reviewed"]
     out = [
         "# BPMN 2.0.2 normative candidate coverage", "",
         "<!-- Generated by scripts/conformance_registry.py; do not edit manually. -->", "",
@@ -153,20 +218,34 @@ def render(data: dict) -> str:
         f"**{counts['implemented']}** implemented, **{counts['partial']}** partial, "
         f"**{counts['unsupported']}** unsupported, **{counts['unknown']}** unknown.",
         f"- Evidence levels: **{proof['sample-tested']}** scenario samples, "
-        f"**{proof['package-tested']}** package tests, **{proof['unverified']}** unverified; "
-        "**0 independently specification-reviewed passes**.",
+        f"**{proof['package-tested']}** package tests, **{proof['unverified']}** unverified.",
+        f"- Rows reviewed by a listed reviewer against the specification: **{len(reviewed)}** of {len(reqs)}. "
+        "A review accepts a row's classification, limitations and evidence as stated; "
+        "it is not a pass and does not approve the denominator.",
         f"- Event-position cells: **{sum(e['legal'] for e in events)} legal**, "
         f"**{sum(not e['legal'] for e in events)} spec-illegal**, not a normative support denominator.",
         f"- Workflow Control-Flow Patterns: **{len(patterns)}** inventoried; "
         f"**{sum(p['suiteRegistered'] for p in patterns)}** registered; "
         "**0 independently verified WCP semantics**. WCP is not OMG conformance.", "",
         "## Candidate requirements", "",
-        "| ID | Candidate variant | OMG section | Conformance class | Applicability | Implementation | Evidence |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| ID | Candidate variant | OMG section | Conformance class | Applicability | Implementation | Evidence | Review |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in reqs:
         out.append("| " + " | ".join(cell(r[k]) for k in
-                   ("id", "title", "clause", "conformanceClass", "applicability", "implementation", "verification")) + " |")
+                   ("id", "title", "clause", "conformanceClass", "applicability", "implementation", "verification",
+                    "reviewState")) + " |")
+    out += ["", "## Reviewed rows", "",
+            "A row is `reviewed` when a listed reviewer has read it against the cited text and accepts it as it",
+            "stands. The record carries a fingerprint of the row; a row that changes afterwards fails the check",
+            "until it is reviewed again or set back to `provisional`.", ""]
+    if reviewed:
+        out += ["| ID | Reviewed by | On | Read against | Note |", "| --- | --- | --- | --- | --- |"]
+        for r in reviewed:
+            v = r["review"]
+            out.append(f"| {r['id']} | {cell(v['by'])} | {v['on']} | {cell(v['against'])} | {cell(v.get('note', ''))} |")
+    else:
+        out.append("None yet.")
     out += ["", "## Known unsupported candidates", ""]
     for r in reqs:
         if r["implementation"] == "unsupported":
@@ -194,16 +273,34 @@ def render(data: dict) -> str:
             "Review [CON0 source audit](../docs/planning/bpmn-conformance-con0-audit.md) and",
             "[event legality](../docs/planning/bpmn-conformance-con0-event-matrix.md).", "",
             "Run: `python3 scripts/conformance_registry.py`", "",
-            "Check: `python3 scripts/conformance_registry.py --check`", ""]
+            "Check: `python3 scripts/conformance_registry.py --check`", "",
+            "Review a row: `python3 scripts/conformance_registry.py --review FLOW-05 --by <reviewer> "
+            "--against \"<document, clause, page>\"`", ""]
     return "\n".join(out)
 
 
 def main() -> int:
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--check", action="store_true")
+    args.add_argument("--review", nargs="+", metavar="ID", help="record a review of these rows as they stand")
+    args.add_argument("--unreview", nargs="+", metavar="ID", help="set these rows back to provisional")
+    args.add_argument("--by", help="the reviewer; must be listed under reviewers in the register")
+    args.add_argument("--against", help="what the rows were read against: document, clause, page")
+    args.add_argument("--note", help="optional remark kept with the review")
+    args.add_argument("--on", help="review date, YYYY-MM-DD; today if omitted")
     opts = args.parse_args()
     try:
         data = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        if opts.review or opts.unreview:
+            need(not opts.check, "--check does not go with --review or --unreview")
+            if opts.unreview:
+                withdraw_review(data, opts.unreview)
+            if opts.review:
+                need(bool(opts.by) and bool(opts.against), "--review needs --by and --against")
+                apply_review(data, opts.review, opts.by, opts.against,
+                             opts.on or datetime.date.today().isoformat(), opts.note)
+            validate(data)
+            REGISTRY.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         validate(data)
         report = render(data)
         if opts.check:

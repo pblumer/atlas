@@ -10,7 +10,7 @@ Every figure below is read from the [candidate register](registry/registry.json)
 
 - Standard: OMG BPMN 2.0.2; target class: `process-execution`.
 - Register review state: `provisional` (reviewed 2026-11-08); denominator approved: **no**.
-- Rows independently reviewed against the specification: **0**.
+- Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row as it stands; it is not a pass and does not approve the denominator.
 
 | Slice | Status | Title |
 | --- | --- | --- |
@@ -46,7 +46,13 @@ The axes are separate; a row can sit on several. None of them is a specification
 | At least one linked test function (package or CON2/CON3 oracle) | 38 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 8 |
-| Specification-reviewed expected outcome | 0 |
+| Row reviewed against the specification by a listed reviewer | 0 |
+
+## Reviewed rows
+
+A reviewer listed in the register has read the row against the cited text and accepts its classification, limitations and evidence as stated. The register keeps a fingerprint of the row, so a row that changes afterwards has to be reviewed again.
+
+None yet.
 
 ## Unsupported (4)
 

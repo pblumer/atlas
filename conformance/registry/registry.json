@@ -7,6 +7,9 @@
   "reviewDate": "2026-11-08",
   "denominatorApproved": false,
   "reviewState": "provisional",
+  "reviewers": [
+    "pblumer"
+  ],
   "scopeNote": "CON0 normative candidate list, not a signed-off statement-level denominator. Source references identify code surfaces, not definitive proof. WCP is a separate non-normative axis. None of these values constitutes an OMG conformance claim.",
   "requirements": [
     {
