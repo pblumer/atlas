@@ -235,7 +235,7 @@ type CompiledNode struct {
 	// ConditionalOut marks an activity with an outgoing sequence flow that carries a
 	// condition or is the activity's default flow: when it completes it decides which
 	// flows get a token instead of taking all of them
-	// (ADR-draft-activity-conditional-flows). Computed once at compile time, so an
+	// (ADR-0574). Computed once at compile time, so an
 	// activity without such a flow completes exactly as before and pays nothing for the
 	// rule (I1, I5). It fills the last byte of the padding after Transaction, so the
 	// node does not grow.

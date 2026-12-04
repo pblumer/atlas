@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// ADR-draft-activity-conditional-flows: the compiler reads an activity's
+// ADR-0574: the compiler reads an activity's
 // default attribute, marks the activity that has to route when it completes, warns
 // about the two shapes that leave a condition without a way out or without effect,
 // and changes nothing about how a stored definition routes its gateways.

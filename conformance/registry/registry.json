@@ -258,7 +258,7 @@
         "engine/activityflow_test.go:TestActivityWithoutRouteParksAndResolvesOnce"
       ],
       "scenarioIds": [],
-      "limitations": "CON2 oracle covers an unconditional implicit split from an activity. Since 2026-12-04 (ADR-draft-activity-conditional-flows) an activity evaluates the conditions on its outgoing flows when it completes: flows without a condition always, conditional flows when true, the activity's default flow when no other is taken (engine tests; survey cases `activity-cond-both-true`, `activity-cond-one-true`, `activity-mixed-true`, `activity-mixed-false`). Before that every flow got a token. An activity left without a flow to take raises an incident where the text's inclusive split throws (DEV-02). A condition on a flow leaving an event is not evaluated (warning `flow.condition-ignored`). Implementation status left for reviewer.",
+      "limitations": "CON2 oracle covers an unconditional implicit split from an activity. Since 2026-12-04 (ADR-0574) an activity evaluates the conditions on its outgoing flows when it completes: flows without a condition always, conditional flows when true, the activity's default flow when no other is taken (engine tests; survey cases `activity-cond-both-true`, `activity-cond-one-true`, `activity-mixed-true`, `activity-mixed-false`). Before that every flow got a token. An activity left without a flow to take raises an incident where the text's inclusive split throws (DEV-02). A condition on a flow leaving an event is not evaluated (warning `flow.condition-ignored`). Implementation status left for reviewer.",
       "reviewState": "provisional"
     },
     {
@@ -342,7 +342,7 @@
         "engine/activityflow_test.go:TestActivityConditionalFlows"
       ],
       "scenarioIds": [],
-      "limitations": "CON2 oracle: activity with two incoming flows and no gateway runs once per token, no synchronization. Since 2026-12-04 (ADR-draft-activity-conditional-flows) the mix of flows with and without a condition leaving an activity is a parallel split beside an inclusive one, as clause 13.3.1 says (engine tests; survey cases `activity-mixed-true`, `activity-mixed-false`); before that the condition was not read. Implementation status left for reviewer.",
+      "limitations": "CON2 oracle: activity with two incoming flows and no gateway runs once per token, no synchronization. Since 2026-12-04 (ADR-0574) the mix of flows with and without a condition leaving an activity is a parallel split beside an inclusive one, as clause 13.3.1 says (engine tests; survey cases `activity-mixed-true`, `activity-mixed-false`); before that the condition was not read. Implementation status left for reviewer.",
       "reviewState": "provisional"
     },
     {
@@ -3529,7 +3529,7 @@
       "statement": "An exclusive or inclusive gateway whose conditions are all false and which has no default raises an incident and keeps its token parked, where the specification speaks of an exception; resolving the incident retries the decision. The same holds for an activity whose outgoing flows leave it none to take when it completes: it does not complete and raises an incident.",
       "adr": [
         "docs/adr/0273-gateway-routing-incident.md",
-        "docs/adr/draft-activity-conditional-flows.md"
+        "docs/adr/0574-activity-conditional-flows.md"
       ]
     },
     {

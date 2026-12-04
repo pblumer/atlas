@@ -734,7 +734,7 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 - **Basis:** reading. The text does not say what throwing an exception looks like from outside. The expectation reads it as an error raised to whoever started the instance. An incident that keeps the token where it is is not counted as one; the conformance register reads it the same way (DEV-02).
 - **Derivation:** Both conditions are false and there is no default flow. An inclusive split throws an exception then (Table 13.3), and the flows of the activity behave as one: starting the instance, which runs a at once, is expected to raise an error. Nothing after the start is expected.
 - **Expected:** start raises an error
-- **Recorded for atlas (DEV-02):** Atlas raises an incident on the activity, which does not complete, and keeps the token there (ADR-draft-activity-conditional-flows).
+- **Recorded for atlas (DEV-02):** Atlas raises an incident on the activity, which does not complete, and keeps the token there (ADR-0574).
 
 | Engine | Verdict | Observed |
 |---|---|---|

@@ -1108,7 +1108,7 @@ func connectScope(b *Builder, ids map[string]int32, c *xmlFlowContent) error {
 			// A default that names another node's flow is refused at deploy. On a
 			// reload it must change nothing, and here it never did: an activity did not
 			// read a default mark before it could route
-			// (ADR-draft-activity-conditional-flows), so a gateway naming an activity's
+			// (ADR-0574), so a gateway naming an activity's
 			// flow had no effect, and an activity's default attribute had none at all.
 			// Marking the flow now would start to re-route a stored definition.
 		default:

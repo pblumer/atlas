@@ -1525,7 +1525,7 @@ const (
 	// IncidentNoFlowTaken marks an activity that finished its work and could not decide
 	// which of its outgoing sequence flows to take: none of their conditions held and it
 	// has neither a default flow nor a flow without a condition, or a condition could
-	// not be evaluated (ADR-draft-activity-conditional-flows). The activity
+	// not be evaluated (ADR-0574). The activity
 	// has not completed and holds its token, as a gateway in the same position does
 	// (ADR-0273). Resolving decides again and does nothing else: the activity's work,
 	// its output mappings and its scope are behind it and are not run a second time,

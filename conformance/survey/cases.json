@@ -1297,7 +1297,7 @@
       },
       "atlasRecord": {
         "ref": "DEV-02",
-        "note": "Atlas raises an incident on the activity, which does not complete, and keeps the token there (ADR-draft-activity-conditional-flows)."
+        "note": "Atlas raises an incident on the activity, which does not complete, and keeps the token there (ADR-0574)."
       }
     },
     {

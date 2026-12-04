@@ -78,7 +78,7 @@ func (s activitySplit) tokens(t *testing.T, h *harness) (x, y int) {
 // TestActivityConditionalFlows: the flows leaving an activity that carry a condition
 // behave as an inclusive split, the ones without behave as a parallel split, and a
 // default flow is taken only when no other is (BPMN 2.0.2 clause 13.3.1 and clause
-// 8.4.13). Before ADR-draft-activity-conditional-flows every flow
+// 8.4.13). Before ADR-0574 every flow
 // got a token whatever its condition said.
 func TestActivityConditionalFlows(t *testing.T) {
 	cases := []struct {
