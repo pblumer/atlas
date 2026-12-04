@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Neutral survey model: see ../README.md. The engine dialects are generated from
+     this file by scripts/engine_survey.py; do not add engine extensions here. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_boundaryNonInterrupting" targetNamespace="http://atlas/conformance/survey">
+  <process id="boundaryNonInterrupting" isExecutable="true">
+    <startEvent id="s"/>
+    <userTask id="w"/>
+    <boundaryEvent id="bx" attachedToRef="w" cancelActivity="false"><timerEventDefinition><timeDuration>PT30S</timeDuration></timerEventDefinition></boundaryEvent>
+    <task id="after"/>
+    <task id="late"/>
+    <endEvent id="end"/>
+    <endEvent id="endLate"/>
+    <sequenceFlow id="f0" sourceRef="s" targetRef="w"/>
+    <sequenceFlow id="f1" sourceRef="w" targetRef="after"/>
+    <sequenceFlow id="f2" sourceRef="after" targetRef="end"/>
+    <sequenceFlow id="fbx" sourceRef="bx" targetRef="late"/>
+    <sequenceFlow id="f3" sourceRef="late" targetRef="endLate"/>
+  </process>
+</definitions>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Neutral survey model: see ../README.md. The engine dialects are generated from
+     this file by scripts/engine_survey.py; do not add engine extensions here. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_linear" targetNamespace="http://atlas/conformance/survey">
+  <process id="linear" isExecutable="true">
+    <startEvent id="s"/>
+    <task id="a"/>
+    <task id="b"/>
+    <endEvent id="end"/>
+    <sequenceFlow id="f0" sourceRef="s" targetRef="a"/>
+    <sequenceFlow id="f1" sourceRef="a" targetRef="b"/>
+    <sequenceFlow id="f2" sourceRef="b" targetRef="end"/>
+  </process>
+</definitions>

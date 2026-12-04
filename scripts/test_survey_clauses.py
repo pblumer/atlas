@@ -212,13 +212,20 @@ class ListTests(unittest.TestCase):
         self.assertNotIn("incl-split-every-true", under_13["cases"][shared])
         self.assertIn("incl-split-default-cond-true", under_13["cases"][shared])
         self.assertEqual(sorted(under_05["tested"] + under_05["open"]), sorted(under_05["cases"]))
-        self.assertIn("13.4.3-03.c", under_05["open"])  # no case in which the join has to wait
+        self.assertEqual(under_05["cases"]["13.4.3-03.c"], ["incl-join-waits", "incl-join-two-on-one-flow"])
         self.assertEqual(under_05["restating"], ["13.4.3-11"])
         self.assertEqual(under_05["no"], ["13.4.3-06"])
         act = clauses.row_view(self.doc, self.cases, "ACT-21")
         self.assertIn("13.5.3-02.c", act["later"])
         self.assertNotIn("13.5.3-02.c", act["cases"])
         self.assertEqual(clauses.row_view(self.doc, self.cases, "ACT-01")["what"], {})
+
+    def test_every_situation_within_reach_has_a_case_under_each_of_its_rows(self):
+        # Since the cases for the open situations were written. A new situation without a
+        # case is to be recorded here with its reason, not left to be found in the report.
+        left = {(row, sid) for row in self.doc["listedRows"]
+                for sid in clauses.row_view(self.doc, self.cases, row)["open"]}
+        self.assertEqual(left, set())
 
     def test_the_text_is_not_reproduced(self):
         for _, s in clauses.sentences(self.doc):
@@ -240,7 +247,7 @@ class ListTests(unittest.TestCase):
         shown = sum(1 for sid in now if clauses.tested_by(self.cases, sid))
         self.assertIn(f"- **With a case:** {shown} of {len(now)}, counted once and under any row.", text)
         self.assertIn("| 13.4.3-03.c | Another token can reach an incoming flow that has no token, and none that has one: "
-                      "the gateway waits for it. | **open** |", text)
+                      "the gateway waits for it. | `incl-join-waits`, `incl-join-two-on-one-flow` |", text)
         self.assertIn("| 13.4.3-10.a | Every condition of an inclusive split is false and it has no default flow: an exception. "
                       "| `incl-split-no-route` |", text)
         self.assertIn("- **Later** (`several-instances`): 13.2-02.b", text)

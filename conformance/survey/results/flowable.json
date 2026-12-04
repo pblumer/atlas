@@ -246,6 +246,496 @@
       },
       "stepFailures": [],
       "digest": "3063fd0f1ef94d55"
+    },
+    "start-instance": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "started": {
+          "counts": {
+            "w": 1,
+            "end": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "w": 1,
+            "end": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "40c7b9a4323c30a8"
+    },
+    "start-several-flows": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "444b9cb205a28efc"
+    },
+    "activity-without-incoming": {
+      "deploy": "ok",
+      "start": "raised",
+      "observations": {},
+      "stepFailures": [],
+      "startMessage": "No start element found for process definition noStartEvent:1:270",
+      "digest": "6b8449088ab428a3"
+    },
+    "task-completes": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1,
+            "end": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "a072adf683294790"
+    },
+    "xor-later-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 1,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "6e643b02d9de63b3"
+    },
+    "xor-first-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "e610f4308b9182ac"
+    },
+    "xor-default": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "96d8ef2e0ebfb6b5"
+    },
+    "xor-no-route": {
+      "deploy": "ok",
+      "start": "raised",
+      "observations": {},
+      "stepFailures": [],
+      "startMessage": "No outgoing sequence flow of the exclusive gateway 'x' could be selected for continuing Execution[ id '323' ] - definition 'xorNoRoute:1:321' - activity 'x' - parent '322'",
+      "digest": "b192e4f9b1ad66b3"
+    },
+    "xor-uncond": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "6fa58cc2292fee56"
+    },
+    "xor-merge": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "m": 2,
+            "end": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "f03ef55689b769ce"
+    },
+    "par-join-waits": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "3b6c65bc2cfd9bad"
+    },
+    "par-split": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "split": {
+          "counts": {
+            "a": 1,
+            "b": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "cd98cdafea4d1544"
+    },
+    "par-join-excess": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "0b80c4508f635640"
+    },
+    "incl-join-waits": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "d67932fa606173ca"
+    },
+    "incl-join-two-on-one-flow": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "f5d7058e8eb51d05"
+    },
+    "activity-merge": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "m": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "m": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "ea3ac9e47de57c39"
+    },
+    "activity-split": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "c47b0406a0ddac59"
+    },
+    "activity-cond-both-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "ef8e380cb8e10576"
+    },
+    "activity-cond-one-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "7eb19495aad37fb4"
+    },
+    "activity-cond-none-true": {
+      "deploy": "ok",
+      "start": "raised",
+      "observations": {},
+      "stepFailures": [],
+      "startMessage": "No outgoing sequence flow of element 'a' could be selected for continuing the process for Execution[ id '573' ] - definition 'actCondNoneTrue:1:571' - activity 'a' - parent '572'",
+      "digest": "69aa3d4b346724e4"
+    },
+    "activity-mixed-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "3a08d03daf90b3c2"
+    },
+    "activity-mixed-false": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "5513fefb1a3da6c0"
+    },
+    "completion-token-left": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "07284e0f9ca0f3bc"
+    },
+    "completion-last-token": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "endA": 1,
+            "endW": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "endA": 1,
+            "endW": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "80636beec1acf647"
+    },
+    "completion-node-without-outgoing": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "f24771664fcdc63c"
+    },
+    "boundary-interrupting": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0,
+            "late": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "fired": {
+          "counts": {
+            "after": 0,
+            "late": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "eac049bf5cf83a4a"
+    },
+    "boundary-non-interrupting": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0,
+            "late": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "fired": {
+          "counts": {
+            "after": 0,
+            "late": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1,
+            "late": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "5fd8e83423d4a302"
     }
   }
 }

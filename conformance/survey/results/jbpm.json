@@ -237,6 +237,472 @@
       },
       "stepFailures": [],
       "digest": "11a362d26ab88a0f"
+    },
+    "start-instance": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "started": {
+          "counts": {
+            "w": 1,
+            "end": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "w": 1,
+            "end": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "d4c8dc32096d252d"
+    },
+    "start-several-flows": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "4193dea9ff7c0916"
+    },
+    "activity-without-incoming": {
+      "deploy": "refused",
+      "start": null,
+      "observations": {},
+      "stepFailures": [],
+      "deployMessage": "[Message [id=1, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Process has no start node.], Message [id=2, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Node 'z' [1] Action has no incoming connection.], Message [id=3, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Node 'null' [2] Has no connection to the start node.], Message [id=4, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Node 'z' [1] Has no connection to the start node.]]",
+      "digest": "7d8004619845e53b"
+    },
+    "task-completes": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1,
+            "end": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "3678d3e6cb9e72df"
+    },
+    "xor-later-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 1,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "50ee5c1242555ed1"
+    },
+    "xor-first-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "f013f03d35f03720"
+    },
+    "xor-default": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "7e145a5d424803cf"
+    },
+    "xor-no-route": {
+      "deploy": "ok",
+      "start": "raised",
+      "observations": {},
+      "stepFailures": [],
+      "startMessage": "[xorNoRoute:1 - ?:2] -- XOR split could not find at least one valid outgoing connection for split null",
+      "digest": "4b1aa95688524416"
+    },
+    "xor-uncond": {
+      "deploy": "refused",
+      "start": null,
+      "observations": {},
+      "stepFailures": [],
+      "deployMessage": "[Message [id=1, kieBase=defaultKieBase, level=ERROR, path=xor-uncond.bpmn, line=-1, column=0 text=Process 'xorUncond' [xorUncond]: Node 'null' [2] Split does not have a constraint for Connection null [type=DROOLS_DEFAULT] - a [type=DROOLS_DEFAULT].]]",
+      "digest": "b57447887dde8c60"
+    },
+    "xor-merge": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "m": 2,
+            "end": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "7aef64bb7e75d9fb"
+    },
+    "par-join-waits": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "63b40ea676164e90"
+    },
+    "par-split": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "split": {
+          "counts": {
+            "a": 1,
+            "b": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "789389b170776064"
+    },
+    "par-join-excess": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "8811736b1fe52c9f"
+    },
+    "incl-join-waits": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "229e6e01037922f5"
+    },
+    "incl-join-two-on-one-flow": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "2fe9ff9e4f40afcc"
+    },
+    "activity-merge": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "m": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "m": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "175c1c438ce0b984"
+    },
+    "activity-split": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "239f8b37bdaabb4e"
+    },
+    "activity-cond-both-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "dcf137c96f3423cb"
+    },
+    "activity-cond-one-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "e31ac6b1a191e687"
+    },
+    "activity-cond-none-true": {
+      "deploy": "ok",
+      "start": "raised",
+      "observations": {},
+      "stepFailures": [],
+      "startMessage": "[actCondNoneTrue:1 - a:2] -- Uncontrolled flow node could not find at least one valid outgoing connection a",
+      "digest": "e38954a04da76aa5"
+    },
+    "activity-mixed-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 0,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "93aefea43cc1f8a8"
+    },
+    "activity-mixed-false": {
+      "deploy": "ok",
+      "start": "raised",
+      "observations": {},
+      "stepFailures": [],
+      "startMessage": "[actMixedFalse:1 - a:2] -- Cannot invoke \"org.jbpm.process.instance.impl.ConstraintEvaluator.isDefault()\" because \"constraint\" is null",
+      "digest": "d407e62fabc8d2bb"
+    },
+    "completion-token-left": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "d51fa3e3c61d8d78"
+    },
+    "completion-last-token": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "endA": 1,
+            "endW": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "endA": 1,
+            "endW": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "55b128385b080f90"
+    },
+    "completion-node-without-outgoing": {
+      "deploy": "refused",
+      "start": null,
+      "observations": {},
+      "stepFailures": [],
+      "deployMessage": "[Message [id=1, kieBase=defaultKieBase, level=ERROR, path=completion-node-without-outgoing.bpmn, line=-1, column=0 text=Process 'endNoOutgoing' [endNoOutgoing]: Process has no end node.], Message [id=2, kieBase=defaultKieBase, level=ERROR, path=completion-node-without-outgoing.bpmn, line=-1, column=0 text=Process 'endNoOutgoing' [endNoOutgoing]: Node 'a' [2] Action has no outgoing connection.]]",
+      "digest": "8334e75c76265b6c"
+    },
+    "boundary-interrupting": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0,
+            "late": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "fired": {
+          "counts": {
+            "after": 0,
+            "late": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "c959c8f579a3173f"
+    },
+    "boundary-non-interrupting": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0,
+            "late": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "fired": {
+          "counts": {
+            "after": 0,
+            "late": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1,
+            "late": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "e68df9fc72faa4f3"
     }
   }
 }

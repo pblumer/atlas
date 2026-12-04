@@ -107,7 +107,7 @@ class CatalogueTests(unittest.TestCase):
 
     def broken(self, change):
         doc = deepcopy(self.doc)
-        change(doc["cases"][-1])
+        change(next(c for c in doc["cases"] if c["id"] == "incl-join-boundary-taken"))
         return " ".join(survey.validate(doc, self.rows))
 
     def test_validation_catches_a_case_that_cannot_be_judged(self):

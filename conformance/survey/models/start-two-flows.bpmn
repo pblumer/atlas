@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Neutral survey model: see ../README.md. The engine dialects are generated from
+     this file by scripts/engine_survey.py; do not add engine extensions here. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_startTwoFlows" targetNamespace="http://atlas/conformance/survey">
+  <process id="startTwoFlows" isExecutable="true">
+    <startEvent id="s"/>
+    <task id="a"/>
+    <task id="b"/>
+    <endEvent id="endA"/>
+    <endEvent id="endB"/>
+    <sequenceFlow id="toA" sourceRef="s" targetRef="a"/>
+    <sequenceFlow id="toB" sourceRef="s" targetRef="b"/>
+    <sequenceFlow id="fa" sourceRef="a" targetRef="endA"/>
+    <sequenceFlow id="fb" sourceRef="b" targetRef="endB"/>
+  </process>
+</definitions>
