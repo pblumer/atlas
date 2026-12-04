@@ -1635,6 +1635,54 @@ func forEachDataAssociated(c *xmlFlowContent, fn func(ownerId string, out []xmlD
 }
 
 // xmlLaneSet is a <laneSet> — a set of sibling lanes partitioning a process or subprocess scope.
+// activityDefaults calls fn with the id and the default attribute of every activity
+// directly in this scope that names a default flow. Like forEachDataAssociated it lists
+// the activity element types by hand, because each is its own struct; unlike it, it does
+// not descend, because a default is resolved against the flows of its own scope.
+func activityDefaults(c *xmlFlowContent, fn func(id, def string)) {
+	each := func(id, def string) {
+		if def != "" {
+			fn(id, def)
+		}
+	}
+	for _, t := range c.ServiceTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.SendTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.ScriptTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.BusinessRuleTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.UserTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.Tasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.ManualTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.ReceiveTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.CallActivities {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.SubProcesses {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.Transactions {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.AdHocSubProcesses {
+		each(t.Id, t.Default)
+	}
+}
+
 type xmlLaneSet struct {
 	Lanes []xmlLane `xml:"lane"`
 }
@@ -1721,7 +1769,9 @@ func resolveLanes(b *Builder, ids map[string]int32, fc *xmlFlowContent) error {
 // sub-elements as a service task — I/O mappings, multi-instance, and data associations — so
 // it is a first-class activity.
 type xmlReceiveTask struct {
-	Id            string                     `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default       string                     `xml:"default,attr"`
 	MessageRef    string                     `xml:"messageRef,attr"`
 	IOMapping     xmlZeebeIOMapping          `xml:"extensionElements>ioMapping"`
 	MultiInstance *xmlMultiInstance          `xml:"multiInstanceLoopCharacteristics"`
@@ -1734,7 +1784,9 @@ type xmlReceiveTask struct {
 // <zeebe:calledElement processId=…>) as a child instance and passes variables via
 // its <zeebe:ioMapping> and the propagation flags (ADR-0076).
 type xmlCallActivity struct {
-	Id            string            `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default       string            `xml:"default,attr"`
 	Name          string            `xml:"name,attr"`
 	CalledElement xmlZeebeCalledEl  `xml:"extensionElements>calledElement"`
 	IOMapping     xmlZeebeIOMapping `xml:"extensionElements>ioMapping"`
@@ -1789,7 +1841,9 @@ type xmlZeebeLoopChars struct {
 // sequence flows compile into the flat node array, linked back to it only by their
 // FlowScope (ADR-0074). It recurses — a subprocess may contain subprocesses.
 type xmlSubProcess struct {
-	Id        string            `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default   string            `xml:"default,attr"`
 	Name      string            `xml:"name,attr"`
 	IOMapping xmlZeebeIOMapping `xml:"extensionElements>ioMapping"`
 	// TriggeredByEvent marks an event subprocess (ADR-0082): it is not entered by a
@@ -1822,7 +1876,9 @@ type xmlSubProcess struct {
 //   - CompletionCondition is an optional boolean FEEL expression re-evaluated after each
 //     contained activity completes; absent means the ad-hoc completes when its scope drains.
 type xmlAdHocSubProcess struct {
-	Id                       string `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default                  string `xml:"default,attr"`
 	Name                     string `xml:"name,attr"`
 	Ordering                 string `xml:"ordering,attr"`
 	CancelRemainingInstances string `xml:"cancelRemainingInstances,attr"`
@@ -2315,7 +2371,9 @@ type xmlEventBasedGateway struct {
 // as data associations. It is a separate shape from xmlNode precisely so those markers
 // stay off the gateways that share xmlNode: a looping gateway is not a thing.
 type xmlPlainTask struct {
-	Id            string                     `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default       string                     `xml:"default,attr"`
 	DataOut       []xmlDataOutputAssociation `xml:"dataOutputAssociation"`
 	DataIn        []xmlDataInputAssociation  `xml:"dataInputAssociation"`
 	MultiInstance *xmlMultiInstance          `xml:"multiInstanceLoopCharacteristics"`
@@ -2325,7 +2383,9 @@ type xmlPlainTask struct {
 // A user task parks a token for human completion (ADR-0028). It optionally
 // carries a zeebe:assignmentDefinition for assignee/candidateGroups.
 type xmlUserTask struct {
-	Id            string                     `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default       string                     `xml:"default,attr"`
 	Name          string                     `xml:"name,attr"`
 	Assignment    xmlAssignmentDefinition    `xml:"extensionElements>assignmentDefinition"`
 	Form          xmlFormDefinition          `xml:"extensionElements>formDefinition"`
@@ -2369,6 +2429,8 @@ type xmlAssignmentDefinition struct {
 
 type xmlServiceTask struct {
 	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default string `xml:"default,attr"`
 	// MessageRef is read only for a send task (ADR-0112): a <sendTask messageRef> is the
 	// message-kind send — a correlating throw in task form. A service task never carries one
 	// (it dispatches on its taskDefinition/connector), so the field is inert there.
@@ -3589,8 +3651,10 @@ type xmlMockupConnector struct {
 // distinct local name keeps it from colliding with <zeebe:script> in the XML
 // decoder, which matches by local name (ADR-0047).
 type xmlScriptTask struct {
-	Id     string         `xml:"id,attr"`
-	Script xmlZeebeScript `xml:"extensionElements>script"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default string         `xml:"default,attr"`
+	Script  xmlZeebeScript `xml:"extensionElements>script"`
 	// JobScript, when present, marks this a polyglot job script (PowerShell, …),
 	// run via the job path rather than inline as FEEL. The pointer is nil when the
 	// <atlas:jobScript> extension is absent.
@@ -3636,7 +3700,9 @@ type xmlAtlasScript struct {
 //
 // The decision's result is written back into the resultVariable process variable.
 type xmlBusinessRuleTask struct {
-	Id             string            `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default        string            `xml:"default,attr"`
 	CalledDecision xmlCalledDecision `xml:"extensionElements>calledDecision"`
 	// Form binds a repair form to this task, as on a service task (ADR-0169).
 	Form          xmlFormDefinition    `xml:"extensionElements>formDefinition"`

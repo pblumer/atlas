@@ -71,6 +71,20 @@ _Changed_ / _Removed_ for each version.
   product search already uses. A position leads to its product; the variant is edited inside it.
 
 ### Fixed
+- **An activity evaluates the conditions on its outgoing sequence flows.** A flow that leaves a task,
+  a sub-process or a call activity and carries a condition used to get a token whatever the
+  condition said, and an activity's `default` attribute was not read. Now a completing activity
+  takes every flow without a condition, every flow whose condition is true, and its default flow
+  only when it takes no other (BPMN 2.0.2 clauses 13.3.1 and 8.4.13). An activity that is left with
+  no flow to take, or whose condition cannot be evaluated, does not complete: it stops with an
+  incident, like a gateway, and resolving the incident decides again without repeating the
+  activity's work. **Deployed definitions that have such a condition route differently after the
+  upgrade.** Two new warnings: `activity.missing-default` (only conditional flows and no default)
+  and `flow.condition-ignored` (a condition on a flow leaving an event, a parallel gateway or an
+  event-based gateway, which atlas still does not evaluate). An activity's default that names
+  another element's flow is refused at deploy (`gateway.default-not-outgoing`). The modeler's panel
+  does not offer the condition of such a flow yet; it is read from the XML. Found by the engine
+  survey of the conformance programme (ADR-draft-activity-conditional-flows).
 - **An inclusive join no longer waits for a branch that ended elsewhere.** A join fires when no
   token can still reach it (BPMN 2.0.2 Table 13.3). Atlas checked that only when a token arrived
   at the join, so a join whose remaining branch ended at another end event, was interrupted by a

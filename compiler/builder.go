@@ -1089,13 +1089,17 @@ func (b *Builder) markConditionalStart(id int32) {
 	b.conditionalStarts = append(b.conditionalStarts, id)
 }
 
-// markDefaultDeclaration records that gateway node gateway declared flow as its
-// default. The flow is marked a default by [Builder.SetFlowDefault] exactly as before;
-// the record is read by stage 5 only, to refuse a default that is not the gateway's own
-// outgoing flow while a reload brings a stored definition back unchanged
-// (RuleGatewayDefaultNotOutgoing, ADR-0547).
+// markDefaultDeclaration records that node gateway — a gateway or an activity —
+// declared flow as its default. The record is read by stage 5 only, to refuse a default
+// that is not the declarer's own outgoing flow while a reload brings a stored definition
+// back unchanged (RuleGatewayDefaultNotOutgoing, ADR-0547).
 func (b *Builder) markDefaultDeclaration(gateway, flow int32) {
 	b.defaultDecls = append(b.defaultDecls, defaultDeclaration{Gateway: gateway, Flow: flow})
+}
+
+// isActivityNode reports whether node id is an activity. Out-of-range ids are not.
+func (b *Builder) isActivityNode(id int32) bool {
+	return b.validNode(id) && isActivity(b.nodes[id].Type)
 }
 
 // markEventGatewayKind records that the event-based gateway node id was marked as a
@@ -3733,7 +3737,8 @@ func (b *Builder) SetFlowCondition(flowID int32, c *expr.Compiled) {
 	}
 }
 
-// SetFlowDefault marks a flow as its gateway's default (taken when no condition matches).
+// SetFlowDefault marks a flow as the default of its source, a gateway or an activity
+// (taken when no other flow is).
 func (b *Builder) SetFlowDefault(flowID int32) {
 	if flowID >= 0 && int(flowID) < len(b.flows) {
 		b.flows[flowID].Default = true
@@ -3760,6 +3765,16 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 			}
 		}
 		n.OutgoingCount = int32(len(outgoing)) - n.OutgoingStart
+		// An activity routes on completion only if one of its flows asks for it; every
+		// other activity keeps the unconditional path (CompiledNode.ConditionalOut).
+		if isActivity(n.Type) {
+			for _, fid := range outgoing[n.OutgoingStart:] {
+				if f := &b.flows[fid]; f.Condition != nil || f.Default {
+					n.ConditionalOut = true
+					break
+				}
+			}
+		}
 	}
 
 	// Group boundary-event node ids by their host activity into one shared array,

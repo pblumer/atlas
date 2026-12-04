@@ -232,7 +232,15 @@ type CompiledNode struct {
 	// compensation throw waiting for it (ADR-0508).
 	// It too sits in the padding after Transaction, so the node does not grow.
 	CompensationHandler bool
-	Lane                int32 // index into lanes, -1 if this node is in no lane; organizational metadata with no execution effect (ADR-0121)
+	// ConditionalOut marks an activity with an outgoing sequence flow that carries a
+	// condition or is the activity's default flow: when it completes it decides which
+	// flows get a token instead of taking all of them
+	// (ADR-draft-activity-conditional-flows). Computed once at compile time, so an
+	// activity without such a flow completes exactly as before and pays nothing for the
+	// rule (I1, I5). It fills the last byte of the padding after Transaction, so the
+	// node does not grow.
+	ConditionalOut bool
+	Lane           int32 // index into lanes, -1 if this node is in no lane; organizational metadata with no execution effect (ADR-0121)
 }
 
 // WizardKind says whether, and for whom, an embedded subprocess is a wizard: one
@@ -269,8 +277,10 @@ type LaneDetail struct {
 }
 
 // CompiledFlow is a sequence flow between two nodes. Condition is the compiled
-// FEEL guard an exclusive gateway evaluates to decide whether to take this flow
-// (nil = unconditional); Default marks the flow taken when no condition matches.
+// FEEL guard its source evaluates to decide whether to take this flow (nil =
+// unconditional); Default marks the flow taken when no other is. The source that
+// reads them is an exclusive, inclusive or complex gateway, or an activity
+// (CompiledNode.ConditionalOut).
 type CompiledFlow struct {
 	Id        int32
 	Source    int32 // ElementId
