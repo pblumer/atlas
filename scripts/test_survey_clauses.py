@@ -145,7 +145,6 @@ class ListTests(unittest.TestCase):
         ]:
             doc = deepcopy(self.doc)
             target = next(s for _, s in clauses.sentences(doc) if s["kind"] == "rule" and s["reach"] == "today")
-            target.pop("rest", None)
             change(target)
             self.assertIn(message, self.problems(doc=doc), message)
         doc = deepcopy(self.doc)
@@ -155,28 +154,71 @@ class ListTests(unittest.TestCase):
         doc["capabilities"]["variables"] = {"touches": "harness", "title": "t", "work": "w"}
         self.assertIn("capability variables is already defined in reach.json", self.problems(doc=doc))
 
-    def test_a_case_names_sentences_of_its_rows_that_can_be_tested_today(self):
+    def test_a_sentence_to_test_today_names_its_situations_or_the_sentence_it_restates(self):
+        today = [s for _, s in clauses.sentences(self.doc) if s["kind"] in clauses.BINDING and s["reach"] == "today"]
+        self.assertTrue(all(("situations" in s) != ("restates" in s) for s in today))
+        self.assertFalse(any("situations" in s or "restates" in s for _, s in clauses.sentences(self.doc) if s not in today))
+
+        def broken(sid, change):
+            doc = deepcopy(self.doc)
+            change(clauses.by_id(doc)[sid])
+            return self.problems(doc=doc)
+        either = "names either its situations or the sentence it restates"
+        self.assertIn(either, broken("13.4.3-10", lambda s: s.pop("situations")))
+        self.assertIn(either, broken("13.4.3-10", lambda s: s.update(restates="13.4.2-08")))
+        self.assertIn(either, broken("13.4.3-06", lambda s: s.update(situations=[{"id": "a", "what": "w"}])))
+        self.assertIn("situations are lettered a, b, c in order", broken("13.4.3-09", lambda s: s["situations"][1].update(id="x")))
+        self.assertIn("situation a does not say what it is", broken("13.4.3-10", lambda s: s["situations"][0].pop("what")))
+        self.assertIn("no situation can be tested today", broken("13.4.3-10", lambda s: s["situations"][0].update(needs=["variables"])))
+        self.assertIn("capability teleport is not defined", broken("13.4.3-09", lambda s: s["situations"][1].update(needs=["teleport"])))
+        self.assertIn("restates 13.4.3-11, which is not a sentence with situations", broken("13.4.3-11", lambda s: s.update(restates="13.4.3-11")))
+        self.assertIn("restates 13.4.2-09, which is not a sentence with situations", broken("13.4.3-11", lambda s: s.update(restates="13.4.2-09")))
+        self.assertIn("situation 13.4.3-10.a: names a row that neither its sentence nor a sentence restating it belongs to",
+                      broken("13.4.3-10", lambda s: s["situations"][0].update(rows=["FLOW-04"])))
+        # 13.4.3-03 belongs to FLOW-05 and FLOW-06; its one situation of FLOW-06 is the cycle.
+        self.assertIn("sentence 13.4.3-03: no situation that can be tested today belongs to its row FLOW-06",
+                      broken("13.4.3-03", lambda s: s["situations"][5].update(rows=["FLOW-05"])))
+
+    def test_a_situation_belongs_to_the_rows_of_its_sentence_and_of_those_restating_it(self):
+        on = {sid: rows for _, _, sid, rows in clauses.situations(self.doc)}
+        self.assertEqual(on["13.4.3-10.a"], ["FLOW-05", "FLOW-13"])
+        self.assertEqual(on["13.4.3-03.f"], ["FLOW-06"])  # named by the situation
+        # 13.3.2-08 (FLOW-11, FLOW-15, ACT-21) restates 13.3.1-08 (FLOW-11, FLOW-15).
+        self.assertEqual(on["13.3.1-08.a"], ["FLOW-11", "FLOW-15", "ACT-21"])
+        self.assertEqual(clauses.rest(clauses.by_id(self.doc)["13.2-02"]), ["several-instances", "message-events", "collaboration"])
+
+    def test_a_case_names_situations_of_its_rows_that_can_be_tested_today(self):
         def with_case(**change):
             cases = deepcopy(self.cases)
             cases[0].update(change)
             return self.problems(cases=cases)
         self.assertEqual(self.cases[0]["rows"], ["FLOW-05"])
-        self.assertIn("names no sentence", with_case(sentences=[]))
-        self.assertIn("sentence 1.1-01 is not listed", with_case(sentences=["1.1-01"]))
-        self.assertIn("sentence 13.4.3-01 is not a rule or constraint that can be tested today", with_case(sentences=["13.4.3-01"]))
-        self.assertIn("sentence 13.4.3-06 is not a rule or constraint that can be tested today", with_case(sentences=["13.4.3-06"]))
-        self.assertIn("sentence 13.4.1-03 belongs to none of the case's rows", with_case(sentences=["13.4.1-03"]))
-        self.assertIn("names no sentence of its row FLOW-04", with_case(rows=["FLOW-05", "FLOW-04"]))
+        self.assertIn("names no situation", with_case(situations=[]))
+        self.assertIn("names sentences; a case names situations", with_case(sentences=["13.4.3-08"]))
+        self.assertIn("situation 13.4.3-08 is not listed", with_case(situations=["13.4.3-08"]))
+        self.assertIn("situation 13.4.3-08.z is not listed", with_case(situations=["13.4.3-08.z"]))
+        self.assertIn("situation 13.4.3-11.a is not listed", with_case(situations=["13.4.3-11.a"]))  # it restates
+        self.assertIn("situation 13.4.1-03.a belongs to none of the case's rows", with_case(situations=["13.4.1-03.a"]))
+        self.assertIn("situation 13.4.3-03.f belongs to none of the case's rows", with_case(situations=["13.4.3-03.f"]))
+        self.assertIn("names no situation of its row FLOW-04", with_case(rows=["FLOW-05", "FLOW-04"]))
+        self.assertIn("situation 13.2-02.b cannot be tested today", with_case(rows=["FLOW-01"], situations=["13.2-02.b"]))
+        self.assertEqual(clauses.case_sentences(self.cases[0]), ["13.4.3-08", "13.4.3-09", "8.4.13-14"])
 
-    def test_a_case_counts_for_a_sentence_only_under_a_row_it_names(self):
-        shared = "13.4.3-09"  # the default sentence of Table 13.3 belongs to FLOW-05 and FLOW-13
-        under_05 = clauses.row_view(self.doc, self.cases, "FLOW-05")["cases"][shared]
-        under_13 = clauses.row_view(self.doc, self.cases, "FLOW-13")["cases"][shared]
-        self.assertIn("incl-split-every-true", under_05)
-        self.assertNotIn("incl-split-every-true", under_13)
-        self.assertIn("incl-split-default", under_13)
-        view = clauses.row_view(self.doc, self.cases, "FLOW-05")
-        self.assertEqual(sorted(view["tested"] + view["open"] + view["extension"] + view["no"]), sorted(view["cases"]))
+    def test_a_case_counts_for_a_situation_only_under_a_row_it_names(self):
+        shared = "13.4.3-09.b"  # the default sentence of Table 13.3 belongs to FLOW-05 and FLOW-13
+        under_05 = clauses.row_view(self.doc, self.cases, "FLOW-05")
+        under_13 = clauses.row_view(self.doc, self.cases, "FLOW-13")
+        self.assertIn("incl-split-every-true", under_05["cases"][shared])
+        self.assertNotIn("incl-split-every-true", under_13["cases"][shared])
+        self.assertIn("incl-split-default-cond-true", under_13["cases"][shared])
+        self.assertEqual(sorted(under_05["tested"] + under_05["open"]), sorted(under_05["cases"]))
+        self.assertIn("13.4.3-03.c", under_05["open"])  # no case in which the join has to wait
+        self.assertEqual(under_05["restating"], ["13.4.3-11"])
+        self.assertEqual(under_05["no"], ["13.4.3-06"])
+        act = clauses.row_view(self.doc, self.cases, "ACT-21")
+        self.assertIn("13.5.3-02.c", act["later"])
+        self.assertNotIn("13.5.3-02.c", act["cases"])
+        self.assertEqual(clauses.row_view(self.doc, self.cases, "ACT-01")["what"], {})
 
     def test_the_text_is_not_reproduced(self):
         for _, s in clauses.sentences(self.doc):
@@ -192,7 +234,17 @@ class ListTests(unittest.TestCase):
         text = clauses.render(self.doc, self.rows, self.reach, self.cases)
         count = sum(1 for _ in clauses.sentences(self.doc))
         self.assertIn(f"**Sentences:** {count},", text)
-        self.assertIn("- **Open:** 13.4.3-04; 13.4.3-05", text)
+        every = list(clauses.situations(self.doc))
+        now = [sid for _, x, sid, _ in every if not x.get("needs")]
+        self.assertIn(f"- **Situations:** {len(every)}. {len(now)} can be tested today, {len(every) - len(now)} wait for a capability.", text)
+        shown = sum(1 for sid in now if clauses.tested_by(self.cases, sid))
+        self.assertIn(f"- **With a case:** {shown} of {len(now)}, counted once and under any row.", text)
+        self.assertIn("| 13.4.3-03.c | Another token can reach an incoming flow that has no token, and none that has one: "
+                      "the gateway waits for it. | **open** |", text)
+        self.assertIn("| 13.4.3-10.a | Every condition of an inclusive split is false and it has no default flow: an exception. "
+                      "| `incl-split-no-route` |", text)
+        self.assertIn("- **Later** (`several-instances`): 13.2-02.b", text)
+        self.assertIn("| today, as 13.4.3-10 |", text)
         self.assertIn("| ACT-01 | Generic task and manual task | 13.3 | extension |", text)
 
 
