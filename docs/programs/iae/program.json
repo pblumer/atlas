@@ -4,10 +4,10 @@
   "summary": "Govern external Worker actions through explicit identities, managed Connections, versioned authorization policies, obligations, durable pre-effect decisions and attributable audit evidence; provider enforcement is verified per execution mode, never assumed.",
   "status": "active",
   "owner": "pblumer",
-  "last_reviewed": "2026-12-02",
+  "last_reviewed": "2026-12-04",
   "plan": "../../planning/identity-aware-execution-program.md",
   "milestone": "../../../ROADMAP.md#milestone-iae--identity-aware-execution-",
-  "next_action": "No IAE slice has moved since 2026-10-26 (checked 2026-12-02: ADR-0475 is still Proposed/Partial, and neither it nor the programme plan has had a commit since that day). IAE0 to IAE4 are marked active without a slice owner. Owner: assign slice owners and name the next executable slice, or pause the programme and record how to restart it (delivery protocol, section 7). Then: review ADR-0475 and IAE4's supervised versus external Worker trust boundary.",
+  "next_action": "No IAE slice has moved since 2026-10-26 (checked 2026-12-02: ADR-0475 is still Proposed/Partial, and neither it nor the programme plan has had a commit since that day). IAE0 to IAE6 are marked active without a slice owner; IAE5 and IAE6 were set to active on 2026-12-04 by the programme owner, because ADR-0475's As built shows a partial foundation for both, as it does for IAE1 to IAE4. Owner: assign slice owners and name the next executable slice, or pause the programme and record how to restart it (delivery protocol, section 7). Then: review ADR-0475 and IAE4's supervised versus external Worker trust boundary.",
   "slices": [
     {
       "id": "IAE0",
@@ -74,7 +74,7 @@
     {
       "id": "IAE5",
       "title": "Approval obligations and separation of duties",
-      "status": "planned",
+      "status": "active",
       "owner": "unassigned",
       "depends_on": [
         "IAE3",
@@ -82,12 +82,17 @@
       ],
       "issues": [],
       "prs": [],
-      "note": "Bind independent verified approvals to exact action parameters and expiry; no process-variable authorization shortcuts."
+      "note": "Partial foundation, built for the supervised SharePoint Worker before the programme was registered (ADR-0475 As built, phase 5): a person answers an approval request bound to the action's digest, never the one the action runs for; the approver's group membership is read at the answer and again at the next decision; an approval counts only until it expires. Open: verify it against this slice's gate — durable satisfaction of the obligation and its recovery, and that no process variable can stand in for an approval — and every Worker Type other than SharePoint.",
+      "evidence": [
+        "../../../api/authorize_internal_test.go",
+        "../../../engine/authorization_test.go",
+        "../../../e2e/console-approvals.spec.mjs"
+      ]
     },
     {
       "id": "IAE6",
       "title": "Console, Operations and audit",
-      "status": "planned",
+      "status": "active",
       "owner": "unassigned",
       "depends_on": [
         "IAE1",
@@ -97,7 +102,12 @@
       ],
       "issues": [],
       "prs": [],
-      "note": "Deliver user identity linking, Connection and policy management, simulator, Worker bindings and accessible audited decision history."
+      "note": "Partial foundation (ADR-0475 As built, phase 6): Connected accounts in the account menu; Administration → Security with readiness, identity policy per Worker, policy drafts and publication, the simulator, and an instance's decisions and approvals by key; an Approvals worklist. Departure from the record: the evidence view is on the Security page, looked up by instance key, not in the Operations instance view. Open: verify it against this slice's gate — Connection management and health, Worker bindings, access-controlled audit views and accurate support labels.",
+      "evidence": [
+        "../../../e2e/console-identity.spec.mjs",
+        "../../../e2e/console-approvals.spec.mjs",
+        "../../../api/myapprovals_internal_test.go"
+      ]
     },
     {
       "id": "IAE7",

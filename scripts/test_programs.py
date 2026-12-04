@@ -54,12 +54,45 @@ class ProgrammeIndexTests(unittest.TestCase):
         self.assertEqual(programs.main([], root=self.root), 0)
         output = (self.root / "docs/programs/README.md").read_text()
         self.assertIn("[Sample programme](../planning/sample.md)", output)
-        self.assertIn("0/2", output)
+        self.assertIn("| 0 of 2 complete · 1 active · 1 planned |", output)
         self.assertIn("PR #34", output)
         self.assertIn("Issue #12", output)
         self.assertIn("S0", output)
         self.assertEqual(programs.main(["--check"], root=self.root), 0)
         self.assertEqual(programs.render(self.root, programs.collect(self.root)), output)
+
+    def test_slice_column_names_every_state_that_has_slices(self):
+        # "0/7" read as "nothing has been done" while seven slices were in work.
+        # The column says how many are accepted and where the rest stand.
+        states = ["complete", "complete", "active", "blocked", "paused", "planned", "planned"]
+        self.data["slices"] = [
+            {"id": f"S{n}", "title": f"Slice {n}", "status": status, "owner": "maintainer",
+             "depends_on": [], "issues": [], "prs": [], "note": "A note.",
+             "evidence": ["../../planning/sample.md"]}
+            for n, status in enumerate(states)]
+        self.write()
+        self.assertEqual(programs.main([], root=self.root), 0)
+        output = (self.root / "docs/programs/README.md").read_text()
+        self.assertIn("| Programme | Status | Slices | Owner | Next action |", output)
+        self.assertIn(
+            "| 2 of 7 complete · 1 active · 1 blocked · 1 paused · 2 planned |", output)
+        self.assertNotIn("2/7", output)
+
+    def test_slice_column_leaves_out_states_without_slices(self):
+        for item in self.data["slices"]:
+            item["status"] = "complete"
+            item["evidence"] = ["../../planning/sample.md"]
+        self.data["slices"][1]["owner"] = "maintainer"
+        self.write()
+        self.assertEqual(programs.main([], root=self.root), 0)
+        output = (self.root / "docs/programs/README.md").read_text()
+        self.assertIn("| 2 of 2 complete |", output)
+
+    def test_index_says_what_complete_means(self):
+        self.assertEqual(programs.main([], root=self.root), 0)
+        output = (self.root / "docs/programs/README.md").read_text()
+        self.assertIn("accepted by its owner", output)
+        self.assertIn("A merged pull request does not make a slice complete", output)
 
     def test_check_detects_stale_readme(self):
         self.assertEqual(programs.main([], root=self.root), 0)
