@@ -75,7 +75,7 @@ situation that needs a capability the survey lacks is listed and waits ("later")
 
 - **Sentences that can be tested today:** 49, of which 39 have situations and 10 say again what another says.
 - **Situations:** 76. 63 can be tested today, 13 wait for a capability.
-- **With a case:** 16 of 63, counted once and under any row.
+- **With a case:** 63 of 63, counted once and under any row.
 - **The cut is a reading.** Another reader can cut a sentence into more situations or fewer, so
   "k of n" measures the cases against this list and not against the specification. A situation
   with a case is shown once, in one model; that is not proof for every model.
@@ -91,23 +91,23 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Row | Title | Cited clause | Reach | Sentences | Situations today | Tested | Open | Later | Sentences needing an extension | Sentences that cannot be tested |
 |---|---|---|---|---|---|---|---|---|---|---|
-| FLOW-01 | Process and explicit creation; none start/end | 13.2 | today | 6 | 6 | 0 | 6 | 4 | 1 | 0 |
-| FLOW-02 | Sequence flow, conditions, defaults | 13.3.1 | today | 17 | 9 | 0 | 9 | 2 | 6 | 5 |
-| FLOW-03 | Exclusive choice and simple merge | 13.4 | today | 8 | 9 | 0 | 9 | 0 | 0 | 1 |
-| FLOW-04 | Parallel split and synchronizing join | 13.4 | today | 5 | 6 | 0 | 6 | 0 | 1 | 1 |
-| FLOW-05 | Inclusive choice/synchronizing merge | 13.4 | today | 11 | 19 | 15 | 4 | 0 | 0 | 1 |
+| FLOW-01 | Process and explicit creation; none start/end | 13.2 | today | 6 | 6 | 6 | 0 | 4 | 1 | 0 |
+| FLOW-02 | Sequence flow, conditions, defaults | 13.3.1 | today | 17 | 9 | 9 | 0 | 2 | 6 | 5 |
+| FLOW-03 | Exclusive choice and simple merge | 13.4 | today | 8 | 9 | 9 | 0 | 0 | 0 | 1 |
+| FLOW-04 | Parallel split and synchronizing join | 13.4 | today | 5 | 6 | 6 | 0 | 0 | 1 | 1 |
+| FLOW-05 | Inclusive choice/synchronizing merge | 13.4 | today | 11 | 19 | 19 | 0 | 0 | 0 | 1 |
 | FLOW-06 | Cyclic or unstructured inclusive join | 13.4 | today | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
-| FLOW-11 | Multiple incoming/outgoing flows without gateways | 13.3.1 | today | 7 | 6 | 0 | 6 | 0 | 0 | 0 |
-| FLOW-12 | Unstructured cycles and process completion | 13.2 | today | 3 | 4 | 0 | 4 | 0 | 0 | 0 |
-| FLOW-13 | Gateway default-flow and no-match failure | 13.4 | today | 9 | 11 | 8 | 3 | 0 | 0 | 0 |
-| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 13.3.1 | today | 8 | 8 | 0 | 8 | 0 | 0 | 0 |
-| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | 13.2 | today | 10 | 7 | 0 | 7 | 1 | 3 | 0 |
+| FLOW-11 | Multiple incoming/outgoing flows without gateways | 13.3.1 | today | 7 | 6 | 6 | 0 | 0 | 0 | 0 |
+| FLOW-12 | Unstructured cycles and process completion | 13.2 | today | 3 | 4 | 4 | 0 | 0 | 0 | 0 |
+| FLOW-13 | Gateway default-flow and no-match failure | 13.4 | today | 9 | 11 | 11 | 0 | 0 | 0 | 0 |
+| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 13.3.1 | today | 8 | 8 | 8 | 0 | 0 | 0 | 0 |
+| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | 13.2 | today | 10 | 7 | 7 | 0 | 1 | 3 | 0 |
 | ACT-01 | Generic task and manual task | 13.3 | extension | 3 | 0 | 0 | 0 | 0 | 3 | 0 |
-| ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | today | 20 | 9 | 0 | 9 | 6 | 11 | 2 |
-| EVT-01 | None Start | 13.5 | today | 5 | 5 | 0 | 5 | 4 | 0 | 0 |
-| EVT-21 | Boundary Timer interrupting | 13.5 | today | 4 | 4 | 0 | 4 | 0 | 0 | 0 |
-| EVT-22 | Boundary Timer non-interrupting, recurring | 13.5 | today | 3 | 3 | 0 | 3 | 0 | 0 | 0 |
-| EVT-33 | End None | 13.5 | today | 4 | 4 | 0 | 4 | 0 | 1 | 0 |
+| ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | today | 20 | 9 | 9 | 0 | 6 | 11 | 2 |
+| EVT-01 | None Start | 13.5 | today | 5 | 5 | 5 | 0 | 4 | 0 | 0 |
+| EVT-21 | Boundary Timer interrupting | 13.5 | today | 4 | 4 | 4 | 0 | 0 | 0 | 0 |
+| EVT-22 | Boundary Timer non-interrupting, recurring | 13.5 | today | 3 | 3 | 3 | 0 | 0 | 0 | 0 |
+| EVT-33 | End None | 13.5 | today | 4 | 4 | 4 | 0 | 0 | 1 | 0 |
 
 - A sentence and a situation can belong to several rows, so the columns do not add up to the totals
   above. A situation that a case of one row shows stays open under its other rows until a case of
@@ -120,12 +120,12 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 13.2-01.a | The process's start event occurs: an instance exists. | **open** |
-| 13.2-02.a | A start event occurs once: one new instance. | **open** |
-| 13.2-18.a | The start event has one outgoing flow: the flow gets a token and is followed. | **open** |
-| 13.2-18.b | The start event has several outgoing flows: each of them gets a token. | **open** |
-| 13.2-19.a | Every token has reached an end node and no activity is active: the instance is completed. | **open** |
-| 13.3.1-11.a | A process has an activity without incoming flows: the activity is instantiated when the process is. | **open** |
+| 13.2-01.a | The process's start event occurs: an instance exists. | `start-instance` |
+| 13.2-02.a | A start event occurs: a new process instance is created. | `start-instance` |
+| 13.2-18.a | The start event has one outgoing flow: the flow gets a token and is followed. | `start-instance` |
+| 13.2-18.b | The start event has several outgoing flows: each of them gets a token. | `start-several-flows` |
+| 13.2-19.a | Every token has reached an end node and no activity is active: the instance is completed. | `start-instance` |
+| 13.3.1-11.a | A process has an activity without incoming flows: the activity is instantiated when the process is. | `activity-without-incoming` |
 
 - **Later** (`message-events`): 13.2-01.b A process has several start events and one of them occurs: an instance exists.
 - **Later** (`several-instances`): 13.2-02.b The start event occurs a second time: a second instance.
@@ -137,15 +137,15 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 8.4.13-06.a | A flow carries a condition that is false: no token passes down it. | **open** |
-| 8.4.13-14.a | Another outgoing flow of the gateway has a condition that is true: the default flow is not taken. | **open** |
-| 8.4.13-14.b | Another outgoing flow of the gateway has no condition: the default flow is not taken. *The sentence's parenthesis names only conditions that are false; that a flow without a condition is valid is a reading.* | **open** |
-| 13.3.1-17.a | An activity with several conditional outgoing flows completes and every condition is true: every flow gets a token. | **open** |
-| 13.3.1-17.b | Some of the conditions are true: the flows with a true condition get a token and no other. | **open** |
-| 13.3.1-17.c | No condition is true: what an inclusive split without a route does (Table 13.3: an exception). *By the sentence's reference to the inclusive split.* | **open** |
-| 13.3.1-18.a | An activity has a flow without a condition and a flow whose condition is true: both get a token. | **open** |
-| 13.3.1-18.b | An activity has a flow without a condition and a flow whose condition is false: only the flow without a condition gets a token. | **open** |
-| 13.3.2-38.a | An activity completes, completionQuantity not set: one token on its outgoing flow. | **open** |
+| 8.4.13-06.a | A flow carries a condition that is false: no token passes down it. | `activity-cond-one-true`, `activity-mixed-false` |
+| 8.4.13-14.a | Another outgoing flow of the gateway has a condition that is true: the default flow is not taken. | `xor-later-true` |
+| 8.4.13-14.b | Another outgoing flow of the gateway has no condition: the default flow is not taken. | `xor-uncond` |
+| 13.3.1-17.a | An activity with several conditional outgoing flows completes and every condition is true: every flow gets a token. | `activity-cond-both-true` |
+| 13.3.1-17.b | Some of the conditions are true: the flows with a true condition get a token and no other. | `activity-cond-one-true` |
+| 13.3.1-17.c | No condition is true: what an inclusive split without a route does (Table 13.3: an exception). *By the sentence's reference to the inclusive split.* | `activity-cond-none-true` |
+| 13.3.1-18.a | An activity has a flow without a condition and a flow whose condition is true: both get a token. | `activity-mixed-true` |
+| 13.3.1-18.b | An activity has a flow without a condition and a flow whose condition is false: only the flow without a condition gets a token. | `activity-mixed-false` |
+| 13.3.2-38.a | An activity completes, completionQuantity not set: one token on its outgoing flow. | `task-completes` |
 
 - **Later** (`activity-default`): 8.4.13-14.c Another outgoing flow of an activity is valid: the activity's default flow is not taken.
 - **Later** (`quantities`): 13.3.2-38.b An activity completes with a completionQuantity above one: that many tokens.
@@ -157,15 +157,15 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 8.4.13-14.a | Another outgoing flow of the gateway has a condition that is true: the default flow is not taken. | **open** |
-| 8.4.13-14.b | Another outgoing flow of the gateway has no condition: the default flow is not taken. *The sentence's parenthesis names only conditions that are false; that a flow without a condition is valid is a reading.* | **open** |
-| 13.4.2-03.a | A token arrives at an exclusive gateway with several outgoing flows: exactly one of them gets it. | **open** |
-| 13.4.2-03.b | Tokens arrive on two incoming flows of an exclusive gateway: each passes by itself, and what follows is entered twice. | **open** |
-| 13.4.2-05.a | Two conditions are true: the flow that comes first gets the token, the other none. *The neutral subset has no `outgoing` elements; the order is taken to be the order of the flows in the document. That is a reading.* | **open** |
-| 13.4.2-05.b | The first condition is false and a later one true: the later flow gets the token. | **open** |
-| 13.4.2-07.a | No condition of an exclusive gateway is true and it has a default flow: the default flow gets the token. | **open** |
-| 13.4.2-07.b | A condition is true: the default flow gets no token. | **open** |
-| 13.4.2-08.a | Every condition of an exclusive gateway is false and it has no default flow: an exception. | **open** |
+| 8.4.13-14.a | Another outgoing flow of the gateway has a condition that is true: the default flow is not taken. | `xor-later-true` |
+| 8.4.13-14.b | Another outgoing flow of the gateway has no condition: the default flow is not taken. | `xor-uncond` |
+| 13.4.2-03.a | A token arrives at an exclusive gateway with several outgoing flows: exactly one of them gets it. | `xor-later-true`, `xor-first-true` |
+| 13.4.2-03.b | Tokens arrive on two incoming flows of an exclusive gateway: each passes by itself, and what follows is entered twice. | `xor-merge` |
+| 13.4.2-05.a | Two conditions are true: the flow that comes first gets the token, the other none. *The neutral subset has no `outgoing` elements; the order is taken to be the order of the flows in the document. That is a reading.* | `xor-first-true` |
+| 13.4.2-05.b | The first condition is false and a later one true: the later flow gets the token. | `xor-later-true` |
+| 13.4.2-07.a | No condition of an exclusive gateway is true and it has a default flow: the default flow gets the token. | `xor-default` |
+| 13.4.2-07.b | A condition is true: the default flow gets no token. | `xor-later-true` |
+| 13.4.2-08.a | Every condition of an exclusive gateway is false and it has no default flow: an exception. | `xor-no-route` |
 
 - **Said again by:** 13.4.2-04 (as 13.4.2-05); 13.4.2-09 (as 13.4.2-08)
 - **Sentences that cannot be tested:** 13.4.2-06
@@ -174,12 +174,12 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 13.4.1-03.a | Every incoming flow of a parallel gateway has a token: the gateway is activated. | **open** |
-| 13.4.1-03.b | Only some incoming flows have a token: the gateway is not activated. | **open** |
-| 13.4.1-04.a | A parallel gateway with several incoming flows fires: one token is taken from each and what follows is entered once. | **open** |
-| 13.4.1-04.b | A parallel gateway with several outgoing flows fires: each outgoing flow gets exactly one token. | **open** |
-| 13.4.1-05.a | One incoming flow holds two tokens, the other one: the gateway fires once and a token stays behind. | **open** |
-| 13.4.1-05.b | A further token then arrives on the other flow: the gateway fires again with the token that stayed. | **open** |
+| 13.4.1-03.a | Every incoming flow of a parallel gateway has a token: the gateway is activated. | `par-join-waits` |
+| 13.4.1-03.b | Only some incoming flows have a token: the gateway is not activated. | `par-join-waits` |
+| 13.4.1-04.a | A parallel gateway with several incoming flows fires: one token is taken from each and what follows is entered once. | `par-join-waits` |
+| 13.4.1-04.b | A parallel gateway with several outgoing flows fires: each outgoing flow gets exactly one token. | `par-split` |
+| 13.4.1-05.a | One incoming flow holds two tokens, the other one: the gateway fires once and a token stays behind. | `par-join-excess` |
+| 13.4.1-05.b | A further token then arrives on the other flow: the gateway fires again with the token that stayed. | `par-join-excess` |
 
 - **Sentences that need an extension:** 8.4.13-11
 - **Sentences that cannot be tested:** 13.4.1-06
@@ -189,19 +189,19 @@ tested today and have no such case; **later** ones wait for a capability.
 | Situation | What it is | Cases |
 |---|---|---|
 | 8.4.13-14.a | Another outgoing flow of the gateway has a condition that is true: the default flow is not taken. | `incl-split-every-true`, `incl-split-only-true`, `incl-split-default-cond-true` |
-| 8.4.13-14.b | Another outgoing flow of the gateway has no condition: the default flow is not taken. *The sentence's parenthesis names only conditions that are false; that a flow without a condition is valid is a reading.* | `incl-split-uncond` |
+| 8.4.13-14.b | Another outgoing flow of the gateway has no condition: the default flow is not taken. | `incl-split-uncond` |
 | 10.6.3-01.a | No condition on the other flows of an inclusive gateway is true: the default flow receives a token. | `incl-split-default`, `incl-split-default-cond-false` |
 | 10.6.3-03.a | The default flow carries a condition that is false and no other condition is true: the default flow is taken all the same. | `incl-split-default-cond-false` |
 | 10.6.3-03.b | The default flow carries a condition that is true and another condition is true: the default flow is not taken. | `incl-split-default-cond-true` |
-| 13.4.3-03.a | Every incoming flow of the join has a token: the gateway is activated. | **open** |
-| 13.4.3-03.b | One incoming flow has a token and there is no other token anywhere: the gateway is activated. | `incl-join-pathrule-occupied`, `incl-join-pathrule-empty`, `incl-join-boundary-taken` |
-| 13.4.3-03.c | Another token can reach an incoming flow that has no token, and none that has one: the gateway waits for it. | **open** |
+| 13.4.3-03.a | Every incoming flow of the join has a token: the gateway is activated. | `incl-join-waits` |
+| 13.4.3-03.b | One incoming flow has a token and there is no other token anywhere: the gateway is activated. | `incl-join-pathrule-occupied`, `incl-join-pathrule-empty`, `incl-join-boundary-taken`, `incl-join-two-on-one-flow` |
+| 13.4.3-03.c | Another token can reach an incoming flow that has no token, and none that has one: the gateway waits for it. | `incl-join-waits`, `incl-join-two-on-one-flow` |
 | 13.4.3-03.d | Another token can reach an incoming flow without a token and also one with a token: the gateway is activated without waiting. | `incl-join-pathrule-occupied`, `incl-join-pathrule-empty` |
 | 13.4.3-03.e | Another token can reach no incoming flow of the join: the gateway is activated without waiting. | `incl-join-unreachable` |
 | 13.4.3-03.g | Another token waits in an activity whose boundary event leads to an empty incoming flow: the gateway is activated without waiting. *The outcome is a reading: the text forms paths by sequence flow and names none through a boundary event (ADR-0572).* | `incl-join-boundary-not-taken`, `incl-join-boundary-taken` |
-| 13.4.3-04.a | Two incoming flows of the join have a token: one firing takes both, and what follows is entered once. | **open** |
-| 13.4.3-04.b | One incoming flow holds two tokens: a firing takes one of them and the other stays. | **open** |
-| 13.4.3-05.a | An inclusive gateway with one outgoing flow, which has no condition, fires: the flow gets a token. | `incl-join-unreachable`, `incl-join-pathrule-occupied`, `incl-join-pathrule-empty`, `incl-join-boundary-not-taken`, `incl-join-boundary-taken` |
+| 13.4.3-04.a | Two incoming flows of the join have a token: one firing takes both, and what follows is entered once. | `incl-join-waits` |
+| 13.4.3-04.b | One incoming flow holds two tokens: a firing takes one of them and the other stays. | `incl-join-two-on-one-flow` |
+| 13.4.3-05.a | An inclusive gateway with one outgoing flow, which has no condition, fires: the flow gets a token. | `incl-join-unreachable`, `incl-join-pathrule-occupied`, `incl-join-pathrule-empty`, `incl-join-boundary-not-taken`, `incl-join-boundary-taken`, `incl-join-waits`, `incl-join-two-on-one-flow` |
 | 13.4.3-08.a | Several conditions of an inclusive split are true: each of their flows gets a token. | `incl-split-every-true` |
 | 13.4.3-08.b | One condition is true and the others are false: its flow gets a token and no other. | `incl-split-only-true` |
 | 13.4.3-09.a | No condition of an inclusive split is true and it has a default flow: the default flow gets the token. | `incl-split-default`, `incl-split-default-cond-false` |
@@ -222,12 +222,12 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 13.3.1-08.a | A token arrives on one of an activity's two incoming flows: the activity is enabled without a token on the other. | **open** |
-| 13.3.1-08.b | Tokens arrive on both incoming flows of an activity: the activity is enabled once for each. | **open** |
-| 13.3.1-14.a | An activity with several outgoing flows, none with a condition, completes: every flow gets a token. | **open** |
-| 13.3.1-17.a | An activity with several conditional outgoing flows completes and every condition is true: every flow gets a token. | **open** |
-| 13.3.1-17.b | Some of the conditions are true: the flows with a true condition get a token and no other. | **open** |
-| 13.3.1-17.c | No condition is true: what an inclusive split without a route does (Table 13.3: an exception). *By the sentence's reference to the inclusive split.* | **open** |
+| 13.3.1-08.a | A token arrives on one of an activity's two incoming flows: the activity is enabled without a token on the other. | `activity-merge` |
+| 13.3.1-08.b | Tokens arrive on both incoming flows of an activity: the activity is enabled once for each. | `activity-merge` |
+| 13.3.1-14.a | An activity with several outgoing flows, none with a condition, completes: every flow gets a token. | `activity-split` |
+| 13.3.1-17.a | An activity with several conditional outgoing flows completes and every condition is true: every flow gets a token. | `activity-cond-both-true` |
+| 13.3.1-17.b | Some of the conditions are true: the flows with a true condition get a token and no other. | `activity-cond-one-true` |
+| 13.3.1-17.c | No condition is true: what an inclusive split without a route does (Table 13.3: an exception). *By the sentence's reference to the inclusive split.* | `activity-cond-none-true` |
 
 - **Said again by:** 13.3.1-09 (as 13.3.1-08); 13.3.1-16 (as 13.3.1-14); 13.3.2-08 (as 13.3.1-08); 13.3.2-39 (as 13.3.1-14)
 
@@ -235,24 +235,24 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 13.2-19.a | Every token has reached an end node and no activity is active: the instance is completed. | **open** |
-| 13.2-21.a | A token stays on a flow into a gateway that is not activated, and nothing else is left: the instance is not completed. | **open** |
-| 13.2-23.a | Several tokens reach end events at different times: the instance is completed with the last, not before. | **open** |
-| 13.2-23.b | A token reaches a node without outgoing flows that is not an end event: it counts as an end node. | **open** |
+| 13.2-19.a | Every token has reached an end node and no activity is active: the instance is completed. | `completion-last-token` |
+| 13.2-21.a | A token stays on a flow into a gateway that is not activated, and nothing else is left: the instance is not completed. | `completion-token-left` |
+| 13.2-23.a | Several tokens reach end events at different times: the instance is completed with the last, not before. | `completion-last-token` |
+| 13.2-23.b | A token reaches a node without outgoing flows that is not an end event: it counts as an end node. | `completion-node-without-outgoing` |
 
 
 ### FLOW-13 · Gateway default-flow and no-match failure
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 8.4.13-14.a | Another outgoing flow of the gateway has a condition that is true: the default flow is not taken. | `incl-split-default-cond-true` |
-| 8.4.13-14.b | Another outgoing flow of the gateway has no condition: the default flow is not taken. *The sentence's parenthesis names only conditions that are false; that a flow without a condition is valid is a reading.* | `incl-split-uncond` |
+| 8.4.13-14.a | Another outgoing flow of the gateway has a condition that is true: the default flow is not taken. | `incl-split-default-cond-true`, `xor-later-true` |
+| 8.4.13-14.b | Another outgoing flow of the gateway has no condition: the default flow is not taken. | `incl-split-uncond`, `xor-uncond` |
 | 10.6.3-01.a | No condition on the other flows of an inclusive gateway is true: the default flow receives a token. | `incl-split-default`, `incl-split-default-cond-false` |
 | 10.6.3-03.a | The default flow carries a condition that is false and no other condition is true: the default flow is taken all the same. | `incl-split-default-cond-false` |
 | 10.6.3-03.b | The default flow carries a condition that is true and another condition is true: the default flow is not taken. | `incl-split-default-cond-true` |
-| 13.4.2-07.a | No condition of an exclusive gateway is true and it has a default flow: the default flow gets the token. | **open** |
-| 13.4.2-07.b | A condition is true: the default flow gets no token. | **open** |
-| 13.4.2-08.a | Every condition of an exclusive gateway is false and it has no default flow: an exception. | **open** |
+| 13.4.2-07.a | No condition of an exclusive gateway is true and it has a default flow: the default flow gets the token. | `xor-default` |
+| 13.4.2-07.b | A condition is true: the default flow gets no token. | `xor-later-true` |
+| 13.4.2-08.a | Every condition of an exclusive gateway is false and it has no default flow: an exception. | `xor-no-route` |
 | 13.4.3-09.a | No condition of an inclusive split is true and it has a default flow: the default flow gets the token. | `incl-split-default`, `incl-split-default-cond-false` |
 | 13.4.3-09.b | A condition is true: the default flow gets no token. | `incl-split-default-cond-true` |
 | 13.4.3-10.a | Every condition of an inclusive split is false and it has no default flow: an exception. | `incl-split-no-route` |
@@ -263,14 +263,14 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 13.3.1-08.a | A token arrives on one of an activity's two incoming flows: the activity is enabled without a token on the other. | **open** |
-| 13.3.1-08.b | Tokens arrive on both incoming flows of an activity: the activity is enabled once for each. | **open** |
-| 13.3.1-14.a | An activity with several outgoing flows, none with a condition, completes: every flow gets a token. | **open** |
-| 13.3.1-17.a | An activity with several conditional outgoing flows completes and every condition is true: every flow gets a token. | **open** |
-| 13.3.1-17.b | Some of the conditions are true: the flows with a true condition get a token and no other. | **open** |
-| 13.3.1-17.c | No condition is true: what an inclusive split without a route does (Table 13.3: an exception). *By the sentence's reference to the inclusive split.* | **open** |
-| 13.3.1-18.a | An activity has a flow without a condition and a flow whose condition is true: both get a token. | **open** |
-| 13.3.1-18.b | An activity has a flow without a condition and a flow whose condition is false: only the flow without a condition gets a token. | **open** |
+| 13.3.1-08.a | A token arrives on one of an activity's two incoming flows: the activity is enabled without a token on the other. | `activity-merge` |
+| 13.3.1-08.b | Tokens arrive on both incoming flows of an activity: the activity is enabled once for each. | `activity-merge` |
+| 13.3.1-14.a | An activity with several outgoing flows, none with a condition, completes: every flow gets a token. | `activity-split` |
+| 13.3.1-17.a | An activity with several conditional outgoing flows completes and every condition is true: every flow gets a token. | `activity-cond-both-true` |
+| 13.3.1-17.b | Some of the conditions are true: the flows with a true condition get a token and no other. | `activity-cond-one-true` |
+| 13.3.1-17.c | No condition is true: what an inclusive split without a route does (Table 13.3: an exception). *By the sentence's reference to the inclusive split.* | `activity-cond-none-true` |
+| 13.3.1-18.a | An activity has a flow without a condition and a flow whose condition is true: both get a token. | `activity-mixed-true` |
+| 13.3.1-18.b | An activity has a flow without a condition and a flow whose condition is false: only the flow without a condition gets a token. | `activity-mixed-false` |
 
 - **Said again by:** 13.3.1-09 (as 13.3.1-08); 13.3.1-16 (as 13.3.1-14); 13.3.2-08 (as 13.3.1-08); 13.3.2-39 (as 13.3.1-14)
 
@@ -278,13 +278,13 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 13.2-19.a | Every token has reached an end node and no activity is active: the instance is completed. | **open** |
-| 13.2-21.a | A token stays on a flow into a gateway that is not activated, and nothing else is left: the instance is not completed. | **open** |
-| 13.2-22.a | A task is still waiting when every other token has reached an end node: the instance is not completed. | **open** |
-| 13.2-23.a | Several tokens reach end events at different times: the instance is completed with the last, not before. | **open** |
-| 13.2-23.b | A token reaches a node without outgoing flows that is not an end event: it counts as an end node. | **open** |
-| 13.3.1-19.a | An activity without outgoing flows ends and nothing else is left: no token is produced and the process completes. | **open** |
-| 13.5.6-03.a | The last token of an instance with one start event reaches an end event: the instance is completed. | **open** |
+| 13.2-19.a | Every token has reached an end node and no activity is active: the instance is completed. | `completion-last-token` |
+| 13.2-21.a | A token stays on a flow into a gateway that is not activated, and nothing else is left: the instance is not completed. | `completion-token-left` |
+| 13.2-22.a | A task is still waiting when every other token has reached an end node: the instance is not completed. | `completion-last-token` |
+| 13.2-23.a | Several tokens reach end events at different times: the instance is completed with the last, not before. | `completion-last-token` |
+| 13.2-23.b | A token reaches a node without outgoing flows that is not an end event: it counts as an end node. | `completion-node-without-outgoing` |
+| 13.3.1-19.a | An activity without outgoing flows ends and nothing else is left: no token is produced and the process completes. | `completion-node-without-outgoing` |
+| 13.5.6-03.a | The last token of an instance with one start event reaches an end event: the instance is completed. | `completion-last-token` |
 
 - **Later** (`event-subprocess`, `multi-instance`): 13.2-22.b An event sub-process or a multi-instance activity is still active: the instance is not completed.
 - **Said again by:** 13.5.6-06 (as 13.2-21)
@@ -298,15 +298,15 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 13.3.1-08.a | A token arrives on one of an activity's two incoming flows: the activity is enabled without a token on the other. | **open** |
-| 13.3.1-08.b | Tokens arrive on both incoming flows of an activity: the activity is enabled once for each. | **open** |
-| 13.3.1-14.a | An activity with several outgoing flows, none with a condition, completes: every flow gets a token. | **open** |
-| 13.3.2-06.a | One token arrives at an activity, startQuantity not set: the activity is entered. | **open** |
-| 13.3.2-33.a | An interrupting boundary timer fires on a waiting task: the task's execution ends and it cannot be completed any more. | **open** |
-| 13.3.2-37.a | A task with nothing attached has done its work: it is completed and its outgoing flow is taken. | **open** |
-| 13.3.2-38.a | An activity completes, completionQuantity not set: one token on its outgoing flow. | **open** |
-| 13.5.3-02.a | cancelActivity is set and the event occurs: the activity is cancelled; it cannot be completed and its outgoing flow is not taken. | **open** |
-| 13.5.3-02.b | cancelActivity is not set and the event occurs: the activity goes on and can still be completed. | **open** |
+| 13.3.1-08.a | A token arrives on one of an activity's two incoming flows: the activity is enabled without a token on the other. | `activity-merge` |
+| 13.3.1-08.b | Tokens arrive on both incoming flows of an activity: the activity is enabled once for each. | `activity-merge` |
+| 13.3.1-14.a | An activity with several outgoing flows, none with a condition, completes: every flow gets a token. | `activity-split` |
+| 13.3.2-06.a | One token arrives at an activity, startQuantity not set: the activity is entered. | `task-completes` |
+| 13.3.2-33.a | An interrupting boundary timer fires on a waiting task: the task's execution ends and it cannot be completed any more. | `boundary-interrupting` |
+| 13.3.2-37.a | A task with nothing attached has done its work: it is completed and its outgoing flow is taken. | `task-completes` |
+| 13.3.2-38.a | An activity completes, completionQuantity not set: one token on its outgoing flow. | `task-completes` |
+| 13.5.3-02.a | cancelActivity is set and the event occurs: the activity is cancelled; it cannot be completed and its outgoing flow is not taken. | `boundary-interrupting` |
+| 13.5.3-02.b | cancelActivity is not set and the event occurs: the activity goes on and can still be completed. | `boundary-non-interrupting` |
 
 - **Later** (`quantities`): 13.3.2-06.b An activity has a startQuantity above one: it is entered only when that many tokens have arrived.
 - **Later** (`error-events`): 13.3.2-33.b An error is raised in an activity: its execution is interrupted.
@@ -322,11 +322,11 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 13.2-01.a | The process's start event occurs: an instance exists. | **open** |
-| 13.2-02.a | A start event occurs once: one new instance. | **open** |
-| 13.2-18.a | The start event has one outgoing flow: the flow gets a token and is followed. | **open** |
-| 13.2-18.b | The start event has several outgoing flows: each of them gets a token. | **open** |
-| 13.5.1-01.a | A single start event occurs: a new instance is started. | **open** |
+| 13.2-01.a | The process's start event occurs: an instance exists. | `start-instance` |
+| 13.2-02.a | A start event occurs: a new process instance is created. | `start-instance` |
+| 13.2-18.a | The start event has one outgoing flow: the flow gets a token and is followed. | `start-instance` |
+| 13.2-18.b | The start event has several outgoing flows: each of them gets a token. | `start-several-flows` |
+| 13.5.1-01.a | A single start event occurs: a new instance is started. | `start-instance` |
 
 - **Later** (`message-events`): 13.2-01.b A process has several start events and one of them occurs: an instance exists.
 - **Later** (`several-instances`): 13.2-02.b The start event occurs a second time: a second instance.
@@ -338,29 +338,29 @@ tested today and have no such case; **later** ones wait for a capability.
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 13.3.2-33.a | An interrupting boundary timer fires on a waiting task: the task's execution ends and it cannot be completed any more. | **open** |
-| 13.5.3-01.a | The timer of a boundary event occurs once: it is handled once, and the flow of the boundary event is taken once. | **open** |
-| 13.5.3-02.a | cancelActivity is set and the event occurs: the activity is cancelled; it cannot be completed and its outgoing flow is not taken. | **open** |
-| 13.5.3-03.a | A boundary event has occurred: the flow leaving the boundary event is followed. | **open** |
+| 13.3.2-33.a | An interrupting boundary timer fires on a waiting task: the task's execution ends and it cannot be completed any more. | `boundary-interrupting` |
+| 13.5.3-01.a | The timer of a boundary event occurs once: it is handled once, and the flow of the boundary event is taken once. | `boundary-interrupting` |
+| 13.5.3-02.a | cancelActivity is set and the event occurs: the activity is cancelled; it cannot be completed and its outgoing flow is not taken. | `boundary-interrupting` |
+| 13.5.3-03.a | A boundary event has occurred: the flow leaving the boundary event is followed. | `boundary-interrupting` |
 
 
 ### EVT-22 · Boundary Timer non-interrupting, recurring
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 13.5.3-01.a | The timer of a boundary event occurs once: it is handled once, and the flow of the boundary event is taken once. | **open** |
-| 13.5.3-02.b | cancelActivity is not set and the event occurs: the activity goes on and can still be completed. | **open** |
-| 13.5.3-03.a | A boundary event has occurred: the flow leaving the boundary event is followed. | **open** |
+| 13.5.3-01.a | The timer of a boundary event occurs once: it is handled once, and the flow of the boundary event is taken once. | `boundary-non-interrupting` |
+| 13.5.3-02.b | cancelActivity is not set and the event occurs: the activity goes on and can still be completed. | `boundary-non-interrupting` |
+| 13.5.3-03.a | A boundary event has occurred: the flow leaving the boundary event is followed. | `boundary-non-interrupting` |
 
 
 ### EVT-33 · End None
 
 | Situation | What it is | Cases |
 |---|---|---|
-| 13.2-21.a | A token stays on a flow into a gateway that is not activated, and nothing else is left: the instance is not completed. | **open** |
-| 13.2-23.a | Several tokens reach end events at different times: the instance is completed with the last, not before. | **open** |
-| 13.2-23.b | A token reaches a node without outgoing flows that is not an end event: it counts as an end node. | **open** |
-| 13.5.6-03.a | The last token of an instance with one start event reaches an end event: the instance is completed. | **open** |
+| 13.2-21.a | A token stays on a flow into a gateway that is not activated, and nothing else is left: the instance is not completed. | `completion-token-left` |
+| 13.2-23.a | Several tokens reach end events at different times: the instance is completed with the last, not before. | `completion-last-token` |
+| 13.2-23.b | A token reaches a node without outgoing flows that is not an end event: it counts as an end node. | `completion-node-without-outgoing` |
+| 13.5.6-03.a | The last token of an instance with one start event reaches an end event: the instance is completed. | `completion-last-token` |
 
 - **Said again by:** 13.5.6-06 (as 13.2-21)
 - **Sentences that need an extension:** 13.5.6-04
@@ -381,7 +381,7 @@ pp. 95–97; complete. Clause 13.3.1 refers to this clause for the nature and be
 | 8.4.13-03 | 95 | The source and … and Gateways. | constraint | Source and target are events, activities, choreography activities or gateways. | FLOW-02, FLOW-14 | needs `raw-import`, `expect-refusal` |  |
 | 8.4.13-04 | 95 | A Sequence Flow … Figure 8.32). | constraint | How a sequence flow is drawn. | MODEL-02 | no: not-execution |  |
 | 8.4.13-05 | 95 | The use of … page 39. | constraint | Text, colour, size and lines of a sequence flow follow the diagram rules. | MODEL-02 | no: not-execution |  |
-| 8.4.13-06 | 95 | A Sequence Flow … to true. | rule | A flow may carry a condition; the token passes only if the condition is true. | FLOW-02 | today: a |  |
+| 8.4.13-06 | 95 | A Sequence Flow … to true. | rule | A flow may carry a condition; the token passes only if the condition is true. | FLOW-02 | today: a | `activity-cond-one-true`, `activity-mixed-false` |
 | 8.4.13-07 | 95 | This Expression is … an Activity. | context | Where conditions are typically used. |  |  |  |
 | 8.4.13-08 | 95 | A conditional outgoing … Figure 8.33). | constraint | A conditional flow out of an activity is drawn with a mini-diamond. | MODEL-02 | no: not-execution |  |
 | 8.4.13-09 | 95 | If a conditional … that Activity. | constraint | An activity with a conditional outgoing flow has at least one other outgoing flow. | FLOW-02, FLOW-14 | needs `expect-refusal` |  |
@@ -389,7 +389,7 @@ pp. 95–97; complete. Clause 13.3.1 refers to this clause for the nature and be
 | 8.4.13-11 | 95 | A source Gateway … or Event. | constraint | A conditional flow does not leave a parallel or an event-based gateway. *The event-based gateway also needs `event-gateway`.* | FLOW-02, FLOW-04, FLOW-14 | needs `expect-refusal` |  |
 | 8.4.13-12 | 96 | A Sequence Flow … as default. | permission | A flow out of an exclusive, inclusive or complex gateway or an activity may be the default flow. |  |  |  |
 | 8.4.13-13 | 96 | Such a Sequence … default flow. | constraint | A default flow carries a marker. | MODEL-02 | no: not-execution |  |
-| 8.4.13-14 | 96 | The default Sequence … are false). | rule | The default flow is taken only if none of the other outgoing flows is valid, that is, all their conditions are false. *A flow without a condition is not 'not valid'; Table 13.3 does not name that case.* | FLOW-02, FLOW-03, FLOW-05, FLOW-13 | today: a, b; later: c (`activity-default`) | `incl-split-every-true`, `incl-split-only-true`, `incl-split-default-cond-true`, `incl-split-uncond` |
+| 8.4.13-14 | 96 | The default Sequence … are false). | rule | The default flow is taken only if none of the other outgoing flows is valid, that is, all their conditions are false. *A flow without a condition is not 'not valid'; Table 13.3 does not name that case.* | FLOW-02, FLOW-03, FLOW-05, FLOW-13 | today: a, b; later: c (`activity-default`) | `incl-split-every-true`, `incl-split-only-true`, `incl-split-default-cond-true`, `incl-split-uncond`, `xor-later-true`, `xor-uncond` |
 | 8.4.13-15 | 96 | A default outgoing … Figure 8.34). | constraint | A default flow is drawn with a slash. | MODEL-02 | no: not-execution |  |
 | 8.4.13-16 | 96 | The Sequence Flow … Table 8.44). | context | Inheritance of the element. |  |  |  |
 | 8.4.13-17 | 96 | Table 8.51 presents … Flow element. | context | Pointer to the attribute table. |  |  |  |
@@ -428,8 +428,8 @@ p. 426; complete.
 
 | Sentence | Page | Opens … closes | Kind | Gist (our words) | Rows | Test | Cases |
 |---|---|---|---|---|---|---|---|
-| 13.2-01 | 426 | A Process is … Events occurs. | rule | A process is instantiated when one of its start events occurs. | FLOW-01, EVT-01 | today: a; later: b (`message-events`) |  |
-| 13.2-02 | 426 | Each occurrence of … Start Events. | rule | Every occurrence of a start event creates a new instance, unless the start event takes part in a conversation with other start events. *Today: one start gives one instance. The harness starts each case once; a second start and the conversation need more.* | FLOW-01, EVT-01 | today: a; later: b (`several-instances`), c (`message-events`, `collaboration`) |  |
+| 13.2-01 | 426 | A Process is … Events occurs. | rule | A process is instantiated when one of its start events occurs. | FLOW-01, EVT-01 | today: a; later: b (`message-events`) | `start-instance` |
+| 13.2-02 | 426 | Each occurrence of … Start Events. | rule | Every occurrence of a start event creates a new instance, unless the start event takes part in a conversation with other start events. *Today: one start gives one instance. The harness starts each case once; a second start and the conversation need more.* | FLOW-01, EVT-01 | today: a; later: b (`several-instances`), c (`message-events`, `collaboration`) | `start-instance` |
 | 13.2-03 | 426 | In that case, … Event occurrence. | rule | In a conversation a new instance is created only if none exists for it yet. | EVT-02, EVT-43 | needs `message-events`, `collaboration` |  |
 | 13.2-04 | 426 | Subsequent Start Events … Process instance. | rule | Later start events with the same correlation are routed to the existing instance. | EVT-02, EVT-43 | needs `message-events`, `collaboration` |  |
 | 13.2-05 | 426 | Note that a … Sequence Flows. | constraint | A global process has no empty start event and no gateway or activity without incoming flows. *As printed the sentence forbids a none start event in a global process, which the rest of the clause presupposes, and clause 13.3.1 instantiates an activity without incoming flows.* | FLOW-14 | no: unclear |  |
@@ -445,12 +445,12 @@ p. 426; complete.
 | 13.2-15 | 426 | Note that two … to occur. | rule | Start events are alternatives: an instance started by one does not wait for another. *Two start events need two different triggers. How a process with two none start events is started is each engine's own. Clause 13.5.6 asks, for completion, that all start events have been triggered; the two do not obviously agree.* | FLOW-01, EVT-07 | needs `message-events` |  |
 | 13.2-16 | 426 | Note that there … Event-Based Gateways. | permission | Several instantiating parallel event gateways are allowed. |  |  |  |
 | 13.2-17 | 426 | This allows the … so forth. | context | What that is for. |  |  |  |
-| 13.2-18 | 426 | Each Start Event … Process elements. | rule | A start event that occurs puts a token on its outgoing flows, which is then followed. | FLOW-01, EVT-01 | today: a, b |  |
-| 13.2-19 | 426 | A Process instance … conditions hold: | rule | An instance is completed if and only if the three conditions that follow hold. Read here as the 'if': when they hold, it is completed. | FLOW-01, FLOW-12, FLOW-16 | today: a |  |
+| 13.2-18 | 426 | Each Start Event … Process elements. | rule | A start event that occurs puts a token on its outgoing flows, which is then followed. | FLOW-01, EVT-01 | today: a, b | `start-instance`, `start-several-flows` |
+| 13.2-19 | 426 | A Process instance … conditions hold: | rule | An instance is completed if and only if the three conditions that follow hold. Read here as the 'if': when they hold, it is completed. | FLOW-01, FLOW-12, FLOW-16 | today: a | `start-instance`, `completion-last-token` |
 | 13.2-20 | 426 | If the instance … have occurred. | rule | Condition 1: after an instantiating parallel gateway all its events have occurred. | FLOW-09, FLOW-16 | needs `event-gateway`, `message-events` |  |
-| 13.2-21 | 426 | There is no … Process instance. | rule | Condition 2: no token is left in the instance. | FLOW-12, FLOW-16 | today: a |  |
-| 13.2-22 | 426 | No Activity of … still active. | rule | Condition 3: no activity of the process is still active. | FLOW-16 | today: a; later: b (`event-subprocess`, `multi-instance`) |  |
-| 13.2-23 | 426 | For a Process … Sequence Flows. | rule | To complete, every token reaches an end node, a node without outgoing flows. | FLOW-12, FLOW-16, EVT-33 | today: a, b |  |
+| 13.2-21 | 426 | There is no … Process instance. | rule | Condition 2: no token is left in the instance. | FLOW-12, FLOW-16 | today: a | `completion-token-left` |
+| 13.2-22 | 426 | No Activity of … still active. | rule | Condition 3: no activity of the process is still active. | FLOW-16 | today: a; later: b (`event-subprocess`, `multi-instance`) | `completion-last-token` |
+| 13.2-23 | 426 | For a Process … Sequence Flows. | rule | To complete, every token reaches an end node, a node without outgoing flows. | FLOW-12, FLOW-16, EVT-33 | today: a, b | `completion-last-token`, `completion-node-without-outgoing` |
 | 13.2-24 | 426 | A token reaching … so on. | rule | A token that reaches an end event triggers the behaviour of the event's type. *A none end event has no behaviour of its own.* | EVT-34, EVT-37 | needs `message-events`, `signal-events` |  |
 | 13.2-25 | 426 | If a token … abnormally terminated. | rule | A terminate end event terminates the whole process. | EVT-38 | needs `terminate-end` |  |
 
@@ -477,18 +477,18 @@ p. 427; complete.
 | 13.3.1-05 | 427 | A token is … being performed. | context | A token is a theoretical concept. |  |  |  |
 | 13.3.1-06 | 427 | The behavior of … the Process. | context | Behaviour is described through tokens. |  |  |  |
 | 13.3.1-07 | 427 | However, modeling and … of token. | permission | A tool need not implement tokens. |  |  |  |
-| 13.3.1-08 | 427 | Uncontrolled flow means … Sequence Flows. | rule | Every token that arrives on any incoming flow enables the activity by itself. | FLOW-11, FLOW-15 | today: a, b |  |
+| 13.3.1-08 | 427 | Uncontrolled flow means … Sequence Flows. | rule | Every token that arrives on any incoming flow enables the activity by itself. | FLOW-11, FLOW-15 | today: a, b | `activity-merge` |
 | 13.3.1-09 | 427 | The presence of … exclusive gateway. | rule | Several incoming flows of an activity behave as an exclusive gateway. | FLOW-11, FLOW-15 | today, as 13.3.1-08 |  |
 | 13.3.1-10 | 427 | If the flow … semantic ambiguities. | context | Advice to the modeller: use a gateway to control the flow. |  |  |  |
-| 13.3.1-11 | 427 | If an Activity … is instantiated. | rule | An activity without incoming flows is instantiated together with its process or sub-process. | FLOW-01 | today: a; later: b (`subprocess`) |  |
+| 13.3.1-11 | 427 | If an Activity … is instantiated. | rule | An activity without incoming flows is instantiated together with its process or sub-process. | FLOW-01 | today: a; later: b (`subprocess`) | `activity-without-incoming` |
 | 13.3.1-12 | 427 | Exceptions to this … instantiation behavior. | rule | Compensation activities are excepted. | ACT-20 | needs `compensation` |  |
 | 13.3.1-13 | 427 | Activities can also … Sequence Flows. | context | Introduction. |  |  |  |
-| 13.3.1-14 | 427 | If an Activity … Completed state. | rule | When an activity completes, each of its outgoing flows receives a token. | FLOW-11, FLOW-15 | today: a |  |
+| 13.3.1-14 | 427 | If an Activity … Completed state. | rule | When an activity completes, each of its outgoing flows receives a token. | FLOW-11, FLOW-15 | today: a | `activity-split` |
 | 13.3.1-15 | 427 | Semantics for token … defined below. | context | Pointer. |  |  |  |
 | 13.3.1-16 | 427 | Thus, multiple outgoing … parallel split. | rule | Several outgoing flows of an activity behave as a parallel split. | FLOW-11, FLOW-15 | today, as 13.3.1-14 |  |
-| 13.3.1-17 | 427 | Multiple outgoing Sequence … inclusive split. | rule | Several conditional outgoing flows of an activity behave as an inclusive split. | FLOW-02, FLOW-11, FLOW-15 | today: a, b, c |  |
-| 13.3.1-18 | 427 | A mix of … Figure 13.1. | rule | Flows with and without conditions together behave as a parallel and an inclusive split combined. *Figure 13.1 is not listed.* | FLOW-02, FLOW-15 | today: a, b |  |
-| 13.3.1-19 | 427 | If the Activity … then applied. | rule | An activity without outgoing flows ends without producing a token; the container's termination rules then apply. | FLOW-16 | today: a |  |
+| 13.3.1-17 | 427 | Multiple outgoing Sequence … inclusive split. | rule | Several conditional outgoing flows of an activity behave as an inclusive split. | FLOW-02, FLOW-11, FLOW-15 | today: a, b, c | `activity-cond-both-true`, `activity-cond-one-true`, `activity-cond-none-true` |
+| 13.3.1-18 | 427 | A mix of … Figure 13.1. | rule | Flows with and without conditions together behave as a parallel and an inclusive split combined. *Figure 13.1 is not listed.* | FLOW-02, FLOW-15 | today: a, b | `activity-mixed-true`, `activity-mixed-false` |
+| 13.3.1-19 | 427 | If the Activity … then applied. | rule | An activity without outgoing flows ends without producing a token; the container's termination rules then apply. | FLOW-16 | today: a | `completion-node-without-outgoing` |
 | 13.3.1-20 | 427 | Token movement across … timing constraints. | permission | A token may take any time to cross a flow. |  |  |  |
 | 13.3.1-21 | 427 | A token might … Sequence Flow. | context | Explanation. |  |  |  |
 | 13.3.1-22 | 427 | If the isImmediate … Sequence Flow. | permission | With isImmediate false, activities outside the model may run while the token crosses the flow. |  |  |  |
@@ -505,7 +505,7 @@ pp. 428–430; complete. Figure 13.2, the state diagram of the lifecycle, is par
 | 13.3.2-03 | 428 | An Activity, regardless … operational semantics. | context | An activity has a lifecycle. |  |  |  |
 | 13.3.2-04 | 428 | The lifecycle, described … the states. | context | Pointer to Figure 13.2, which is not listed. |  |  |  |
 | 13.3.2-05 | 429 | The lifecycle of … as follows: | context | Introduces the lifecycle. |  |  |  |
-| 13.3.2-06 | 429 | An Activity is … the Activity. | rule | An activity is Ready when the required number of tokens is available. *Seen only as: the activity is entered when a token arrives.* | ACT-21 | today: a; later: b (`quantities`) |  |
+| 13.3.2-06 | 429 | An Activity is … the Activity. | rule | An activity is Ready when the required number of tokens is available. *Seen only as: the activity is entered when a token arrives.* | ACT-21 | today: a; later: b (`quantities`) | `task-completes` |
 | 13.3.2-07 | 429 | The REQUIRED number … attribute StartQuantity. | rule | StartQuantity gives the required number of tokens. | ACT-21 | needs `quantities` |  |
 | 13.3.2-08 | 429 | If the Activity … the behavior. | rule | Several incoming flows imply an exclusive gateway. | FLOW-11, FLOW-15, ACT-21 | today, as 13.3.1-08 |  |
 | 13.3.2-09 | 429 | When some data … Active state. | rule | The activity goes from Ready to Active when an input set becomes available. | ACT-21, DATA-04 | needs `data` |  |
@@ -532,12 +532,12 @@ pp. 428–430; complete. Figure 13.2, the state diagram of the lifecycle, is par
 | 13.3.2-30 | 429 | The state Completing … the Activity. | rule | No further processing steps are allowed in Completing. | ACT-21 | needs `subprocess`, `event-subprocess`, `timer-events` |  |
 | 13.3.2-31 | 429 | For example, new … state Active. | permission | New non-interrupting handlers may start while the activity is Active. |  |  |  |
 | 13.3.2-32 | 429 | However, once in … new ones. | rule | In Completing running handlers finish and no new one starts. | ACT-09, ACT-21 | needs `subprocess`, `event-subprocess`, `timer-events` |  |
-| 13.3.2-33 | 429 | An Activity’s execution … interrupting Event). | rule | An interrupting event or event sub-process interrupts the activity: Failing for an error, Terminating otherwise. *Today: an interrupting boundary timer ends a waiting task. The states are not visible.* | ACT-21, EVT-21 | today: a; later: b (`error-events`), c (`event-subprocess`) |  |
+| 13.3.2-33 | 429 | An Activity’s execution … interrupting Event). | rule | An interrupting event or event sub-process interrupts the activity: Failing for an error, Terminating otherwise. *Today: an interrupting boundary timer ends a waiting task. The states are not visible.* | ACT-21, EVT-21 | today: a; later: b (`error-events`), c (`event-subprocess`) | `boundary-interrupting` |
 | 13.3.2-34 | 429 | All nested Activities … are terminated. | rule | The nested activities and the non-interrupting event sub-processes are terminated. *As printed, activities in Ready or Active are excepted along with those in a final state. That is a question of reading.* | ACT-21 | needs `subprocess` |  |
 | 13.3.2-35 | 429 | The data context … is invoked. | rule | The activity's data stays available to an interrupting event sub-process. | ACT-09, ACT-21 | needs `subprocess`, `event-subprocess`, `variables` |  |
 | 13.3.2-36 | 429 | The data context … final state. | rule | The data is released when the event sub-process has ended. | ACT-09 | no: not-observable |  |
-| 13.3.2-37 | 429 | After all completion … to Completed. | rule | With all completion dependencies met the activity is Completed. *Seen only as: the outgoing flows are taken.* | ACT-21 | today: a |  |
-| 13.3.2-38 | 429 | The outgoing Sequence … on it. | rule | The outgoing flows become active; CompletionQuantity tokens are placed. | ACT-21, FLOW-02 | today: a; later: b (`quantities`) |  |
+| 13.3.2-37 | 429 | After all completion … to Completed. | rule | With all completion dependencies met the activity is Completed. *Seen only as: the outgoing flows are taken.* | ACT-21 | today: a | `task-completes` |
+| 13.3.2-38 | 429 | The outgoing Sequence … on it. | rule | The outgoing flows become active; CompletionQuantity tokens are placed. | ACT-21, FLOW-02 | today: a; later: b (`quantities`) | `task-completes` |
 | 13.3.2-39 | 429 | If there is … Parallel Gateway. | rule | Several outgoing flows behave like an implicit parallel gateway. | FLOW-11, FLOW-15, ACT-21 | today, as 13.3.1-14 |  |
 | 13.3.2-40 | 429 | Upon completion, also … as follows. | context | Introduction. |  |  |  |
 | 13.3.2-41 | 429 | All OutputSets are … in order. | rule | Output sets are checked in order. | DATA-04 | needs `data` |  |
@@ -597,9 +597,9 @@ p. 434; complete.
 |---|---|---|---|---|---|---|---|
 | 13.4.1-01 | 434 | On the one … (merging behavior). | context | The gateway synchronises concurrent branches. |  |  |  |
 | 13.4.1-02 | 434 | On the other … (branching behavior). | context | The gateway creates concurrent branches. |  |  |  |
-| 13.4.1-03 | 434, Table 13.1 | The Parallel Gateway … Sequence Flow. | rule | The gateway is activated when every incoming flow has at least one token. | FLOW-04 | today: a, b |  |
-| 13.4.1-04 | 434, Table 13.1 | The Parallel Gateway … Sequence Flow. | rule | It consumes exactly one token from each incoming flow and produces exactly one on each outgoing flow. | FLOW-04 | today: a, b |  |
-| 13.4.1-05 | 434, Table 13.1 | If there are … the Gateway. | rule | Further tokens on an incoming flow stay there. | FLOW-04 | today: a, b |  |
+| 13.4.1-03 | 434, Table 13.1 | The Parallel Gateway … Sequence Flow. | rule | The gateway is activated when every incoming flow has at least one token. | FLOW-04 | today: a, b | `par-join-waits` |
+| 13.4.1-04 | 434, Table 13.1 | The Parallel Gateway … Sequence Flow. | rule | It consumes exactly one token from each incoming flow and produces exactly one on each outgoing flow. | FLOW-04 | today: a, b | `par-join-waits`, `par-split` |
+| 13.4.1-05 | 434, Table 13.1 | If there are … the Gateway. | rule | Further tokens on an incoming flow stay there. | FLOW-04 | today: a, b | `par-join-excess` |
 | 13.4.1-06 | 434, Table 13.1 | The Parallel Gateway … any exception. | rule | The parallel gateway throws no exception. *No finite set of cases shows that something never happens.* | FLOW-04 | no: not-observable |  |
 | 13.4.1-07 | 434, Table 13.1 | Parallel Split (WCP-2) … Synchronization (WCP-3) | context | The workflow patterns the gateway supports. |  |  |  |
 
@@ -611,12 +611,12 @@ p. 435; complete.
 |---|---|---|---|---|---|---|---|
 | 13.4.2-01 | 435 | The Exclusive Gateway … (merging behavior). | context | Incoming branches pass through. |  |  |  |
 | 13.4.2-02 | 435 | Further on, each … (branching behavior). | context | Each activation takes exactly one outgoing branch. |  |  |  |
-| 13.4.2-03 | 435, Table 13.2 | Each token arriving … Sequence Flows. | rule | Every arriving token activates the gateway and is routed to exactly one outgoing flow. | FLOW-03 | today: a, b |  |
+| 13.4.2-03 | 435, Table 13.2 | Each token arriving … Sequence Flows. | rule | Every arriving token activates the gateway and is routed to exactly one outgoing flow. | FLOW-03 | today: a, b | `xor-later-true`, `xor-first-true`, `xor-merge` |
 | 13.4.2-04 | 435, Table 13.2 | In order to … in order. | rule | The conditions are evaluated in order. *Seen through which of two true conditions wins.* | FLOW-03 | today, as 13.4.2-05 |  |
-| 13.4.2-05 | 435, Table 13.2 | The first condition … sent to. | rule | The first true condition decides the flow. | FLOW-03 | today: a, b |  |
+| 13.4.2-05 | 435, Table 13.2 | The first condition … sent to. | rule | The first true condition decides the flow. | FLOW-03 | today: a, b | `xor-later-true`, `xor-first-true` |
 | 13.4.2-06 | 435, Table 13.2 | No more conditions … henceforth evaluated. | rule | No further condition is evaluated. | FLOW-03 | no: not-observable |  |
-| 13.4.2-07 | 435, Table 13.2 | If and only … Sequence Flow. | rule | The default flow is taken if and only if no condition is true. | FLOW-03, FLOW-13 | today: a, b |  |
-| 13.4.2-08 | 435, Table 13.2 | In case all … is thrown. | rule | With all conditions false and no default flow an exception is thrown. *What an exception looks like from outside is not said.* | FLOW-03, FLOW-13 | today: a |  |
+| 13.4.2-07 | 435, Table 13.2 | If and only … Sequence Flow. | rule | The default flow is taken if and only if no condition is true. | FLOW-03, FLOW-13 | today: a, b | `xor-later-true`, `xor-default` |
+| 13.4.2-08 | 435, Table 13.2 | In case all … is thrown. | rule | With all conditions false and no default flow an exception is thrown. *What an exception looks like from outside is not said.* | FLOW-03, FLOW-13 | today: a | `xor-no-route` |
 | 13.4.2-09 | 435, Table 13.2 | The exclusive gateway … been specified. | rule | The same, under 'Exception Issues'. | FLOW-03, FLOW-13 | today, as 13.4.2-08 |  |
 | 13.4.2-10 | 435, Table 13.2 | Exclusive Choice (WCP-4) … Multi-Merge (WCP-8) | context | The workflow patterns the gateway supports. |  |  |  |
 
@@ -628,9 +628,9 @@ pp. 435–436; complete.
 |---|---|---|---|---|---|---|---|
 | 13.4.3-01 | 435 | The Inclusive Gateway … (merging behavior). | context | The gateway synchronises a subset of the incoming branches. |  |  |  |
 | 13.4.3-02 | 435 | Further on, each … (branching behavior). | context | Each firing creates threads on a subset of the outgoing branches. |  |  |  |
-| 13.4.3-03 | 436, Table 13.3 | The Inclusive Gateway … Inclusive Gateway. | rule | The gateway is activated if an incoming flow has a token and no token elsewhere can reach an empty incoming flow without also being able to reach one that has a token; paths through the gateway do not count. *One sentence with a nested list. Whether a waiting activity counts as a token, and whether a boundary event is on a path, are readings (ADR-0572).* | FLOW-05, FLOW-06 | today: a, b, c, d, e, f, g | `incl-join-unreachable`, `incl-join-pathrule-occupied`, `incl-join-pathrule-empty`, `incl-join-cycle`, `incl-join-boundary-not-taken`, `incl-join-boundary-taken` |
-| 13.4.3-04 | 436, Table 13.3 | Upon execution, a … a token. | rule | One token is consumed from each incoming flow that has one. | FLOW-05 | today: a, b |  |
-| 13.4.3-05 | 436, Table 13.3 | A token will … Sequence Flows. | rule | A token is produced on some of the outgoing flows. | FLOW-05 | today: a | `incl-join-unreachable`, `incl-join-pathrule-occupied`, `incl-join-pathrule-empty`, `incl-join-boundary-not-taken`, `incl-join-boundary-taken` |
+| 13.4.3-03 | 436, Table 13.3 | The Inclusive Gateway … Inclusive Gateway. | rule | The gateway is activated if an incoming flow has a token and no token elsewhere can reach an empty incoming flow without also being able to reach one that has a token; paths through the gateway do not count. *One sentence with a nested list. Whether a waiting activity counts as a token, and whether a boundary event is on a path, are readings (ADR-0572).* | FLOW-05, FLOW-06 | today: a, b, c, d, e, f, g | `incl-join-unreachable`, `incl-join-pathrule-occupied`, `incl-join-pathrule-empty`, `incl-join-cycle`, `incl-join-boundary-not-taken`, `incl-join-boundary-taken`, `incl-join-waits`, `incl-join-two-on-one-flow` |
+| 13.4.3-04 | 436, Table 13.3 | Upon execution, a … a token. | rule | One token is consumed from each incoming flow that has one. | FLOW-05 | today: a, b | `incl-join-waits`, `incl-join-two-on-one-flow` |
+| 13.4.3-05 | 436, Table 13.3 | A token will … Sequence Flows. | rule | A token is produced on some of the outgoing flows. | FLOW-05 | today: a | `incl-join-unreachable`, `incl-join-pathrule-occupied`, `incl-join-pathrule-empty`, `incl-join-boundary-not-taken`, `incl-join-boundary-taken`, `incl-join-waits`, `incl-join-two-on-one-flow` |
 | 13.4.3-06 | 436, Table 13.3 | In order to … are evaluated. | rule | All conditions on the outgoing flows are evaluated. *That a condition was evaluated is not visible; its effect is in the next sentences.* | FLOW-05 | no: not-observable |  |
 | 13.4.3-07 | 436, Table 13.3 | The evaluation does … certain order. | permission | The order of evaluation is free. |  |  |  |
 | 13.4.3-08 | 436, Table 13.3 | For every condition … Sequence Flow. | rule | Every flow whose condition is true gets a token. | FLOW-05 | today: a, b | `incl-split-every-true`, `incl-split-only-true` |
@@ -653,7 +653,7 @@ pp. 439–440; complete.
 
 | Sentence | Page | Opens … closes | Kind | Gist (our words) | Rows | Test | Cases |
 |---|---|---|---|---|---|---|---|
-| 13.5.1-01 | 439 | For single Start … Event occurs. | rule | Each occurrence of a single start event starts a new instance. *The harness starts each case once.* | EVT-01 | today: a; later: b (`several-instances`) |  |
+| 13.5.1-01 | 439 | For single Start … Event occurs. | rule | Each occurrence of a single start event starts a new instance. *The harness starts each case once.* | EVT-01 | today: a; later: b (`several-instances`) | `start-instance` |
 | 13.5.1-02 | 439 | Sequence Flows leaving … as usual. | rule | The flows leaving the start event are then followed. | EVT-01 | today, as 13.2-18 |  |
 | 13.5.1-03 | 439 | If the Start … Event occurrence. | rule | In a conversation with other start events a new instance is created only if none exists for it. | EVT-02, EVT-43 | needs `message-events`, `collaboration` |  |
 | 13.5.1-04 | 440 | A Process can … Event-Based Gateway. | rule | An event-based gateway can start a process. | FLOW-09 | needs `event-gateway`, `message-events` |  |
@@ -668,9 +668,9 @@ p. 440; complete.
 
 | Sentence | Page | Opens … closes | Kind | Gist (our words) | Rows | Test | Cases |
 |---|---|---|---|---|---|---|---|
-| 13.5.3-01 | 440 | For boundary Events, … Event occurrence. | rule | The occurrence of a boundary event is consumed first. *Seen only as: the boundary flow is taken once per occurrence.* | EVT-21, EVT-22 | today: a |  |
-| 13.5.3-02 | 440 | If the cancelActivity … Error Events). | rule | With cancelActivity set the activity is cancelled; otherwise it continues. | EVT-21, EVT-22, ACT-21 | today: a, b; later: c (`multi-instance`), d (`error-events`, `expect-refusal`) |  |
-| 13.5.3-03 | 440 | Execution then follows … boundary Event. | rule | Execution follows the flow of the boundary event. | EVT-21, EVT-22 | today: a |  |
+| 13.5.3-01 | 440 | For boundary Events, … Event occurrence. | rule | The occurrence of a boundary event is consumed first. *Seen only as: the boundary flow is taken once per occurrence.* | EVT-21, EVT-22 | today: a | `boundary-interrupting`, `boundary-non-interrupting` |
+| 13.5.3-02 | 440 | If the cancelActivity … Error Events). | rule | With cancelActivity set the activity is cancelled; otherwise it continues. | EVT-21, EVT-22, ACT-21 | today: a, b; later: c (`multi-instance`), d (`error-events`, `expect-refusal`) | `boundary-interrupting`, `boundary-non-interrupting` |
+| 13.5.3-03 | 440 | Execution then follows … boundary Event. | rule | Execution follows the flow of the boundary event. | EVT-21, EVT-22 | today: a | `boundary-interrupting`, `boundary-non-interrupting` |
 | 13.5.3-04 | 440 | For boundary Message … clause 13.3.3). | rule | A boundary message event correlates like a receive task. | EVT-23 | needs `message-events` |  |
 
 ### 13.5.6 End Events
@@ -681,7 +681,7 @@ p. 443; complete. The last clause of chapter 13; listed up to the heading of cha
 |---|---|---|---|---|---|---|---|
 | 13.5.6-01 | 443 | For a “terminate” … are affected. | rule | A terminate end event terminates the process; other instances are not affected. | EVT-38 | needs `terminate-end` |  |
 | 13.5.6-02 | 443 | For all other … so on. | rule | For other end events the behaviour of the event's type is performed. *A none end event has no behaviour of its own.* | EVT-34, EVT-37 | needs `message-events`, `signal-events` |  |
-| 13.5.6-03 | 443 | The Process instance … conditions hold: | rule | The instance is then completed if and only if the two conditions that follow hold. Read here as the 'if'. | EVT-33, FLOW-16 | today: a |  |
+| 13.5.6-03 | 443 | The Process instance … conditions hold: | rule | The instance is then completed if and only if the two conditions that follow hold. Read here as the 'if'. | EVT-33, FLOW-16 | today: a | `completion-last-token` |
 | 13.5.6-04 | 443 | All start nodes … been visited. | rule | Condition 1: all start nodes of the process have been visited. *Clause 13.2 calls start events alternatives; the two do not obviously agree. A second start event needs its own trigger.* | EVT-33, EVT-07, FLOW-16 | needs `message-events` |  |
 | 13.5.6-05 | 443 | More precisely, all … been triggered. | rule | That is: all start events were triggered, and one event of every starting event-based gateway. | EVT-07, FLOW-09, FLOW-16 | needs `message-events`, `event-gateway` |  |
 | 13.5.6-06 | 443 | There is no … Process instance. | rule | Condition 2: no token is left in the instance. | EVT-33, FLOW-16 | today, as 13.2-21 |  |

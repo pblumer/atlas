@@ -12,14 +12,14 @@ and it is not a ranking. Read the limits below before quoting a cell.
 
 | Engine | Version | Runtime | Measured on |
 |---|---|---|---|
-| atlas (this repository) | commit 7cb0e3ab5659 | in-process engine, conformance driver | 2026-12-04 |
+| atlas (this repository) | commit 761cfa2a931f | in-process engine, conformance driver | 2026-12-04 |
 | bpmn-engine (paed01) | 26.0.6 (bpmn-elements 18.1.2) | Node.js 22.23.4 | 2026-12-04 |
 | Camunda 7 (camunda-engine) | 7.24.0 | Java 21.0.12.1 | 2026-12-04 |
 | Zeebe (zeebe-process-test-engine) | 8.9.31 | Java 21.0.12.1 | 2026-12-04 |
 | Flowable (flowable-engine) | 8.0.0.0 | Java 21.0.12.1 | 2026-12-04 |
 | jBPM 7 (jbpm-bpmn2) | 7.74.1.Final | Java 17.0.21.1 | 2026-12-04 |
 
-- **Cases:** 13. **Register rows with at least one case:** 3 of 105.
+- **Cases:** 40. **Register rows with at least one case:** 16 of 105.
 - A cell speaks for the cases listed under it and for nothing else. A row whose cases all conform is
   not thereby supported in full; a row without a case is not thereby unsupported.
 
@@ -49,9 +49,22 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 
 | Row | Title | Cases | Situations | atlas | bpmn-engine | Camunda 7 | Zeebe | Flowable | jBPM |
 |---|---|---|---|---|---|---|---|---|---|
-| FLOW-05 | Inclusive choice/synchronizing merge | 12 | 15 of 19 | 9 / 3 / 0 | 10 / 2 / 0 | 10 / 2 / 0 | 6 / 6 / 0 | 10 / 2 / 0 | 9 / 2 / 1 |
+| FLOW-01 | Process and explicit creation; none start/end | 3 | 6 of 6 | 2 / 0 / 1 | 3 / 0 / 0 | 2 / 0 / 1 | 2 / 0 / 1 | 2 / 1 / 0 | 2 / 0 / 1 |
+| FLOW-02 | Sequence flow, conditions, defaults | 8 | 9 of 9 | 5 / 3 / 0 | 7 / 1 / 0 | 7 / 0 / 1 | 4 / 4 / 0 | 8 / 0 / 0 | 5 / 2 / 1 |
+| FLOW-03 | Exclusive choice and simple merge | 6 | 9 of 9 | 5 / 1 / 0 | 6 / 0 / 0 | 5 / 0 / 1 | 3 / 3 / 0 | 6 / 0 / 0 | 5 / 0 / 1 |
+| FLOW-04 | Parallel split and synchronizing join | 3 | 6 of 6 | 3 / 0 / 0 | 2 / 1 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 2 / 1 / 0 | 3 / 0 / 0 |
+| FLOW-05 | Inclusive choice/synchronizing merge | 14 | 19 of 19 | 11 / 3 / 0 | 11 / 3 / 0 | 11 / 3 / 0 | 7 / 7 / 0 | 11 / 3 / 0 | 10 / 3 / 1 |
 | FLOW-06 | Cyclic or unstructured inclusive join | 1 | 1 of 1 | 1 / 0 / 0 | 0 / 1 / 0 | 0 / 1 / 0 | 1 / 0 / 0 | 0 / 1 / 0 | 0 / 1 / 0 |
-| FLOW-13 | Gateway default-flow and no-match failure | 5 | 8 of 11 | 4 / 1 / 0 | 5 / 0 / 0 | 5 / 0 / 0 | 3 / 2 / 0 | 5 / 0 / 0 | 4 / 0 / 1 |
+| FLOW-11 | Multiple incoming/outgoing flows without gateways | 5 | 6 of 6 | 3 / 2 / 0 | 4 / 1 / 0 | 5 / 0 / 0 | 3 / 2 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
+| FLOW-12 | Unstructured cycles and process completion | 3 | 4 of 4 | 3 / 0 / 0 | 2 / 1 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 2 / 0 / 1 |
+| FLOW-13 | Gateway default-flow and no-match failure | 9 | 11 of 11 | 7 / 2 / 0 | 9 / 0 / 0 | 8 / 0 / 1 | 5 / 4 / 0 | 9 / 0 / 0 | 7 / 0 / 2 |
+| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 7 | 8 of 8 | 4 / 3 / 0 | 6 / 1 / 0 | 7 / 0 / 0 | 4 / 3 / 0 | 7 / 0 / 0 | 5 / 2 / 0 |
+| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | 3 | 7 of 7 | 3 / 0 / 0 | 2 / 1 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 2 / 0 / 1 |
+| ACT-21 | Activity lifecycle, boundary interruption, nested termination | 5 | 9 of 9 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 | 5 / 0 / 0 |
+| EVT-01 | None Start | 2 | 5 of 5 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
+| EVT-21 | Boundary Timer interrupting | 1 | 4 of 4 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
+| EVT-22 | Boundary Timer non-interrupting, recurring | 1 | 3 of 3 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
+| EVT-33 | End None | 3 | 4 of 4 | 3 / 0 / 0 | 2 / 1 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 2 / 0 / 1 |
 
 ## Cases
 
@@ -70,6 +83,33 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 | [`incl-join-cycle`](#incl-join-cycle) | FLOW-06 | reading | conforms | **deviates** | **deviates** | conforms | **deviates** | **deviates** |
 | [`incl-join-boundary-not-taken`](#incl-join-boundary-not-taken) | FLOW-05 | reading | **deviates** | conforms | conforms | **deviates** | conforms | conforms |
 | [`incl-join-boundary-taken`](#incl-join-boundary-taken) | FLOW-05 | reading | **deviates** | conforms | conforms | **deviates** | conforms | conforms |
+| [`start-instance`](#start-instance) | FLOW-01, EVT-01 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`start-several-flows`](#start-several-flows) | FLOW-01, EVT-01 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`activity-without-incoming`](#activity-without-incoming) | FLOW-01 | text | refused | conforms | refused | refused | **deviates** | refused |
+| [`task-completes`](#task-completes) | ACT-21, FLOW-02 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`xor-later-true`](#xor-later-true) | FLOW-03, FLOW-13, FLOW-02 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`xor-first-true`](#xor-first-true) | FLOW-03 | reading | conforms | conforms | conforms | **deviates** | conforms | conforms |
+| [`xor-default`](#xor-default) | FLOW-03, FLOW-13 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`xor-no-route`](#xor-no-route) | FLOW-03, FLOW-13 | reading | **deviates** | conforms | conforms | **deviates** | conforms | conforms |
+| [`xor-uncond`](#xor-uncond) | FLOW-03, FLOW-13, FLOW-02 | text | conforms | conforms | refused | **deviates** | conforms | refused |
+| [`xor-merge`](#xor-merge) | FLOW-03 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`par-join-waits`](#par-join-waits) | FLOW-04 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`par-split`](#par-split) | FLOW-04 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`par-join-excess`](#par-join-excess) | FLOW-04 | text | conforms | **deviates** | conforms | conforms | **deviates** | conforms |
+| [`incl-join-waits`](#incl-join-waits) | FLOW-05 | reading | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`incl-join-two-on-one-flow`](#incl-join-two-on-one-flow) | FLOW-05 | reading | conforms | **deviates** | **deviates** | **deviates** | **deviates** | **deviates** |
+| [`activity-merge`](#activity-merge) | FLOW-11, FLOW-15, ACT-21 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`activity-split`](#activity-split) | FLOW-11, FLOW-15, ACT-21 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`activity-cond-both-true`](#activity-cond-both-true) | FLOW-02, FLOW-11, FLOW-15 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`activity-cond-one-true`](#activity-cond-one-true) | FLOW-02, FLOW-11, FLOW-15 | text | **deviates** | conforms | conforms | **deviates** | conforms | conforms |
+| [`activity-cond-none-true`](#activity-cond-none-true) | FLOW-02, FLOW-11, FLOW-15 | reading | **deviates** | **deviates** | conforms | **deviates** | conforms | conforms |
+| [`activity-mixed-true`](#activity-mixed-true) | FLOW-02, FLOW-15 | text | conforms | conforms | conforms | conforms | conforms | **deviates** |
+| [`activity-mixed-false`](#activity-mixed-false) | FLOW-02, FLOW-15 | text | **deviates** | conforms | conforms | **deviates** | conforms | **deviates** |
+| [`completion-token-left`](#completion-token-left) | FLOW-12, FLOW-16, EVT-33 | text | conforms | **deviates** | conforms | conforms | conforms | conforms |
+| [`completion-last-token`](#completion-last-token) | FLOW-12, FLOW-16, EVT-33 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`completion-node-without-outgoing`](#completion-node-without-outgoing) | FLOW-12, FLOW-16, EVT-33 | text | conforms | conforms | conforms | conforms | conforms | refused |
+| [`boundary-interrupting`](#boundary-interrupting) | EVT-21, ACT-21 | text | conforms | conforms | conforms | conforms | conforms | conforms |
+| [`boundary-non-interrupting`](#boundary-non-interrupting) | EVT-22, ACT-21 | text | conforms | conforms | conforms | conforms | conforms | conforms |
 
 ## Case details
 
@@ -323,9 +363,523 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 | Flowable | conforms | waiting: after=1; not ended<br>end: after=2; ended |
 | jBPM | conforms | waiting: after=1; not ended<br>end: after=2; ended |
 
+### start-instance
+
+**Start: the start event creates an instance, whose token follows the flow.** Rows: FLOW-01, EVT-01. Model: [`models/start-wait.bpmn`](models/start-wait.bpmn). Steps: observe started; complete w; observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.2 (p. 426): "A Process is instantiated when one of its Start Events occurs."
+- **Situations shown:** 13.2-01.a, 13.2-02.a, 13.2-18.a, 13.5.1-01.a, 13.2-19.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** Starting the process is the occurrence of its start event: an instance exists and its token has followed the flow into w, which waits. When w is completed the token reaches the end event; no token and no active activity is left, and the instance is completed.
+- **Expected:** started: w=1, end=0, not ended; end: w=1, end=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | started: w=1, end=0; not ended<br>end: w=1, end=1; ended |
+| bpmn-engine | conforms | started: w=1, end=0; not ended<br>end: w=1, end=1; ended |
+| Camunda 7 | conforms | started: w=1, end=0; not ended<br>end: w=1, end=1; ended |
+| Zeebe | conforms | started: w=1, end=0; not ended<br>end: w=1, end=1; ended |
+| Flowable | conforms | started: w=1, end=0; not ended<br>end: w=1, end=1; ended |
+| jBPM | conforms | started: w=1, end=0; not ended<br>end: w=1, end=1; ended |
+
+### start-several-flows
+
+**Start: a start event with two outgoing flows puts a token on each.** Rows: FLOW-01, EVT-01. Model: [`models/start-two-flows.bpmn`](models/start-two-flows.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.2 (p. 426): "Each Start Event that occurs creates a token on its outgoing Sequence Flows, which is followed as described by the semantics of the other Process elements."
+- **Situations shown:** 13.2-18.b ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** The start event has two outgoing flows; the token is created on its outgoing flows, so a and b both run.
+- **Expected:** end: a=1, b=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: a=1, b=1; ended |
+| bpmn-engine | conforms | end: a=1, b=1; ended |
+| Camunda 7 | conforms | end: a=1, b=1; ended |
+| Zeebe | conforms | end: a=1, b=1; ended |
+| Flowable | conforms | end: a=1, b=1; ended |
+| jBPM | conforms | end: a=1, b=1; ended |
+
+### activity-without-incoming
+
+**Start: an activity without incoming flows is instantiated with the process.** Rows: FLOW-01. Model: [`models/no-start-event.bpmn`](models/no-start-event.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.3.1 (p. 427): "If an Activity has no incoming Sequence Flows, the Activity will be instantiated when the containing Process or Sub-Process is instantiated."
+- **Situations shown:** 13.3.1-11.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** The process has no start event and, as clause 10.5.2 then requires, no end event; task z has no incoming flows. Instantiating the process instantiates z; it runs and its token goes on to y. y has no outgoing flows, so the token ends there and the instance is completed.
+- **Expected:** end: z=1, y=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | refused | model refused: compiler: no executable <process> (a process needs a start event) |
+| bpmn-engine | conforms | end: z=1, y=1; ended |
+| Camunda 7 | refused | model refused: ENGINE-09005 Could not parse BPMN process. Errors: * process must define a startEvent element / resource activity-without-incoming.bpmn / line 3 / column 50 |
+| Zeebe | refused | model refused: Command 'CREATE' rejected with code 'INVALID_ARGUMENT': Expected to deploy new resources, but encountered the following errors: 'activity-without-incoming.bpmn': - Element: noStartEvent - ERROR: Must have at least one start event / INVALID_ARGUMENT: Command 'CREATE' rejected with code 'INVALID_ARGUMENT': Expected to d… |
+| Flowable | deviates | start raised an error: No start element found for process definition noStartEvent:1:270 |
+| jBPM | refused | model refused: [Message [id=1, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [noStartEvent]: Process has no start node.], Message [id=2, kieBase=defaultKieBase, level=ERROR, path=activity-without-incoming.bpmn, line=-1, column=0 text=Process 'noStartEvent' [no… |
+
+### task-completes
+
+**Activity: a task is entered by one token and puts one token on its outgoing flow.** Rows: ACT-21, FLOW-02. Model: [`models/linear.bpmn`](models/linear.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.3.2 (p. 429): "The outgoing Sequence Flows becomes active and a number of tokens, indicated by the attribute CompletionQuantity, is placed on it."
+- **Situations shown:** 13.3.2-06.a, 13.3.2-37.a, 13.3.2-38.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** One token arrives at a and a is entered. Nothing is attached to a, so it completes, and its outgoing flow gets the number of tokens completionQuantity gives. The attribute is not set and its default is 1 (Table 10.3): b is entered once.
+- **Expected:** end: a=1, b=1, end=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: a=1, b=1, end=1; ended |
+| bpmn-engine | conforms | end: a=1, b=1, end=1; ended |
+| Camunda 7 | conforms | end: a=1, b=1, end=1; ended |
+| Zeebe | conforms | end: a=1, b=1, end=1; ended |
+| Flowable | conforms | end: a=1, b=1, end=1; ended |
+| jBPM | conforms | end: a=1, b=1, end=1; ended |
+
+### xor-later-true
+
+**Exclusive split: the one true condition gets the token, the default none.** Rows: FLOW-03, FLOW-13, FLOW-02. Model: [`models/xor-later-true.bpmn`](models/xor-later-true.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 Table 13.2 (p. 435): "The first condition that evaluates to true determines the Sequence Flow the token is sent to."
+- **Situations shown:** 13.4.2-03.a, 13.4.2-05.b, 13.4.2-07.b, 8.4.13-14.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** The condition to a is false and the condition to b is true: b is the first condition that is true and gets the token. A condition is true, so the default flow to d is not taken. Exactly one flow has the token.
+- **Expected:** end: a=0, b=1, d=0, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: a=0, b=1, d=0; ended |
+| bpmn-engine | conforms | end: a=0, b=1, d=0; ended |
+| Camunda 7 | conforms | end: a=0, b=1, d=0; ended |
+| Zeebe | conforms | end: a=0, b=1, d=0; ended |
+| Flowable | conforms | end: a=0, b=1, d=0; ended |
+| jBPM | conforms | end: a=0, b=1, d=0; ended |
+
+### xor-first-true
+
+**Exclusive split: of two true conditions the first gets the token.** Rows: FLOW-03. Model: [`models/xor-both-true.bpmn`](models/xor-both-true.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 Table 13.2 (p. 435): "The first condition that evaluates to true determines the Sequence Flow the token is sent to."
+- **Situations shown:** 13.4.2-05.a, 13.4.2-03.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** reading. The text says the conditions are evaluated in order and does not say in which. The expectation takes the order of the sequence flows in the model file; the neutral model gives the gateway no `outgoing` elements.
+- **Derivation:** Both conditions are true. The flow to a comes first and gets the token; the flow to b gets none, and neither does the default flow to d.
+- **Expected:** end: a=1, b=0, d=0, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: a=1, b=0, d=0; ended |
+| bpmn-engine | conforms | end: a=1, b=0, d=0; ended |
+| Camunda 7 | conforms | end: a=1, b=0, d=0; ended |
+| Zeebe | deviates | end: a=0, b=1, d=0; ended |
+| Flowable | conforms | end: a=1, b=0, d=0; ended |
+| jBPM | conforms | end: a=1, b=0, d=0; ended |
+
+### xor-default
+
+**Exclusive split: the default when no condition is true.** Rows: FLOW-03, FLOW-13. Model: [`models/xor-none-true.bpmn`](models/xor-none-true.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 Table 13.2 (p. 435): "If and only if none of the conditions evaluates to true, the token is passed on the default Sequence Flow."
+- **Situations shown:** 13.4.2-07.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** No condition is true: the token is passed on the default flow to d.
+- **Expected:** end: a=0, b=0, d=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: a=0, b=0, d=1; ended |
+| bpmn-engine | conforms | end: a=0, b=0, d=1; ended |
+| Camunda 7 | conforms | end: a=0, b=0, d=1; ended |
+| Zeebe | conforms | end: a=0, b=0, d=1; ended |
+| Flowable | conforms | end: a=0, b=0, d=1; ended |
+| jBPM | conforms | end: a=0, b=0, d=1; ended |
+
+### xor-no-route
+
+**Exclusive split: no condition true and no default.** Rows: FLOW-03, FLOW-13. Model: [`models/xor-no-route.bpmn`](models/xor-no-route.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 Table 13.2 (p. 435): "In case all conditions evaluate to false and a default flow has not been specified, an exception is thrown."
+- **Situations shown:** 13.4.2-08.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** reading. The text does not say what throwing an exception looks like from outside. The expectation reads it as an error raised to whoever started the instance. An incident that keeps the token where it is is not counted as one; the conformance register reads it the same way (DEV-02).
+- **Derivation:** Starting the instance is expected to raise an error. The text does not say what becomes of the instance, so nothing after the start is expected.
+- **Expected:** start raises an error
+- **Recorded for atlas (DEV-02):** Atlas raises an incident on the gateway and keeps the token there (ADR-0273).
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | deviates | end: a=0, b=0, d=0; not ended, 1 incident |
+| bpmn-engine | conforms | start raised an error: <x> no conditional flow taken |
+| Camunda 7 | conforms | start raised an error: ENGINE-02004 No outgoing sequence flow for the element with id 'x' could be selected for continuing the process. |
+| Zeebe | deviates | end: a=0, b=0, d=0; not ended, 1 incident |
+| Flowable | conforms | start raised an error: No outgoing sequence flow of the exclusive gateway 'x' could be selected for continuing Execution[ id '323' ] - definition 'xorNoRoute:1:321' - activity 'x' - parent '322' |
+| jBPM | conforms | start raised an error: [xorNoRoute:1 - ?:2] -- XOR split could not find at least one valid outgoing connection for split null |
+
+### xor-uncond
+
+**Exclusive split: a flow without a condition is taken and keeps the default out.** Rows: FLOW-03, FLOW-13, FLOW-02. Model: [`models/xor-uncond.bpmn`](models/xor-uncond.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 8.4.13 (p. 96): "The default Sequence Flow is taken (a token is passed) only if all the other outgoing Sequence Flows from the Activity or Gateway are not valid (i.e., their condition Expressions are false)."
+- **Situations shown:** 8.4.13-14.b ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** The flow to a has no condition and is therefore not 'not valid', so the default flow to d is not taken. The condition to b is false. The token is routed to exactly one flow (Table 13.2), which leaves the flow to a. Table 13.2 does not name a flow without a condition.
+- **Expected:** end: a=1, b=0, d=0, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: a=1, b=0, d=0; ended |
+| bpmn-engine | conforms | end: a=1, b=0, d=0; ended |
+| Camunda 7 | refused | model refused: ENGINE-09005 Could not parse BPMN process. Errors: * Exclusive Gateway 'x' has outgoing sequence flow 'toA' without condition which is not the default flow. / resource xor-uncond.bpmn |
+| Zeebe | deviates | end: a=0, b=0, d=1; ended |
+| Flowable | conforms | end: a=1, b=0, d=0; ended |
+| jBPM | refused | model refused: [Message [id=1, kieBase=defaultKieBase, level=ERROR, path=xor-uncond.bpmn, line=-1, column=0 text=Process 'xorUncond' [xorUncond]: Node 'null' [2] Split does not have a constraint for Connection null [type=DROOLS_DEFAULT] - a [type=DROOLS_DEFAULT].]] |
+
+### xor-merge
+
+**Exclusive merge: every arriving token passes by itself.** Rows: FLOW-03. Model: [`models/xor-merge.bpmn`](models/xor-merge.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 Table 13.2 (p. 435): "Each token arriving at any incoming Sequence Flows activates the gateway and is routed to exactly one of the outgoing Sequence Flows."
+- **Situations shown:** 13.4.2-03.b ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** A parallel split puts a token on each of the two flows into the merge. Each token activates the gateway and passes: m is entered twice and the end event is reached twice.
+- **Expected:** end: m=2, end=2, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: m=2, end=2; ended |
+| bpmn-engine | conforms | end: m=2, end=2; ended |
+| Camunda 7 | conforms | end: m=2, end=2; ended |
+| Zeebe | conforms | end: m=2, end=2; ended |
+| Flowable | conforms | end: m=2, end=2; ended |
+| jBPM | conforms | end: m=2, end=2; ended |
+
+### par-join-waits
+
+**Parallel join: fires when every incoming flow has a token, and not before.** Rows: FLOW-04. Model: [`models/par-fork-join.bpmn`](models/par-fork-join.bpmn). Steps: observe waiting; complete a; observe end.
+
+- **Clause:** OMG BPMN 2.0.2 Table 13.1 (p. 434): "The Parallel Gateway is activated if there is at least one token on each incoming Sequence Flow."
+- **Situations shown:** 13.4.1-03.b, 13.4.1-03.a, 13.4.1-04.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** b has run and its token is on inB; a waits, so inA has no token and the join is not activated. When a is completed both incoming flows have a token: the join fires, takes one token from each and puts one on its outgoing flow, so after is entered once.
+- **Expected:** waiting: after=0, not ended; end: after=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+| bpmn-engine | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+| Camunda 7 | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+| Zeebe | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+| Flowable | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+| jBPM | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+
+### par-split
+
+**Parallel split: every outgoing flow gets exactly one token.** Rows: FLOW-04. Model: [`models/par-fork-join.bpmn`](models/par-fork-join.bpmn). Steps: observe split; complete a; observe end.
+
+- **Clause:** OMG BPMN 2.0.2 Table 13.1 (p. 434): "The Parallel Gateway consumes exactly one token from each incoming Sequence Flow and produces exactly one token at each outgoing Sequence Flow."
+- **Situations shown:** 13.4.1-04.b ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** The split puts exactly one token on each outgoing flow: a and b are entered once each, and never again.
+- **Expected:** split: a=1, b=1, not ended; end: a=1, b=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | split: a=1, b=1; not ended<br>end: a=1, b=1; ended |
+| bpmn-engine | conforms | split: a=1, b=1; not ended<br>end: a=1, b=1; ended |
+| Camunda 7 | conforms | split: a=1, b=1; not ended<br>end: a=1, b=1; ended |
+| Zeebe | conforms | split: a=1, b=1; not ended<br>end: a=1, b=1; ended |
+| Flowable | conforms | split: a=1, b=1; not ended<br>end: a=1, b=1; ended |
+| jBPM | conforms | split: a=1, b=1; not ended<br>end: a=1, b=1; ended |
+
+### par-join-excess
+
+**Parallel join: a second token on one incoming flow stays and is used later.** Rows: FLOW-04. Model: [`models/par-excess.bpmn`](models/par-excess.bpmn). Steps: observe waiting; complete w; observe end.
+
+- **Clause:** OMG BPMN 2.0.2 Table 13.1 (p. 434): "If there are excess tokens at an incoming Sequence Flow, these tokens remain at this Sequence Flow after execution of the Gateway."
+- **Situations shown:** 13.4.1-05.a, 13.4.1-05.b ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** a1 and a2 each bring a token to inA through an exclusive merge; b brings one to inB. The join fires once and takes one token from each flow; the second token on inA remains there. w waits. When w is completed a second token arrives on inB and the join fires again with the token that remained.
+- **Expected:** waiting: after=1, not ended; end: after=2, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | waiting: after=1; not ended<br>end: after=2; ended |
+| bpmn-engine | deviates | waiting: after=0; not ended<br>end: after=1; ended |
+| Camunda 7 | conforms | waiting: after=1; not ended<br>end: after=2; ended |
+| Zeebe | conforms | waiting: after=1; not ended<br>end: after=2; ended |
+| Flowable | deviates | waiting: after=1; not ended<br>end: after=1; not ended |
+| jBPM | conforms | waiting: after=1; not ended<br>end: after=2; ended |
+
+### incl-join-waits
+
+**Inclusive join: waits for a token that can reach only an empty incoming flow.** Rows: FLOW-05. Model: [`models/join-waits.bpmn`](models/join-waits.bpmn). Steps: observe waiting; complete a; observe end.
+
+- **Clause:** OMG BPMN 2.0.2 Table 13.3 (p. 436): "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway. There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway."
+- **Situations shown:** 13.4.3-03.c, 13.4.3-03.a, 13.4.3-04.a, 13.4.3-05.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** reading. The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.
+- **Derivation:** b has run and its token is on inB. The token in a reaches inA, which has no token, and no incoming flow that has one: the join is not activated. When a is completed both incoming flows have a token; the join fires once, takes both tokens and after is entered once.
+- **Expected:** waiting: after=0, not ended; end: after=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+| bpmn-engine | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+| Camunda 7 | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+| Zeebe | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+| Flowable | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+| jBPM | conforms | waiting: after=0; not ended<br>end: after=1; ended |
+
+### incl-join-two-on-one-flow
+
+**Inclusive join: of two tokens on one incoming flow a firing takes one.** Rows: FLOW-05. Model: [`models/join-two-tokens.bpmn`](models/join-two-tokens.bpmn). Steps: observe waiting; complete w; observe end.
+
+- **Clause:** OMG BPMN 2.0.2 Table 13.3 (p. 436): "Upon execution, a token is consumed from each incoming Sequence Flow that has a token."
+- **Situations shown:** 13.4.3-04.b, 13.4.3-03.c, 13.4.3-03.b, 13.4.3-05.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** reading. The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.
+- **Derivation:** a1 and a2 each bring a token to inA through an exclusive merge. The token in w reaches only inB, which is empty, so the join waits with two tokens on inA. When w is completed the join fires and takes a token from each incoming flow that has one: one from inA and the one on inB. The other token on inA remains; no other token is left, so the join is activated again and fires a second time.
+- **Expected:** waiting: after=0, not ended; end: after=2, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | waiting: after=0; not ended<br>end: after=2; ended |
+| bpmn-engine | deviates | waiting: after=0; not ended<br>end: after=1; ended |
+| Camunda 7 | deviates | waiting: after=1; not ended<br>end: after=2; ended |
+| Zeebe | deviates | waiting: after=0; not ended<br>end: after=1; not ended |
+| Flowable | deviates | waiting: after=0; not ended<br>end: after=1; ended |
+| jBPM | deviates | waiting: after=0; not ended<br>end: after=1; ended |
+
+### activity-merge
+
+**Uncontrolled merge: an activity is enabled by each arriving token by itself.** Rows: FLOW-11, FLOW-15, ACT-21. Model: [`models/act-merge.bpmn`](models/act-merge.bpmn). Steps: observe waiting; complete w; observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.3.1 (p. 427): "Uncontrolled flow means that, for each token arriving on any incoming Sequence Flows into the Activity, the Task will be enabled independently of the arrival of tokens on other incoming Sequence Flows."
+- **Situations shown:** 13.3.1-08.a, 13.3.1-08.b ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** a has run and its token arrives at m while w waits: m is enabled without a token on its other incoming flow. When w is completed its token arrives and m is enabled a second time.
+- **Expected:** waiting: m=1, not ended; end: m=2, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | waiting: m=1; not ended<br>end: m=2; ended |
+| bpmn-engine | conforms | waiting: m=1; not ended<br>end: m=2; ended |
+| Camunda 7 | conforms | waiting: m=1; not ended<br>end: m=2; ended |
+| Zeebe | conforms | waiting: m=1; not ended<br>end: m=2; ended |
+| Flowable | conforms | waiting: m=1; not ended<br>end: m=2; ended |
+| jBPM | conforms | waiting: m=1; not ended<br>end: m=2; ended |
+
+### activity-split
+
+**Uncontrolled split: every outgoing flow of an activity gets a token.** Rows: FLOW-11, FLOW-15, ACT-21. Model: [`models/act-split.bpmn`](models/act-split.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.3.1 (p. 427): "If an Activity has multiple outgoing Sequence Flows, all of them will receive a token when the Activity transitions to the Completed state."
+- **Situations shown:** 13.3.1-14.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** a has two outgoing flows without a condition. When a completes both get a token: b and c run.
+- **Expected:** end: b=1, c=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: b=1, c=1; ended |
+| bpmn-engine | conforms | end: b=1, c=1; ended |
+| Camunda 7 | conforms | end: b=1, c=1; ended |
+| Zeebe | conforms | end: b=1, c=1; ended |
+| Flowable | conforms | end: b=1, c=1; ended |
+| jBPM | conforms | end: b=1, c=1; ended |
+
+### activity-cond-both-true
+
+**Conditional flows of an activity: every true condition gets a token.** Rows: FLOW-02, FLOW-11, FLOW-15. Model: [`models/act-cond-both-true.bpmn`](models/act-cond-both-true.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.3.1 (p. 427): "Multiple outgoing Sequence Flows with conditions behaves as an inclusive split."
+- **Situations shown:** 13.3.1-17.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** Both outgoing flows of a carry a condition that is true. They behave as an inclusive split, which passes a token for every condition that is true (Table 13.3): b and c run.
+- **Expected:** end: b=1, c=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: b=1, c=1; ended |
+| bpmn-engine | conforms | end: b=1, c=1; ended |
+| Camunda 7 | conforms | end: b=1, c=1; ended |
+| Zeebe | conforms | end: b=1, c=1; ended |
+| Flowable | conforms | end: b=1, c=1; ended |
+| jBPM | conforms | end: b=1, c=1; ended |
+
+### activity-cond-one-true
+
+**Conditional flows of an activity: a false condition gets no token.** Rows: FLOW-02, FLOW-11, FLOW-15. Model: [`models/act-cond-one-true.bpmn`](models/act-cond-one-true.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.3.1 (p. 427): "Multiple outgoing Sequence Flows with conditions behaves as an inclusive split."
+- **Situations shown:** 13.3.1-17.b, 8.4.13-06.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** The condition to b is true and the condition to c is false. As an inclusive split the flows pass a token for the true condition only: b runs and c does not.
+- **Expected:** end: b=1, c=0, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | deviates | end: b=1, c=1; ended |
+| bpmn-engine | conforms | end: b=1, c=0; ended |
+| Camunda 7 | conforms | end: b=1, c=0; ended |
+| Zeebe | deviates | end: b=1, c=1; ended |
+| Flowable | conforms | end: b=1, c=0; ended |
+| jBPM | conforms | end: b=1, c=0; ended |
+
+### activity-cond-none-true
+
+**Conditional flows of an activity: no condition true.** Rows: FLOW-02, FLOW-11, FLOW-15. Model: [`models/act-cond-none-true.bpmn`](models/act-cond-none-true.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.3.1 (p. 427): "Multiple outgoing Sequence Flows with conditions behaves as an inclusive split."
+- **Situations shown:** 13.3.1-17.c ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** reading. The text does not say what throwing an exception looks like from outside. The expectation reads it as an error raised to whoever started the instance. An incident that keeps the token where it is is not counted as one; the conformance register reads it the same way (DEV-02).
+- **Derivation:** Both conditions are false and there is no default flow. An inclusive split throws an exception then (Table 13.3), and the flows of the activity behave as one: starting the instance, which runs a at once, is expected to raise an error. Nothing after the start is expected.
+- **Expected:** start raises an error
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | deviates | end: b=1, c=1; ended |
+| bpmn-engine | deviates | end: b=0, c=0; ended |
+| Camunda 7 | conforms | start raised an error: ENGINE-02006 No conditional sequence flow leaving the Flow Node 'a' could be selected for continuing the process. |
+| Zeebe | deviates | end: b=1, c=1; ended |
+| Flowable | conforms | start raised an error: No outgoing sequence flow of element 'a' could be selected for continuing the process for Execution[ id '573' ] - definition 'actCondNoneTrue:1:571' - activity 'a' - parent '572' |
+| jBPM | conforms | start raised an error: [actCondNoneTrue:1 - a:2] -- Uncontrolled flow node could not find at least one valid outgoing connection a |
+
+### activity-mixed-true
+
+**Mixed flows of an activity: the flow without a condition and the true one.** Rows: FLOW-02, FLOW-15. Model: [`models/act-mixed-true.bpmn`](models/act-mixed-true.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.3.1 (p. 427): "A mix of multiple outgoing Sequence Flows with and without conditions is considered as a combination of a parallel and an inclusive split as shown in the Figure 13.1."
+- **Situations shown:** 13.3.1-18.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** The flow to b has no condition and the condition to c is true. The flow without a condition gets a token as in a parallel split, the conditional one as in an inclusive split: b and c run.
+- **Expected:** end: b=1, c=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: b=1, c=1; ended |
+| bpmn-engine | conforms | end: b=1, c=1; ended |
+| Camunda 7 | conforms | end: b=1, c=1; ended |
+| Zeebe | conforms | end: b=1, c=1; ended |
+| Flowable | conforms | end: b=1, c=1; ended |
+| jBPM | deviates | end: b=0, c=1; ended |
+
+### activity-mixed-false
+
+**Mixed flows of an activity: the flow without a condition alone.** Rows: FLOW-02, FLOW-15. Model: [`models/act-mixed-false.bpmn`](models/act-mixed-false.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.3.1 (p. 427): "A mix of multiple outgoing Sequence Flows with and without conditions is considered as a combination of a parallel and an inclusive split as shown in the Figure 13.1."
+- **Situations shown:** 13.3.1-18.b, 8.4.13-06.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** The flow to b has no condition and the condition to c is false. b runs as in a parallel split; c gets no token.
+- **Expected:** end: b=1, c=0, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | deviates | end: b=1, c=1; ended |
+| bpmn-engine | conforms | end: b=1, c=0; ended |
+| Camunda 7 | conforms | end: b=1, c=0; ended |
+| Zeebe | deviates | end: b=1, c=1; ended |
+| Flowable | conforms | end: b=1, c=0; ended |
+| jBPM | deviates | start raised an error: [actMixedFalse:1 - a:2] -- Cannot invoke "org.jbpm.process.instance.impl.ConstraintEvaluator.isDefault()" because "constraint" is null |
+
+### completion-token-left
+
+**Completion: an instance with a token that cannot move is not completed.** Rows: FLOW-12, FLOW-16, EVT-33. Model: [`models/end-token-left.bpmn`](models/end-token-left.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.2 (p. 426): "For a Process instance to become completed, all tokens in that instance MUST reach an end node, i.e., a node without outgoing Sequence Flows."
+- **Situations shown:** 13.2-21.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** The exclusive split sends the token to a only. It arrives on inA of a parallel join whose other incoming flow never gets a token, so the join is not activated and the token remains. It has not reached an end node: the instance is not completed.
+- **Expected:** end: a=1, after=0, not ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: a=1, after=0; not ended |
+| bpmn-engine | deviates | end: a=1, after=1; ended |
+| Camunda 7 | conforms | end: a=1, after=0; not ended |
+| Zeebe | conforms | end: a=1, after=0; not ended |
+| Flowable | conforms | end: a=1, after=0; not ended |
+| jBPM | conforms | end: a=1, after=0; not ended |
+
+### completion-last-token
+
+**Completion: the instance is completed with its last token, not before.** Rows: FLOW-12, FLOW-16, EVT-33. Model: [`models/end-two-branches.bpmn`](models/end-two-branches.bpmn). Steps: observe waiting; complete w; observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.2 (p. 426): "For a Process instance to become completed, all tokens in that instance MUST reach an end node, i.e., a node without outgoing Sequence Flows."
+- **Situations shown:** 13.2-22.a, 13.2-23.a, 13.5.6-03.a, 13.2-19.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** a has run and its token has reached endA while w waits: an activity is still active and not all tokens have reached an end node, so the instance is not completed. When w is completed the last token reaches endW and the instance is completed.
+- **Expected:** waiting: endA=1, endW=0, not ended; end: endA=1, endW=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | waiting: endA=1, endW=0; not ended<br>end: endA=1, endW=1; ended |
+| bpmn-engine | conforms | waiting: endA=1, endW=0; not ended<br>end: endA=1, endW=1; ended |
+| Camunda 7 | conforms | waiting: endA=1, endW=0; not ended<br>end: endA=1, endW=1; ended |
+| Zeebe | conforms | waiting: endA=1, endW=0; not ended<br>end: endA=1, endW=1; ended |
+| Flowable | conforms | waiting: endA=1, endW=0; not ended<br>end: endA=1, endW=1; ended |
+| jBPM | conforms | waiting: endA=1, endW=0; not ended<br>end: endA=1, endW=1; ended |
+
+### completion-node-without-outgoing
+
+**Completion: a task without outgoing flows ends its path.** Rows: FLOW-12, FLOW-16, EVT-33. Model: [`models/end-no-outgoing.bpmn`](models/end-no-outgoing.bpmn). Steps: observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.3.1 (p. 427): "If the Activity has no outgoing Sequence Flows, the Activity will terminate without producing any tokens and termination semantics for the container is then applied."
+- **Situations shown:** 13.3.1-19.a, 13.2-23.b ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** The fork sends one token to task a and one to the end event. a has no outgoing flows: it runs and produces no token, so a is an end node for its token. The other token reaches the end event. Nothing is left, so the instance is completed.
+- **Expected:** end: a=1, end=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | end: a=1, end=1; ended |
+| bpmn-engine | conforms | end: a=1, end=1; ended |
+| Camunda 7 | conforms | end: a=1, end=1; ended |
+| Zeebe | conforms | end: a=1, end=1; ended |
+| Flowable | conforms | end: a=1, end=1; ended |
+| jBPM | refused | model refused: [Message [id=1, kieBase=defaultKieBase, level=ERROR, path=completion-node-without-outgoing.bpmn, line=-1, column=0 text=Process 'endNoOutgoing' [endNoOutgoing]: Node 'a' [3] Action has no outgoing connection.]] |
+
+### boundary-interrupting
+
+**Boundary timer, interrupting: the task is cancelled and the timer's flow is followed.** Rows: EVT-21, ACT-21. Model: [`models/boundary-interrupting.bpmn`](models/boundary-interrupting.bpmn). Steps: observe waiting; timer; observe fired.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.5.3 (p. 440): "If the cancelActivity attribute is set, the Activity the Event is attached to is then cancelled (in case of a multi-instance, all its instances are cancelled); if the attribute is not set, the Activity continues execution (only possible for Message, Signal, Timer, and Conditional Events, not for Error Events)."
+- **Situations shown:** 13.5.3-02.a, 13.3.2-33.a, 13.5.3-01.a, 13.5.3-03.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** w waits. The timer occurs once; cancelActivity is set, so w is cancelled: its outgoing flow is not taken and after never runs. The flow of the boundary event is followed once: late runs and its token reaches an end event. Nothing is left, so the instance is completed.
+- **Expected:** waiting: after=0, late=0, not ended; fired: after=0, late=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; ended |
+| bpmn-engine | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; ended |
+| Camunda 7 | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; ended |
+| Zeebe | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; ended |
+| Flowable | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; ended |
+| jBPM | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; ended |
+
+### boundary-non-interrupting
+
+**Boundary timer, non-interrupting: the task goes on and the timer's flow is followed.** Rows: EVT-22, ACT-21. Model: [`models/boundary-non-interrupting.bpmn`](models/boundary-non-interrupting.bpmn). Steps: observe waiting; timer; observe fired; complete w; observe end.
+
+- **Clause:** OMG BPMN 2.0.2 clause 13.5.3 (p. 440): "If the cancelActivity attribute is set, the Activity the Event is attached to is then cancelled (in case of a multi-instance, all its instances are cancelled); if the attribute is not set, the Activity continues execution (only possible for Message, Signal, Timer, and Conditional Events, not for Error Events)."
+- **Situations shown:** 13.5.3-02.b, 13.5.3-01.a, 13.5.3-03.a ([list](CLAUSE_SENTENCES.md)).
+- **Basis:** text.
+- **Derivation:** w waits. The timer occurs once; cancelActivity is not set, so w continues. The flow of the boundary event is followed once: late runs. w can still be completed; then after runs and the instance is completed.
+- **Expected:** waiting: after=0, late=0, not ended; fired: after=0, late=1, not ended; end: after=1, late=1, ended
+
+| Engine | Verdict | Observed |
+|---|---|---|
+| atlas | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; not ended<br>end: after=1, late=1; ended |
+| bpmn-engine | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; not ended<br>end: after=1, late=1; ended |
+| Camunda 7 | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; not ended<br>end: after=1, late=1; ended |
+| Zeebe | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; not ended<br>end: after=1, late=1; ended |
+| Flowable | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; not ended<br>end: after=1, late=1; ended |
+| jBPM | conforms | waiting: after=0, late=0; not ended<br>fired: after=0, late=1; not ended<br>end: after=1, late=1; ended |
+
 ## Reach of the method
 
-102 of 105 register rows have no case yet. Nothing is said about them for any engine.
+89 of 105 register rows have no case yet. Nothing is said about them for any engine.
 Which of them the survey could reach was estimated on 2026-12-04, by reading the register rows.
 **No capability named here was tried on any engine.**
 
@@ -339,22 +893,22 @@ That an engine cannot express an element does not change a row's reach: the engi
 
 | Row | Title | Reach | Needs, or why not | Cases |
 |---|---|---|---|---|
-| FLOW-01 | Process and explicit creation; none start/end | today |  |  |
-| FLOW-02 | Sequence flow, conditions, defaults | today | Rest of the row: `variables`. Conditions are the literals true and false today. |  |
-| FLOW-03 | Exclusive choice and simple merge | today |  |  |
-| FLOW-04 | Parallel split and synchronizing join | today |  |  |
-| FLOW-05 | Inclusive choice/synchronizing merge | today |  | 12 |
+| FLOW-01 | Process and explicit creation; none start/end | today |  | 3 |
+| FLOW-02 | Sequence flow, conditions, defaults | today | Rest of the row: `variables`. Conditions are the literals true and false today. | 8 |
+| FLOW-03 | Exclusive choice and simple merge | today |  | 6 |
+| FLOW-04 | Parallel split and synchronizing join | today |  | 3 |
+| FLOW-05 | Inclusive choice/synchronizing merge | today |  | 14 |
 | FLOW-06 | Cyclic or unstructured inclusive join | today |  | 1 |
 | FLOW-07 | Exclusive event-based gateway | extension | `event-gateway`, `timer-events`, `message-events` |  |
 | FLOW-08 | Parallel event-based gateway | extension | `event-gateway`, `timer-events`, `message-events` |  |
 | FLOW-09 | Instantiating event-based gateway | extension | `event-gateway`, `message-events` |  |
 | FLOW-10 | Complex Gateway | extension | `complex-gateway`, `variables` |  |
-| FLOW-11 | Multiple incoming/outgoing flows without gateways | today |  |  |
-| FLOW-12 | Unstructured cycles and process completion | today | Rest of the row: `variables`. A cycle that is entered but not repeated can be written today; a loop that repeats needs a variable. |  |
-| FLOW-13 | Gateway default-flow and no-match failure | today |  | 5 |
+| FLOW-11 | Multiple incoming/outgoing flows without gateways | today |  | 5 |
+| FLOW-12 | Unstructured cycles and process completion | today | Rest of the row: `variables`. A cycle that is entered but not repeated can be written today; a loop that repeats needs a variable. | 3 |
+| FLOW-13 | Gateway default-flow and no-match failure | today |  | 9 |
 | FLOW-14 | Model validation: reachability/scope/refs | extension | `expect-refusal`. A flow into a start event or out of an end event can be written today; a reference to nothing needs `raw-import`. |  |
-| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | today |  |  |
-| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | today | Rest of the row: `event-subprocess`, `multi-instance`. |  |
+| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | today |  | 7 |
+| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | today | Rest of the row: `event-subprocess`, `multi-instance`. | 3 |
 | ACT-01 | Generic task and manual task | extension | `task-types`. The survey's self-running task is a script task in three dialects, so no case shows a generic task on every engine (found when the clause sentences were listed, 2026-12-04). |  |
 | ACT-02 | User Task; start, park, complete | extension | `task-types` |  |
 | ACT-03 | Service Task; worker job completion | extension | `task-types` |  |
@@ -375,9 +929,9 @@ That an engine cannot express an element does not change a row's reach: the engi
 | ACT-18 | MI completionCondition and ordered outputCollection | extension | `multi-instance`, `variables` |  |
 | ACT-19 | Activity I/O mappings and variable scope | extension | `data`, `variables` |  |
 | ACT-20 | Compensation handler selection/reverse completion order | extension | `compensation`, `subprocess` |  |
-| ACT-21 | Activity lifecycle, boundary interruption, nested termination | today | Rest of the row: `subprocess`, `terminate-end`. The interruption of a waiting task by a boundary timer today. The lifecycle states of an activity are not visible in counts. |  |
+| ACT-21 | Activity lifecycle, boundary interruption, nested termination | today | Rest of the row: `subprocess`, `terminate-end`. The interruption of a waiting task by a boundary timer today. The lifecycle states of an activity are not visible in counts. | 5 |
 | ACT-22 | Receive Task with instantiate=true | extension | `task-types`, `message-events` |  |
-| EVT-01 | None Start | today |  |  |
+| EVT-01 | None Start | today |  | 2 |
 | EVT-02 | Message Start | extension | `message-events` |  |
 | EVT-03 | Timer Start: date, duration, cycle | extension | `timer-events` |  |
 | EVT-04 | Signal Start | extension | `signal-events` |  |
@@ -397,8 +951,8 @@ That an engine cannot express an element does not change a row's reach: the engi
 | EVT-18 | Intermediate Compensation Throw | extension | `compensation` |  |
 | EVT-19 | Intermediate Link Throw | extension | `link-events` |  |
 | EVT-20 | Intermediate Multiple Throw | extension | `multiple-events`, `message-events`, `signal-events` |  |
-| EVT-21 | Boundary Timer interrupting | today |  |  |
-| EVT-22 | Boundary Timer non-interrupting, recurring | today | Rest of the row: `timer-events`. A non-interrupting boundary timer that fires once today; a recurring one needs timer cycles. |  |
+| EVT-21 | Boundary Timer interrupting | today |  | 1 |
+| EVT-22 | Boundary Timer non-interrupting, recurring | today | Rest of the row: `timer-events`. A non-interrupting boundary timer that fires once today; a recurring one needs timer cycles. | 1 |
 | EVT-23 | Boundary Message interrupting/non | extension | `message-events` |  |
 | EVT-24 | Boundary Signal interrupting/non | extension | `signal-events` |  |
 | EVT-25 | Boundary Error | extension | `error-events`, `subprocess` |  |
@@ -409,7 +963,7 @@ That an engine cannot express an element does not change a row's reach: the engi
 | EVT-30 | Boundary Multiple/Parallel Multiple | extension | `multiple-events`, `message-events`, `signal-events` |  |
 | EVT-31 | Event Subprocess message/timer/signal start, both modes | extension | `event-subprocess`, `message-events`. Timer and signal variants need their capabilities too. |  |
 | EVT-32 | Event Subprocess Conditional non-interrupting repeat | extension | `event-subprocess`, `conditional-events`, `variables` |  |
-| EVT-33 | End None | today |  |  |
+| EVT-33 | End None | today |  | 3 |
 | EVT-34 | End Message | extension | `message-events` |  |
 | EVT-35 | End Error | extension | `error-events`, `subprocess` |  |
 | EVT-36 | End Escalation | extension | `escalation-events`, `subprocess` |  |

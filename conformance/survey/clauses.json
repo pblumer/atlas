@@ -299,8 +299,7 @@
             },
             {
               "id": "b",
-              "what": "Another outgoing flow of the gateway has no condition: the default flow is not taken.",
-              "note": "The sentence's parenthesis names only conditions that are false; that a flow without a condition is valid is a reading."
+              "what": "Another outgoing flow of the gateway has no condition: the default flow is not taken."
             },
             {
               "id": "c",
@@ -745,7 +744,7 @@
           "situations": [
             {
               "id": "a",
-              "what": "A start event occurs once: one new instance."
+              "what": "A start event occurs: a new process instance is created."
             },
             {
               "id": "b",

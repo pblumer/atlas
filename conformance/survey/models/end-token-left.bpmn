@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Neutral survey model: see ../README.md. The engine dialects are generated from
+     this file by scripts/engine_survey.py; do not add engine extensions here. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_endTokenLeft" targetNamespace="http://atlas/conformance/survey">
+  <process id="endTokenLeft" isExecutable="true">
+    <startEvent id="s"/>
+    <exclusiveGateway id="x"/>
+    <task id="a"/>
+    <task id="b"/>
+    <parallelGateway id="join"/>
+    <task id="after"/>
+    <endEvent id="end"/>
+    <sequenceFlow id="f0" sourceRef="s" targetRef="x"/>
+    <sequenceFlow id="toA" sourceRef="x" targetRef="a"><conditionExpression>true</conditionExpression></sequenceFlow>
+    <sequenceFlow id="toB" sourceRef="x" targetRef="b"><conditionExpression>false</conditionExpression></sequenceFlow>
+    <sequenceFlow id="inA" sourceRef="a" targetRef="join"/>
+    <sequenceFlow id="inB" sourceRef="b" targetRef="join"/>
+    <sequenceFlow id="out" sourceRef="join" targetRef="after"/>
+    <sequenceFlow id="f9" sourceRef="after" targetRef="end"/>
+  </process>
+</definitions>

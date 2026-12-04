@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Neutral survey model: see ../README.md. The engine dialects are generated from
+     this file by scripts/engine_survey.py; do not add engine extensions here. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_joinTwoTokens" targetNamespace="http://atlas/conformance/survey">
+  <process id="joinTwoTokens" isExecutable="true">
+    <startEvent id="s"/>
+    <parallelGateway id="fork"/>
+    <task id="a1"/>
+    <task id="a2"/>
+    <userTask id="w"/>
+    <exclusiveGateway id="mergeA"/>
+    <inclusiveGateway id="join"/>
+    <task id="after"/>
+    <endEvent id="end"/>
+    <sequenceFlow id="f0" sourceRef="s" targetRef="fork"/>
+    <sequenceFlow id="toA1" sourceRef="fork" targetRef="a1"/>
+    <sequenceFlow id="toA2" sourceRef="fork" targetRef="a2"/>
+    <sequenceFlow id="toW" sourceRef="fork" targetRef="w"/>
+    <sequenceFlow id="fa1" sourceRef="a1" targetRef="mergeA"/>
+    <sequenceFlow id="fa2" sourceRef="a2" targetRef="mergeA"/>
+    <sequenceFlow id="inA" sourceRef="mergeA" targetRef="join"/>
+    <sequenceFlow id="inB" sourceRef="w" targetRef="join"/>
+    <sequenceFlow id="out" sourceRef="join" targetRef="after"/>
+    <sequenceFlow id="f9" sourceRef="after" targetRef="end"/>
+  </process>
+</definitions>

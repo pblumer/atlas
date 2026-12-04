@@ -45,6 +45,9 @@ class NeutralSubsetTests(unittest.TestCase):
             '<task id="a"/><boundaryEvent id="b" attachedToRef="a" cancelActivity="true"><timerEventDefinition><timeDuration>PT30S</timeDuration></timerEventDefinition></boundaryEvent>',
             '<userTask id="a"/><boundaryEvent id="b" attachedToRef="a"><timerEventDefinition><timeDuration>PT30S</timeDuration></timerEventDefinition></boundaryEvent>',
             '<exclusiveGateway id="g" default="none"/>',
+            # Clauses 10.5.2 and 10.5.3: start and end events come together or not at all.
+            '<startEvent id="s"/><task id="a"/><sequenceFlow id="f" sourceRef="s" targetRef="a"/>',
+            '<task id="a"/><endEvent id="e"/><sequenceFlow id="f" sourceRef="a" targetRef="e"/>',
         ]
         for body in bad:
             with self.assertRaises(survey.SurveyError, msg=body):
@@ -107,7 +110,7 @@ class CatalogueTests(unittest.TestCase):
 
     def broken(self, change):
         doc = deepcopy(self.doc)
-        change(doc["cases"][-1])
+        change(next(c for c in doc["cases"] if c["id"] == "incl-join-boundary-taken"))
         return " ".join(survey.validate(doc, self.rows))
 
     def test_validation_catches_a_case_that_cannot_be_judged(self):

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Neutral survey model: see ../README.md. The engine dialects are generated from
+     this file by scripts/engine_survey.py; do not add engine extensions here. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_parForkJoin" targetNamespace="http://atlas/conformance/survey">
+  <process id="parForkJoin" isExecutable="true">
+    <startEvent id="s"/>
+    <parallelGateway id="fork"/>
+    <userTask id="a"/>
+    <task id="b"/>
+    <parallelGateway id="join"/>
+    <task id="after"/>
+    <endEvent id="end"/>
+    <sequenceFlow id="f0" sourceRef="s" targetRef="fork"/>
+    <sequenceFlow id="toA" sourceRef="fork" targetRef="a"/>
+    <sequenceFlow id="toB" sourceRef="fork" targetRef="b"/>
+    <sequenceFlow id="inA" sourceRef="a" targetRef="join"/>
+    <sequenceFlow id="inB" sourceRef="b" targetRef="join"/>
+    <sequenceFlow id="out" sourceRef="join" targetRef="after"/>
+    <sequenceFlow id="f9" sourceRef="after" targetRef="end"/>
+  </process>
+</definitions>
