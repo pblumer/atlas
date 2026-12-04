@@ -5,7 +5,7 @@
 - **Date:** 2026-12-02
 - **Deciders:** Patrick Blumer (programme owner, BPMN conformance)
 - **Open question:** how other engines decide the join. Answered on 2026-12-04 for bpmn-engine
-  (in CI), Camunda 7, Zeebe and Flowable (measured once), see the notes under *Delivery and acceptance*:
+  (in CI), Camunda 7, Zeebe and Flowable (measured once and read in their sources), see the notes under *Delivery and acceptance*:
   none of the four uses the path rule; bpmn-engine and Flowable agree with each other on all four
   models, Camunda 7 and Zeebe each differ from them in one or two. The wording of Table 13.3 was checked against the PDF on 2026-12-04
   (same place); two points where atlas reads more than the text says are recorded there. Also open: whether the "vicious circle" (two joins each waiting for
@@ -257,13 +257,24 @@ The full check sequence in `AGENTS.md` must be green.
 > - **Camunda 7** waits while the other token can reach the join at all, and joins every token
 >   that arrived in one firing, like bpmn-engine. In the cyclic model the waiting token then ends
 >   elsewhere and the join is not tested again: the token on the join stays, and the instance
->   does not end. That is the hang ADR-0551 part 1 removed from atlas.
+>   does not end. That is the hang ADR-0551 part 1 removed from atlas. Its source states this
+>   rule (`InclusiveGatewayActivityBehavior.activatesGateway`): the join fires if as many
+>   executions wait in it as it has incoming flows, and otherwise only if no other execution of
+>   the scope can reach the gateway. The test has one caller, the arrival of an execution at the
+>   gateway, which is why nothing tests the join again in the cyclic model.
 > - **Zeebe** fires in the cyclic model while the other task still waits, and waits in the first
->   model. That fits a rule under which a token holds the join if it can reach an incoming flow
->   without a token, whether or not it can also reach one with a token. This is an inference
->   from four models; Zeebe's source was not read. In the first model with `x` going to `a`,
->   Zeebe fires once when the second token arrives on the same flow and leaves the other token on
->   that flow: the instance does not end.
+>   model: a token holds the join if it can reach an incoming flow without a token, whether or
+>   not it can also reach one with a token. Its source states this rule
+>   (`ProcessInstanceStateTransitionGuard.canActivateInclusiveGateway`,
+>   `BpmnInclusiveGatewayBehavior`): the join fires if every incoming flow was taken, and
+>   otherwise only if no active element and no active flow of the scope has a path to the
+>   gateway; the search leaves out "paths ending on an incoming sequence flow of the gateway
+>   that was already taken". That is the first half of the table's rule without its second half.
+>   A firing takes one token per incoming flow and keeps the rest "for the next activation",
+>   as atlas does (ADR-0290). In the first model with `x` going to `a`, Zeebe fires once when
+>   the second token arrives on the same flow and leaves the other token on that flow: the
+>   instance does not end. In the source the join's activation is requested where a sequence
+>   flow into it is taken; no other place that tests a waiting join was found.
 > - **Flowable** gives the counts of bpmn-engine in all four models, and every instance ends. It
 >   waits while the other token can reach the join at all and joins every token that arrived in
 >   one firing. Unlike Camunda 7 it tests the join again in the cyclic model once the waiting
@@ -271,8 +282,7 @@ The full check sequence in `AGENTS.md` must be green.
 >   (sources of `flowable-engine` 8.0.0) keeps the arrived executions "until ALL executions that
 >   CAN reach the inclusive gateway have reached it" and repeats the check "on execution
 >   changes". It tests whether an execution can reach the gateway, not which incoming flow it
->   can reach, and on firing it removes every other execution waiting in the gateway. Of the
->   three engines in this note, Flowable is the only one whose source was read.
+>   can reach, and on firing it removes every other execution waiting in the gateway.
 > - **No engine agrees with atlas** on the two variants of the first model. Among the four,
 >   bpmn-engine and Flowable agree with each other on all four models; Camunda 7 differs from
 >   them in the cyclic model, Zeebe in the cyclic model and in the first model with `x` going to
@@ -280,13 +290,22 @@ The full check sequence in `AGENTS.md` must be green.
 >   rule atlas had before this record. The comparison counts engines; it does not show which
 >   reading of the table is right, and the table's text stays the only authority for this
 >   record.
+> - **Boundary events in the sources.** The searches of Camunda 7 and Flowable do not visit an
+>   activity's boundary events, so a boundary event is no edge from its host, as in atlas.
+>   Zeebe's search visits them. This was read, not measured: none of the four models has a
+>   boundary event.
 > - **A difference at the split.** Zeebe did not take a flow without a condition out of an
->   inclusive gateway: with no condition true and no default it raised an incident. Atlas takes
->   such a flow (§8.3.13, see *The table's other sentences* below). Camunda 7, Flowable and
->   bpmn-engine took it.
+>   inclusive gateway: with no condition true and no default it raised an incident. Its source
+>   evaluates only the flows that have a condition, unless the gateway has a single outgoing
+>   flow (`InclusiveGatewayProcessor`). Atlas takes such a flow (§8.3.13, see *The table's other
+>   sentences* below). Camunda 7, Flowable and bpmn-engine took it.
 >
 > The versions are the ones named; other versions were not run. The harnesses were small Java
-> programs written for this measurement and are not part of the repository.
+> programs written for this measurement and are not part of the repository. The sources read are
+> the `sources` jars of the same versions on Maven Central (`camunda-engine` 7.24.0,
+> `zeebe-workflow-engine` 8.9.31, `flowable-engine` 8.0.0), read on 2026-12-04. Only the classes
+> named were read; that no other code changes the result is not shown by the reading, only by
+> the four measurements.
 >
 > **The wording of Table 13.3 (checked 2026-12-04).** Verbatim from formal/2013-12-09, the PDF at
 > the register's `standardUrl`, read on 2026-12-04. §13.4.3 starts on p. 435; Table 13.3 is on
