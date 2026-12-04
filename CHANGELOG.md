@@ -54,7 +54,9 @@ _Changed_ / _Removed_ for each version.
   that each wait only for the other still stop the instance, as the rule leaves them. The inclusive
   join and the complex gateway's reset now share one rule and one implementation. The Design
   view's token simulation joins by the same rule: a step-through of a model where a token could
-  still reach an occupied flow now shows the join firing without it.
+  still reach an occupied flow now shows the join firing without it. A boundary event on an
+  activity that holds a token counts as a token of its own, in the engine and in the simulation:
+  a join waits for a boundary event that leads to a flow without a token and to none with one.
 - **A catalogue's page is a row of tabs.** The four steps — Products, Descriptions, Assemble,
   Publish — are tabs in that order, each saying its number and what it holds, and the catalogue's
   settings and maintenance are one more tab at the end of the row, with its topics as a second row

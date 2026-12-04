@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/pblumer/atlas/conformance"
 )
@@ -23,13 +24,16 @@ type joinFirings struct {
 
 // joinRuleCase is one model of the comparison. atlasModel and the reference model under
 // reference/models/ have the same element ids and flows; wait names the task that
-// holds a token. atlas is what OMG BPMN 2.0.2 Table 13.3 gives as atlas reads it
-// (ADR-0572), reference is what bpmn-engine did when the case was recorded.
+// holds a token. The task is completed after the first count, unless boundary is set:
+// then it is left alone and its interrupting boundary timer fires. atlas is what OMG
+// BPMN 2.0.2 Table 13.3 gives as atlas reads it (ADR-0572), reference is what
+// bpmn-engine did when the case was recorded.
 type joinRuleCase struct {
 	name       string
 	atlasModel string
 	refModel   string
 	wait       string
+	boundary   bool
 	atlas      joinFirings
 	reference  joinFirings
 }
@@ -69,6 +73,20 @@ func joinPathRuleModel(routeB string) string {
 		F("f0", "s", "split") + F("toAFromSplit", "split", "a") + F("toX", "split", "x") +
 		joinCond("toB", "split", "b", "= false") +
 		F("fx", "x", "route") + F("toA", "route", "a") + joinCond("routeB", "route", "b", routeB) +
+		F("inA", "a", "join") + F("inB", "b", "join") + F("out", "join", "after") + F("f9", "after", "end"))
+}
+
+// joinBoundaryModel is the control model with an interrupting boundary timer bx on x
+// that leads to b, which feeds the empty flow inB. Over sequence flows x reaches only
+// xEnd; over its boundary event it reaches the empty flow and no occupied one.
+func joinBoundaryModel() string {
+	S, F := joinScript, joinFlow
+	return joinDefs(`<startEvent id="s"/><inclusiveGateway id="split"/>` + S("a") + S("b") + joinWait("x") +
+		`<boundaryEvent id="bx" attachedToRef="x"><timerEventDefinition><timeDuration>PT30S</timeDuration>` +
+		`</timerEventDefinition></boundaryEvent>` +
+		`<inclusiveGateway id="join"/>` + S("after") + `<endEvent id="end"/><endEvent id="xEnd"/>` +
+		F("f0", "s", "split") + F("toA", "split", "a") + F("toX", "split", "x") +
+		joinCond("toB", "split", "b", "= false") + F("fx", "x", "xEnd") + F("fbx", "bx", "b") +
 		F("inA", "a", "join") + F("inB", "b", "join") + F("out", "join", "after") + F("f9", "after", "end"))
 }
 
@@ -125,6 +143,30 @@ func joinRuleCases() []joinRuleCase {
 			atlas:     joinFirings{WhileWaiting: 1, AtEnd: 1, Ended: true},
 			reference: joinFirings{WhileWaiting: 0, AtEnd: 1, Ended: true},
 		},
+		{
+			// x cannot reach the join over sequence flows; its boundary timer bx leads to
+			// the empty flow inB. Atlas counts the armed boundary event as a token of its
+			// own and waits; completing x disarms it, and the join fires. The reference
+			// does not wait for a boundary event.
+			name:       "boundary-not-taken",
+			refModel:   "join-boundary.bpmn",
+			wait:       "x",
+			atlasModel: joinBoundaryModel(),
+			atlas:      joinFirings{WhileWaiting: 0, AtEnd: 1, Ended: true},
+			reference:  joinFirings{WhileWaiting: 1, AtEnd: 1, Ended: true},
+		},
+		{
+			// The same model with the boundary timer firing: its token arrives on inB.
+			// Atlas fires once for both flows. The reference fired for a before and
+			// fires a second time.
+			name:       "boundary-taken",
+			refModel:   "join-boundary.bpmn",
+			wait:       "x",
+			boundary:   true,
+			atlasModel: joinBoundaryModel(),
+			atlas:      joinFirings{WhileWaiting: 0, AtEnd: 1, Ended: true},
+			reference:  joinFirings{WhileWaiting: 1, AtEnd: 2, Ended: true},
+		},
 	}
 }
 
@@ -138,6 +180,8 @@ func joinRuleCases() []joinRuleCase {
 //     the join and fires once none of them is running. That is the rule atlas had
 //     before ADR-0572 (ADR-0033), and it joins every token that arrived meanwhile in one
 //     firing, where atlas takes one token per flow per firing (ADR-0290).
+//   - A boundary event armed on a waiting task is a live element instance in atlas and
+//     counts as a token on the boundary event's node. bpmn-engine does not wait for it.
 //
 // A failure on the reference side means the pinned bpmn-engine version changed its
 // behaviour, or the version was raised: re-read the comparison and update the record in
@@ -180,7 +224,11 @@ func atlasJoinFirings(t *testing.T, c joinRuleCase) joinFirings {
 	if waiting.State.String() == "completed" {
 		t.Fatalf("atlas completed without %s being completed; path=%v", c.wait, waiting.Path)
 	}
-	done := run(conformance.Complete(c.wait))
+	step := conformance.Complete(c.wait)
+	if c.boundary {
+		step = conformance.Wait(31 * time.Second)
+	}
+	done := run(step)
 	return joinFirings{
 		WhileWaiting: count(waiting.Path),
 		AtEnd:        count(done.Path),
@@ -190,7 +238,11 @@ func atlasJoinFirings(t *testing.T, c joinRuleCase) joinFirings {
 
 func referenceJoinFirings(t *testing.T, c joinRuleCase) joinFirings {
 	t.Helper()
-	cmd := exec.Command("node", "runner.js", filepath.Join("models", c.refModel), "--signal", c.wait)
+	mode := "--signal"
+	if c.boundary {
+		mode = "--hold"
+	}
+	cmd := exec.Command("node", "runner.js", filepath.Join("models", c.refModel), mode, c.wait)
 	cmd.Dir = "reference"
 	out, err := cmd.CombinedOutput()
 	if err != nil {

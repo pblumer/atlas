@@ -11,119 +11,128 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 ## Provisional inventory
 
 - Candidate requirements: **105**; implementation provisionally **44** implemented, **22** partial, **4** unsupported, **35** unknown.
-- Evidence levels: **39** scenario samples, **28** package tests, **38** unverified; **0 independently specification-reviewed passes**.
+- Evidence levels: **39** scenario samples, **28** package tests, **38** unverified.
+- Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row's classification, limitations and evidence as stated; it is not a pass and does not approve the denominator.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
 
 ## Candidate requirements
 
-| ID | Candidate variant | OMG section | Conformance class | Applicability | Implementation | Evidence |
-| --- | --- | --- | --- | --- | --- | --- |
-| FLOW-01 | Process and explicit creation; none start/end | 13.2 | process-execution | required | implemented | sample-tested |
-| FLOW-02 | Sequence flow, conditions, defaults | 13.3.1 | process-execution | required | implemented | sample-tested |
-| FLOW-03 | Exclusive choice and simple merge | 13.4 | process-execution | required | implemented | sample-tested |
-| FLOW-04 | Parallel split and synchronizing join | 13.4 | process-execution | required | implemented | sample-tested |
-| FLOW-05 | Inclusive choice/synchronizing merge | 13.4 | process-execution | required | partial | sample-tested |
-| FLOW-06 | Cyclic or unstructured inclusive join | 13.4 | process-execution | required | partial | package-tested |
-| FLOW-07 | Exclusive event-based gateway | 13.4 | process-execution | required | implemented | sample-tested |
-| FLOW-08 | Parallel event-based gateway | 13.4 | process-execution | required | unsupported | package-tested |
-| FLOW-09 | Instantiating event-based gateway | 13.4 | process-execution | required | unsupported | package-tested |
-| FLOW-10 | Complex Gateway | 13.4 | process-execution | required | partial | package-tested |
-| FLOW-11 | Multiple incoming/outgoing flows without gateways | 13.3.1 | process-execution | required | unknown | package-tested |
-| FLOW-12 | Unstructured cycles and process completion | 13.2 | process-execution | required | unknown | unverified |
-| FLOW-13 | Gateway default-flow and no-match failure | 13.4 | process-execution | required | unknown | package-tested |
-| FLOW-14 | Model validation: reachability/scope/refs | 13.4 | process-execution | required | implemented | package-tested |
-| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 13.3.1 | process-execution | required | unknown | package-tested |
-| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | 13.2 | process-execution | required | unknown | unverified |
-| ACT-01 | Generic task and manual task | 13.3 | process-execution | non-operational | implemented | package-tested |
-| ACT-02 | User Task; start, park, complete | 13.3 | process-execution | required | implemented | sample-tested |
-| ACT-03 | Service Task; worker job completion | 13.3 | process-execution | required | implemented | sample-tested |
-| ACT-04 | Script Task; FEEL execution and script errors | 13.3 | process-execution | required | partial | sample-tested |
-| ACT-05 | Business Rule Task; local/remote DMN | 13.3 | process-execution | required | implemented | package-tested |
-| ACT-06 | Send Task; message kind and worker kind | 13.3 | process-execution | required | implemented | unverified |
-| ACT-07 | Receive Task; correlation and boundaries | 13.3 | process-execution | required | implemented | sample-tested |
-| ACT-08 | Embedded Subprocess and nested scope | 13.3 | process-execution | required | implemented | sample-tested |
-| ACT-09 | Event Subprocess: interrupting / non-interrupting | 13.3 | process-execution | required | partial | sample-tested |
-| ACT-10 | Transaction: normal commit, cancel, compensation | 13.3 | process-execution | required | partial | sample-tested |
-| ACT-11 | Ad-hoc Subprocess, parallel ordering | 13.3 | process-execution | required | implemented | package-tested |
-| ACT-12 | Ad-hoc Subprocess, sequential ordering | 13.3.5 | process-execution | required | unsupported | package-tested |
-| ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | 13.3 | process-execution | required | unknown | unverified |
-| ACT-14 | Call Activity, binding, child error/termination | 13.3 | process-execution | required | partial | sample-tested |
-| ACT-15 | Standard loop: before/after/max/zero repeats | 13.3 | process-execution | required | partial | sample-tested |
-| ACT-16 | Parallel Multi-Instance; cardinality/empty input | 13.3 | process-execution | required | partial | sample-tested |
-| ACT-17 | Sequential Multi-Instance; cancellation/outputs | 13.3 | process-execution | required | partial | sample-tested |
-| ACT-18 | MI completionCondition and ordered outputCollection | 13.3 | process-execution | required | unknown | unverified |
-| ACT-19 | Activity I/O mappings and variable scope | 13.3 | process-execution | required | unknown | unverified |
-| ACT-20 | Compensation handler selection/reverse completion order | 13.3 | process-execution | required | partial | sample-tested |
-| ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | process-execution | required | unknown | unverified |
-| ACT-22 | Receive Task with instantiate=true | 13.2 | process-execution | required | unknown | unverified |
-| EVT-01 | None Start | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-02 | Message Start | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-03 | Timer Start: date, duration, cycle | 13.5 | process-execution | required | partial | sample-tested |
-| EVT-04 | Signal Start | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-05 | Process-root Conditional Start | 13.2 | process-execution | required | unsupported | package-tested |
-| EVT-06 | Conditional/Error/Escalation Start in event subprocess | 13.5 | process-execution | required | unknown | unverified |
-| EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | process-execution | required | unknown | unverified |
-| EVT-08 | Intermediate Message Catch | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-09 | Intermediate Timer Catch | 13.5 | process-execution | required | partial | sample-tested |
-| EVT-10 | Intermediate Signal Catch | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-11 | Intermediate Conditional Catch | 13.5 | process-execution | required | implemented | package-tested |
-| EVT-12 | Intermediate Link Catch | 13.5 | process-execution | required | implemented | package-tested |
-| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | 13.5 | process-execution | required | unknown | unverified |
-| EVT-14 | Intermediate None Throw | 13.5 | process-execution | required | unknown | unverified |
-| EVT-15 | Intermediate Message Throw | 13.5 | process-execution | required | implemented | package-tested |
-| EVT-16 | Intermediate Signal Throw | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-17 | Intermediate Escalation Throw | 13.5 | process-execution | required | implemented | package-tested |
-| EVT-18 | Intermediate Compensation Throw | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-19 | Intermediate Link Throw | 13.5 | process-execution | required | implemented | package-tested |
-| EVT-20 | Intermediate Multiple Throw | 13.5 | process-execution | required | unknown | unverified |
-| EVT-21 | Boundary Timer interrupting | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-22 | Boundary Timer non-interrupting, recurring | 13.5 | process-execution | required | unknown | unverified |
-| EVT-23 | Boundary Message interrupting/non | 13.5 | process-execution | required | partial | sample-tested |
-| EVT-24 | Boundary Signal interrupting/non | 13.5 | process-execution | required | partial | sample-tested |
-| EVT-25 | Boundary Error | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-26 | Boundary Escalation interrupting/non | 13.5 | process-execution | required | partial | package-tested |
-| EVT-27 | Boundary Conditional interrupting/non, repeatability | 13.5 | process-execution | required | partial | package-tested |
-| EVT-28 | Boundary Compensation | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-29 | Boundary Cancel on Transaction | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | process-execution | required | unknown | unverified |
-| EVT-31 | Event Subprocess message/timer/signal start, both modes | 13.5 | process-execution | required | unknown | sample-tested |
-| EVT-32 | Event Subprocess Conditional non-interrupting repeat | 13.5 | process-execution | required | partial | package-tested |
-| EVT-33 | End None | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-34 | End Message | 13.5 | process-execution | required | implemented | package-tested |
-| EVT-35 | End Error | 13.5 | process-execution | required | implemented | package-tested |
-| EVT-36 | End Escalation | 13.5 | process-execution | required | implemented | package-tested |
-| EVT-37 | End Signal | 13.5 | process-execution | required | implemented | package-tested |
-| EVT-38 | End Terminate | 13.5.4 | process-execution | required | implemented | package-tested |
-| EVT-39 | End Cancel in Transaction | 13.5 | process-execution | required | implemented | sample-tested |
-| EVT-40 | End Compensation | 13.5 | process-execution | required | implemented | unverified |
-| EVT-41 | End Multiple | 13.5 | process-execution | required | unknown | unverified |
-| EVT-42 | Error and escalation propagation across scopes/call activity | 13.5 | process-execution | required | unknown | package-tested |
-| EVT-43 | Message delivery, correlation, deduplication and races | 13.5 | process-execution | required | unknown | unverified |
-| EVT-44 | Timer events across restart / cancelled losing waits | 13.5 | process-execution | required | unknown | package-tested |
-| DATA-01 | DataObject/Reference/DataState | 10.4 | process-execution | required | implemented | sample-tested |
-| DATA-02 | Collection DataObject | 10.4 | process-execution | required | implemented | sample-tested |
-| DATA-03 | Field-level DataObject writes | 10.4 | process-execution | required | implemented | sample-tested |
-| DATA-04 | DataInput/DataOutput and Associations | 10.4 | process-execution | required | unknown | unverified |
-| DATA-05 | Assignment/transformation and item definition | 10.4 | process-execution | required | unknown | unverified |
-| DATA-06 | DataStore/DataStoreReference metadata | 10.4 | process-execution | required | partial | unverified |
-| DATA-07 | DataStore runtime reads/writes | 10.4 | process-execution | required | partial | unverified |
-| DATA-08 | Property, variables and scope propagation | 10.4 | process-execution | required | unknown | unverified |
-| DATA-09 | Group, TextAnnotation, Association | 10.4 | process-modeling | out-of-scope | unknown | unverified |
-| COLL-01 | Collaboration with multiple pools/participants | 9.3 | process-import | required | implemented | unverified |
-| COLL-02 | Black-box participants | 9.3 | process-import | required | implemented | unverified |
-| COLL-03 | Message flow and runtime message relationships | 9.3 | process-import | required | partial | unverified |
-| COLL-04 | Lane/childLaneSet and flowNodeRef | 9.3 | process-import | required | implemented | unverified |
-| COLL-05 | Collaboration import, atomic multi-process deployment | 2.3.2 | process-import | required | partial | unverified |
-| COLL-06 | Resource/role and interface/operation metadata | 9.3 | process-import | required | unknown | unverified |
-| MODEL-01 | BPMN XML/XSD import and validation | 2.3.2 | process-import | required | unknown | unverified |
-| MODEL-02 | BPMNDI/layout/visual round trip | 2.2 | process-modeling | out-of-scope | unknown | unverified |
-| MODEL-03 | XML export/foreign namespaces and extensions | 2.3.2 | process-import | required | unknown | unverified |
-| MODEL-04 | Documentation/artifacts | 2.2 | process-modeling | out-of-scope | unknown | unverified |
-| MODEL-05 | Choreography Task/Sub-Choreography | 2.2 | choreography-modeling | out-of-scope | unknown | unverified |
-| MODEL-06 | Conversation Node/Link | 2.2 | process-modeling | out-of-scope | unknown | unverified |
-| MODEL-07 | BPEL Process Execution mapping | 2.2 | bpel-execution | out-of-scope | unknown | unverified |
-| MODEL-08 | Activity/process lifecycle and token semantics (OMG §13) | 13.1 | process-execution | required | unknown | unverified |
+| ID | Candidate variant | OMG section | Conformance class | Applicability | Implementation | Evidence | Review |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| FLOW-01 | Process and explicit creation; none start/end | 13.2 | process-execution | required | implemented | sample-tested | provisional |
+| FLOW-02 | Sequence flow, conditions, defaults | 13.3.1 | process-execution | required | implemented | sample-tested | provisional |
+| FLOW-03 | Exclusive choice and simple merge | 13.4 | process-execution | required | implemented | sample-tested | provisional |
+| FLOW-04 | Parallel split and synchronizing join | 13.4 | process-execution | required | implemented | sample-tested | provisional |
+| FLOW-05 | Inclusive choice/synchronizing merge | 13.4 | process-execution | required | partial | sample-tested | provisional |
+| FLOW-06 | Cyclic or unstructured inclusive join | 13.4 | process-execution | required | partial | package-tested | provisional |
+| FLOW-07 | Exclusive event-based gateway | 13.4 | process-execution | required | implemented | sample-tested | provisional |
+| FLOW-08 | Parallel event-based gateway | 13.4 | process-execution | required | unsupported | package-tested | provisional |
+| FLOW-09 | Instantiating event-based gateway | 13.4 | process-execution | required | unsupported | package-tested | provisional |
+| FLOW-10 | Complex Gateway | 13.4 | process-execution | required | partial | package-tested | provisional |
+| FLOW-11 | Multiple incoming/outgoing flows without gateways | 13.3.1 | process-execution | required | unknown | package-tested | provisional |
+| FLOW-12 | Unstructured cycles and process completion | 13.2 | process-execution | required | unknown | unverified | provisional |
+| FLOW-13 | Gateway default-flow and no-match failure | 13.4 | process-execution | required | unknown | package-tested | provisional |
+| FLOW-14 | Model validation: reachability/scope/refs | 13.4 | process-execution | required | implemented | package-tested | provisional |
+| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 13.3.1 | process-execution | required | unknown | package-tested | provisional |
+| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | 13.2 | process-execution | required | unknown | unverified | provisional |
+| ACT-01 | Generic task and manual task | 13.3 | process-execution | non-operational | implemented | package-tested | provisional |
+| ACT-02 | User Task; start, park, complete | 13.3 | process-execution | required | implemented | sample-tested | provisional |
+| ACT-03 | Service Task; worker job completion | 13.3 | process-execution | required | implemented | sample-tested | provisional |
+| ACT-04 | Script Task; FEEL execution and script errors | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-05 | Business Rule Task; local/remote DMN | 13.3 | process-execution | required | implemented | package-tested | provisional |
+| ACT-06 | Send Task; message kind and worker kind | 13.3 | process-execution | required | implemented | unverified | provisional |
+| ACT-07 | Receive Task; correlation and boundaries | 13.3 | process-execution | required | implemented | sample-tested | provisional |
+| ACT-08 | Embedded Subprocess and nested scope | 13.3 | process-execution | required | implemented | sample-tested | provisional |
+| ACT-09 | Event Subprocess: interrupting / non-interrupting | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-10 | Transaction: normal commit, cancel, compensation | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-11 | Ad-hoc Subprocess, parallel ordering | 13.3 | process-execution | required | implemented | package-tested | provisional |
+| ACT-12 | Ad-hoc Subprocess, sequential ordering | 13.3.5 | process-execution | required | unsupported | package-tested | provisional |
+| ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | 13.3 | process-execution | required | unknown | unverified | provisional |
+| ACT-14 | Call Activity, binding, child error/termination | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-15 | Standard loop: before/after/max/zero repeats | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-16 | Parallel Multi-Instance; cardinality/empty input | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-17 | Sequential Multi-Instance; cancellation/outputs | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-18 | MI completionCondition and ordered outputCollection | 13.3 | process-execution | required | unknown | unverified | provisional |
+| ACT-19 | Activity I/O mappings and variable scope | 13.3 | process-execution | required | unknown | unverified | provisional |
+| ACT-20 | Compensation handler selection/reverse completion order | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | process-execution | required | unknown | unverified | provisional |
+| ACT-22 | Receive Task with instantiate=true | 13.2 | process-execution | required | unknown | unverified | provisional |
+| EVT-01 | None Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-02 | Message Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-03 | Timer Start: date, duration, cycle | 13.5 | process-execution | required | partial | sample-tested | provisional |
+| EVT-04 | Signal Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-05 | Process-root Conditional Start | 13.2 | process-execution | required | unsupported | package-tested | provisional |
+| EVT-06 | Conditional/Error/Escalation Start in event subprocess | 13.5 | process-execution | required | unknown | unverified | provisional |
+| EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | process-execution | required | unknown | unverified | provisional |
+| EVT-08 | Intermediate Message Catch | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-09 | Intermediate Timer Catch | 13.5 | process-execution | required | partial | sample-tested | provisional |
+| EVT-10 | Intermediate Signal Catch | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-11 | Intermediate Conditional Catch | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-12 | Intermediate Link Catch | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | 13.5 | process-execution | required | unknown | unverified | provisional |
+| EVT-14 | Intermediate None Throw | 13.5 | process-execution | required | unknown | unverified | provisional |
+| EVT-15 | Intermediate Message Throw | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-16 | Intermediate Signal Throw | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-17 | Intermediate Escalation Throw | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-18 | Intermediate Compensation Throw | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-19 | Intermediate Link Throw | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-20 | Intermediate Multiple Throw | 13.5 | process-execution | required | unknown | unverified | provisional |
+| EVT-21 | Boundary Timer interrupting | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-22 | Boundary Timer non-interrupting, recurring | 13.5 | process-execution | required | unknown | unverified | provisional |
+| EVT-23 | Boundary Message interrupting/non | 13.5 | process-execution | required | partial | sample-tested | provisional |
+| EVT-24 | Boundary Signal interrupting/non | 13.5 | process-execution | required | partial | sample-tested | provisional |
+| EVT-25 | Boundary Error | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-26 | Boundary Escalation interrupting/non | 13.5 | process-execution | required | partial | package-tested | provisional |
+| EVT-27 | Boundary Conditional interrupting/non, repeatability | 13.5 | process-execution | required | partial | package-tested | provisional |
+| EVT-28 | Boundary Compensation | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-29 | Boundary Cancel on Transaction | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | process-execution | required | unknown | unverified | provisional |
+| EVT-31 | Event Subprocess message/timer/signal start, both modes | 13.5 | process-execution | required | unknown | sample-tested | provisional |
+| EVT-32 | Event Subprocess Conditional non-interrupting repeat | 13.5 | process-execution | required | partial | package-tested | provisional |
+| EVT-33 | End None | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-34 | End Message | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-35 | End Error | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-36 | End Escalation | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-37 | End Signal | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-38 | End Terminate | 13.5.4 | process-execution | required | implemented | package-tested | provisional |
+| EVT-39 | End Cancel in Transaction | 13.5 | process-execution | required | implemented | sample-tested | provisional |
+| EVT-40 | End Compensation | 13.5 | process-execution | required | implemented | unverified | provisional |
+| EVT-41 | End Multiple | 13.5 | process-execution | required | unknown | unverified | provisional |
+| EVT-42 | Error and escalation propagation across scopes/call activity | 13.5 | process-execution | required | unknown | package-tested | provisional |
+| EVT-43 | Message delivery, correlation, deduplication and races | 13.5 | process-execution | required | unknown | unverified | provisional |
+| EVT-44 | Timer events across restart / cancelled losing waits | 13.5 | process-execution | required | unknown | package-tested | provisional |
+| DATA-01 | DataObject/Reference/DataState | 10.4 | process-execution | required | implemented | sample-tested | provisional |
+| DATA-02 | Collection DataObject | 10.4 | process-execution | required | implemented | sample-tested | provisional |
+| DATA-03 | Field-level DataObject writes | 10.4 | process-execution | required | implemented | sample-tested | provisional |
+| DATA-04 | DataInput/DataOutput and Associations | 10.4 | process-execution | required | unknown | unverified | provisional |
+| DATA-05 | Assignment/transformation and item definition | 10.4 | process-execution | required | unknown | unverified | provisional |
+| DATA-06 | DataStore/DataStoreReference metadata | 10.4 | process-execution | required | partial | unverified | provisional |
+| DATA-07 | DataStore runtime reads/writes | 10.4 | process-execution | required | partial | unverified | provisional |
+| DATA-08 | Property, variables and scope propagation | 10.4 | process-execution | required | unknown | unverified | provisional |
+| DATA-09 | Group, TextAnnotation, Association | 10.4 | process-modeling | out-of-scope | unknown | unverified | provisional |
+| COLL-01 | Collaboration with multiple pools/participants | 9.3 | process-import | required | implemented | unverified | provisional |
+| COLL-02 | Black-box participants | 9.3 | process-import | required | implemented | unverified | provisional |
+| COLL-03 | Message flow and runtime message relationships | 9.3 | process-import | required | partial | unverified | provisional |
+| COLL-04 | Lane/childLaneSet and flowNodeRef | 9.3 | process-import | required | implemented | unverified | provisional |
+| COLL-05 | Collaboration import, atomic multi-process deployment | 2.3.2 | process-import | required | partial | unverified | provisional |
+| COLL-06 | Resource/role and interface/operation metadata | 9.3 | process-import | required | unknown | unverified | provisional |
+| MODEL-01 | BPMN XML/XSD import and validation | 2.3.2 | process-import | required | unknown | unverified | provisional |
+| MODEL-02 | BPMNDI/layout/visual round trip | 2.2 | process-modeling | out-of-scope | unknown | unverified | provisional |
+| MODEL-03 | XML export/foreign namespaces and extensions | 2.3.2 | process-import | required | unknown | unverified | provisional |
+| MODEL-04 | Documentation/artifacts | 2.2 | process-modeling | out-of-scope | unknown | unverified | provisional |
+| MODEL-05 | Choreography Task/Sub-Choreography | 2.2 | choreography-modeling | out-of-scope | unknown | unverified | provisional |
+| MODEL-06 | Conversation Node/Link | 2.2 | process-modeling | out-of-scope | unknown | unverified | provisional |
+| MODEL-07 | BPEL Process Execution mapping | 2.2 | bpel-execution | out-of-scope | unknown | unverified | provisional |
+| MODEL-08 | Activity/process lifecycle and token semantics (OMG §13) | 13.1 | process-execution | required | unknown | unverified | provisional |
+
+## Reviewed rows
+
+A row is `reviewed` when a listed reviewer has read it against the cited text and accepts it as it
+stands. The record carries a fingerprint of the row; a row that changes afterwards fails the check
+until it is reviewed again or set back to `provisional`.
+
+None yet.
 
 ## Known unsupported candidates
 
@@ -214,3 +223,5 @@ Review [CON0 source audit](../docs/planning/bpmn-conformance-con0-audit.md) and
 Run: `python3 scripts/conformance_registry.py`
 
 Check: `python3 scripts/conformance_registry.py --check`
+
+Review a row: `python3 scripts/conformance_registry.py --review FLOW-05 --by <reviewer> --against "<document, clause, page>"`

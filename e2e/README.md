@@ -338,7 +338,9 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
 - **`gateways.spec.mjs`** (ADR-0096): the **exclusive** gateway pauses for a choice and routes
   down the picked branch (and **auto-decide** runs it hands-free); the **parallel** gateway
   forks both branches and the join merges to one completion; the **inclusive** gateway
-  activates a chosen subset and the **quiescence OR-join** still converges to one completion.
+  activates a chosen subset and the OR-join converges to one completion; the **OR-join by the
+  path rule** (ADR-0572) fires for a token that can also reach an occupied flow, and waits for a
+  **boundary event** that leads only to its empty flow.
 - **`multi-instance.spec.mjs`** (ADR-0097 / ADR-0100): a modelled **loop cardinality** drives
   the instance count and ticks down; a **data-driven** activity falls back to the
   toolbar-configurable default.
