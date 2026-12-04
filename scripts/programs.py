@@ -139,6 +139,20 @@ def link(root: Path, index: Path, manifest: Path, reference: str) -> str:
     return path + suffix
 
 
+def slice_summary(slices: list[dict]) -> str:
+    """How many slices are accepted, and where the others stand.
+
+    A bare "0/7" was read as "nothing has been done" while seven slices were in
+    work: complete means accepted by the owner, so the count alone says nothing
+    about slices that are merged and waiting for that acceptance.
+    """
+    counts = {state: sum(s["status"] == state for s in slices) for state in STATES}
+    parts = [f"{counts['complete']} of {len(slices)} complete"]
+    parts += [f"{counts[state]} {state}" for state in STATES
+              if state != "complete" and counts[state]]
+    return " · ".join(parts)
+
+
 def render(root: Path, programs: list[tuple[Path, dict]]) -> str:
     root = root.resolve()
     index = root / "docs/programs/README.md"
@@ -151,14 +165,16 @@ def render(root: Path, programs: list[tuple[Path, dict]]) -> str:
         "See [delivery protocol](../development/program-delivery.md) and",
         "[strategic roadmap](../../ROADMAP.md).", "",
         f"**{len(programs)} {'programme' if len(programs) == 1 else 'programmes'}** · {summary}", "",
-        "| Programme | Status | Completed slices | Owner | Next action |",
+        "A slice is complete once it is accepted by its owner with evidence.",
+        "A merged pull request does not make a slice complete, so a slice whose",
+        "work is merged stays active until that acceptance.", "",
+        "| Programme | Status | Slices | Owner | Next action |",
         "| --- | --- | --- | --- | --- |",
     ]
     for manifest, p in programs:
-        done = sum(s["status"] == "complete" for s in p["slices"])
         target = link(root, index, manifest, p["plan"])
         out.append(f"| [{md(p['name'])}]({target}) | {p['status']} "
-                   f"| {done}/{len(p['slices'])} | {md(p['owner'])} "
+                   f"| {slice_summary(p['slices'])} | {md(p['owner'])} "
                    f"| {md(p['next_action'])} |")
     for manifest, p in programs:
         target = link(root, index, manifest, p["plan"])
