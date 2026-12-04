@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reference translation for the inclusive-join comparison in
+     ../../joinrule_test.go (ADR-0572). Control: x waits on a branch that cannot reach the join.
+     Same element ids and flows as the atlas model there; the waiting service
+     task is a user task the runner signals, and conditions are JavaScript. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="d_join" targetNamespace="http://atlas/conformance/ref">
+  <process id="proc" isExecutable="true">
+    <startEvent id="s"/>
+    <inclusiveGateway id="split"/>
+    <scriptTask id="a" scriptFormat="javascript"><script>next();</script></scriptTask>
+    <scriptTask id="b" scriptFormat="javascript"><script>next();</script></scriptTask>
+    <userTask id="x"/>
+    <inclusiveGateway id="join"/>
+    <scriptTask id="after" scriptFormat="javascript"><script>next();</script></scriptTask>
+    <endEvent id="end"/>
+    <endEvent id="xEnd"/>
+    <sequenceFlow id="f0" sourceRef="s" targetRef="split"/>
+    <sequenceFlow id="toA" sourceRef="split" targetRef="a"/>
+    <sequenceFlow id="toX" sourceRef="split" targetRef="x"/>
+    <sequenceFlow id="toB" sourceRef="split" targetRef="b"><conditionExpression xsi:type="tFormalExpression" language="javascript">next(null, false);</conditionExpression></sequenceFlow>
+    <sequenceFlow id="fx" sourceRef="x" targetRef="xEnd"/>
+    <sequenceFlow id="inA" sourceRef="a" targetRef="join"/>
+    <sequenceFlow id="inB" sourceRef="b" targetRef="join"/>
+    <sequenceFlow id="out" sourceRef="join" targetRef="after"/>
+    <sequenceFlow id="f9" sourceRef="after" targetRef="end"/>
+  </process>
+</definitions>

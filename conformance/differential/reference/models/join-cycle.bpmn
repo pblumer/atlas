@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reference translation for the inclusive-join comparison in
+     ../../joinrule_test.go (ADR-0572). body lies on a loop back to p, whose flow inP is occupied; the loop is not taken.
+     Same element ids and flows as the atlas model there; the waiting service
+     task is a user task the runner signals, and conditions are JavaScript. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="d_join" targetNamespace="http://atlas/conformance/ref">
+  <process id="proc" isExecutable="true">
+    <startEvent id="s"/>
+    <inclusiveGateway id="split"/>
+    <scriptTask id="p" scriptFormat="javascript"><script>next();</script></scriptTask>
+    <scriptTask id="q" scriptFormat="javascript"><script>next();</script></scriptTask>
+    <userTask id="body"/>
+    <exclusiveGateway id="check" default="done"/>
+    <inclusiveGateway id="join"/>
+    <scriptTask id="after" scriptFormat="javascript"><script>next();</script></scriptTask>
+    <endEvent id="end"/>
+    <endEvent id="loopEnd"/>
+    <sequenceFlow id="f0" sourceRef="s" targetRef="split"/>
+    <sequenceFlow id="toP" sourceRef="split" targetRef="p"/>
+    <sequenceFlow id="toBody" sourceRef="split" targetRef="body"/>
+    <sequenceFlow id="toQ" sourceRef="split" targetRef="q"><conditionExpression xsi:type="tFormalExpression" language="javascript">next(null, false);</conditionExpression></sequenceFlow>
+    <sequenceFlow id="inP" sourceRef="p" targetRef="join"/>
+    <sequenceFlow id="inQ" sourceRef="q" targetRef="join"/>
+    <sequenceFlow id="out" sourceRef="join" targetRef="after"/>
+    <sequenceFlow id="f9" sourceRef="after" targetRef="end"/>
+    <sequenceFlow id="fb" sourceRef="body" targetRef="check"/>
+    <sequenceFlow id="done" sourceRef="check" targetRef="loopEnd"/>
+    <sequenceFlow id="again" sourceRef="check" targetRef="p"><conditionExpression xsi:type="tFormalExpression" language="javascript">next(null, false);</conditionExpression></sequenceFlow>
+  </process>
+</definitions>

@@ -4,10 +4,10 @@
 - **Implementation:** Landed
 - **Date:** 2026-12-02
 - **Deciders:** Patrick Blumer (programme owner, BPMN conformance)
-- **Open question:** how other engines decide the join. Camunda 7, Zeebe and bpmn-engine were not
-  checked for this record. The differential suite (CON4) could answer it for bpmn-engine with the
-  first model below. Also open: whether the "vicious circle" (two joins each waiting for the
-  other) should be refused or warned about at deploy; this record leaves it as it is.
+- **Open question:** how other engines decide the join. Camunda 7 and Zeebe were not checked for
+  this record. bpmn-engine was, on 2026-12-04 (see the note under *Delivery and acceptance*): it
+  does not use the path rule. Also open: whether the "vicious circle" (two joins each waiting for
+  the other) should be refused or warned about at deploy; this record leaves it as it is.
 - **Question checked:** 2026-12
 
 ## Context and problem statement
@@ -154,7 +154,8 @@ production installation exists.
     or re-check.
 - **Follow-ups / risks to watch:**
   - a deploy-time warning for joins that can only wait for each other;
-  - the open question on other engines, answerable through CON4;
+  - the open question on other engines, answerable through CON4 (answered for bpmn-engine on
+    2026-12-04, see the note below);
   - the token simulation in the Design view joins by quiescence (ADR-0033's rule), and should
     follow (done 2026-12-04, see the note below).
 
@@ -210,6 +211,26 @@ The full check sequence in `AGENTS.md` must be green.
 > (`e2e/gateways.spec.mjs`, `e2e/inclusive-pathrule.bpmn`) show the join firing for the first
 > branch while a token that can still reach the occupied flow waits upstream, and a second firing
 > when that token takes the other flow.
+>
+> **Comparison with bpmn-engine (CON4, 2026-12-04).** `TestDifferentialInclusiveJoinRule` in
+> `conformance/differential/joinrule_test.go` runs this record's models on atlas and on
+> bpmn-engine 26.0.6 (`bpmn-elements` 18.1.2) and pins both.
+>
+> - bpmn-engine does **not** use the path rule. Its converging gateway watches the activities
+>   upstream of the join and fires once none of them is running. In when it fires, that is
+>   option 2, the rule atlas had before this record.
+> - It also joins every token that arrived meanwhile in one firing. In the first model, with
+>   `x` going to `a`, it fires once for both tokens of the same flow; atlas fired twice under the
+>   old rule and fires twice under the new one (ADR-0290).
+> - Counts of the task behind the join, while the other task waits and at the end: first model,
+>   `x` to `a`: atlas 1 and 2, bpmn-engine 0 and 1. `x` to `b`: atlas 1 and 2, bpmn-engine 0 and 1.
+>   Cyclic model: atlas 1 and 1, bpmn-engine 0 and 1. A control whose waiting token cannot reach
+>   the join: both 1 and 1.
+>
+> What follows from it: bpmn-engine is no independent oracle for Table 13.3 in these cases, and
+> the decision above rests on the text alone. The comparison does not show which reading is
+> right. The wording of Table 13.3 is still a paraphrase here, and the CON0 per-clause review
+> has to check it. Camunda 7 and Zeebe remain unchecked.
 
 ## Pros and cons of the options
 
