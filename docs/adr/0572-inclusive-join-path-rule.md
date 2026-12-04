@@ -327,7 +327,7 @@ The full check sequence in `AGENTS.md` must be green.
 > - **A difference at the split.** Zeebe did not take a flow without a condition out of an
 >   inclusive gateway: with no condition true and no default it raised an incident. Its source
 >   evaluates only the flows that have a condition, unless the gateway has a single outgoing
->   flow (`InclusiveGatewayProcessor`). Atlas takes such a flow (§8.3.13, see *The table's other
+>   flow (`InclusiveGatewayProcessor`). Atlas takes such a flow (§8.4.13, see *The table's other
 >   sentences* below). Camunda 7, Flowable and bpmn-engine took it. jBPM refused to build a
 >   model whose inclusive split has a flow without a condition.
 >
@@ -448,11 +448,12 @@ The full check sequence in `AGENTS.md` must be green.
 > - "If and only if none of the conditions evaluates to true, the token is passed on the default
 >   Sequence Flow." Atlas does so. A condition on the default flow is ignored, as Table 10.124
 >   (p. 292) requires: "Any such Expression SHALL be ignored."
-> - A flow without a condition is not named by the table. §8.3.13 (p. 95) takes the default "only
+> - A flow without a condition is not named by the table. §8.4.13 (p. 96) takes the default "only
 >   if all the other outgoing Sequence Flows from the Activity or Gateway are not valid (i.e.,
 >   their condition Expressions are false)". Atlas takes a flow without a condition always, and
->   then not the default. That follows §8.3.13; read alone, the table's sentence would also give
->   the default a token.
+>   then not the default. That follows §8.4.13; read alone, the table's sentence would also give
+>   the default a token. (Citation corrected 2026-12-04: earlier "§8.3.13 (p. 95)", which is the
+>   numbering of BPMN 2.0; in formal/2013-12-09 the clause is 8.4.13 and the sentence is on p. 96.)
 > - "In case all conditions evaluate to false and a default flow has not been specified, the
 >   Inclusive Gateway throws an exception." **Atlas deviates:** it raises an incident on the
 >   gateway and keeps the token there (ADR-0273). The register had this as DEV-02 for the

@@ -201,11 +201,11 @@ class ReportTests(unittest.TestCase):
     def test_report_has_not_drifted(self):
         doc, rows = survey.load_cases(), survey.registry_rows()
         self.assertEqual(survey.REPORT.read_text(encoding="utf-8"),
-                         survey.render(doc, rows, survey.load_results(), survey.load_reach()))
+                         survey.render(doc, rows, survey.load_results(), survey.load_reach(), survey.survey_clauses.load_clauses()))
 
     def test_report_without_results_says_not_measured(self):
         doc, rows = survey.load_cases(), survey.registry_rows()
-        text = survey.render(doc, rows, {}, survey.load_reach())
+        text = survey.render(doc, rows, {}, survey.load_reach(), survey.survey_clauses.load_clauses())
         self.assertIn("| atlas (this repository) | not measured | | |", text)
         self.assertNotIn("conforms |", text.split("## Cases")[1].split("## Case details")[0])
 

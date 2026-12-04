@@ -21,7 +21,7 @@ import (
 //
 // Two sentences from elsewhere decide cases the table leaves open. Table 10.124 (p. 292)
 // says of the default flow that it "should not have a conditionExpression. Any such
-// Expression SHALL be ignored." §8.3.13 (p. 95) says the default flow is taken "only if
+// Expression SHALL be ignored." §8.4.13 (p. 96) says the default flow is taken "only if
 // all the other outgoing Sequence Flows from the Activity or Gateway are not valid (i.e.,
 // their condition Expressions are false)", so a flow without a condition, which is
 // always valid, keeps the default from being taken.
@@ -91,7 +91,7 @@ func TestCON2InclusiveSplitFollowsTable13_3(t *testing.T) {
 			want:        map[string]int{"a": 1, "d": 0},
 		},
 		{
-			// §8.3.13: a flow without a condition is always valid, so the default is not
+			// §8.4.13: a flow without a condition is always valid, so the default is not
 			// taken although no condition evaluates to true.
 			name:        "a flow without a condition keeps the default out",
 			defaultFlow: "toD",

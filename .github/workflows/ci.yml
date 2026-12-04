@@ -76,10 +76,12 @@ jobs:
           # CON5: the public report and every documented count are derived, never typed.
           python3 scripts/conformance_report.py --check
           python3 -m unittest discover -s scripts -p 'test_conformance_report.py'
-          # The engine survey is run by hand; this only checks that its cases are sound and
-          # that its report matches the stored results. It starts no engine.
+          # The engine survey is run by hand; this only checks that its cases and its list of
+          # clause sentences are sound and that its reports match what is stored. It starts no
+          # engine and has no copy of the specification.
           python3 scripts/engine_survey.py --check
           python3 -m unittest discover -s scripts -p 'test_engine_survey.py'
+          python3 -m unittest discover -s scripts -p 'test_survey_clauses.py'
 
   check:
     name: build · vet · fmt · race

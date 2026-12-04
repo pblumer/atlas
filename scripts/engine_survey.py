@@ -9,16 +9,22 @@ behaviour. Its parts:
   conformance/survey/harness/       one harness per engine
   conformance/survey/results/       what each engine did when it was last measured (dated)
   conformance/survey/reach.json     which register rows the method can reach, and what the others need
+  conformance/survey/clauses.json   the sentences of the specification the rows rest on (survey_clauses.py)
   conformance/survey/ENGINE_COMPARISON.md   the report, generated from the above
+  conformance/survey/CLAUSE_SENTENCES.md    the sentences per row and which a case tests, generated
 
 Commands:
 
-  engine_survey.py                      regenerate the report from the stored results
-  engine_survey.py --check              fail if cases are invalid or the report is stale
+  engine_survey.py                      regenerate the reports from the stored results
+  engine_survey.py --check              fail if cases are invalid or a report is stale
   engine_survey.py --run ENGINE...      measure the engines named (or "all") and store results
   engine_survey.py --dialect ENGINE DIR write the engine's models and plan to DIR, run nothing
+  engine_survey.py --spec-text TEXT     check the listed sentences and the cases' quotes against a
+                                        text extraction of the specification (pdftotext -layout)
+  engine_survey.py --spec-listing TEXT  print every listed sentence in full from that text
 
-Only --run needs the engines; everything else is offline. See conformance/survey/README.md.
+Only --run needs the engines, and only the --spec options need the specification's text, which is
+not in the repository. Everything else is offline. See conformance/survey/README.md.
 """
 
 from __future__ import annotations
@@ -34,6 +40,8 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+import survey_clauses
 
 ROOT = Path(__file__).resolve().parent.parent
 SURVEY = ROOT / "conformance" / "survey"
@@ -685,7 +693,7 @@ def expected_text(case: dict) -> str:
 # --------------------------------------------------------------------------- report
 
 
-def render(doc: dict, rows: list[dict], results: dict, reach: dict) -> str:
+def render(doc: dict, rows: list[dict], results: dict, reach: dict, clauses: dict) -> str:
     cases = doc["cases"]
     engines = list(ENGINES)
     table = {c["id"]: {e: verdict(c, e, results.get(e)) for e in engines} for c in cases}
@@ -742,8 +750,12 @@ def render(doc: dict, rows: list[dict], results: dict, reach: dict) -> str:
     w("Cases per row and engine: conforming / deviating / refused. All rows, with what the survey can")
     w("reach, follow under [Reach of the method](#reach-of-the-method).")
     w("")
-    w("| Row | Title | Cases | " + " | ".join(ENGINES[e]["label"] for e in engines) + " |")
-    w("|---|---|---|" + "---|" * len(engines))
+    w("**Sentences** says how much of a row the cases touch: of the row's rules and constraints that can be")
+    w("tested today, how many a case names. The sentences are listed in")
+    w("[`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md); a sentence with one case is touched, not settled.")
+    w("")
+    w("| Row | Title | Cases | Sentences | " + " | ".join(ENGINES[e]["label"] for e in engines) + " |")
+    w("|---|---|---|---|" + "---|" * len(engines))
     for r in tested_rows:
         cs = by_row[r["id"]]
         cells = []
@@ -757,7 +769,9 @@ def render(doc: dict, rows: list[dict], results: dict, reach: dict) -> str:
             if rest:
                 cell += f" ({rest} other)"
             cells.append(cell)
-        w(f"| {r['id']} | {r['title']} | {len(cs)} | " + " | ".join(cells) + " |")
+        view = survey_clauses.row_view(clauses, cases, r["id"])
+        touched = f"{len(view['tested'])} of {len(view['tested']) + len(view['open'])}"
+        w(f"| {r['id']} | {r['title']} | {len(cs)} | {touched} | " + " | ".join(cells) + " |")
     w("")
     w("## Cases")
     w("")
@@ -776,6 +790,7 @@ def render(doc: dict, rows: list[dict], results: dict, reach: dict) -> str:
           f"Steps: {'; '.join(c['steps'])}.")
         w("")
         w(f"- **Clause:** {c['clause']}: \"{c['quote']}\"")
+        w(f"- **Sentences tested:** {', '.join(c['sentences'])} ([list](CLAUSE_SENTENCES.md)).")
         w(f"- **Basis:** {c['basis']}." + (f" {c['reading']}" if c.get("reading") else ""))
         w(f"- **Derivation:** {c['derivation']}")
         w(f"- **Expected:** {expected_text(c).replace('<br>', '; ')}")
@@ -892,16 +907,29 @@ def main(argv=None) -> int:
     parser.add_argument("--run", nargs="+", metavar="ENGINE", help="measure these engines (or 'all') and store the results")
     parser.add_argument("--date", default=datetime.date.today().isoformat(), help="date recorded with --run (default: today)")
     parser.add_argument("--dialect", nargs=2, metavar=("ENGINE", "DIR"), help="write the engine's models and plan to DIR")
+    parser.add_argument("--spec-text", metavar="TEXT", help="check sentences and quotes against a text extraction of the specification")
+    parser.add_argument("--spec-listing", metavar="TEXT", help="print every listed sentence in full from that text")
     args = parser.parse_args(argv)
 
     doc = load_cases()
     rows = registry_rows()
     reach = load_reach()
+    clauses = survey_clauses.load_clauses()
     problems = validate(doc, rows) + validate_reach(reach, doc, rows)
+    problems += survey_clauses.validate(clauses, rows, reach, doc.get("cases", []))
+    if not problems and args.spec_text:
+        problems = survey_clauses.verify_text(clauses, Path(args.spec_text).read_text(encoding="utf-8"), doc["cases"])
     if problems:
         for p in problems:
             print("engine survey: " + p, file=sys.stderr)
         return 1
+    if args.spec_text:
+        count = sum(len(p["sentences"]) for p in clauses["passages"])
+        print(f"engine survey: {count} sentences and {len(doc['cases'])} quotes stand in the text as recorded")
+        return 0
+    if args.spec_listing:
+        print(survey_clauses.full_listing(clauses, Path(args.spec_listing).read_text(encoding="utf-8")))
+        return 0
 
     if args.dialect:
         engine, directory = args.dialect
@@ -928,13 +956,17 @@ def main(argv=None) -> int:
         if failed:
             return 1
 
-    text = render(doc, rows, load_results(), reach)
+    reports = {REPORT: render(doc, rows, load_results(), reach, clauses),
+               survey_clauses.LISTING: survey_clauses.render(clauses, rows, reach, doc["cases"])}
     if args.check:
-        if not REPORT.is_file() or REPORT.read_text(encoding="utf-8") != text:
-            print("engine survey: ENGINE_COMPARISON.md is stale; run scripts/engine_survey.py", file=sys.stderr)
+        stale = [path.name for path, text in reports.items()
+                 if not path.is_file() or path.read_text(encoding="utf-8") != text]
+        if stale:
+            print(f"engine survey: {', '.join(stale)} is stale; run scripts/engine_survey.py", file=sys.stderr)
             return 1
         return 0
-    REPORT.write_text(text, encoding="utf-8")
+    for path, text in reports.items():
+        path.write_text(text, encoding="utf-8")
     return 0
 
 

@@ -125,8 +125,8 @@
     },
     "task-types": {
       "touches": "harness",
-      "title": "User, service, send, receive, manual and script task as themselves.",
-      "work": "Today a waiting task is a user task in four dialects and a service task in two. Each type needs its own wiring in every harness."
+      "title": "Abstract, user, service, send, receive, manual and script task as themselves.",
+      "work": "Today a waiting task is a user task in four dialects and a service task in two, and a self-running task is a plain task in three and a script task in three. Each type needs its own wiring in every harness."
     },
     "data": {
       "touches": "harness",
@@ -223,11 +223,11 @@
       ]
     },
     "ACT-01": {
-      "reach": "today",
-      "rest": [
+      "reach": "extension",
+      "needs": [
         "task-types"
       ],
-      "note": "The generic task today; the manual task needs its own type."
+      "note": "The survey's self-running task is a script task in three dialects, so no case shows a generic task on every engine (found when the clause sentences were listed, 2026-12-04)."
     },
     "ACT-02": {
       "reach": "extension",
