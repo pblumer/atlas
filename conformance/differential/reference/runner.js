@@ -8,6 +8,9 @@
 // carries "waiting" (those counts, null if the task never waited) and "counts" (the
 // counts at the end). The join comparison in ../joinrule_test.go reads both.
 //
+// With `--hold <id>` the runner records the same counts when the named task waits and
+// then leaves the task alone, so that a boundary timer on it fires.
+//
 // Scripts and sequence-flow conditions are inline JavaScript, evaluated in a vm
 // sandbox: they only compute values. bpmn-engine's own logic decides all control
 // flow (gateway routing, joins, branch selection) — that independence is the point.
@@ -46,14 +49,17 @@ class Scripts {
 }
 
 const modelPath = process.argv[2];
-if (!modelPath) { console.error('usage: node runner.js <model.bpmn> [--signal <id>]...'); process.exit(2); }
+const usage = 'usage: node runner.js <model.bpmn> [--signal <id> | --hold <id>]...';
+if (!modelPath) { console.error(usage); process.exit(2); }
 
 const signals = new Set();
+const holds = new Set();
 for (let i = 3; i < process.argv.length; i++) {
-  if (process.argv[i] !== '--signal' || !process.argv[i + 1]) {
-    console.error('usage: node runner.js <model.bpmn> [--signal <id>]...'); process.exit(2);
+  const flag = process.argv[i];
+  if ((flag !== '--signal' && flag !== '--hold') || !process.argv[i + 1]) {
+    console.error(usage); process.exit(2);
   }
-  signals.add(process.argv[++i]);
+  (flag === '--signal' ? signals : holds).add(process.argv[++i]);
 }
 
 const listener = new EventEmitter();
@@ -64,7 +70,7 @@ const engine = Engine({ name: 'reference', source: fs.readFileSync(modelPath), s
 
 function fail(err) { console.error('reference error:', err && err.message); process.exit(1); }
 
-if (signals.size === 0) {
+if (signals.size === 0 && holds.size === 0) {
   engine.execute({ listener, variables: {} })
     .then(() => {
       const unique = [...new Set(completed)].sort();
@@ -90,10 +96,10 @@ if (signals.size === 0) {
   // loop everything the waiting task does not hold back has happened: that is the
   // state the snapshot records before the task is signalled.
   listener.on('activity.wait', (api) => {
-    if (!signals.has(api.id)) return;
+    if (!signals.has(api.id) && !holds.has(api.id)) return;
     setImmediate(() => {
       if (waiting === null) waiting = tally();
-      api.signal();
+      if (signals.has(api.id)) api.signal();
     });
   });
   engine.once('end', () => { ended = true; });
