@@ -77,11 +77,12 @@ func TestValidateModelMalformedXML(t *testing.T) {
 }
 
 // TestValidateModelNoExecutableProcess: a model with no runnable process (no
-// start event anywhere) is itself a parse-level error, matching ParseAll's
-// refusal — the panel tells the author nothing will deploy.
+// start event anywhere, and no process that declares itself executable without
+// one, ADR-draft-implicit-start) is itself a parse-level error, matching
+// ParseAll's refusal — the panel tells the author nothing will deploy.
 func TestValidateModelNoExecutableProcess(t *testing.T) {
 	const xml = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL">
-	  <process id="p" isExecutable="true"><task id="t"/></process></definitions>`
+	  <process id="p"><task id="t"/></process></definitions>`
 	ps, err := ValidateModel(strings.NewReader(xml))
 	if err != nil {
 		t.Fatalf("ValidateModel: %v", err)

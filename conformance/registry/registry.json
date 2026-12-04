@@ -22,13 +22,19 @@
       "verification": "sample-tested",
       "sourceRefs": [
         "compiler/validation.go",
-        "compiler/process.go"
+        "compiler/process.go",
+        "compiler/builder.go",
+        "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "engine/implicitstart_test.go:TestProcessWithoutStartEventStartsAtItsEntryActivity",
+        "engine/implicitstart_test.go:TestSubProcessWithoutStartEventRunsItsContent",
+        "compiler/implicit_start_test.go:TestImplicitStartEntries"
+      ],
       "scenarioIds": [
         "sequence"
       ],
-      "limitations": "`conformance/scenario.go`",
+      "limitations": "`conformance/scenario.go`. A process without a start event starts at its activities without an incoming sequence flow when it declares `isExecutable=\"true\"`, and an embedded sub-process without one always does (clauses 10.5.2 and 13.3.4; ADR-draft-implicit-start). Not covered: a gateway without an incoming flow as an entry (refused at deploy, `gateway.no-incoming`); a process without a start event that does not declare itself executable is left aside as a black-box pool; DEV-05.",
       "reviewState": "provisional"
     },
     {
@@ -3547,6 +3553,14 @@
       "adr": [
         "docs/adr/0547-refuse-forbidden-sequence-flow-shapes.md",
         "docs/adr/0177-reload-skips-the-deploy-gate.md"
+      ]
+    },
+    {
+      "id": "DEV-05",
+      "requirement": "FLOW-01",
+      "statement": "An activity without an incoming sequence flow is instantiated with its process or sub-process only when that level has no start event. Beside a start event it is not started and is reported as unreachable, although two sentences of the specification (clause 10.3, p. 151, and clause 10.5.2, p. 238) read literally do not make the absence of a start event a condition; two others (p. 245 and clause 13.3.4, p. 430) do.",
+      "adr": [
+        "docs/adr/draft-implicit-start.md"
       ]
     }
   ]

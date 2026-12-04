@@ -1839,6 +1839,7 @@ type CompiledProcess struct {
 	ioInputs            []IOMapping             // shared: zeebe:ioMapping inputs grouped by activity node
 	ioOutputs           []IOMapping             // shared: zeebe:ioMapping outputs grouped by activity node
 	startEvents         []int32
+	implicitStart       bool                 // startEvents holds entry activities, not start events: the process has no start event
 	startFormId         int32                // interned start-form id (ADR-0028), -1 if none
 	startVars           []StartVariable      // declared start variables (atlas:startForm), nil if none
 	constants           []Constant           // process constants (atlas:constants), nil if none
@@ -1943,10 +1944,11 @@ func (p *CompiledProcess) BoundaryEvents(id int32) []int32 {
 	return p.boundaryEvents[n.BoundaryStart : n.BoundaryStart+n.BoundaryCount]
 }
 
-// ScopeStartEvents returns the element ids of the start events nested directly in
-// the subprocess node id — the scope's entry points the subprocess behavior seeds
-// on activation — as a slice into the shared topology array (no allocation). Empty
-// for a non-subprocess node or a subprocess with no start event (ADR-0074).
+// ScopeStartEvents returns the entry points of the subprocess node id, which the
+// subprocess behavior seeds on activation: the start events nested directly in it
+// (ADR-0074) or, when it has none, its activities without an incoming sequence flow
+// (ADR-draft-implicit-start). A slice into the shared topology array (no allocation).
+// Empty for a non-subprocess node and for a subprocess with nothing to start.
 func (p *CompiledProcess) ScopeStartEvents(id int32) []int32 {
 	n := &p.nodes[id]
 	return p.scopeStarts[n.ScopeStartStart : n.ScopeStartStart+n.ScopeStartCount]
@@ -3023,8 +3025,17 @@ func (p *CompiledProcess) ConnectorTaskOf(id int32) (*ConnectorTaskDetail, error
 	return &p.connectorTasks[detail], nil
 }
 
-// StartEvents returns the process's entry-point element ids.
+// StartEvents returns the process's entry-point element ids: its root start events,
+// or, for a process without one, the activities its implicit start event begins at
+// (ImplicitStart).
 func (p *CompiledProcess) StartEvents() []int32 { return p.startEvents }
+
+// ImplicitStart reports whether the process has no start event and starts at its
+// activities without an incoming sequence flow instead (BPMN 2.0.2 clause 10.5.2;
+// ADR-draft-implicit-start). StartEvents then returns those activities. The implicit
+// start event has no trigger, so such a process is started by hand or by a call
+// activity and by nothing else.
+func (p *CompiledProcess) ImplicitStart() bool { return p.implicitStart }
 
 // UntriggeredStartAmbiguous reports whether a create that nobody triggered — the
 // API, a call activity — has no answer to where the instance begins: the process
@@ -3037,7 +3048,9 @@ func (p *CompiledProcess) StartEvents() []int32 { return p.startEvents }
 // the create instead. It reads the slice the create reads anyway and allocates
 // nothing (invariant I1).
 func (p *CompiledProcess) UntriggeredStartAmbiguous() bool {
-	if len(p.startEvents) < 2 {
+	// Several entry activities are not several triggers: the one implicit start event
+	// begins at all of them, and that is what the text gives a create by hand.
+	if len(p.startEvents) < 2 || p.implicitStart {
 		return false
 	}
 	for _, id := range p.startEvents {

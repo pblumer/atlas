@@ -206,9 +206,9 @@ type Deployable struct {
 // ParseAll compiles every executable process in a model — the collaboration case,
 // where a <collaboration> has several <participant> pools, each referencing a
 // <process>. A process is executable (and thus returned) iff it has a start
-// event; a participant whose process is a black box (no start event, or none) is
-// skipped rather than erroring, since a message-flow counterpart pool is often
-// left unmodeled. The i-th executable process (document order) is keyed baseKey+i,
+// event or declares isExecutable="true" (declaresSomethingToRun); a participant
+// whose process is a black box is skipped rather than erroring, since a
+// message-flow counterpart pool is often left unmodeled. The i-th executable process (document order) is keyed baseKey+i,
 // so a caller assigning keys sequentially advances its counter by len(result). It
 // errors only if the model has no executable process at all.
 func ParseAll(baseKey uint64, version int32, r io.Reader) ([]Deployable, error) {
@@ -228,7 +228,7 @@ func ParseAll(baseKey uint64, version int32, r io.Reader) ([]Deployable, error) 
 
 	var out []Deployable
 	for _, proc := range defs.Processes {
-		if len(proc.StartEvents) == 0 {
+		if !declaresSomethingToRun(&proc) {
 			continue // black-box pool: nothing to run
 		}
 		cp, err := compileProcess(baseKey+uint64(len(out)), version, proc, resolve, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, g)
@@ -238,9 +238,25 @@ func ParseAll(baseKey uint64, version int32, r io.Reader) ([]Deployable, error) 
 		out = append(out, Deployable{Process: cp, PoolName: poolName[proc.Id], ProcessName: proc.Name})
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("compiler: no executable <process> (a process needs a start event)")
+		return nil, fmt.Errorf("compiler: %s", noExecutableProcess)
 	}
 	return out, nil
+}
+
+// noExecutableProcess is what a model gets that holds no process atlas would run.
+const noExecutableProcess = `no executable <process> (a process needs a start event, or isExecutable="true" and an activity without an incoming sequence flow)`
+
+// declaresSomethingToRun reports whether a <process> is one a deploy compiles, as
+// opposed to a pool drawn only to show the other side of a conversation.
+//
+// A start event has always been the sign. BPMN also lets a process do without one —
+// it then starts at its activities without an incoming flow (clause 10.5.2) — but a
+// sketched pool looks exactly like that: a few tasks, no events. So a process without
+// a start event is run only when it says so itself, with isExecutable="true". The
+// attribute left out is a statement for a process that has a start event (atlas reads
+// it as true) and none for one that has not (ADR-draft-implicit-start).
+func declaresSomethingToRun(proc *xmlProcess) bool {
+	return len(proc.StartEvents) > 0 || proc.IsExecutable == "true"
 }
 
 // ParseNamed compiles the single process with the given BPMN process id — a
@@ -778,8 +794,12 @@ func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage f
 		return nil, walkErr
 	}
 
-	if !b.hasStartEvent() {
-		return nil, fmt.Errorf("compiler: process %q has no start event", proc.Id)
+	// A process without a start event starts at its activities without an incoming
+	// flow, but only when it says it is one to run (declaresSomethingToRun). ParseAll
+	// has skipped the others already; this is the same answer for the doors that name
+	// a process (ADR-draft-implicit-start).
+	if !declaresSomethingToRun(&proc) {
+		return nil, fmt.Errorf("compiler: process %q has no start event; a process without one is run only when it declares isExecutable=\"true\"", proc.Id)
 	}
 
 	if err := connectScope(b, ids, &proc.xmlFlowContent); err != nil {

@@ -43,7 +43,7 @@ The axes are separate; a row can sit on several. None of them is a specification
 | Evidence | Rows |
 | --- | --- |
 | Registered scenario sample (golden trace and replay projection) | 39 |
-| At least one linked test function (package or CON2/CON3 oracle) | 38 |
+| At least one linked test function (package or CON2/CON3 oracle) | 39 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 8 |
 | Row reviewed against the specification by a listed reviewer | 0 |
@@ -158,6 +158,7 @@ Behaviour atlas chose deliberately where the specification says otherwise or lea
 | DEV-02 | FLOW-13 | An exclusive or inclusive gateway whose conditions are all false and which has no default raises an incident and keeps its token parked, where the specification speaks of an exception; resolving the incident retries the decision. The same holds for an activity whose outgoing flows leave it none to take when it completes: it does not complete and raises an incident. | [0273](../docs/adr/0273-gateway-routing-incident.md), [draft](../docs/adr/draft-activity-conditional-flows.md) |
 | DEV-03 | EVT-35 | An error no handler catches raises an incident on the throwing element and parks it, instead of ending the process abnormally. | [0089](../docs/adr/0089-error-events.md) |
 | DEV-04 | FLOW-14 | A definition stored before ADR-0547 that contains a refused sequence-flow shape still loads and routes as it was compiled, including a gateway default that names another gateway's flow; only its next deploy is refused. | [0547](../docs/adr/0547-refuse-forbidden-sequence-flow-shapes.md), [0177](../docs/adr/0177-reload-skips-the-deploy-gate.md) |
+| DEV-05 | FLOW-01 | An activity without an incoming sequence flow is instantiated with its process or sub-process only when that level has no start event. Beside a start event it is not started and is reported as unreachable, although two sentences of the specification (clause 10.3, p. 151, and clause 10.5.2, p. 238) read literally do not make the absence of a start event a condition; two others (p. 245 and clause 13.3.4, p. 430) do. | [draft](../docs/adr/draft-implicit-start.md) |
 
 ## Event positions and control-flow patterns
 
