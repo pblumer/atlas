@@ -1522,6 +1522,15 @@ const (
 	// (ADR-0566). The container is parked, not failed: resolving the
 	// incident grants the same allowance once more and asks for the next round.
 	IncidentAgentLimit IncidentReason = 9
+	// IncidentNoFlowTaken marks an activity that finished its work and could not decide
+	// which of its outgoing sequence flows to take: none of their conditions held and it
+	// has neither a default flow nor a flow without a condition, or a condition could
+	// not be evaluated (ADR-draft-activity-conditional-flows). The activity
+	// has not completed and holds its token, as a gateway in the same position does
+	// (ADR-0273). Resolving decides again and does nothing else: the activity's work,
+	// its output mappings and its scope are behind it and are not run a second time,
+	// which is why the resume cannot be inferred from the node type.
+	IncidentNoFlowTaken IncidentReason = 10
 )
 
 func (*IncidentValue) ValueType() ValueType { return VTIncident }

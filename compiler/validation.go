@@ -51,9 +51,24 @@ const (
 	RuleGatewayNoIncoming      = "gateway.no-incoming"
 	RuleGatewayMultipleDefault = "gateway.multiple-default"
 	RuleGatewayMissingDefault  = "gateway.missing-default"
-	RuleBoundaryIncomingFlow   = "boundary.incoming-flow"
-	RuleBoundaryInvalidHost    = "boundary.invalid-host"
-	RuleFlowCrossScope         = "flow.cross-scope"
+	// RuleActivityMissingDefault marks an activity all of whose outgoing flows carry a
+	// condition and which names no default flow: if no condition holds when it
+	// completes, it has no flow to take and stops with an incident
+	// (ADR-draft-activity-conditional-flows). A warning for the reason
+	// RuleGatewayMissingDefault is one: whether a condition holds is data. With a single
+	// outgoing flow it is also a shape BPMN forbids (clause 8.4.13: a conditional flow
+	// from an activity needs at least one other outgoing flow), and the message says so.
+	RuleActivityMissingDefault = "activity.missing-default"
+	// RuleFlowConditionIgnored marks a sequence flow that carries a condition and leaves
+	// an element that does not evaluate one: an event, a parallel gateway or an
+	// event-based gateway. atlas takes the flow whenever its source completes. BPMN
+	// forbids the condition on the two gateways (clause 8.4.13) and lets it gate the
+	// flow of an event; atlas does neither yet, and says so instead of leaving the
+	// author to find out (ADR-draft-activity-conditional-flows). A warning.
+	RuleFlowConditionIgnored = "flow.condition-ignored"
+	RuleBoundaryIncomingFlow = "boundary.incoming-flow"
+	RuleBoundaryInvalidHost  = "boundary.invalid-host"
+	RuleFlowCrossScope       = "flow.cross-scope"
 	// RuleStartIncomingFlow marks a start event that is the target of a sequence flow.
 	// BPMN gives a start event no incoming flow; atlas used to deploy one and run the
 	// flow back into it (ADR-0547). An error at deploy; a stored definition still
@@ -332,6 +347,7 @@ func Validate(cp *CompiledProcess) []Problem {
 	ps = append(ps, checkGateways(cp)...)
 	ps = append(ps, checkEventFlowEnds(cp)...)
 	ps = append(ps, checkDefaultDeclarations(cp)...)
+	ps = append(ps, checkConditionalFlowSources(cp)...)
 	ps = append(ps, checkComplexGateways(cp)...)
 	ps = append(ps, checkScopes(cp)...)
 	ps = append(ps, checkErrorHandling(cp)...)
@@ -893,9 +909,62 @@ func checkDefaultDeclarations(cp *CompiledProcess) []Problem {
 		if source == d.Gateway {
 			continue
 		}
+		kind := "gateway"
+		if isActivity(cp.nodes[d.Gateway].Type) {
+			kind = "activity"
+		}
 		ps = append(ps, problem(cp, d.Gateway, SeverityError, RuleGatewayDefaultNotOutgoing,
-			fmt.Sprintf("%s names sequence flow %q as its default, but that flow leaves %s, not this gateway; a default must be one of the gateway's own outgoing flows",
-				describeNode(cp, d.Gateway), cp.FlowBpmnId(d.Flow), describeNode(cp, source))))
+			fmt.Sprintf("%s names sequence flow %q as its default, but that flow leaves %s, not this %s; a default must be one of the %s's own outgoing flows",
+				describeNode(cp, d.Gateway), cp.FlowBpmnId(d.Flow), describeNode(cp, source), kind, kind)))
+	}
+	return ps
+}
+
+// checkConditionalFlowSources reads every conditional sequence flow by what it leaves
+// (ADR-draft-activity-conditional-flows). An activity evaluates its
+// conditions when it completes, so one with nothing to fall back on is warned about
+// like a gateway (RuleActivityMissingDefault). An event, a parallel gateway and an
+// event-based gateway do not evaluate them, and the author is told that the condition
+// has no effect (RuleFlowConditionIgnored). Warnings only: nothing here stops a deploy.
+func checkConditionalFlowSources(cp *CompiledProcess) []Problem {
+	var ps []Problem
+	for i := range cp.nodes {
+		id := int32(i)
+		t := cp.nodes[i].Type
+		switch {
+		case isActivity(t):
+			var defaults, conditional, unconditional int
+			for _, fid := range cp.Outgoing(id) {
+				f := cp.Flow(fid)
+				switch {
+				case f.Default:
+					defaults++
+				case f.Condition != nil:
+					conditional++
+				default:
+					unconditional++
+				}
+			}
+			if defaults > 0 || unconditional > 0 || conditional == 0 {
+				continue
+			}
+			msg := fmt.Sprintf("%s has only conditional flows and no default flow; if no condition holds when it completes it stops with an incident", describeNode(cp, id))
+			if conditional == 1 {
+				msg = fmt.Sprintf("%s has one outgoing flow and it carries a condition; BPMN requires at least one other outgoing flow beside a conditional one, and if the condition does not hold the activity stops with an incident", describeNode(cp, id))
+			}
+			ps = append(ps, problem(cp, id, SeverityWarning, RuleActivityMissingDefault, msg))
+		case t == TypeExclusiveGateway || t == TypeInclusiveGateway || t == TypeComplexGateway:
+			// These evaluate their conditions (checkGateways covers them).
+		default:
+			for _, fid := range cp.Outgoing(id) {
+				if cp.Flow(fid).Condition == nil {
+					continue
+				}
+				ps = append(ps, problem(cp, id, SeverityWarning, RuleFlowConditionIgnored,
+					fmt.Sprintf("the outgoing flow %q of %s carries a condition that has no effect: atlas takes the flow whenever %s completes. Put the condition on a flow that leaves an activity or an exclusive, inclusive or complex gateway",
+						cp.FlowBpmnId(fid), describeNode(cp, id), describeNode(cp, id))))
+			}
+		}
 	}
 	return ps
 }

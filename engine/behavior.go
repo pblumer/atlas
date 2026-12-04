@@ -846,8 +846,23 @@ func handleElementCompleting(c *ProcessingContext) {
 	// (ADR-0253).
 	collectAgentToolResult(c, c.cmd.Key, ei)
 	c.p.behavior(ei.BpmnElementType).OnCompleting(c, c.cmd.Key, ei)
-	if c.process(ei.ProcessDefKey).Node(ei.ElementId).BoundaryCount > 0 {
-		disarmBoundaryEvents(c, c.cmd.Key, ei.ProcessInstanceKey)
+	afterElementCompleted(c, c.cmd.Key, ei)
+}
+
+// afterElementCompleted is what follows an element's completion behavior: its boundary
+// events are disarmed and an enclosing ad-hoc gets its completion checkpoint. Both
+// belong to an element that has completed, so an activity that parked because it could
+// not route (activityRouteOrPark) gets neither: it is still there, its boundary events
+// stay armed — an interrupting one remains a way out — and the ad-hoc around it has
+// not seen it finish. They follow when the incident is resolved and the activity does
+// complete, which is why resumeParkedElement calls this too.
+func afterElementCompleted(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {
+	node := c.process(ei.ProcessDefKey).Node(ei.ElementId)
+	if node.ConditionalOut && c.GetElementInstance(key) != nil {
+		return
+	}
+	if node.BoundaryCount > 0 {
+		disarmBoundaryEvents(c, key, ei.ProcessInstanceKey)
 	}
 	// A contained activity of an ad-hoc subprocess completing is that ad-hoc's completion
 	// checkpoint: re-evaluate its FEEL completion condition and, if it now holds, cancel the
@@ -1403,6 +1418,17 @@ func resumeParkedElement(c *ProcessingContext, elKey uint64, reason model.Incide
 		// the count and the sums run on, and the next multiple parks it again.
 		createAgentRoundJob(c, elKey, ei)
 		return
+	case model.IncidentNoFlowTaken:
+		// An activity that finished and could not route (activityRouteOrPark). The
+		// retry is the decision and what follows a completion, not the completion
+		// behavior: that ran, and running it again would apply output mappings over a
+		// scope that is gone. It decides against the variables as they are now, so it
+		// takes its flows exactly once or parks again on a fresh incident. The value is
+		// copied because completing deletes the element this pointer reads.
+		parked := *ei
+		completeAndTakeFlows(c, elKey, &parked)
+		afterElementCompleted(c, elKey, &parked)
+		return
 	}
 	// A parked runaway loop carries a job-less incident too (ADR-0133, amended), on the
 	// loop body rather than on a timer element: resolving it resumes the loop.
@@ -1902,9 +1928,33 @@ func completeAndTakeFlows(c *ProcessingContext, key uint64, ei *model.ElementIns
 		}
 		cancelEventGatewaySiblings(c, ei.ProcessInstanceKey, ei.EventGatewayKey, key)
 	}
+	cp := c.process(ei.ProcessDefKey)
+	// An activity with a conditional or a default outgoing flow decides which flows get
+	// a token, and it decides before it completes: one that cannot decide must still be
+	// there, holding its token, for an operator to see and resume (activityRouteOrPark).
+	// Every other element takes all its flows, as it always has, and pays one flag
+	// read for the rule (I1, I5).
+	var route []int32
+	routed := cp.Node(ei.ElementId).ConditionalOut
+	if routed {
+		flows, ok := activityRouteOrPark(c, key, ei)
+		if !ok {
+			return
+		}
+		route = flows
+	}
 	c.AppendElementEvent(key, model.IntentCompleted, *ei)
 	recordCompensable(c, key, ei)
-	cp := c.process(ei.ProcessDefKey)
+	if routed {
+		// Whether a branch is a fork follows the model, not the decision: an activity
+		// with several outgoing flows minted a token per branch before it could route,
+		// and one flow taken out of several still does.
+		fork := len(cp.Outgoing(ei.ElementId)) > 1
+		for _, flowID := range route {
+			activateElement(c, ei, flowID, fork)
+		}
+		return
+	}
 	if len(cp.Outgoing(ei.ElementId)) == 0 {
 		// A node that completes with no outgoing flow is a dead end — the token has left
 		// the scope like an implicit end, so check the scope for completion. Today this is
@@ -2197,6 +2247,21 @@ func takeOutgoingFlows(c *ProcessingContext, ei *model.ElementInstanceValue) {
 // with an incident itself and returns ok=false; the caller must then do nothing at
 // all.
 func inclusiveRouteOrPark(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) (flows []int32, fork, ok bool) {
+	flows, fork, why := inclusiveRoute(c, ei)
+	if why != "" {
+		parkUnroutableGateway(c, key, ei, why)
+		return nil, false, false
+	}
+	return flows, fork, true
+}
+
+// inclusiveRoute is the decision of an inclusive split, shared by the inclusive
+// gateway and by an activity whose outgoing flows carry conditions (BPMN 2.0.2 clause
+// 13.3.1 gives the two the same rule): every flow whose condition holds, every flow
+// without a condition, or the default flow if none of them. why is empty when it
+// decided; otherwise it says why it could not — noRouteMessage, or the condition
+// that failed to evaluate — and the caller parks its element in its own way.
+func inclusiveRoute(c *ProcessingContext, ei *model.ElementInstanceValue) (flows []int32, fork bool, why string) {
 	cp := c.process(ei.ProcessDefKey)
 	// The buffer is processor-owned and reused, so an OR split allocates nothing per
 	// decision (I1). Nothing between here and the caller taking the flows routes
@@ -2213,12 +2278,11 @@ func inclusiveRouteOrPark(c *ProcessingContext, key uint64, ei *model.ElementIns
 			taken = append(taken, flowID)
 			continue
 		}
-		// Over the gateway's scope chain, matching the exclusive gateway (ADR-0086).
+		// Over the element's scope chain, matching the exclusive gateway (ADR-0086).
 		v, err := f.Condition.Eval(bindInputsChain(c, f.Condition.Inputs(), ei.FlowScopeKey))
 		if err != nil {
 			c.p.routeBuf = taken
-			parkUnroutableGateway(c, key, ei, conditionFailure(cp, flowID, err))
-			return nil, false, false
+			return nil, false, conditionFailure(cp, flowID, err)
 		}
 		if expr.IsTrue(v) {
 			taken = append(taken, flowID)
@@ -2226,16 +2290,52 @@ func inclusiveRouteOrPark(c *ProcessingContext, key uint64, ei *model.ElementIns
 	}
 	c.p.routeBuf = taken
 	if len(taken) > 0 {
-		return taken, true, true
+		return taken, true, ""
 	}
 	if defaultFlow >= 0 {
 		// The default is one token continuing, not a branch of a fork.
 		taken = append(taken, defaultFlow)
 		c.p.routeBuf = taken
-		return taken, false, true
+		return taken, false, ""
 	}
-	parkUnroutableGateway(c, key, ei, noRouteMessage)
-	return nil, false, false
+	return nil, false, noRouteMessage
+}
+
+// activityNoRouteMessage is the incident an operator sees when an activity finished
+// and none of its outgoing flows could be taken. Like noRouteMessage it names the
+// modeling error, because it is the diagram that has to change.
+const activityNoRouteMessage = "the activity finished, but no outgoing sequence flow was taken: no condition held and it has neither a default flow nor a flow without a condition"
+
+// activityRouteOrPark decides which outgoing flows a completing activity takes
+// (ADR-draft-activity-conditional-flows): the rule of the inclusive split,
+// which BPMN 2.0.2 clause 13.3.1 gives an activity whose flows carry conditions, with
+// the flows that carry none always taken beside it and the default flow of clause
+// 8.4.13 taken when no other is.
+//
+// It decides, it does not act. When it cannot decide — no flow can be taken, or a
+// condition could not be evaluated, which is not the same as false (ADR-0273) — it
+// leaves the activity exactly where it is and raises an incident: no Completed event,
+// so nothing downstream runs and the scope does not drain around a token that went
+// nowhere. The incident carries IncidentNoFlowTaken, because the retry is this
+// decision and nothing before it: the activity's work, its output mappings and its
+// local scope are done and gone (resumeParkedElement).
+func activityRouteOrPark(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) ([]int32, bool) {
+	flows, _, why := inclusiveRoute(c, ei)
+	if why == "" {
+		return flows, true
+	}
+	if why == noRouteMessage {
+		why = activityNoRouteMessage
+	}
+	c.AppendIncidentEvent(model.IntentIncidentCreated, model.IncidentValue{
+		ProcessInstanceKey: ei.ProcessInstanceKey,
+		ElementInstanceKey: key,
+		ElementId:          ei.ElementId,
+		RaisedAt:           c.Now(),
+		Message:            why,
+		Reason:             model.IncidentNoFlowTaken,
+	})
+	return nil, false
 }
 
 // builtinProcessInstanceKey is a reserved FEEL identifier that resolves to the
