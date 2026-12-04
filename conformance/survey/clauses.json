@@ -3,7 +3,7 @@
   "standard": "OMG BPMN 2.0.2 (formal/2013-12-09)",
   "listedOn": "2026-12-04",
   "extraction": "pdftotext 24.02.0 -layout",
-  "note": "The sentences the engine survey's register rows rest on. The specification's text is not reproduced: a sentence is identified by its place, its first three and last two words, its length without white space and list markers, and a digest of that text. 'gist' is our wording and no substitute for the sentence. Kind, rows and reach are atlas's reading. See README.md.",
+  "note": "The sentences the engine survey's register rows rest on. The specification's text is not reproduced: a sentence is identified by its place, its first three and last two words, its length without white space and list markers, and a digest of that text. 'gist' is our wording and no substitute for the sentence. A sentence that can be tested today names the situations its words tell apart, or the sentence it restates. Kind, rows, reach and situations are atlas's reading. See README.md.",
   "kinds": {
     "rule": "Says what happens when a process runs.",
     "constraint": "Says what a model has to be; an engine can at most accept or refuse a model that breaks it.",
@@ -27,6 +27,11 @@
       "touches": "dialect",
       "title": "startQuantity and completionQuantity of an activity.",
       "work": "Two attributes in the neutral subset and in every dialect; standard XML."
+    },
+    "several-instances": {
+      "touches": "harness",
+      "title": "A case that starts the process more than once.",
+      "work": "A second start step and an observation per instance in every harness."
     }
   },
   "listedRows": [
@@ -160,7 +165,13 @@
           "rows": [
             "FLOW-02"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "A flow carries a condition that is false: no token passes down it."
+            }
+          ]
         },
         {
           "id": "8.4.13-07",
@@ -281,8 +292,26 @@
             "FLOW-13"
           ],
           "reach": "today",
-          "rest": [
-            "activity-default"
+          "situations": [
+            {
+              "id": "a",
+              "what": "Another outgoing flow of the gateway has a condition that is true: the default flow is not taken."
+            },
+            {
+              "id": "b",
+              "what": "Another outgoing flow of the gateway has no condition: the default flow is not taken.",
+              "note": "The sentence's parenthesis names only conditions that are false; that a flow without a condition is valid is a reading."
+            },
+            {
+              "id": "c",
+              "what": "Another outgoing flow of an activity is valid: the activity's default flow is not taken.",
+              "needs": [
+                "activity-default"
+              ],
+              "rows": [
+                "FLOW-02"
+              ]
+            }
           ],
           "note": "A flow without a condition is not 'not valid'; Table 13.3 does not name that case."
         },
@@ -480,6 +509,7 @@
             "FLOW-02"
           ],
           "reach": "today",
+          "restates": "8.4.13-06",
           "note": "In the text extraction the table's label column runs into this sentence; the recorded length and digest include it."
         },
         {
@@ -616,7 +646,13 @@
             "FLOW-05",
             "FLOW-13"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "No condition on the other flows of an inclusive gateway is true: the default flow receives a token."
+            }
+          ]
         },
         {
           "id": "10.6.3-02",
@@ -643,7 +679,17 @@
             "FLOW-05",
             "FLOW-13"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "The default flow carries a condition that is false and no other condition is true: the default flow is taken all the same."
+            },
+            {
+              "id": "b",
+              "what": "The default flow carries a condition that is true and another condition is true: the default flow is not taken."
+            }
+          ]
         }
       ]
     },
@@ -667,7 +713,20 @@
             "FLOW-01",
             "EVT-01"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "The process's start event occurs: an instance exists."
+            },
+            {
+              "id": "b",
+              "what": "A process has several start events and one of them occurs: an instance exists.",
+              "needs": [
+                "message-events"
+              ]
+            }
+          ]
         },
         {
           "id": "13.2-02",
@@ -683,9 +742,26 @@
             "EVT-01"
           ],
           "reach": "today",
-          "rest": [
-            "message-events",
-            "collaboration"
+          "situations": [
+            {
+              "id": "a",
+              "what": "A start event occurs once: one new instance."
+            },
+            {
+              "id": "b",
+              "what": "The start event occurs a second time: a second instance.",
+              "needs": [
+                "several-instances"
+              ]
+            },
+            {
+              "id": "c",
+              "what": "The start event takes part in a conversation with other start events: no new instance per occurrence.",
+              "needs": [
+                "message-events",
+                "collaboration"
+              ]
+            }
           ],
           "note": "Today: one start gives one instance. The harness starts each case once; a second start and the conversation need more."
         },
@@ -955,7 +1031,17 @@
             "FLOW-01",
             "EVT-01"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "The start event has one outgoing flow: the flow gets a token and is followed."
+            },
+            {
+              "id": "b",
+              "what": "The start event has several outgoing flows: each of them gets a token."
+            }
+          ]
         },
         {
           "id": "13.2-19",
@@ -971,7 +1057,13 @@
             "FLOW-12",
             "FLOW-16"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "Every token has reached an end node and no activity is active: the instance is completed."
+            }
+          ]
         },
         {
           "id": "13.2-20",
@@ -1005,7 +1097,13 @@
             "FLOW-12",
             "FLOW-16"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "A token stays on a flow into a gateway that is not activated, and nothing else is left: the instance is not completed."
+            }
+          ]
         },
         {
           "id": "13.2-22",
@@ -1020,9 +1118,19 @@
             "FLOW-16"
           ],
           "reach": "today",
-          "rest": [
-            "event-subprocess",
-            "multi-instance"
+          "situations": [
+            {
+              "id": "a",
+              "what": "A task is still waiting when every other token has reached an end node: the instance is not completed."
+            },
+            {
+              "id": "b",
+              "what": "An event sub-process or a multi-instance activity is still active: the instance is not completed.",
+              "needs": [
+                "event-subprocess",
+                "multi-instance"
+              ]
+            }
           ]
         },
         {
@@ -1039,7 +1147,17 @@
             "FLOW-16",
             "EVT-33"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "Several tokens reach end events at different times: the instance is completed with the last, not before."
+            },
+            {
+              "id": "b",
+              "what": "A token reaches a node without outgoing flows that is not an end event: it counts as an end node."
+            }
+          ]
         },
         {
           "id": "13.2-24",
@@ -1212,7 +1330,17 @@
             "FLOW-11",
             "FLOW-15"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "A token arrives on one of an activity's two incoming flows: the activity is enabled without a token on the other."
+            },
+            {
+              "id": "b",
+              "what": "Tokens arrive on both incoming flows of an activity: the activity is enabled once for each."
+            }
+          ]
         },
         {
           "id": "13.3.1-09",
@@ -1227,7 +1355,8 @@
             "FLOW-11",
             "FLOW-15"
           ],
-          "reach": "today"
+          "reach": "today",
+          "restates": "13.3.1-08"
         },
         {
           "id": "13.3.1-10",
@@ -1252,8 +1381,18 @@
             "FLOW-01"
           ],
           "reach": "today",
-          "rest": [
-            "subprocess"
+          "situations": [
+            {
+              "id": "a",
+              "what": "A process has an activity without incoming flows: the activity is instantiated when the process is."
+            },
+            {
+              "id": "b",
+              "what": "A sub-process has an activity without incoming flows: the activity is instantiated when the sub-process is.",
+              "needs": [
+                "subprocess"
+              ]
+            }
           ]
         },
         {
@@ -1296,7 +1435,13 @@
             "FLOW-11",
             "FLOW-15"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "An activity with several outgoing flows, none with a condition, completes: every flow gets a token."
+            }
+          ]
         },
         {
           "id": "13.3.1-15",
@@ -1321,7 +1466,8 @@
             "FLOW-11",
             "FLOW-15"
           ],
-          "reach": "today"
+          "reach": "today",
+          "restates": "13.3.1-14"
         },
         {
           "id": "13.3.1-17",
@@ -1337,7 +1483,22 @@
             "FLOW-11",
             "FLOW-15"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "An activity with several conditional outgoing flows completes and every condition is true: every flow gets a token."
+            },
+            {
+              "id": "b",
+              "what": "Some of the conditions are true: the flows with a true condition get a token and no other."
+            },
+            {
+              "id": "c",
+              "what": "No condition is true: what an inclusive split without a route does (Table 13.3: an exception).",
+              "note": "By the sentence's reference to the inclusive split."
+            }
+          ]
         },
         {
           "id": "13.3.1-18",
@@ -1353,6 +1514,16 @@
             "FLOW-15"
           ],
           "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "An activity has a flow without a condition and a flow whose condition is true: both get a token."
+            },
+            {
+              "id": "b",
+              "what": "An activity has a flow without a condition and a flow whose condition is false: only the flow without a condition gets a token."
+            }
+          ],
           "note": "Figure 13.1 is not listed."
         },
         {
@@ -1367,7 +1538,13 @@
           "rows": [
             "FLOW-16"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "An activity without outgoing flows ends and nothing else is left: no token is produced and the process completes."
+            }
+          ]
         },
         {
           "id": "13.3.1-20",
@@ -1490,6 +1667,19 @@
             "ACT-21"
           ],
           "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "One token arrives at an activity, startQuantity not set: the activity is entered."
+            },
+            {
+              "id": "b",
+              "what": "An activity has a startQuantity above one: it is entered only when that many tokens have arrived.",
+              "needs": [
+                "quantities"
+              ]
+            }
+          ],
           "note": "Seen only as: the activity is entered when a token arrives."
         },
         {
@@ -1523,7 +1713,8 @@
             "FLOW-15",
             "ACT-21"
           ],
-          "reach": "today"
+          "reach": "today",
+          "restates": "13.3.1-08"
         },
         {
           "id": "13.3.2-09",
@@ -1922,9 +2113,35 @@
             "EVT-21"
           ],
           "reach": "today",
-          "rest": [
-            "error-events",
-            "event-subprocess"
+          "situations": [
+            {
+              "id": "a",
+              "what": "An interrupting boundary timer fires on a waiting task: the task's execution ends and it cannot be completed any more.",
+              "rows": [
+                "ACT-21",
+                "EVT-21"
+              ]
+            },
+            {
+              "id": "b",
+              "what": "An error is raised in an activity: its execution is interrupted.",
+              "needs": [
+                "error-events"
+              ],
+              "rows": [
+                "ACT-21"
+              ]
+            },
+            {
+              "id": "c",
+              "what": "An interrupting event sub-process is initiated: the activity's execution is interrupted.",
+              "needs": [
+                "event-subprocess"
+              ],
+              "rows": [
+                "ACT-21"
+              ]
+            }
           ],
           "note": "Today: an interrupting boundary timer ends a waiting task. The states are not visible."
         },
@@ -1994,6 +2211,12 @@
             "ACT-21"
           ],
           "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "A task with nothing attached has done its work: it is completed and its outgoing flow is taken."
+            }
+          ],
           "note": "Seen only as: the outgoing flows are taken."
         },
         {
@@ -2010,8 +2233,18 @@
             "FLOW-02"
           ],
           "reach": "today",
-          "rest": [
-            "quantities"
+          "situations": [
+            {
+              "id": "a",
+              "what": "An activity completes, completionQuantity not set: one token on its outgoing flow."
+            },
+            {
+              "id": "b",
+              "what": "An activity completes with a completionQuantity above one: that many tokens.",
+              "needs": [
+                "quantities"
+              ]
+            }
           ]
         },
         {
@@ -2028,7 +2261,8 @@
             "FLOW-15",
             "ACT-21"
           ],
-          "reach": "today"
+          "reach": "today",
+          "restates": "13.3.1-14"
         },
         {
           "id": "13.3.2-40",
@@ -2668,7 +2902,17 @@
           "rows": [
             "FLOW-04"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "Every incoming flow of a parallel gateway has a token: the gateway is activated."
+            },
+            {
+              "id": "b",
+              "what": "Only some incoming flows have a token: the gateway is not activated."
+            }
+          ]
         },
         {
           "id": "13.4.1-04",
@@ -2683,7 +2927,17 @@
           "rows": [
             "FLOW-04"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "A parallel gateway with several incoming flows fires: one token is taken from each and what follows is entered once."
+            },
+            {
+              "id": "b",
+              "what": "A parallel gateway with several outgoing flows fires: each outgoing flow gets exactly one token."
+            }
+          ]
         },
         {
           "id": "13.4.1-05",
@@ -2698,7 +2952,17 @@
           "rows": [
             "FLOW-04"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "One incoming flow holds two tokens, the other one: the gateway fires once and a token stays behind."
+            },
+            {
+              "id": "b",
+              "what": "A further token then arrives on the other flow: the gateway fires again with the token that stayed."
+            }
+          ]
         },
         {
           "id": "13.4.1-06",
@@ -2778,7 +3042,17 @@
           "rows": [
             "FLOW-03"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "A token arrives at an exclusive gateway with several outgoing flows: exactly one of them gets it."
+            },
+            {
+              "id": "b",
+              "what": "Tokens arrive on two incoming flows of an exclusive gateway: each passes by itself, and what follows is entered twice."
+            }
+          ]
         },
         {
           "id": "13.4.2-04",
@@ -2794,6 +3068,7 @@
             "FLOW-03"
           ],
           "reach": "today",
+          "restates": "13.4.2-05",
           "note": "Seen through which of two true conditions wins."
         },
         {
@@ -2809,7 +3084,18 @@
           "rows": [
             "FLOW-03"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "Two conditions are true: the flow that comes first gets the token, the other none.",
+              "note": "The neutral subset has no `outgoing` elements; the order is taken to be the order of the flows in the document. That is a reading."
+            },
+            {
+              "id": "b",
+              "what": "The first condition is false and a later one true: the later flow gets the token."
+            }
+          ]
         },
         {
           "id": "13.4.2-06",
@@ -2841,7 +3127,17 @@
             "FLOW-03",
             "FLOW-13"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "No condition of an exclusive gateway is true and it has a default flow: the default flow gets the token."
+            },
+            {
+              "id": "b",
+              "what": "A condition is true: the default flow gets no token."
+            }
+          ]
         },
         {
           "id": "13.4.2-08",
@@ -2858,6 +3154,12 @@
             "FLOW-13"
           ],
           "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "Every condition of an exclusive gateway is false and it has no default flow: an exception."
+            }
+          ],
           "note": "What an exception looks like from outside is not said."
         },
         {
@@ -2874,7 +3176,8 @@
             "FLOW-03",
             "FLOW-13"
           ],
-          "reach": "today"
+          "reach": "today",
+          "restates": "13.4.2-08"
         },
         {
           "id": "13.4.2-10",
@@ -2939,6 +3242,58 @@
             "FLOW-06"
           ],
           "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "Every incoming flow of the join has a token: the gateway is activated.",
+              "rows": [
+                "FLOW-05"
+              ]
+            },
+            {
+              "id": "b",
+              "what": "One incoming flow has a token and there is no other token anywhere: the gateway is activated.",
+              "rows": [
+                "FLOW-05"
+              ]
+            },
+            {
+              "id": "c",
+              "what": "Another token can reach an incoming flow that has no token, and none that has one: the gateway waits for it.",
+              "rows": [
+                "FLOW-05"
+              ]
+            },
+            {
+              "id": "d",
+              "what": "Another token can reach an incoming flow without a token and also one with a token: the gateway is activated without waiting.",
+              "rows": [
+                "FLOW-05"
+              ]
+            },
+            {
+              "id": "e",
+              "what": "Another token can reach no incoming flow of the join: the gateway is activated without waiting.",
+              "rows": [
+                "FLOW-05"
+              ]
+            },
+            {
+              "id": "f",
+              "what": "Another token can reach an empty incoming flow only on a path through the join itself: the gateway is activated without waiting.",
+              "rows": [
+                "FLOW-06"
+              ]
+            },
+            {
+              "id": "g",
+              "what": "Another token waits in an activity whose boundary event leads to an empty incoming flow: the gateway is activated without waiting.",
+              "rows": [
+                "FLOW-05"
+              ],
+              "note": "The outcome is a reading: the text forms paths by sequence flow and names none through a boundary event (ADR-0572)."
+            }
+          ],
           "note": "One sentence with a nested list. Whether a waiting activity counts as a token, and whether a boundary event is on a path, are readings (ADR-0572)."
         },
         {
@@ -2954,7 +3309,17 @@
           "rows": [
             "FLOW-05"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "Two incoming flows of the join have a token: one firing takes both, and what follows is entered once."
+            },
+            {
+              "id": "b",
+              "what": "One incoming flow holds two tokens: a firing takes one of them and the other stays."
+            }
+          ]
         },
         {
           "id": "13.4.3-05",
@@ -2969,7 +3334,13 @@
           "rows": [
             "FLOW-05"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "An inclusive gateway with one outgoing flow, which has no condition, fires: the flow gets a token."
+            }
+          ]
         },
         {
           "id": "13.4.3-06",
@@ -3012,7 +3383,17 @@
           "rows": [
             "FLOW-05"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "Several conditions of an inclusive split are true: each of their flows gets a token."
+            },
+            {
+              "id": "b",
+              "what": "One condition is true and the others are false: its flow gets a token and no other."
+            }
+          ]
         },
         {
           "id": "13.4.3-09",
@@ -3028,7 +3409,17 @@
             "FLOW-05",
             "FLOW-13"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "No condition of an inclusive split is true and it has a default flow: the default flow gets the token."
+            },
+            {
+              "id": "b",
+              "what": "A condition is true: the default flow gets no token."
+            }
+          ]
         },
         {
           "id": "13.4.3-10",
@@ -3045,6 +3436,12 @@
             "FLOW-13"
           ],
           "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "Every condition of an inclusive split is false and it has no default flow: an exception."
+            }
+          ],
           "note": "What an exception looks like from outside is not said."
         },
         {
@@ -3061,7 +3458,8 @@
             "FLOW-05",
             "FLOW-13"
           ],
-          "reach": "today"
+          "reach": "today",
+          "restates": "13.4.3-10"
         },
         {
           "id": "13.4.3-12",
@@ -3115,6 +3513,19 @@
             "EVT-01"
           ],
           "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "A single start event occurs: a new instance is started."
+            },
+            {
+              "id": "b",
+              "what": "It occurs again: another instance is started.",
+              "needs": [
+                "several-instances"
+              ]
+            }
+          ],
           "note": "The harness starts each case once."
         },
         {
@@ -3129,7 +3540,8 @@
           "rows": [
             "EVT-01"
           ],
-          "reach": "today"
+          "reach": "today",
+          "restates": "13.2-18"
         },
         {
           "id": "13.5.1-03",
@@ -3256,6 +3668,12 @@
             "EVT-22"
           ],
           "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "The timer of a boundary event occurs once: it is handled once, and the flow of the boundary event is taken once."
+            }
+          ],
           "note": "Seen only as: the boundary flow is taken once per occurrence."
         },
         {
@@ -3273,8 +3691,45 @@
             "ACT-21"
           ],
           "reach": "today",
-          "rest": [
-            "multi-instance"
+          "situations": [
+            {
+              "id": "a",
+              "what": "cancelActivity is set and the event occurs: the activity is cancelled; it cannot be completed and its outgoing flow is not taken.",
+              "rows": [
+                "EVT-21",
+                "ACT-21"
+              ]
+            },
+            {
+              "id": "b",
+              "what": "cancelActivity is not set and the event occurs: the activity goes on and can still be completed.",
+              "rows": [
+                "EVT-22",
+                "ACT-21"
+              ]
+            },
+            {
+              "id": "c",
+              "what": "cancelActivity is set on a multi-instance activity: all its instances are cancelled.",
+              "needs": [
+                "multi-instance"
+              ],
+              "rows": [
+                "ACT-21"
+              ]
+            },
+            {
+              "id": "d",
+              "what": "An error boundary event with cancelActivity not set: not possible, the model is refused.",
+              "needs": [
+                "error-events",
+                "expect-refusal"
+              ],
+              "rows": [
+                "ACT-21"
+              ],
+              "note": "That an engine has to refuse such a model is a reading of 'only possible'."
+            }
           ]
         },
         {
@@ -3290,7 +3745,13 @@
             "EVT-21",
             "EVT-22"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "A boundary event has occurred: the flow leaving the boundary event is followed."
+            }
+          ]
         },
         {
           "id": "13.5.3-04",
@@ -3373,7 +3834,13 @@
             "EVT-33",
             "FLOW-16"
           ],
-          "reach": "today"
+          "reach": "today",
+          "situations": [
+            {
+              "id": "a",
+              "what": "The last token of an instance with one start event reaches an end event: the instance is completed."
+            }
+          ]
         },
         {
           "id": "13.5.6-04",
@@ -3428,7 +3895,8 @@
             "EVT-33",
             "FLOW-16"
           ],
-          "reach": "today"
+          "reach": "today",
+          "restates": "13.2-21"
         },
         {
           "id": "13.5.6-07",

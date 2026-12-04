@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "standard": "OMG BPMN 2.0.2 (formal/2013-12-09)",
-  "note": "Cases of the engine survey. Each case names the register rows it belongs to, the clause its expectation is derived from, the listed sentences it tests (clauses.json), and how. 'basis' is 'text' when the quoted clause decides the case, 'reading' when it decides only under the reading named, and 'none' when the text does not decide. See README.md. A quote from a table cell is given without the cell's list markers.",
+  "note": "Cases of the engine survey. Each case names the register rows it belongs to, the clause its expectation is derived from, the situations it tests (the sentences of clauses.json and what their words tell apart), and how. 'basis' is 'text' when the quoted clause decides the case, 'reading' when it decides only under the reading named, and 'none' when the text does not decide. See README.md. A quote from a table cell is given without the cell's list markers.",
   "cases": [
     {
       "id": "incl-split-every-true",
@@ -20,9 +20,10 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
       "quote": "For every condition which evaluates to true, a token MUST be passed on the respective Sequence Flow.",
-      "sentences": [
-        "13.4.3-08",
-        "13.4.3-09"
+      "situations": [
+        "13.4.3-08.a",
+        "13.4.3-09.b",
+        "8.4.13-14.a"
       ],
       "basis": "text",
       "derivation": "Two conditions are true: a and b run. A condition is true, so the default flow to d is not taken.",
@@ -57,9 +58,10 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
       "quote": "For every condition which evaluates to true, a token MUST be passed on the respective Sequence Flow.",
-      "sentences": [
-        "13.4.3-08",
-        "13.4.3-09"
+      "situations": [
+        "13.4.3-08.b",
+        "13.4.3-09.b",
+        "8.4.13-14.a"
       ],
       "basis": "text",
       "derivation": "Only the condition to a is true.",
@@ -95,9 +97,9 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
       "quote": "If and only if none of the conditions evaluates to true, the token is passed on the default Sequence Flow.",
-      "sentences": [
-        "13.4.3-09",
-        "10.6.3-01"
+      "situations": [
+        "13.4.3-09.a",
+        "10.6.3-01.a"
       ],
       "basis": "text",
       "derivation": "No condition is true: only the default flow to d is taken.",
@@ -133,9 +135,10 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 10.124 (p. 292)",
       "quote": "The default Sequence Flow should not have a conditionExpression. Any such Expression SHALL be ignored.",
-      "sentences": [
-        "10.6.3-03",
-        "13.4.3-09"
+      "situations": [
+        "10.6.3-03.a",
+        "13.4.3-09.a",
+        "10.6.3-01.a"
       ],
       "basis": "text",
       "derivation": "No other condition is true, so the default flow to d is taken although its own condition is false.",
@@ -171,9 +174,10 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 10.124 (p. 292)",
       "quote": "The default Sequence Flow should not have a conditionExpression. Any such Expression SHALL be ignored.",
-      "sentences": [
-        "10.6.3-03",
-        "13.4.3-09"
+      "situations": [
+        "10.6.3-03.b",
+        "13.4.3-09.b",
+        "8.4.13-14.a"
       ],
       "basis": "text",
       "derivation": "The condition to a is true, so the default flow to d is not taken although its own condition is true.",
@@ -209,8 +213,8 @@
       ],
       "clause": "OMG BPMN 2.0.2 clause 8.4.13 (p. 96)",
       "quote": "The default Sequence Flow is taken (a token is passed) only if all the other outgoing Sequence Flows from the Activity or Gateway are not valid (i.e., their condition Expressions are false).",
-      "sentences": [
-        "8.4.13-14"
+      "situations": [
+        "8.4.13-14.b"
       ],
       "basis": "text",
       "derivation": "The flow to a has no condition and is therefore not 'not valid': a runs and the default flow to d is not taken. Table 13.3 does not name a flow without a condition.",
@@ -246,9 +250,8 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
       "quote": "In case all conditions evaluate to false and a default flow has not been specified, the Inclusive Gateway throws an exception.",
-      "sentences": [
-        "13.4.3-10",
-        "13.4.3-11"
+      "situations": [
+        "13.4.3-10.a"
       ],
       "basis": "reading",
       "reading": "The text does not say what throwing an exception looks like from outside. The expectation reads it as an error raised to whoever started the instance. An incident that keeps the token on the gateway is not counted as one; the conformance register reads it the same way (DEV-02).",
@@ -278,8 +281,9 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
       "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway. There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
-      "sentences": [
-        "13.4.3-03"
+      "situations": [
+        "13.4.3-03.e",
+        "13.4.3-05.a"
       ],
       "basis": "reading",
       "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",
@@ -319,8 +323,10 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
       "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway. There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
-      "sentences": [
-        "13.4.3-03"
+      "situations": [
+        "13.4.3-03.d",
+        "13.4.3-03.b",
+        "13.4.3-05.a"
       ],
       "basis": "reading",
       "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",
@@ -360,8 +366,10 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
       "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway. There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
-      "sentences": [
-        "13.4.3-03"
+      "situations": [
+        "13.4.3-03.d",
+        "13.4.3-03.b",
+        "13.4.3-05.a"
       ],
       "basis": "reading",
       "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",
@@ -401,8 +409,8 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
       "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway. There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
-      "sentences": [
-        "13.4.3-03"
+      "situations": [
+        "13.4.3-03.f"
       ],
       "basis": "reading",
       "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",
@@ -442,8 +450,9 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
       "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway. There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
-      "sentences": [
-        "13.4.3-03"
+      "situations": [
+        "13.4.3-03.g",
+        "13.4.3-05.a"
       ],
       "basis": "reading",
       "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",
@@ -487,8 +496,10 @@
       ],
       "clause": "OMG BPMN 2.0.2 Table 13.3 (p. 436)",
       "quote": "The Inclusive Gateway is activated if At least one incoming Sequence Flow has at least one token and For every directed path formed by sequence flow that starts with a Sequence Flow f of the diagram that has a token, ends with an incoming Sequence Flow of the inclusive gateway that has no token, and does not visit the Inclusive Gateway. There is also a directed path formed by Sequence Flow that starts with f, ends with an incoming Sequence Flow of the inclusive gateway that has a token, and does not visit the Inclusive Gateway.",
-      "sentences": [
-        "13.4.3-03"
+      "situations": [
+        "13.4.3-03.g",
+        "13.4.3-03.b",
+        "13.4.3-05.a"
       ],
       "basis": "reading",
       "reading": "The table speaks of tokens on sequence flows. The expectation counts a task that waits as a token that can take the task's outgoing sequence flows (ADR-0572, reading 1), and follows paths over sequence flows only, as the table says.",

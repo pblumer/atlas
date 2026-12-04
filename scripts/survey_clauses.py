@@ -3,8 +3,9 @@
 
 conformance/survey/clauses.json lists, passage by passage, the sentences of OMG BPMN
 2.0.2 that the survey's register rows rest on, and says for each what kind of sentence
-it is, which rows it belongs to and whether a case can test it. The cases name the
-sentences they test. This module validates the list, checks it against a text
+it is, which rows it belongs to and whether a case can test it. A sentence that can be
+tested is cut into the situations its words tell apart, and the cases name the
+situations they show. This module validates the list, checks it against a text
 extraction of the specification, and writes conformance/survey/CLAUSE_SENTENCES.md.
 
 The specification's text is not in the repository. A sentence is identified by where
@@ -205,6 +206,25 @@ def capabilities(doc: dict, reach: dict) -> dict:
     return {**reach["capabilities"], **doc.get("capabilities", {})}
 
 
+def situations(doc: dict):
+    """Every situation once, as (sentence, situation, id, rows). A situation belongs to
+    the rows it names, or else to the rows of its sentence and of the sentences that
+    restate that sentence."""
+    restated = {}
+    for _, sentence in sentences(doc):
+        if sentence.get("restates"):
+            restated.setdefault(sentence["restates"], []).extend(sentence.get("rows", []))
+    for _, sentence in sentences(doc):
+        own = list(dict.fromkeys(sentence.get("rows", []) + restated.get(sentence["id"], [])))
+        for situation in sentence.get("situations", []):
+            yield sentence, situation, f"{sentence['id']}.{situation.get('id', '?')}", situation.get("rows") or own
+
+
+def rest(sentence: dict) -> list[str]:
+    """The capabilities the situations of a sentence wait for."""
+    return list(dict.fromkeys(n for x in sentence.get("situations", []) for n in x.get("needs", [])))
+
+
 def validate(doc: dict, rows: list[dict], reach: dict, cases: list[dict]) -> list[str]:
     """Problems of the list and of the cases' references into it. Empty when sound."""
     problems = []
@@ -251,15 +271,22 @@ def validate(doc: dict, rows: list[dict], reach: dict, cases: list[dict]) -> lis
             how = sentence.get("reach")
             if how not in REACHES:
                 problems.append(f"{at}: reach must be one of {', '.join(REACHES)}")
-            needs = sentence.get("needs", []) + sentence.get("rest", [])
-            for name in needs:
+            for name in sentence.get("needs", []) + rest(sentence):
                 used.add(name)
                 if name not in caps:
                     problems.append(f"{at}: capability {name} is not defined")
             if (how == "extension") != bool(sentence.get("needs")):
                 problems.append(f"{at}: needs is given if and only if the reach is 'extension'")
-            if sentence.get("rest") and how != "today":
-                problems.append(f"{at}: rest is for a sentence that is reachable today in part")
+            if ("situations" in sentence) + ("restates" in sentence) != (how == "today"):
+                problems.append(f"{at}: a sentence that can be tested today, and no other, names either its situations or the sentence it restates")
+            letters = [x.get("id") for x in sentence.get("situations", [])]
+            if letters != list("abcdefghijklmnopqrstuvwxyz"[:len(letters)]):
+                problems.append(f"{at}: situations are lettered a, b, c in order")
+            for x in sentence.get("situations", []):
+                if not x.get("what"):
+                    problems.append(f"{at}: situation {x.get('id')} does not say what it is")
+            if "situations" in sentence and all(x.get("needs") for x in sentence["situations"]):
+                problems.append(f"{at}: no situation can be tested today")
             if (how == "no") != ("reason" in sentence):
                 problems.append(f"{at}: a reason is given if and only if the reach is 'no'")
             if how == "no" and sentence.get("reason") not in doc.get("reasons", {}):
@@ -269,6 +296,26 @@ def validate(doc: dict, rows: list[dict], reach: dict, cases: list[dict]) -> lis
 
     known = by_id(doc)
     listed = doc.get("listedRows", [])
+    every = {sid: (sentence, x, on) for sentence, x, sid, on in situations(doc)}
+    for sentence in known.values():
+        if "restates" not in sentence:
+            continue
+        target = known.get(sentence["restates"])
+        if target is None or "situations" not in target or target is sentence:
+            problems.append(f"sentence {sentence['id']}: restates {sentence['restates']}, which is not a sentence with situations")
+    for sid, (sentence, x, on) in every.items():
+        own = set(sentence.get("rows", [])) | {r for s in known.values() if s.get("restates") == sentence["id"] for r in s.get("rows", [])}
+        if not set(x.get("rows", [])) <= own:
+            problems.append(f"situation {sid}: names a row that neither its sentence nor a sentence restating it belongs to")
+        if not set(on) & set(listed):
+            problems.append(f"situation {sid}: belongs to no row whose sentences are listed")
+    for sentence in known.values():
+        if sentence.get("kind") not in BINDING or sentence.get("reach") != "today":
+            continue
+        source = sentence.get("restates", sentence["id"])
+        for row in sentence.get("rows", []):
+            if not any(s["id"] == source and row in on and not x.get("needs") for s, x, on in every.values()):
+                problems.append(f"sentence {sentence['id']}: no situation that can be tested today belongs to its row {row}")
     for row in listed:
         if row not in row_ids:
             problems.append(f"clauses: listed row {row} is not in the conformance register")
@@ -283,36 +330,58 @@ def validate(doc: dict, rows: list[dict], reach: dict, cases: list[dict]) -> lis
             problems.append(f"clauses: row {row} is reachable today and none of its sentences can be tested today")
     for case in cases:
         where = f"case {case.get('id', '?')}"
-        named = case.get("sentences", [])
+        named = case.get("situations", [])
         if not named:
-            problems.append(f"{where}: names no sentence")
+            problems.append(f"{where}: names no situation")
+        if "sentences" in case:
+            problems.append(f"{where}: names sentences; a case names situations")
         for sid in named:
-            sentence = known.get(sid)
-            if sentence is None:
-                problems.append(f"{where}: sentence {sid} is not listed")
-            elif sentence["kind"] not in BINDING or sentence.get("reach") != "today":
-                problems.append(f"{where}: sentence {sid} is not a rule or constraint that can be tested today")
-            elif not set(sentence["rows"]) & set(case.get("rows", [])):
-                problems.append(f"{where}: sentence {sid} belongs to none of the case's rows")
+            if sid not in every:
+                problems.append(f"{where}: situation {sid} is not listed")
+            elif every[sid][1].get("needs"):
+                problems.append(f"{where}: situation {sid} cannot be tested today")
+            elif not set(every[sid][2]) & set(case.get("rows", [])):
+                problems.append(f"{where}: situation {sid} belongs to none of the case's rows")
         for row in case.get("rows", []):
-            if row in listed and not any(row in known[s].get("rows", []) for s in named if s in known):
-                problems.append(f"{where}: names no sentence of its row {row}")
+            if row in listed and not any(row in every[sid][2] for sid in named if sid in every):
+                problems.append(f"{where}: names no situation of its row {row}")
     return problems
 
 
+def tested_by(cases: list[dict], sid: str, row: str | None = None) -> list[str]:
+    """The cases that name a situation; under a row, those that also name the row."""
+    return [c["id"] for c in cases if sid in c.get("situations", []) and (row is None or row in c["rows"])]
+
+
+def case_sentences(case: dict) -> list[str]:
+    """The sentences whose situations a case names."""
+    return list(dict.fromkeys(sid.rsplit(".", 1)[0] for sid in case.get("situations", [])))
+
+
 def row_view(doc: dict, cases: list[dict], row: str) -> dict:
-    """The binding sentences of a row, sorted by what can be said about them. A case
-    counts for a sentence under a row only if it names both."""
-    view = {"tested": [], "open": [], "extension": [], "no": [], "cases": {}}
+    """What can be said about a row: its situations, sorted into those a case tests,
+    those that are open and those that wait for a capability; the sentences that say
+    again what another says; and the sentences that cannot be tested today. A case
+    counts for a situation under a row only if it names both."""
+    view = {"sentences": [], "tested": [], "open": [], "later": [], "restating": [], "extension": [], "no": [],
+            "cases": {}, "what": {}}
     for _, sentence in sentences(doc):
         if sentence["kind"] not in BINDING or row not in sentence["rows"]:
             continue
-        named = [c["id"] for c in cases if sentence["id"] in c.get("sentences", []) and row in c["rows"]]
-        view["cases"][sentence["id"]] = named
-        if sentence["reach"] == "today":
-            view["tested" if named else "open"].append(sentence["id"])
-        else:
+        view["sentences"].append(sentence["id"])
+        if sentence["reach"] != "today":
             view[sentence["reach"]].append(sentence["id"])
+        elif "restates" in sentence:
+            view["restating"].append(sentence["id"])
+    for _, x, sid, on in situations(doc):
+        if row not in on:
+            continue
+        view["what"][sid] = x
+        if x.get("needs"):
+            view["later"].append(sid)
+            continue
+        view["cases"][sid] = tested_by(cases, sid, row)
+        view["tested" if view["cases"][sid] else "open"].append(sid)
     return view
 
 
@@ -327,15 +396,26 @@ def _words(sentence: dict) -> str:
     return f"{sentence['opens']} … {sentence['closes']}"
 
 
+def _needs(names: list[str]) -> str:
+    return ", ".join(f"`{n}`" for n in names)
+
+
 def _test(sentence: dict) -> str:
     if sentence["kind"] not in BINDING:
         return ""
-    if sentence["reach"] == "today":
-        rest = sentence.get("rest")
-        return "today" + (f"; the rest: {', '.join(f'`{n}`' for n in rest)}" if rest else "")
     if sentence["reach"] == "extension":
-        return "needs " + ", ".join(f"`{n}`" for n in sentence["needs"])
-    return f"no: {sentence['reason']}"
+        return "needs " + _needs(sentence["needs"])
+    if sentence["reach"] == "no":
+        return f"no: {sentence['reason']}"
+    if "restates" in sentence:
+        return f"today, as {sentence['restates']}"
+    now = [x["id"] for x in sentence["situations"] if not x.get("needs")]
+    later = [f"{x['id']} ({_needs(x['needs'])})" for x in sentence["situations"] if x.get("needs")]
+    return "today: " + ", ".join(now) + (f"; later: {', '.join(later)}" if later else "")
+
+
+def _what(situation: dict) -> str:
+    return _cell(situation["what"] + (f" *{situation['note']}*" if situation.get("note") else ""))
 
 
 def render(doc: dict, rows: list[dict], reach: dict, cases: list[dict]) -> str:
@@ -343,8 +423,10 @@ def render(doc: dict, rows: list[dict], reach: dict, cases: list[dict]) -> str:
     clauses = {r["id"]: r["clause"] for r in rows}
     listed = doc["listedRows"]
     all_sentences = [s for _, s in sentences(doc)]
+    known = by_id(doc)
     binding = [s for s in all_sentences if s["kind"] in BINDING]
-    named = {sid for c in cases for sid in c.get("sentences", [])}
+    every = list(situations(doc))
+    now = [sid for _, x, sid, _ in every if not x.get("needs")]
 
     out = []
     w = out.append
@@ -357,8 +439,9 @@ def render(doc: dict, rows: list[dict], reach: dict, cases: list[dict]) -> str:
     w("them a case tests. It is the measure for what a cell of the")
     w("[engine comparison](ENGINE_COMPARISON.md) covers: a row is tested as far as its sentences are.")
     w("")
-    w("**Status: internal working paper.** The choice of passages, the kind of each sentence, its rows and")
-    w("whether it can be tested are atlas's reading, made by one reader and not reviewed.")
+    w("**Status: internal working paper.** The choice of passages, the kind of each sentence, its rows,")
+    w("whether it can be tested and the situations it is cut into are atlas's reading, made by one reader")
+    w("and not reviewed.")
     w("")
     w("## What is listed")
     w("")
@@ -401,24 +484,54 @@ def render(doc: dict, rows: list[dict], reach: dict, cases: list[dict]) -> str:
             w(f"| `{name}` | {cap['title']} | {cap['touches']} | {cap['work']} |")
         w("")
 
+    w("## Situations")
+    w("")
+    w("One sentence often speaks of several states of affairs, and a case shows one. A sentence that can be")
+    w("tested today is therefore cut into the **situations** its own words tell apart, and a case names the")
+    w("situations it shows. A situation is written `<sentence>.<letter>`.")
+    w("")
+    w("What counts as a situation:")
+    w("")
+    w("- each direction of an \"if and only if\", and the one direction of an \"only if\";")
+    w("- each alternative or kind the sentence names (\"Activity or Gateway\", \"if set … if not set\");")
+    w("- one and several, where the sentence says \"each\", \"every\" or \"all\";")
+    w("- for a condition under which something is activated, also the state in which it does not hold;")
+    w("- nothing the sentence does not speak of. Where a situation rests on more than the words, its note")
+    w("  says so.")
+    w("")
+    w("A sentence that says again what another listed sentence says names that sentence (\"today, as …\")")
+    w("and has no situations of its own; the situations of the other count for its rows as well. A")
+    w("situation that needs a capability the survey lacks is listed and waits (\"later\").")
+    w("")
+    w(f"- **Sentences that can be tested today:** {sum(1 for s in binding if s['reach'] == 'today')}, of which "
+      f"{sum(1 for s in binding if 'situations' in s)} have situations and {sum(1 for s in binding if 'restates' in s)} say again what another says.")
+    w(f"- **Situations:** {len(every)}. {len(now)} can be tested today, {len(every) - len(now)} wait for a capability.")
+    w(f"- **With a case:** {sum(1 for sid in now if tested_by(cases, sid))} of {len(now)}, counted once and under any row.")
+    w("- **The cut is a reading.** Another reader can cut a sentence into more situations or fewer, so")
+    w("  \"k of n\" measures the cases against this list and not against the specification. A situation")
+    w("  with a case is shown once, in one model; that is not proof for every model.")
+    w("- **A case names the situations whose state of affairs its model sets up and whose outcome its")
+    w("  expectation states**, among the sentences of its rows. What a model also passes through on the")
+    w("  way (a start, an end) is not named.")
+    w("")
     w("## Rows")
     w("")
-    w("Rules and constraints per row. **Tested** are those a case names; **open** can be tested today and")
-    w("have no case.")
+    w("Per row: its rules and constraints, the situations of those that can be tested today, and the")
+    w("sentences that cannot. **Tested** situations are named by a case of the row; **open** ones can be")
+    w("tested today and have no such case; **later** ones wait for a capability.")
     w("")
-    w("| Row | Title | Cited clause | Reach | Sentences | Tested | Open | Need an extension | Cannot be tested |")
-    w("|---|---|---|---|---|---|---|---|---|")
+    w("| Row | Title | Cited clause | Reach | Sentences | Situations today | Tested | Open | Later | Sentences needing an extension | Sentences that cannot be tested |")
+    w("|---|---|---|---|---|---|---|---|---|---|---|")
     views = {row: row_view(doc, cases, row) for row in listed}
     for row in listed:
         v = views[row]
-        counts = [len(v["cases"]), len(v["tested"]), len(v["open"]), len(v["extension"]), len(v["no"])]
+        counts = [len(v["sentences"]), len(v["tested"]) + len(v["open"]), len(v["tested"]), len(v["open"]), len(v["later"]),
+                  len(v["extension"]), len(v["no"])]
         w(f"| {row} | {titles[row]} | {clauses[row]} | {reached[row]} | " + " | ".join(str(n) for n in counts) + " |")
     w("")
-    today = [s for s in binding if s["reach"] == "today" and set(s["rows"]) & set(listed)]
-    w("- A sentence can belong to several rows, so the columns do not add up to the number of sentences.")
-    w(f"  Counted once: {len(today)} rules and constraints of these rows can be tested today, and "
-      f"{sum(1 for s in today if s['id'] in named)} of them have a case.")
-    w("- **A tested sentence is not a settled one.** One case shows one situation the sentence covers.")
+    w("- A sentence and a situation can belong to several rows, so the columns do not add up to the totals")
+    w("  above. A situation that a case of one row shows stays open under its other rows until a case of")
+    w("  those rows names it.")
     w("- **The list of a row is not the whole text on its subject.** It holds what the listed passages say.")
     w("  The element definitions of clauses 8 and 10 are listed only where a case quotes them or the cited")
     w("  clause refers to them, and figures are not listed at all.")
@@ -427,14 +540,20 @@ def render(doc: dict, rows: list[dict], reach: dict, cases: list[dict]) -> str:
         v = views[row]
         w(f"### {row} · {titles[row]}")
         w("")
-        for label, key in (("Tested", "tested"), ("Open", "open"), ("Need an extension", "extension"), ("Cannot be tested", "no")):
-            if not v[key]:
-                continue
-            if key == "tested":
-                items = [f"{sid} ({', '.join(f'`{c}`' for c in v['cases'][sid])})" for sid in v[key]]
-            else:
-                items = v[key]
-            w(f"- **{label}:** " + "; ".join(items))
+        if v["tested"] or v["open"]:
+            w("| Situation | What it is | Cases |")
+            w("|---|---|---|")
+            for sid in sorted(v["tested"] + v["open"], key=list(v["what"]).index):
+                shown = ", ".join(f"`{c}`" for c in v["cases"][sid]) or "**open**"
+                w(f"| {sid} | {_what(v['what'][sid])} | {shown} |")
+            w("")
+        for sid in v["later"]:
+            w(f"- **Later** ({_needs(v['what'][sid]['needs'])}): {sid} {v['what'][sid]['what']}")
+        if v["restating"]:
+            w("- **Said again by:** " + "; ".join(f"{sid} (as {known[sid]['restates']})" for sid in v["restating"]))
+        for label, key in (("Sentences that need an extension", "extension"), ("Sentences that cannot be tested", "no")):
+            if v[key]:
+                w(f"- **{label}:** " + "; ".join(v[key]))
         w("")
 
     w("## Passages")
@@ -455,7 +574,7 @@ def render(doc: dict, rows: list[dict], reach: dict, cases: list[dict]) -> str:
         for s in passage["sentences"]:
             gist = s["gist"] + (f" *{s['note']}*" if s.get("note") else "")
             where = f"{s['page']}" + (f", {s['source']}" if s.get("source") else "")
-            tested = ", ".join(f"`{c['id']}`" for c in cases if s["id"] in c.get("sentences", []))
+            tested = ", ".join(f"`{c['id']}`" for c in cases if s["id"] in case_sentences(c))
             w(f"| {s['id']} | {where} | {_cell(_words(s))} | {s['kind']} | {_cell(gist)} | "
               f"{', '.join(s.get('rows', []))} | {_test(s)} | {tested} |")
         w("")

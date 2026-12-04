@@ -42,9 +42,9 @@ It is an internal working paper. It is no conformance claim for any engine, atla
 | [`../survey_atlas_test.go`](../survey_atlas_test.go) | atlas's harness (build tag `survey`) |
 | [`results/`](results/) | What each engine did when it was last measured, with version and date |
 | [`reach.json`](reach.json) | Which register rows the method can reach, and what the others need |
-| [`clauses.json`](clauses.json) | The sentences of the specification the rows rest on, and which can be tested |
+| [`clauses.json`](clauses.json) | The sentences of the specification the rows rest on, which can be tested, and the situations they tell apart |
 | [`ENGINE_COMPARISON.md`](ENGINE_COMPARISON.md) | The report, generated |
-| [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md) | The sentences per row and which of them a case tests, generated |
+| [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md) | The sentences and their situations per row, and which a case shows, generated |
 | [`../../scripts/engine_survey.py`](../../scripts/engine_survey.py) | Validates, generates the dialects, runs the harnesses, writes the reports |
 | [`../../scripts/survey_clauses.py`](../../scripts/survey_clauses.py) | The sentence list: validation, the check against the text, its report |
 
@@ -93,10 +93,11 @@ from the stored observation and the expectation. Nobody types a verdict.
 
 ## Clause sentences
 
-A row of the register cites a clause; a case tests a sentence. [`clauses.json`](clauses.json) lists
-the sentences in between, so that a row's cell can be read against what the row asks:
-[`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md) shows per row how many sentences there are, how many can
-be tested today and how many a case names.
+A row of the register cites a clause; a case shows one situation. [`clauses.json`](clauses.json)
+lists what lies in between: the sentences of the clause, and for each sentence that can be tested
+the situations its words tell apart. A row's cell can then be read against what the row asks:
+[`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md) shows per row the situations, which of them a case shows
+and which are open. The open ones are the list of cases still to write.
 
 - **A passage** is a clause or a table of the specification. One marked `complete` lists every
   sentence between its heading and the next one; an extract lists the sentences named. A sentence is
@@ -110,9 +111,23 @@ be tested today and how many a case names.
   last two words, its length and a digest; `gist` says in our words what it is about and is no
   substitute for it. (A sentence of five words or fewer is thereby given in full.) The specification's notice of terms restricts copying. Whether listing whole clauses word for
   word would be within it was not judged, so the list points at the text and does not carry it.
-- **A case names the sentences it tests** (`sentences`), each a rule or constraint of one of the
-  case's rows that can be tested today. A case counts for a sentence under a row only if it names
-  both.
+- **A sentence that can be tested today names its situations** (`situations`), or the listed
+  sentence whose content it says again (`restates`). A situation is a state of affairs the
+  sentence's own words tell apart: each direction of an "if and only if" and the one direction of
+  an "only if"; each alternative or kind the sentence names; one and several where it says "each",
+  "every" or "all"; for a condition of activation, also the state in which it does not hold. Nothing
+  the sentence does not speak of: where a situation rests on more than the words, its `note` says
+  so. A situation is written `<sentence>.<letter>`.
+- **A situation belongs to rows:** those it names (`rows`), or else the rows of its sentence and of
+  the sentences restating that sentence. A situation with `needs` waits for those capabilities; the
+  others can be tested today.
+- **The cut into situations is a reading**, made by one reader and not reviewed. It is finer than
+  the sentence and coarser than every model one could draw; "k of n situations" measures the cases
+  against this list, not against the specification.
+- **A case names the situations it shows** (`situations`): those whose state of affairs its model
+  sets up and whose outcome its expectation states, among the sentences of the case's rows. What
+  the model also passes through on the way is not named. A case counts for a situation under a row
+  only if it names both.
 - **A row within reach today has a sentence that can be tested today.** The check enforces it. It is
   how ACT-01 turned out to be out of reach: the survey's self-running task is a script task in three
   dialects.
@@ -151,9 +166,10 @@ touches, and an order of capabilities computed from it.
    or any other engine does.
 2. Write the model in `models/`, in the neutral subset. Give every outgoing flow of a split an
    explicit condition unless the missing condition is what the case is about.
-3. Add the case to `cases.json` with the register rows it belongs to, the sentences it tests, the
-   basis and the derivation. If the sentence is not in `clauses.json` yet, list its passage first and
-   run `--spec-text`. Where atlas is known to differ, name the record (`atlasRecord`: an ADR or a
+3. Add the case to `cases.json` with the register rows it belongs to, the situations it shows, the
+   basis and the derivation. Take the situation from the open ones of the row in
+   `CLAUSE_SENTENCES.md`. If the sentence is not in `clauses.json` yet, list its passage first, run
+   `--spec-text` and name its situations before the case. Where atlas is known to differ, name the record (`atlasRecord`: an ADR or a
    deviation).
 4. `python3 scripts/engine_survey.py --run all`, then read the detail of the new case for every
    engine: a `refused` or a failed step can be the dialect's fault and not the engine's.
@@ -174,4 +190,8 @@ extended first, with tests in `scripts/test_engine_survey.py`.
   another reading its verdicts can turn around.
 - The sentence list covers the passages of clause 13 that the rows within reach cite, clause 8.4.13
   and one table of clause 10. What clauses 8 and 10 say about the same elements is otherwise not
-  listed, nor is any figure. A row's count of sentences is a count within these passages.
+  listed, nor is any figure. A row's count of sentences and of situations is a count within these
+  passages.
+- A situation that has a case is shown in one model. The situations are few enough to list and
+  therefore coarse: a sentence about "each" token has a situation for one and one for several, not
+  one for every number.

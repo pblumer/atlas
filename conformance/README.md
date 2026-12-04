@@ -135,8 +135,8 @@ Add one by dropping a `neg-*.bpmn` under `models/` and registering it in
   The engine survey in [`survey/`](survey/) is a separate thing: run by hand, it holds atlas,
   bpmn-engine, Camunda 7, Zeebe, Flowable and jBPM against the text on the same models and
   writes [`survey/ENGINE_COMPARISON.md`](survey/ENGINE_COMPARISON.md). The sentences of the
-  specification its rows rest on, and which of them a case tests, are in
-  [`survey/CLAUSE_SENTENCES.md`](survey/CLAUSE_SENTENCES.md). It gates nothing.
+  specification its rows rest on, the situations they tell apart and which of those a case shows are
+  in [`survey/CLAUSE_SENTENCES.md`](survey/CLAUSE_SENTENCES.md). It gates nothing.
 
 None of these pieces changes the provisional normative denominator or declares
 OMG certification. Completion of each slice still requires the corresponding
