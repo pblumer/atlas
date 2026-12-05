@@ -1,0 +1,17 @@
+{
+  "completed": true,
+  "activities": [
+    "by_request",
+    "end_request",
+    "note_request"
+  ],
+  "path": [
+    "by_request",
+    "note_request",
+    "end_request"
+  ],
+  "variables": {
+    "startedBy": "request"
+  },
+  "dataObjects": []
+}

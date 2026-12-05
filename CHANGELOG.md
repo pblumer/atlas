@@ -13,6 +13,17 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **An event-based gateway can start the process.** A gateway without an incoming flow, marked
+  as starting the process (BPMN `instantiate="true"`, clause 10.6.6), now deploys and runs: each
+  message, timer or signal catch event it leads to is a start of the process. The event that
+  occurs creates an instance that begins at that event; nothing in the instance waits for the
+  other events, and a later occurrence creates a further instance. The modeler's panel has the
+  setting **Starts the process** on such a gateway and says on the events behind it what they
+  have become; a timer there follows the rules of a timer start event and may be a cycle. A
+  process has one such gateway, at the process level. Still refused at deploy: the Parallel
+  kind, a marked gateway with an incoming flow or inside a sub-process, several marked gateways,
+  and a receive task or conditional event behind the gateway. An instance's path starts at the
+  event, so the gateway itself shows no visit (ADR-draft-instantiating-event-gateway).
 - **A flow leaving an activity takes its condition in the modeler.** The properties panel offers
   the **Condition (FEEL)** field for a sequence flow that leaves a task, a sub-process or a call
   activity, and says how the engine reads it: every outgoing flow whose condition holds gets a

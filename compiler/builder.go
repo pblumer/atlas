@@ -752,6 +752,7 @@ type Builder struct {
 	conditionalStarts   []int32                      // process-level start nodes that carried a conditional event definition (RuleConditionalStart)
 	defaultDecls        []defaultDeclaration         // which gateway declared which flow its default (RuleGatewayDefaultNotOutgoing)
 	eventGatewayKinds   []eventGatewayKind           // event-based gateways of a kind atlas does not run (RuleEventGatewayKind)
+	startGateways       []int32                      // event-based gateways that start the process (ADR-draft-instantiating-event-gateway)
 	invalidWizards      []int32                      // subprocess nodes whose atlas:wizard named no kind (RuleWizardValue, ADR-0449)
 	invalidAnsweredBy   []int32                      // user task nodes whose atlas:answeredBy named no way (RuleAnswerValue)
 	answerTasks         map[int32]int32              // mail task node → interned BPMN id of the task it carries the link of
@@ -1129,6 +1130,15 @@ func (b *Builder) isActivityNode(id int32) bool {
 // (RuleEventGatewayKind, ADR-0177, #804).
 func (b *Builder) markEventGatewayKind(id int32, instantiate, parallel bool) {
 	b.eventGatewayKinds = append(b.eventGatewayKinds, eventGatewayKind{Node: id, Instantiate: instantiate, Parallel: parallel})
+}
+
+// markStartGateway records that the event-based gateway node id starts the process:
+// the catch events it leads to were registered as start events, and the gateway itself
+// is never entered by a token. Stage 5 reads the mark to exempt it from the rules a
+// gateway inside the flow is held to and to check what it leads to
+// (ADR-draft-instantiating-event-gateway).
+func (b *Builder) markStartGateway(id int32) {
+	b.startGateways = append(b.startGateways, id)
 }
 
 // SetExecutable records the process's bpmn:isExecutable flag. A non-executable
@@ -4087,6 +4097,7 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 		conditionalStarts:   b.conditionalStarts,
 		defaultDeclarations: b.defaultDecls,
 		eventGatewayKinds:   b.eventGatewayKinds,
+		startGateways:       b.startGateways,
 		invalidWizards:      b.invalidWizards,
 		invalidAnsweredBy:   b.invalidAnsweredBy,
 		answerTasks:         b.answerTasks,

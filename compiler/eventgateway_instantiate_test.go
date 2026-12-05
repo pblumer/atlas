@@ -15,20 +15,22 @@ func eventGatewayWith(attrs string) string {
 }
 
 // TestParseRefusesAnEventGatewayAtlasDoesNotRun is #804's first stage. An event-based
-// gateway marked instantiate="true" (it starts the instance) or
-// eventGatewayType="Parallel" (it waits for every event) used to deploy without a word
-// and run as the exclusive choice — something other than what the diagram says. A
-// deploy now refuses it, anchored to the gateway.
+// gateway marked eventGatewayType="Parallel" (it waits for every event), or marked
+// instantiate="true" (it starts the instance) while a sequence flow leads to it, used
+// to deploy without a word and run as the exclusive choice — something other than what
+// the diagram says. A deploy refuses it, anchored to the gateway. The fixture's gateway
+// has an incoming flow, so instantiate="true" is the refused form here; the form that
+// starts the process is in eventgateway_start_test.go.
 func TestParseRefusesAnEventGatewayAtlasDoesNotRun(t *testing.T) {
-	for _, attrs := range []string{
-		`instantiate="true"`,
-		`instantiate="TRUE"`,
-		`eventGatewayType="Parallel"`,
-		`instantiate="true" eventGatewayType="Parallel"`,
-		`instantiate="true" eventGatewayType="Exclusive"`,
+	for _, tc := range []struct{ attrs, says string }{
+		{`instantiate="true"`, "incoming sequence flow"},
+		{`instantiate="TRUE"`, "incoming sequence flow"},
+		{`eventGatewayType="Parallel"`, "exclusive"},
+		{`instantiate="true" eventGatewayType="Parallel"`, "exclusive"},
+		{`instantiate="true" eventGatewayType="Exclusive"`, "incoming sequence flow"},
 	} {
-		t.Run(attrs, func(t *testing.T) {
-			_, err := Parse(1, 1, strings.NewReader(eventGatewayWith(attrs)))
+		t.Run(tc.attrs, func(t *testing.T) {
+			_, err := Parse(1, 1, strings.NewReader(eventGatewayWith(tc.attrs)))
 			var ve *ValidationError
 			if !errors.As(err, &ve) {
 				t.Fatalf("Parse err = %v, want a ValidationError", err)
@@ -42,8 +44,8 @@ func TestParseRefusesAnEventGatewayAtlasDoesNotRun(t *testing.T) {
 				if p.Severity != SeverityError || p.Element != "wait" {
 					t.Errorf("problem = %+v, want an error anchored to %q", p, "wait")
 				}
-				if !strings.Contains(p.Message, "exclusive") {
-					t.Errorf("message = %q, want it to say what atlas runs instead", p.Message)
+				if !strings.Contains(p.Message, tc.says) {
+					t.Errorf("message = %q, want it to say %q", p.Message, tc.says)
 				}
 			}
 			if !found {

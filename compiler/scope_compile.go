@@ -112,6 +112,12 @@ func registerScope(
 	resolveEscalation func(ownerId, escalationRef string) (string, error),
 	c *xmlFlowContent,
 ) error {
+	// An event-based gateway that starts the process (instantiate="true", no incoming
+	// flow, at the process root) makes each catch event it leads to an entry point: the
+	// event that occurs creates the instance, and nothing waits for the others. That is
+	// what several alternative start events do, so the targets are registered as the
+	// start events of their kind further down (ADR-draft-instantiating-event-gateway).
+	startGateways, startTargets := startGatewayTargets(b, c)
 	for _, s := range c.StartEvents {
 		if s.Message != nil {
 			name, keyExpr, err := resolveMessage(s.Id, s.Message.MessageRef)
@@ -487,11 +493,23 @@ func registerScope(
 		// as, and is marked so stage 5 refuses it at deploy (RuleEventGatewayKind).
 		instantiate := strings.EqualFold(strings.TrimSpace(g.Instantiate), "true")
 		parallel := strings.EqualFold(strings.TrimSpace(g.EventGatewayType), "Parallel")
-		if instantiate || parallel {
+		switch {
+		case startGateways[g.Id]:
+			b.markStartGateway(id)
+		case instantiate || parallel:
 			b.markEventGatewayKind(id, instantiate, parallel)
 		}
 	}
 	for _, ev := range c.IntermediateCatchEvents {
+		if gw, ok := startTargets[ev.Id]; ok {
+			registered, err := registerStartGatewayTarget(b, reg, resolveMessage, resolveSignal, gw, &ev)
+			if err != nil {
+				return err
+			}
+			if registered {
+				continue
+			}
+		}
 		switch {
 		case ev.Timer != nil:
 			schedule, err := parseTimerSchedule(b.gate(), ev.Timer)
@@ -953,6 +971,96 @@ func registerScope(
 		}
 	}
 	return nil
+}
+
+// startGatewayTargets finds the event-based gateways of one scope that start the
+// process and the elements their outgoing flows lead to. A gateway starts the process
+// when it is marked instantiate="true", is not of the Parallel kind, sits at the
+// process root and no sequence flow leads to it — the form BPMN gives an instantiating
+// gateway (clause 10.6.6). One that is marked and misses any of these stays the
+// in-instance choice it has always compiled to and is refused in stage 5
+// (RuleEventGatewayKind), so a definition stored with one reloads unchanged.
+//
+// gateways is keyed by the gateway's BPMN id; targets maps a target's BPMN id to the
+// id of the gateway that leads to it.
+func startGatewayTargets(b *Builder, c *xmlFlowContent) (gateways map[string]bool, targets map[string]string) {
+	if b.CurrentScope() != -1 {
+		return nil, nil
+	}
+	for _, g := range c.EventBasedGateways {
+		if !strings.EqualFold(strings.TrimSpace(g.Instantiate), "true") ||
+			strings.EqualFold(strings.TrimSpace(g.EventGatewayType), "Parallel") {
+			continue
+		}
+		if gateways == nil {
+			gateways = map[string]bool{}
+		}
+		gateways[g.Id] = true
+	}
+	if gateways == nil {
+		return nil, nil
+	}
+	for _, f := range c.Flows {
+		delete(gateways, f.TargetRef)
+	}
+	// BPMN lets several such gateways start one process only as groups that wait for
+	// one event each and find the instance by correlation (clause 10.5.6). Running them
+	// as independent entry points would be a different process, so none of them is
+	// taken as a start; stage 5 says why.
+	if len(gateways) != 1 {
+		return nil, nil
+	}
+	targets = map[string]string{}
+	for _, f := range c.Flows {
+		if gateways[f.SourceRef] {
+			targets[f.TargetRef] = f.SourceRef
+		}
+	}
+	return gateways, targets
+}
+
+// registerStartGatewayTarget registers a message, timer or signal catch event that an
+// instantiating event-based gateway leads to as the start event of its kind, and
+// reports whether it did. Every other catch event is left to the ordinary registration
+// and refused as a target in stage 5 (RuleEventGatewayTarget).
+//
+// A timer follows the rules of a timer start event rather than those of a catch: there
+// is no instance to read variables from, so a FEEL schedule must be constant, and a
+// cycle is accepted because a start may recur.
+func registerStartGatewayTarget(
+	b *Builder,
+	reg *registrar,
+	resolveMessage func(ownerId, messageRef string) (string, *expr.Compiled, error),
+	resolveSignal func(ownerId, signalRef string) (string, error),
+	gateway string,
+	ev *xmlIntermediateCatchEvent,
+) (bool, error) {
+	switch {
+	case ev.Timer != nil:
+		schedule, err := parseTimerSchedule(b.gate(), ev.Timer)
+		if err != nil {
+			return false, elementErrorf(ev.Id, "compiler: intermediate catch event %q timer: %w", ev.Id, err)
+		}
+		if schedule.IsFeel() && len(schedule.Expr.Inputs()) > 0 {
+			return false, elementErrorf(ev.Id, "compiler: intermediate catch event %q starts the process through the event-based gateway %q, so its FEEL timer schedule must be constant (reference no variables) — there is no instance to evaluate against before the process starts (ADR-0056)", ev.Id, gateway)
+		}
+		reg.node(ev.Id, b.AddTimerStartEvent(schedule))
+	case ev.Message != nil:
+		name, keyExpr, err := resolveMessage(ev.Id, ev.Message.MessageRef)
+		if err != nil {
+			return false, err
+		}
+		reg.node(ev.Id, b.AddMessageStartEvent(name, keyExpr, false))
+	case ev.Signal != nil:
+		name, err := resolveSignal(ev.Id, ev.Signal.SignalRef)
+		if err != nil {
+			return false, err
+		}
+		reg.node(ev.Id, b.AddSignalStartEvent(name))
+	default:
+		return false, nil
+	}
+	return true, nil
 }
 
 // resolveCompensation wires compensation links after every node is registered (ADR-0103).
