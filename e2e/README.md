@@ -437,7 +437,11 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   text says every message of the name creates an instance, and the timer offers the cycle a
   catch does not. The "atlas does not run this" badge is absent from the accepted form and
   present on a marked gateway with an incoming flow (where the panel lets the mark be taken
-  off) and on each of two starting gateways.
+  off) and on each of two starting gateways. A gateway that starts the process also offers
+  *Wait for every message* (ADR-draft-parallel-start-gateway):
+  ticking it writes `eventGatewayType="Parallel"`, the gateway and the message behind it say
+  what they have become, unticking removes the attribute, and the Parallel type on a gateway
+  inside the flow is badged and can be taken off there.
 - **`markdown.spec.mjs`** ([ADR-0250](../docs/adr/0250-documentation-is-markdown.md)):
   the **documentation Markdown renderer** (`api/web/markdown.js`). Two claims, both of
   which need a browser. That prose written before the renderer existed still reads the way

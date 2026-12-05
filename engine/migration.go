@@ -184,10 +184,11 @@ func ValidateMigration(from, to *compiler.CompiledProcess, live []MigrationEleme
 // element waits on a name at all. It is the identity half of a subscription's key —
 // what makes a changed name a stale subscription rather than a relabelled one.
 func waitName(cp *compiler.CompiledProcess, id int32) (string, bool) {
-	n := cp.Node(id)
-	switch n.Type {
-	case compiler.TypeMessageCatchEvent:
-		return cp.MessageCatch(n.Detail).MessageName, true
+	// MessageWait also answers for an event behind a Parallel starting gateway, which
+	// waits in an instance another of the gateway's events created
+	// (ADR-draft-parallel-start-gateway).
+	if cp.Node(id).Type == compiler.TypeMessageCatchEvent || cp.ParallelStart(id) {
+		return cp.MessageWait(id).MessageName, true
 	}
 	return "", false
 }

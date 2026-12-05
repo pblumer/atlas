@@ -61,6 +61,7 @@ type Start struct {
 	correlation string
 	after       time.Duration
 	trigger     string // signal start: the BPMN id of the process that throws the signal
+	vars        []Var  // message start: the payload the instance is seeded with
 }
 
 type startKind int
@@ -73,9 +74,11 @@ const (
 )
 
 // MessageStart births the instance by publishing a message to a message start
-// event, rather than by an explicit CreateInstance.
-func MessageStart(name, correlation string) Start {
-	return Start{kind: startMessage, message: name, correlation: correlation}
+// event, rather than by an explicit CreateInstance. vars is the message's payload:
+// the instance's first variables, and what a start event's correlation key is read
+// from.
+func MessageStart(name, correlation string, vars ...Var) Start {
+	return Start{kind: startMessage, message: name, correlation: correlation, vars: vars}
 }
 
 // TimerStart arms the definition's timer start event and advances the clock by
@@ -161,7 +164,7 @@ func (d *driver) begin(s Start) error {
 		d.p.CreateInstance(d.cp.Key)
 		return d.p.RunUntilIdle()
 	case startMessage:
-		d.p.PublishMessage(s.message, s.correlation)
+		d.p.PublishMessage(s.message, s.correlation, toVars(s.vars)...)
 		return d.p.RunUntilIdle()
 	case startTimer:
 		// Arm and drain so the start timer is durably indexed before we jump the

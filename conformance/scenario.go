@@ -57,6 +57,7 @@ var Features = []Feature{
 	{"boundary-message-noninterrupting", "Non-interrupting boundary message event", nil},
 	{"event-based-gateway", "Event-based gateway (deferred choice)", []string{"WCP-16"}},
 	{"event-gateway-start", "Event-based gateway that starts the process (instantiate)", nil},
+	{"event-gateway-parallel-start", "Parallel event-based gateway that starts the process (every message of one conversation)", nil},
 	{"message-start", "Message start event", nil},
 	{"timer-start", "Timer start event", nil},
 	{"incident", "Job failure raises an incident; resolve resumes it", nil},
@@ -131,6 +132,15 @@ var Scenarios = []Scenario{
 		Start: MessageStart("request-arrived", "")},
 	{Name: "event-gateway-start-timer", Model: "event-gateway-start.bpmn", Features: []string{"event-gateway-start"},
 		Start: TimerStart(31 * time.Second)},
+
+	// Parallel event-based gateway at the process start: one model, two orders of
+	// arrival — the first message creates the instance, the other is delivered into it.
+	{Name: "event-gateway-parallel-start-order-first", Model: "event-gateway-parallel-start.bpmn", Features: []string{"event-gateway-parallel-start"},
+		Start:  MessageStart("order-received", "A-1", Str("orderId", "A-1")),
+		Driver: []Step{Publish("payment-received", "A-1", Str("orderId", "A-1"))}},
+	{Name: "event-gateway-parallel-start-payment-first", Model: "event-gateway-parallel-start.bpmn", Features: []string{"event-gateway-parallel-start"},
+		Start:  MessageStart("payment-received", "A-1", Str("orderId", "A-1")),
+		Driver: []Step{Publish("order-received", "A-1", Str("orderId", "A-1"))}},
 
 	// Start events: the instance is born from a trigger, not CreateInstance.
 	{Name: "message-start", Model: "message-start.bpmn", Features: []string{"message-start"},

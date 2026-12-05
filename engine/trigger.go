@@ -35,6 +35,11 @@ const (
 	TriggerNoSuchStart
 	// TriggerInactive: the definition is deactivated (ADR-0119).
 	TriggerInactive
+	// TriggerNoCorrelationKey: the start event is behind a Parallel starting gateway
+	// and its correlation key reads nothing from the variables sent. The key is what
+	// tells one conversation from another there, so without it nothing is started
+	// (ADR-draft-parallel-start-gateway).
+	TriggerNoCorrelationKey
 )
 
 // TriggerResult is written through Command.Triggered.
@@ -110,9 +115,15 @@ func handleTriggering(c *ProcessingContext) {
 		report(TriggerInactive, 0)
 		return
 	}
-	startKey := evalStartCorrelationKey(ref.correlationKey, c.cmd.StartVars)
+	startKey := startKeyFor(ref, c.cmd.StartVars)
+	if ref.parallel && startKey == "" {
+		report(TriggerNoCorrelationKey, 0)
+		return
+	}
 	if ref.singletonStart && startKey != "" {
-		taken, err := c.singletonStartTaken(defKey, startKey)
+		// A Parallel starting gateway's conversation may live in an earlier version of
+		// the process (ADR-draft-parallel-start-gateway).
+		taken, err := c.startKeyTaken(ref, startKey)
 		if err != nil {
 			c.p.fail(err)
 			return

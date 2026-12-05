@@ -184,10 +184,6 @@ func TestStartGatewayTimerMayRecur(t *testing.T) {
 // TestStartGatewayRefusals covers what a gateway marked instantiate="true" may not be
 // or lead to. Each refusal is anchored to the element the author has to change.
 func TestStartGatewayRefusals(t *testing.T) {
-	t.Run("parallel", func(t *testing.T) {
-		ps := startGatewayProblems(t, startGatewayWith(`instantiate="true"`, `instantiate="true" eventGatewayType="Parallel"`))
-		wantStartGatewayProblem(t, ps, RuleEventGatewayKind, "gw", "Parallel")
-	})
 	t.Run("a target that is not a catch event", func(t *testing.T) {
 		ps := startGatewayProblems(t, startGatewayWith(`sourceRef="gw" targetRef="byClock"`, `sourceRef="gw" targetRef="handle"`))
 		wantStartGatewayProblem(t, ps, RuleEventGatewayTarget, "gw", "starts the process")
@@ -252,7 +248,10 @@ func TestStartGatewayWithoutTheMarkIsStillRefused(t *testing.T) {
 // is not the form that starts the process comes back as the in-instance choice it
 // compiled to before, with the finding beside it (ADR-0177, ADR-0393).
 func TestReloadKeepsAStartGatewayThatIsRefused(t *testing.T) {
-	xml := startGatewayWith(`instantiate="true"`, `instantiate="true" eventGatewayType="Parallel"`)
+	xml := startGatewayWith("<!--EXTRA-->", `<bpmn:eventBasedGateway id="gw2" instantiate="true"/>
+    <bpmn:intermediateCatchEvent id="byFax"><bpmn:messageEventDefinition messageRef="Msg_mail"/></bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="g4" sourceRef="gw2" targetRef="byFax"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="byFax" targetRef="handle"/>`)
 	cp, problems, err := ReloadNamed(1, 1, strings.NewReader(xml), "intake")
 	if err != nil || cp == nil {
 		t.Fatalf("ReloadNamed: cp=%v err=%v", cp, err)

@@ -267,7 +267,7 @@ func (p *Processor) Deploy(cp *compiler.CompiledProcess) {
 	p.supersedeStarts(cp.Key)
 	for _, ms := range cp.MessageStartEvents() {
 		p.messageStarts[ms.MessageName] = append(p.messageStarts[ms.MessageName],
-			messageStartRef{defKey: cp.Key, elementId: ms.ElementId, correlationKey: ms.CorrelationKey, singletonStart: ms.SingletonStart})
+			messageStartRef{defKey: cp.Key, elementId: ms.ElementId, correlationKey: ms.CorrelationKey, singletonStart: ms.SingletonStart, parallel: ms.Parallel})
 	}
 	// Index signal start events too, so a broadcast signal instantiates them (ADR-0088).
 	for _, ss := range cp.SignalStartEvents() {
@@ -472,6 +472,11 @@ type messageStartRef struct {
 	// already started with the same correlation key (ADR-0094); false = ADR-0035's
 	// start-per-message default.
 	singletonStart bool
+	// parallel marks an event behind a Parallel starting gateway: one conversation,
+	// told apart by the correlation key, has one instance, created in the batch of the
+	// message that opens it and waiting for the gateway's other messages
+	// (ADR-draft-parallel-start-gateway).
+	parallel bool
 }
 
 // signalStartRef is a deployed signal start event: which definition to instantiate and

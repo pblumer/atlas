@@ -56,6 +56,9 @@ func (s Start) MarshalJSON() ([]byte, error) {
 		m["kind"] = "message"
 		m["name"] = s.message
 		m["correlation"] = s.correlation
+		if vars := varsToMap(s.vars); vars != nil {
+			m["vars"] = vars
+		}
 	case startTimer:
 		m["kind"] = "timer"
 		m["afterMs"] = s.after / time.Millisecond

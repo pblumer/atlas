@@ -182,18 +182,28 @@
       "conformanceClass": "process-execution",
       "clause": "13.4",
       "applicability": "required",
-      "implementation": "unsupported",
-      "verification": "package-tested",
+      "implementation": "partial",
+      "verification": "sample-tested",
       "sourceRefs": [
+        "compiler/scope_compile.go",
         "compiler/validation.go",
-        "compiler/process.go"
+        "compiler/process.go",
+        "engine/behavior.go"
       ],
       "testRefs": [
+        "compiler/eventgateway_parallel_test.go:TestParallelStartGatewayCompiles",
+        "compiler/eventgateway_parallel_test.go:TestParallelStartGatewayRefusals",
+        "engine/parallel_start_test.go:TestParallelStartFirstMessageCreatesAndTheOtherJoins",
+        "engine/parallel_start_test.go:TestParallelStartMessagesInOneBatch",
+        "engine/parallel_start_test.go:TestParallelStartInstanceRecovers",
         "compiler/eventgateway_instantiate_test.go:TestParseRefusesAnEventGatewayAtlasDoesNotRun",
         "conformance/normative_oracles_test.go:TestCON2UnsupportedVariantsHaveExactDiagnostics"
       ],
-      "scenarioIds": [],
-      "limitations": "Refused at deploy with rule `event-gateway.kind` on the gateway (`eventGatewayType=\"Parallel\"`); a stored definition reloads as the exclusive choice it compiled to (ADR-0177). No parallel event-gateway semantics run. CON6 candidate.",
+      "scenarioIds": [
+        "event-gateway-parallel-start-order-first",
+        "event-gateway-parallel-start-payment-first"
+      ],
+      "limitations": "Runs for one gateway at the process level without an incoming flow, marked `instantiate=\"true\"` and `eventGatewayType=\"Parallel\"`, leading to two or more message catch events that each carry a correlation key: the first message of a conversation creates the instance, the instance waits for the others, and they are delivered into it (clauses 10.6.6 and 13.4.4; ADR-draft-parallel-start-gateway). A message whose payload gives the key no value starts nothing. Refused at deploy: the Parallel type on a gateway that does not start the process, a timer, signal, conditional event or receive task as target, a message without a correlation key, fewer than two events, several starting gateways (rule `event-gateway.kind` or `event-gateway.invalid-target`).",
       "reviewState": "provisional"
     },
     {

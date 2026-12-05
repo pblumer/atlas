@@ -753,6 +753,8 @@ type Builder struct {
 	defaultDecls        []defaultDeclaration         // which gateway declared which flow its default (RuleGatewayDefaultNotOutgoing)
 	eventGatewayKinds   []eventGatewayKind           // event-based gateways of a kind atlas does not run (RuleEventGatewayKind)
 	startGateways       []int32                      // event-based gateways that start the process (ADR-0576)
+	parallelStartGate   bool                         // the starting gateway is of the Parallel kind
+	parallelStarts      []int32                      // the message start events behind a Parallel starting gateway
 	invalidWizards      []int32                      // subprocess nodes whose atlas:wizard named no kind (RuleWizardValue, ADR-0449)
 	invalidAnsweredBy   []int32                      // user task nodes whose atlas:answeredBy named no way (RuleAnswerValue)
 	answerTasks         map[int32]int32              // mail task node → interned BPMN id of the task it carries the link of
@@ -1137,8 +1139,20 @@ func (b *Builder) markEventGatewayKind(id int32, instantiate, parallel bool) {
 // is never entered by a token. Stage 5 reads the mark to exempt it from the rules a
 // gateway inside the flow is held to and to check what it leads to
 // (ADR-0576).
-func (b *Builder) markStartGateway(id int32) {
+//
+// parallel says the gateway is of the Parallel kind: every event behind it has to
+// occur, the first one creating the instance
+// (ADR-draft-parallel-start-gateway).
+func (b *Builder) markStartGateway(id int32, parallel bool) {
 	b.startGateways = append(b.startGateways, id)
+	b.parallelStartGate = b.parallelStartGate || parallel
+}
+
+// markParallelStart records the message start event id as one of the events behind a
+// Parallel starting gateway: the group an instance created by one of them waits for
+// (ADR-draft-parallel-start-gateway).
+func (b *Builder) markParallelStart(id int32) {
+	b.parallelStarts = append(b.parallelStarts, id)
 }
 
 // SetExecutable records the process's bpmn:isExecutable flag. A non-executable
@@ -4098,6 +4112,8 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 		defaultDeclarations: b.defaultDecls,
 		eventGatewayKinds:   b.eventGatewayKinds,
 		startGateways:       b.startGateways,
+		parallelStartGate:   b.parallelStartGate,
+		parallelStarts:      b.parallelStarts,
 		invalidWizards:      b.invalidWizards,
 		invalidAnsweredBy:   b.invalidAnsweredBy,
 		answerTasks:         b.answerTasks,

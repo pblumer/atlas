@@ -19,14 +19,16 @@ func eventGatewayWith(attrs string) string {
 // instantiate="true" (it starts the instance) while a sequence flow leads to it, used
 // to deploy without a word and run as the exclusive choice — something other than what
 // the diagram says. A deploy refuses it, anchored to the gateway. The fixture's gateway
-// has an incoming flow, so instantiate="true" is the refused form here; the form that
-// starts the process is in eventgateway_start_test.go.
+// has an incoming flow, so instantiate="true" is the refused form here, with or without
+// the Parallel type; the forms that start the process are in eventgateway_start_test.go
+// and eventgateway_parallel_test.go.
 func TestParseRefusesAnEventGatewayAtlasDoesNotRun(t *testing.T) {
 	for _, tc := range []struct{ attrs, says string }{
 		{`instantiate="true"`, "incoming sequence flow"},
 		{`instantiate="TRUE"`, "incoming sequence flow"},
 		{`eventGatewayType="Parallel"`, "exclusive"},
-		{`instantiate="true" eventGatewayType="Parallel"`, "exclusive"},
+		{`eventGatewayType="Parallel"`, `without instantiate="true"`},
+		{`instantiate="true" eventGatewayType="Parallel"`, "incoming sequence flow"},
 		{`instantiate="true" eventGatewayType="Exclusive"`, "incoming sequence flow"},
 	} {
 		t.Run(tc.attrs, func(t *testing.T) {
