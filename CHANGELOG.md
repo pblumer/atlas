@@ -71,6 +71,18 @@ _Changed_ / _Removed_ for each version.
   product search already uses. A position leads to its product; the variant is edited inside it.
 
 ### Fixed
+- **A process or sub-process without a start event starts at its activities without an incoming
+  flow.** A sub-process that had no start event used to complete the moment a token reached it,
+  without running anything in it; a process without one was refused. Now such a level starts at
+  every activity that is the target of no sequence flow, each with its own token (BPMN 2.0.2
+  clauses 10.5.2 and 13.3.4). A process without a start event is run only when it declares
+  `isExecutable="true"`; without that it stays what it was, a pool that is only drawn. It has no
+  trigger: it is started by hand or by a call activity. Two new deploy errors:
+  `scope.end-without-start` (an end event on a level without a start event, which BPMN forbids) and
+  `process.no-entry` (no start event and no activity to start at). **A stored definition whose
+  sub-process has no start event runs that sub-process's content from the upgrade on.** A gateway
+  without an incoming flow stays a deploy error, and an activity nothing leads to beside a start
+  event stays unreachable (ADR-draft-implicit-start).
 - **An activity evaluates the conditions on its outgoing sequence flows.** A flow that leaves a task,
   a sub-process or a call activity and carries a condition used to get a token whatever the
   condition said, and an activity's `default` attribute was not read. Now a completing activity

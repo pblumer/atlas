@@ -66,6 +66,17 @@ const (
 	// flow of an event; atlas does neither yet, and says so instead of leaving the
 	// author to find out (ADR-0574). A warning.
 	RuleFlowConditionIgnored = "flow.condition-ignored"
+	// RuleEndWithoutStart marks an end event in a process or sub-process that has no
+	// start event. BPMN allows a level without a start event — it then starts at its
+	// activities without an incoming flow — and forbids an end event on such a level
+	// ("If there is an End Event, then there MUST be at least one Start Event", clause
+	// 10.5.2). An error at deploy; a stored definition still reloads (ADR-0177,
+	// ADR-0393; ADR-draft-implicit-start).
+	RuleEndWithoutStart = "scope.end-without-start"
+	// RuleProcessNoEntry marks a process that has no start event and no activity
+	// without an incoming sequence flow: an instance of it would hold no token and
+	// never end (ADR-draft-implicit-start). An error.
+	RuleProcessNoEntry       = "process.no-entry"
 	RuleBoundaryIncomingFlow = "boundary.incoming-flow"
 	RuleBoundaryInvalidHost  = "boundary.invalid-host"
 	RuleFlowCrossScope       = "flow.cross-scope"
@@ -348,6 +359,7 @@ func Validate(cp *CompiledProcess) []Problem {
 	ps = append(ps, checkEventFlowEnds(cp)...)
 	ps = append(ps, checkDefaultDeclarations(cp)...)
 	ps = append(ps, checkConditionalFlowSources(cp)...)
+	ps = append(ps, checkImplicitStart(cp)...)
 	ps = append(ps, checkComplexGateways(cp)...)
 	ps = append(ps, checkScopes(cp)...)
 	ps = append(ps, checkErrorHandling(cp)...)
@@ -684,7 +696,7 @@ func ValidateModel(r io.Reader) ([]Problem, error) {
 	var ps []Problem
 	executable := 0
 	for _, proc := range defs.Processes {
-		if len(proc.StartEvents) == 0 {
+		if !declaresSomethingToRun(&proc) {
 			continue // black-box pool: nothing to run, so nothing to validate (ParseAll skips it too)
 		}
 		// The key is irrelevant to a dry run — the compiled process is inspected and
@@ -717,7 +729,7 @@ func ValidateModel(r io.Reader) ([]Problem, error) {
 		ps = append(ps, Problem{
 			Severity: SeverityError,
 			Rule:     RuleParse,
-			Message:  "no executable <process> (a process needs a start event)",
+			Message:  noExecutableProcess,
 		})
 	}
 	return ps, nil
@@ -811,12 +823,12 @@ func checkReachability(cp *CompiledProcess) []Problem {
 		}
 		// A token entering a subprocess enters its scope through the subprocess's
 		// own start event(s), so a reached subprocess makes its inner starts reached
-		// and the walk continues from there (ADR-0074).
+		// and the walk continues from there (ADR-0074). One without a start event is
+		// entered at its activities without an incoming flow; ScopeStartEvents holds
+		// whichever it is (ADR-draft-implicit-start).
 		if cp.nodes[n].Type == TypeSubProcess {
-			for id := range cp.nodes {
-				if isStartEvent(cp.nodes[id].Type) && cp.nodes[id].FlowScope == n {
-					push(int32(id))
-				}
+			for _, id := range cp.ScopeStartEvents(n) {
+				push(id)
 			}
 		}
 		// An ad-hoc subprocess has no start event: entering it activates its entry
@@ -926,6 +938,56 @@ func checkDefaultDeclarations(cp *CompiledProcess) []Problem {
 // like a gateway (RuleActivityMissingDefault). An event, a parallel gateway and an
 // event-based gateway do not evaluate them, and the author is told that the condition
 // has no effect (RuleFlowConditionIgnored). Warnings only: nothing here stops a deploy.
+// checkImplicitStart holds a level without a start event to what BPMN 2.0.2 clause
+// 10.5.2 says of one (ADR-draft-implicit-start): it has no end event either, and the
+// process has something to start at. A level is the process root or an embedded
+// sub-process; an ad-hoc sub-process has no start event by definition and is not
+// one, and an event sub-process always has its triggering start event.
+func checkImplicitStart(cp *CompiledProcess) []Problem {
+	var ps []Problem
+	if len(cp.startEvents) == 0 {
+		ps = append(ps, Problem{Severity: SeverityError, Rule: RuleProcessNoEntry,
+			Message: fmt.Sprintf("process %q has no start event and no activity without an incoming sequence flow, so an instance would have nothing to start at — add a start event", cp.ProcessId())})
+	}
+	hasStart := func(scope int32) bool {
+		for i := range cp.nodes {
+			if cp.nodes[i].FlowScope == scope && isStartEvent(cp.nodes[i].Type) {
+				return true
+			}
+		}
+		return false
+	}
+	// The root, then every embedded sub-process. The answer per level is computed once
+	// and only for a level that has an end event to complain about.
+	started := map[int32]bool{}
+	for id := range cp.nodes {
+		n := &cp.nodes[id]
+		if !isEndEventType(n.Type) {
+			continue
+		}
+		scope := n.FlowScope
+		if scope >= 0 && (int(scope) >= len(cp.nodes) || cp.nodes[scope].Type != TypeSubProcess) {
+			continue
+		}
+		ok, seen := started[scope]
+		if !seen {
+			ok = hasStart(scope)
+			started[scope] = ok
+		}
+		if ok {
+			continue
+		}
+		where := "the process"
+		if scope >= 0 {
+			where = describeNode(cp, scope)
+		}
+		ps = append(ps, problem(cp, int32(id), SeverityError, RuleEndWithoutStart,
+			fmt.Sprintf("%s is an end event, but %s has no start event; BPMN allows a level without a start event only if it has no end event either — add a start event, or remove the end event and let the path end at its last activity",
+				describeNode(cp, int32(id)), where)))
+	}
+	return ps
+}
+
 func checkConditionalFlowSources(cp *CompiledProcess) []Problem {
 	var ps []Problem
 	for i := range cp.nodes {

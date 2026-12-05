@@ -12,7 +12,7 @@ and it is not a ranking. Read the limits below before quoting a cell.
 
 | Engine | Version | Runtime | Measured on |
 |---|---|---|---|
-| atlas (this repository) | commit e0b5111281f4 | in-process engine, conformance driver | 2026-12-04 |
+| atlas (this repository) | commit 49ba461d16b4 | in-process engine, conformance driver | 2026-12-04 |
 | bpmn-engine (paed01) | 26.0.6 (bpmn-elements 18.1.2) | Node.js 22.23.4 | 2026-12-04 |
 | Camunda 7 (camunda-engine) | 7.24.0 | Java 21.0.12.1 | 2026-12-04 |
 | Zeebe (zeebe-process-test-engine) | 8.9.31 | Java 21.0.12.1 | 2026-12-04 |
@@ -49,7 +49,7 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 
 | Row | Title | Cases | Situations | atlas | bpmn-engine | Camunda 7 | Zeebe | Flowable | jBPM |
 |---|---|---|---|---|---|---|---|---|---|
-| FLOW-01 | Process and explicit creation; none start/end | 3 | 6 of 6 | 2 / 0 / 1 | 3 / 0 / 0 | 2 / 0 / 1 | 2 / 0 / 1 | 2 / 1 / 0 | 2 / 0 / 1 |
+| FLOW-01 | Process and explicit creation; none start/end | 3 | 6 of 6 | 3 / 0 / 0 | 3 / 0 / 0 | 2 / 0 / 1 | 2 / 0 / 1 | 2 / 1 / 0 | 2 / 0 / 1 |
 | FLOW-02 | Sequence flow, conditions, defaults | 8 | 9 of 9 | 7 / 1 / 0 | 7 / 1 / 0 | 7 / 0 / 1 | 4 / 4 / 0 | 8 / 0 / 0 | 5 / 2 / 1 |
 | FLOW-03 | Exclusive choice and simple merge | 6 | 9 of 9 | 5 / 1 / 0 | 6 / 0 / 0 | 5 / 0 / 1 | 3 / 3 / 0 | 6 / 0 / 0 | 5 / 0 / 1 |
 | FLOW-04 | Parallel split and synchronizing join | 3 | 6 of 6 | 3 / 0 / 0 | 2 / 1 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 2 / 1 / 0 | 3 / 0 / 0 |
@@ -85,7 +85,7 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 | [`incl-join-boundary-taken`](#incl-join-boundary-taken) | FLOW-05 | reading | **deviates** | conforms | conforms | **deviates** | conforms | conforms |
 | [`start-instance`](#start-instance) | FLOW-01, EVT-01 | text | conforms | conforms | conforms | conforms | conforms | conforms |
 | [`start-several-flows`](#start-several-flows) | FLOW-01, EVT-01 | text | conforms | conforms | conforms | conforms | conforms | conforms |
-| [`activity-without-incoming`](#activity-without-incoming) | FLOW-01 | text | refused | conforms | refused | refused | **deviates** | refused |
+| [`activity-without-incoming`](#activity-without-incoming) | FLOW-01 | text | conforms | conforms | refused | refused | **deviates** | refused |
 | [`task-completes`](#task-completes) | ACT-21, FLOW-02 | text | conforms | conforms | conforms | conforms | conforms | conforms |
 | [`xor-later-true`](#xor-later-true) | FLOW-03, FLOW-13, FLOW-02 | text | conforms | conforms | conforms | conforms | conforms | conforms |
 | [`xor-first-true`](#xor-first-true) | FLOW-03 | reading | conforms | conforms | conforms | **deviates** | conforms | conforms |
@@ -413,7 +413,7 @@ listed in [`CLAUSE_SENTENCES.md`](CLAUSE_SENTENCES.md). The cut into situations 
 
 | Engine | Verdict | Observed |
 |---|---|---|
-| atlas | refused | model refused: compiler: no executable <process> (a process needs a start event) |
+| atlas | conforms | end: z=1, y=1; ended |
 | bpmn-engine | conforms | end: z=1, y=1; ended |
 | Camunda 7 | refused | model refused: ENGINE-09005 Could not parse BPMN process. Errors: * process must define a startEvent element / resource activity-without-incoming.bpmn / line 3 / column 50 |
 | Zeebe | refused | model refused: Command 'CREATE' rejected with code 'INVALID_ARGUMENT': Expected to deploy new resources, but encountered the following errors: 'activity-without-incoming.bpmn': - Element: noStartEvent - ERROR: Must have at least one start event / INVALID_ARGUMENT: Command 'CREATE' rejected with code 'INVALID_ARGUMENT': Expected to d… |

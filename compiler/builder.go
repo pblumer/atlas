@@ -1098,6 +1098,26 @@ func (b *Builder) markDefaultDeclaration(gateway, flow int32) {
 }
 
 // isActivityNode reports whether node id is an activity. Out-of-range ids are not.
+// appendImplicitEntries appends the entry points of a scope that has no start event:
+// its activities without an incoming sequence flow, in node order (scope is the
+// sub-process node, -1 for the process root). It must run after IncomingCount is set.
+//
+// Only activities. A compensation handler is off the normal flow and an event
+// sub-process starts on its trigger; the text excepts both (clause 10.5.2). A boundary
+// event belongs to its host. A gateway without an incoming flow stays the deploy error
+// it is (gateway.no-incoming), and an event without one is not an entry: the text is
+// not of one mind on either, and neither is needed to start a scope.
+func (b *Builder) appendImplicitEntries(dst []int32, scope int32) []int32 {
+	for i := range b.nodes {
+		s := &b.nodes[i]
+		if s.FlowScope == scope && s.IncomingCount == 0 && isActivity(s.Type) &&
+			s.EventSub < 0 && !s.CompensationHandler {
+			dst = append(dst, s.ElementId)
+		}
+	}
+	return dst
+}
+
 func (b *Builder) isActivityNode(id int32) bool {
 	return b.validNode(id) && isActivity(b.nodes[id].Type)
 }
@@ -3818,6 +3838,13 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 					scopeStarts = append(scopeStarts, s.ElementId)
 				}
 			}
+			// A sub-process without a start event starts at its activities that have no
+			// incoming flow (BPMN 2.0.2 clause 13.3.4). It used to get no entry at all
+			// and complete at once, its content never run
+			// (ADR-draft-implicit-start).
+			if int32(len(scopeStarts)) == n.ScopeStartStart {
+				scopeStarts = b.appendImplicitEntries(scopeStarts, n.ElementId)
+			}
 		case TypeAdHocSubProcess:
 			// An ad-hoc subprocess has no start event: its scope's entry points are its
 			// *entry activities* — the contained flow nodes nothing sequences into, which
@@ -3959,6 +3986,16 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 			startEvents = append(startEvents, b.nodes[i].ElementId)
 		}
 	}
+	// A process without a start event has an implicit one, which has no trigger: the
+	// instance starts at every activity that has no incoming flow (BPMN 2.0.2 clause
+	// 10.5.2). The entry points are stored where the start events would be, so every
+	// reader of them — the create, reachability, a call activity — finds the entries
+	// without knowing which kind they are (ADR-draft-implicit-start).
+	implicitStart := false
+	if len(startEvents) == 0 {
+		startEvents = b.appendImplicitEntries(startEvents, -1)
+		implicitStart = len(startEvents) > 0
+	}
 
 	// Does this process contain any conditional event? The runtime only schedules a
 	// variable-change re-check for instances of a process that has one (ADR-0137), so a
@@ -4036,6 +4073,7 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 		ioInputs:            ioIn,
 		ioOutputs:           ioOut,
 		startEvents:         startEvents,
+		implicitStart:       implicitStart,
 		elementIds:          b.elementIds,
 		flowIds:             b.flowIds,
 		elementDocs:         b.elementDocs,
@@ -4093,18 +4131,6 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 
 func (b *Builder) validNode(id int32) bool {
 	return id >= 0 && int(id) < len(b.nodes)
-}
-
-// hasStartEvent reports whether the process has a root-scope start event — its
-// entry point. A start event nested in a subprocess does not count: it is that
-// scope's entry, not the process's (ADR-0074).
-func (b *Builder) hasStartEvent() bool {
-	for i := range b.nodes {
-		if isStartEvent(b.nodes[i].Type) && b.nodes[i].FlowScope == -1 {
-			return true
-		}
-	}
-	return false
 }
 
 // isStartEvent reports whether a node type is a process entry point. A message
