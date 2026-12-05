@@ -196,6 +196,14 @@ type Processor struct {
 	// otherwise run in a later batch and rebuild what the teardown just removed. The
 	// map is reused across batches like startsThisBatch.
 	terminatedThisBatch map[uint64]struct{}
+	// closedScopesThisBatch collects the scopes that ended during this batch while a
+	// token was still on its way into them over a sequence flow: a sequential ad-hoc
+	// subprocess whose completion condition held as an activity with an outgoing flow
+	// completed (ADR-draft-sequential-adhoc-subprocess). advanceQueue drops those
+	// activations, as it drops the work of a terminated instance, so the element the
+	// flow leads to does not start inside a container that has completed. Reused across
+	// batches like terminatedThisBatch.
+	closedScopesThisBatch map[uint64]struct{}
 	// gatewayRaceTaken holds the event-based gateways (by element-instance key) one of
 	// whose catches took a buffered message in this run (ADR-0370, ADR-0110). Its
 	// siblings arm in later commands of the same run, before the winner completes and
@@ -1154,6 +1162,9 @@ func (p *Processor) processBatch() error {
 	for k := range p.terminatedThisBatch {
 		delete(p.terminatedThisBatch, k)
 	}
+	for k := range p.closedScopesThisBatch {
+		delete(p.closedScopesThisBatch, k)
+	}
 
 	p.flowIn.beginBatch(p.queue)
 
@@ -1351,11 +1362,17 @@ func (p *Processor) buildNextQueue(n int) {
 	p.queueScratch = append(p.queueScratch[:0], p.queue[n:]...)
 	p.queueScratch = append(p.queueScratch, p.followups...)
 	p.flowIn.planInstall(p.queue, p.followups, n)
-	if len(p.terminatedThisBatch) > 0 {
+	if len(p.terminatedThisBatch) > 0 || len(p.closedScopesThisBatch) > 0 {
 		kept := p.queueScratch[:0]
 		for i := range p.queueScratch {
 			if pi := commandInstanceKey(&p.queueScratch[i]); pi != 0 {
 				if _, gone := p.terminatedThisBatch[pi]; gone {
+					p.flowIn.dropped(&p.queueScratch[i])
+					continue
+				}
+			}
+			if scope, ok := flowActivationScope(&p.queueScratch[i]); ok {
+				if _, closed := p.closedScopesThisBatch[scope]; closed {
 					p.flowIn.dropped(&p.queueScratch[i])
 					continue
 				}

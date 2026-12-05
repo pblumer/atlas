@@ -1,6 +1,7 @@
 package compiler
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -741,6 +742,7 @@ type Builder struct {
 	elementIds          []int32                      // interned source BPMN id per node, -1 if unset
 	flowIds             []int32                      // interned source BPMN id per flow, -1 if unset (a link goto, or a flow built in code)
 	agentParams         map[string][]agentParamSpec  // element id → declared tool parameters
+	documentOrder       map[string]int               // element id → position in the document (SetDocumentOrder)
 	agentOutputs        map[string][]agentOutputSpec // element id → declared answer fields
 	elementDocs         []int32                      // interned <bpmn:documentation> per node, -1 if undocumented (ADR-0025)
 	repairForms         []int32                      // interned repair form id per node, -1 if none (ADR-0169)
@@ -831,6 +833,12 @@ var agentParamTypes = []string{"string", "number", "boolean", "object", "array"}
 // Build binds an agent-driven ad-hoc's tool index and ignored otherwise.
 func (b *Builder) SetAgentParams(m map[string][]agentParamSpec) { b.agentParams = m }
 
+// SetDocumentOrder gives the builder the position of each element in the model's
+// document, by BPMN id (elementOrder). Build reads it to put a sequential ad-hoc
+// subprocess's entry activities in the order the model states them. Without it they
+// keep the builder's node order.
+func (b *Builder) SetDocumentOrder(m map[string]int) { b.documentOrder = m }
+
 // compileAgentParams validates and interns one tool activity's declared parameters, in
 // document order. Every fault here is a deploy error: a tool whose schema is wrong is one
 // the model will call wrongly, and a call built on a broken promise fails at run time in a
@@ -844,6 +852,20 @@ func (b *Builder) bpmnIdOf(nodeID int32) string {
 		return ""
 	}
 	return b.strings[b.elementIds[nodeID]]
+}
+
+// sortByDocumentOrder sorts node ids by where their elements appear in the document
+// (SetDocumentOrder). Stable, and an element the document order does not know sorts
+// behind those it does, in node order: a process built without a document keeps the
+// order it was built in.
+func (b *Builder) sortByDocumentOrder(ids []int32) {
+	pos := func(id int32) int {
+		if p, ok := b.documentOrder[b.bpmnIdOf(id)]; ok {
+			return p
+		}
+		return int(^uint(0) >> 1)
+	}
+	slices.SortStableFunc(ids, func(x, y int32) int { return cmp.Compare(pos(x), pos(y)) })
 }
 
 func (b *Builder) compileAgentParams(ownerBpmnID string) ([]AgentParam, error) {
@@ -3881,6 +3903,12 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 					s.Type != TypeBoundaryEvent && s.EventSub < 0 {
 					scopeStarts = append(scopeStarts, s.ElementId)
 				}
+			}
+			// A sequential ad-hoc starts them one after the other, in the order the
+			// document states them (ADR-draft-sequential-adhoc-subprocess). Node order is
+			// by element type, which says nothing an author wrote.
+			if b.adHocs[n.Detail].Sequential {
+				b.sortByDocumentOrder(scopeStarts[n.ScopeStartStart:])
 			}
 		}
 		n.ScopeStartCount = int32(len(scopeStarts)) - n.ScopeStartStart

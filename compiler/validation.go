@@ -103,6 +103,16 @@ const (
 	// activation or on reset but not both, using waitingForStart in its condition. A
 	// warning, because the double token can be intended (ADR-0551).
 	RuleComplexResetToken = "complex.reset-token"
+	// RuleAdHocSequential marks an element inside a sequential ad-hoc subprocess that
+	// would run two of its activities side by side: a gateway that forks, an activity
+	// or event with several outgoing flows, a non-interrupting boundary event or a
+	// non-interrupting event subprocess. ordering="Sequential" says only one activity
+	// is performed at a time (BPMN 2.0.2 Table 10.22), and atlas keeps that by starting
+	// the next entry activity when the scope has nothing running; it does not hold a
+	// token back that a fork inside the scope sets off. So the model that asks for both
+	// is refused rather than run with two activities at once
+	// (ADR-draft-sequential-adhoc-subprocess).
+	RuleAdHocSequential = "adhoc.sequential-concurrency"
 	// RuleComplexBindingShadowed marks a variable written under a name a complex
 	// gateway binds in its own expressions: activationCount and activatedFlows in the
 	// activation condition, waitingForStart in its outgoing conditions. The gateway's
@@ -364,6 +374,7 @@ func Validate(cp *CompiledProcess) []Problem {
 	ps = append(ps, checkConditionalFlowSources(cp)...)
 	ps = append(ps, checkImplicitStart(cp)...)
 	ps = append(ps, checkComplexGateways(cp)...)
+	ps = append(ps, checkSequentialAdHocs(cp)...)
 	ps = append(ps, checkScopes(cp)...)
 	ps = append(ps, checkErrorHandling(cp)...)
 	ps = append(ps, checkTransactions(cp)...)
@@ -683,7 +694,7 @@ func HasErrors(ps []Problem) bool {
 // Problem, not an error — but the signature keeps an error so a future source
 // that does I/O can report a read failure distinctly from a modeling one.
 func ValidateModel(r io.Reader) ([]Problem, error) {
-	defs, docs, agentParams, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, err := decodeDefinitions(r)
 	if err != nil {
 		return []Problem{{Severity: SeverityError, Rule: RuleParse, Message: err.Error()}}, nil
 	}
@@ -705,7 +716,7 @@ func ValidateModel(r io.Reader) ([]Problem, error) {
 		// The key is irrelevant to a dry run — the compiled process is inspected and
 		// discarded, never registered — so a per-pool ordinal keeps it deterministic
 		// without touching the server's key counter.
-		cp, cerr := compileProcess(uint64(executable), 1, proc, resolveMsg, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, g)
+		cp, cerr := compileProcess(uint64(executable), 1, proc, resolveMsg, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, order, g)
 		executable++
 		if cerr != nil {
 			// A graph-level failure carries its element-anchored Problems; hand them
@@ -1089,6 +1100,51 @@ func checkComplexGateways(cp *CompiledProcess) []Problem {
 		}
 	}
 	ps = append(ps, checkComplexBindingShadowed(cp)...)
+	return ps
+}
+
+// checkSequentialAdHocs refuses, inside a sequential ad-hoc subprocess, what would run
+// two of its activities at once (RuleAdHocSequential). Only the container's own scope
+// is looked at: what a contained subprocess does inside itself is one activity being
+// performed, and a multi-instance activity is one activity too.
+func checkSequentialAdHocs(cp *CompiledProcess) []Problem {
+	var ps []Problem
+	for i := range cp.nodes {
+		adhoc := int32(i)
+		if cp.nodes[i].Type != TypeAdHocSubProcess || !cp.AdHoc(cp.nodes[i].Detail).Sequential {
+			continue
+		}
+		in := fmt.Sprintf("in the sequential ad-hoc subprocess %q, where one activity runs at a time", cp.ElementBpmnId(adhoc))
+		for j := range cp.nodes {
+			id := int32(j)
+			n := &cp.nodes[j]
+			if n.FlowScope != adhoc {
+				continue
+			}
+			switch {
+			case n.EventSub >= 0:
+				if !cp.EventSubProcess(n.EventSub).Interrupting {
+					ps = append(ps, problem(cp, id, SeverityError, RuleAdHocSequential,
+						fmt.Sprintf("the event subprocess %q is non-interrupting, so it would run beside an activity %s; make it interrupting or set the ordering to parallel", cp.ElementBpmnId(id), in)))
+				}
+			case n.Type == TypeBoundaryEvent:
+				if !cp.BoundaryEvent(n.Detail).Interrupting {
+					ps = append(ps, problem(cp, id, SeverityError, RuleAdHocSequential,
+						fmt.Sprintf("the boundary event %q is non-interrupting, so what it leads to would run beside its activity %s; make it interrupting or set the ordering to parallel", cp.ElementBpmnId(id), in)))
+				}
+			case n.Type == TypeParallelGateway || n.Type == TypeInclusiveGateway || n.Type == TypeComplexGateway:
+				if len(cp.Outgoing(id)) > 1 {
+					ps = append(ps, problem(cp, id, SeverityError, RuleAdHocSequential,
+						fmt.Sprintf("%s forks into %d flows %s; use an exclusive gateway, or set the ordering to parallel", describeNode(cp, id), len(cp.Outgoing(id)), in)))
+				}
+			case !isGateway(n.Type):
+				if len(cp.Outgoing(id)) > 1 {
+					ps = append(ps, problem(cp, id, SeverityError, RuleAdHocSequential,
+						fmt.Sprintf("%s has %d outgoing flows %s; lead them through an exclusive gateway, or set the ordering to parallel", describeNode(cp, id), len(cp.Outgoing(id)), in)))
+				}
+			}
+		}
+	}
 	return ps
 }
 

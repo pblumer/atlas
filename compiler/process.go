@@ -1635,6 +1635,10 @@ type FlowReach struct {
 type AdHocDetail struct {
 	CompletionCondition *expr.Compiled
 	CancelRemaining     bool
+	// Sequential is ordering="Sequential": the entry activities start one after the
+	// other, in document order, each when the scope has nothing running
+	// (ADR-draft-sequential-adhoc-subprocess). AdHocEntries is in that order.
+	Sequential bool
 
 	AgentDriven bool
 	AgentWorker int32 // interned agent Worker name → index, -1 when not agent-driven
