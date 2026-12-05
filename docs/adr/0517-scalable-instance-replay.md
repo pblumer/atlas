@@ -210,6 +210,13 @@ both numbers), and a hold-up that shows in one measurement of three passes with 
 numbers in the log. Tried with every history read made to hold the writer for 400 ms:
 the check failed in all three measurements with 6.4 s under reads against 3 ms alone.
 
+*Measurements of a passing run (2026-12-05).* `go test` shows a test's log only for a
+package that failed, so the numbers above were visible in CI only when the test
+failed. The test now appends them to the file `ATLAS_ACCEPTANCE_REPORT` names, and the
+CI jobs that run it (`build · vet · fmt · race`, `windows · api`) print that file into
+their log and their job summary. Nothing keeps the numbers beyond the life of a CI
+log; a comparison over time is still made by hand.
+
 **OHS2 increment 4 — Multi-Instance Explorer (2026-11-02).** The Operations
 replay asks the bounded API first. When an execution has more than 500
 iterations (or the top-level listing does not fit one page), it does not load

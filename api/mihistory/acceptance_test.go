@@ -6,8 +6,10 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -203,6 +205,95 @@ func (a *acceptanceServer) startInstance(iterations int) uint64 {
 	return inst.Key
 }
 
+// acceptanceReportEnv names a file the acceptance test appends its measurements
+// to. go test shows a test's log only for a failing package or with -v, so the
+// numbers of a passing run are otherwise seen by nobody: not how close a green run
+// came to a bound, not whether the writer check needed a second measurement. CI sets
+// the variable and prints the file after the tests (.github/workflows/ci.yml).
+const acceptanceReportEnv = "ATLAS_ACCEPTANCE_REPORT"
+
+// measurements collects the lines an acceptance run measured. Each goes to the test
+// log as before and, at the end of the test, to the file acceptanceReportEnv names.
+type measurements struct {
+	t     *testing.T
+	lines []string
+}
+
+// newMeasurements registers the report as the test's first cleanup, so it runs
+// last and holds what later cleanups logged.
+func newMeasurements(t *testing.T) *measurements {
+	m := &measurements{t: t}
+	t.Cleanup(m.write)
+	return m
+}
+
+func (m *measurements) logf(format string, args ...any) {
+	m.t.Helper()
+	line := fmt.Sprintf(format, args...)
+	m.lines = append(m.lines, line)
+	m.t.Log(line)
+}
+
+// write appends the collected lines to the report file, under a line that names
+// the test, the machine and the outcome. A report that cannot be written does not
+// fail an acceptance run; the CI step that prints the file says when it is missing.
+func (m *measurements) write() {
+	path := os.Getenv(acceptanceReportEnv)
+	if path == "" || len(m.lines) == 0 {
+		return
+	}
+	outcome := "passed"
+	if m.t.Failed() {
+		outcome = "FAILED"
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s: %s (%s/%s, %d CPUs, %s)\n", m.t.Name(), outcome, runtime.GOOS, runtime.GOARCH, runtime.NumCPU(), runtime.Version())
+	for _, line := range m.lines {
+		fmt.Fprintf(&b, "  %s\n", line)
+	}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		m.t.Logf("acceptance report: %v", err)
+		return
+	}
+	defer f.Close()
+	if _, err := f.WriteString(b.String()); err != nil {
+		m.t.Logf("acceptance report: %v", err)
+	}
+}
+
+// TestMeasurementsAreAppendedToTheReport: what a run measured reaches the file the
+// environment names, under a line with the test's name and outcome, and a second
+// test appends to it. Without the variable nothing is written.
+func TestMeasurementsAreAppendedToTheReport(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "report.txt")
+	t.Setenv(acceptanceReportEnv, path)
+	t.Run("first", func(t *testing.T) {
+		m := newMeasurements(t)
+		m.logf("writer: %v alone", 3*time.Millisecond)
+		t.Cleanup(func() { m.logf("logged by a later cleanup") })
+	})
+	t.Run("second", func(t *testing.T) {
+		newMeasurements(t).logf("first page %d bytes", 19121)
+	})
+	t.Run("nothing measured", func(t *testing.T) { newMeasurements(t) })
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := fmt.Sprintf("%[1]s/first: passed (%[2]s)\n  writer: 3ms alone\n  logged by a later cleanup\n%[1]s/second: passed (%[2]s)\n  first page 19121 bytes\n",
+		t.Name(), fmt.Sprintf("%s/%s, %d CPUs, %s", runtime.GOOS, runtime.GOARCH, runtime.NumCPU(), runtime.Version()))
+	if string(data) != want {
+		t.Fatalf("report:\n%s\nwant:\n%s", data, want)
+	}
+
+	t.Setenv(acceptanceReportEnv, "")
+	t.Run("no report named", func(t *testing.T) { newMeasurements(t).logf("not written") })
+	if after, _ := os.ReadFile(path); string(after) != want {
+		t.Fatalf("the report changed without the variable:\n%s", after)
+	}
+}
+
 // acceptanceRun holds what the 50,000-iteration acceptance measured, so the
 // test can log it in one place for the programme's evidence.
 type acceptanceRun struct {
@@ -227,6 +318,7 @@ type acceptanceRun struct {
 func TestFiftyThousandIterationsAreBoundedEndToEnd(t *testing.T) {
 	const n = 50_000
 	a := newAcceptanceServer(t)
+	report := newMeasurements(t)
 	var runs []acceptanceRun
 	measure := func(name, path string, out any) {
 		t.Helper()
@@ -241,14 +333,14 @@ func TestFiftyThousandIterationsAreBoundedEndToEnd(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		for _, r := range runs {
-			t.Logf("%-46s %7d bytes %12v", r.name, r.bytes, r.took)
+			report.logf("%-46s %7d bytes %12v", r.name, r.bytes, r.took)
 		}
 	})
 
 	small := a.startInstance(2_000)
 	started := time.Now()
 	pi := a.startInstance(n)
-	t.Logf("start and run %d iterations: %v", n, time.Since(started))
+	report.logf("start and run %d iterations: %v", n, time.Since(started))
 
 	type body struct {
 		BodyElementInstanceKey  uint64 `json:"bodyElementInstanceKey"`
@@ -441,7 +533,7 @@ func TestFiftyThousandIterationsAreBoundedEndToEnd(t *testing.T) {
 	}
 	rv.Close()
 
-	assertWriterResponsive(t, a, base)
+	assertWriterResponsive(t, a, base, report)
 
 	// The legacy full timeline of this instance is deliberately not requested:
 	// it grows with the square of the iteration count (measured on 2026-11-02:
@@ -451,7 +543,7 @@ func TestFiftyThousandIterationsAreBoundedEndToEnd(t *testing.T) {
 	// Recovery: the same answers from a WAL replay into a fresh store.
 	live := miAnswers(t, a.store, pi, b.BodyElementInstanceKey)
 	fresh, recovery := a.replay()
-	t.Logf("WAL replay of the whole log into a fresh store: %v", recovery)
+	report.logf("WAL replay of the whole log into a fresh store: %v", recovery)
 	if got := miAnswers(t, fresh, pi, b.BodyElementInstanceKey); !reflect.DeepEqual(got, live) {
 		t.Fatalf("MI history after WAL replay differs from live")
 	}
@@ -530,7 +622,7 @@ func heldBehindReads(alone, under time.Duration) (excess time.Duration, held boo
 // compares their latency to the same commands without readers, measured just
 // before. It fails when the readers cost a command more than writerHoldLimit in
 // every one of writerRounds measurements.
-func assertWriterResponsive(t *testing.T, a *acceptanceServer, base string) {
+func assertWriterResponsive(t *testing.T, a *acceptanceServer, base string, report *measurements) {
 	t.Helper()
 	trivial := a.deploy(trivialBPMN)
 	startOne := func() time.Duration {
@@ -588,7 +680,7 @@ func assertWriterResponsive(t *testing.T, a *acceptanceServer, base string) {
 		under, reads = underReads()
 		var held bool
 		excess, held = heldBehindReads(alone, under)
-		t.Logf("writer (round %d of %d): worst start-instance latency %v alone, %v under %d concurrent MI page reads",
+		report.logf("writer (round %d of %d): worst start-instance latency %v alone, %v under %d concurrent MI page reads",
 			round, writerRounds, alone, under, reads)
 		if !held {
 			return
