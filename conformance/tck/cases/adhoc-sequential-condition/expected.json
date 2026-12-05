@@ -1,0 +1,19 @@
+{
+  "completed": true,
+  "activities": [
+    "chapter",
+    "end",
+    "research",
+    "start",
+    "write"
+  ],
+  "path": [
+    "start",
+    "chapter",
+    "research",
+    "write",
+    "end"
+  ],
+  "variables": {},
+  "dataObjects": []
+}

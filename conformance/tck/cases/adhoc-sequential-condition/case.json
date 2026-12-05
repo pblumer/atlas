@@ -1,0 +1,23 @@
+{
+  "name": "adhoc-sequential-condition",
+  "model": "adhoc-sequential.bpmn",
+  "features": [
+    "adhoc-sequential"
+  ],
+  "start": {
+    "kind": "explicit"
+  },
+  "driver": [
+    {
+      "action": "complete",
+      "element": "research"
+    },
+    {
+      "action": "complete",
+      "element": "write",
+      "vars": {
+        "done": "yes"
+      }
+    }
+  ]
+}

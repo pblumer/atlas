@@ -10,8 +10,8 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 
 ## Provisional inventory
 
-- Candidate requirements: **105**; implementation provisionally **44** implemented, **24** partial, **2** unsupported, **35** unknown.
-- Evidence levels: **41** scenario samples, **26** package tests, **38** unverified.
+- Candidate requirements: **105**; implementation provisionally **44** implemented, **25** partial, **1** unsupported, **35** unknown.
+- Evidence levels: **42** scenario samples, **25** package tests, **38** unverified.
 - Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row's classification, limitations and evidence as stated; it is not a pass and does not approve the denominator.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
@@ -47,7 +47,7 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 | ACT-09 | Event Subprocess: interrupting / non-interrupting | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-10 | Transaction: normal commit, cancel, compensation | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-11 | Ad-hoc Subprocess, parallel ordering | 13.3 | process-execution | required | implemented | package-tested | provisional |
-| ACT-12 | Ad-hoc Subprocess, sequential ordering | 13.3.5 | process-execution | required | unsupported | package-tested | provisional |
+| ACT-12 | Ad-hoc Subprocess, sequential ordering | 13.3.5 | process-execution | required | partial | sample-tested | provisional |
 | ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | 13.3 | process-execution | required | unknown | unverified | provisional |
 | ACT-14 | Call Activity, binding, child error/termination | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-15 | Standard loop: before/after/max/zero repeats | 13.3 | process-execution | required | partial | sample-tested | provisional |
@@ -136,7 +136,6 @@ None yet.
 
 ## Known unsupported candidates
 
-- **ACT-12** Ad-hoc Subprocess, sequential ordering — An ad-hoc subprocess with `ordering="Sequential"` is refused at compile (ADR-0138); only parallel ordering runs. CON6 candidate.
 - **EVT-05** Process-root Conditional Start — A process-level conditional start is refused with rule `start.conditional`; conditions run only inside an instance (intermediate catch, boundary, event subprocess, ADR-0137). CON6 candidate.
 
 A negative compile/test case proves a diagnostic only, not execution support.

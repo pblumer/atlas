@@ -602,17 +602,28 @@
       "conformanceClass": "process-execution",
       "clause": "13.3.5",
       "applicability": "required",
-      "implementation": "unsupported",
-      "verification": "package-tested",
+      "implementation": "partial",
+      "verification": "sample-tested",
       "sourceRefs": [
         "compiler/scope_compile.go",
+        "compiler/builder.go",
+        "compiler/validation.go",
+        "engine/adhoc.go",
         "engine/behavior.go"
       ],
       "testRefs": [
-        "compiler/adhoc_test.go:TestParseAdHocSequentialRejected"
+        "compiler/adhoc_sequential_test.go:TestParseSequentialAdHoc",
+        "compiler/adhoc_sequential_test.go:TestSequentialAdHocRefusesWhatRunsSideBySide",
+        "engine/adhoc_sequential_test.go:TestSequentialAdHocRunsOneEntryAtATime",
+        "engine/adhoc_sequential_test.go:TestSequentialAdHocCompletionConditionStopsAFlow",
+        "engine/adhoc_sequential_test.go:TestSequentialAdHocRecovers",
+        "conformance/differential/adhoc_sequential_test.go:TestDifferentialSequentialAdHoc"
       ],
-      "scenarioIds": [],
-      "limitations": "An ad-hoc subprocess with `ordering=\"Sequential\"` is refused at compile (ADR-0138); only parallel ordering runs. CON6 candidate.",
+      "scenarioIds": [
+        "adhoc-sequential-every-entry",
+        "adhoc-sequential-condition"
+      ],
+      "limitations": "Runs with the engine choosing: the entry activities start one at a time in the order the document states them, the next when the scope has nothing running, and the completion condition is weighed after each activity (clause 13.3.5, Table 10.22; ADR-draft-sequential-adhoc-subprocess). The text leaves the choice of the next activity to a performer; atlas has no such choice, and an activity runs once per entry into the container. Refused at deploy: what would run two activities of the container at once (a forking parallel, inclusive or complex gateway, an activity or event with several outgoing flows, a non-interrupting boundary event or event subprocess; rule `adhoc.sequential-concurrency`), and an agent-driven container with sequential ordering.",
       "reviewState": "provisional"
     },
     {

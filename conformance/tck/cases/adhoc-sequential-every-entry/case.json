@@ -1,0 +1,28 @@
+{
+  "name": "adhoc-sequential-every-entry",
+  "model": "adhoc-sequential.bpmn",
+  "features": [
+    "adhoc-sequential"
+  ],
+  "start": {
+    "kind": "explicit"
+  },
+  "driver": [
+    {
+      "action": "complete",
+      "element": "research"
+    },
+    {
+      "action": "complete",
+      "element": "write"
+    },
+    {
+      "action": "complete",
+      "element": "edit"
+    },
+    {
+      "action": "complete",
+      "element": "refs"
+    }
+  ]
+}

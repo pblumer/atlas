@@ -67,6 +67,33 @@ independent conformance of the other task/event families.
 Without the tag, `go test ./conformance/differential/` runs only the pure
 projection unit tests (no Node required) — those are what the coverage gate sees.
 
+## Sequential ad-hoc subprocess
+
+`TestDifferentialSequentialAdHoc` (`adhoc_sequential_test.go`) runs the conformance
+model `adhoc-sequential` on both engines, with the reference driven by signalling each
+user task as it waits, and compares what ran. Both end with all four activities run
+once (ADR-draft-sequential-adhoc-subprocess, register row ACT-12).
+
+The projection is a set and does not show the order. The order was looked at once,
+by hand, on 2026-12-05 with `bpmn-engine` 26.0.6 (`bpmn-elements` 18.1.2,
+`AdHocSubProcess`), and is not in a test:
+
+| Model (user tasks) | atlas | bpmn-engine | |
+|---|---|---|---|
+| entries `zeta`, `alpha`, `mid` in that document order | `zeta`, `alpha`, `mid`, one waiting at a time | the same | agree |
+| `research`, `write` → `edit`, `refs` | `research`, `write`, `edit`, `refs` | the same | agree |
+| the same, completion condition true as `write` completes | `edit` and `refs` do not start | `edit` has been entered and waits; `refs` does not start | differ |
+
+So the reference also starts the entry activities one at a time, in document order,
+and the next one when what the last one led to has ended. Where they differ is the cut:
+the reference enters what a sequence flow leads to before the activity it leaves has
+left, and atlas weighs the condition before that element starts.
+
+With script tasks, which the reference runs to their end as they are entered, it did
+not start the third of three entries (`zeta`, `alpha` ran, `mid` did not). That was
+seen and not looked into; it is a statement about the reference with tasks that do not
+wait, and the comparison above uses tasks that do.
+
 ## Recorded divergence: when an inclusive join fires
 
 `TestDifferentialInclusiveJoinRule` (`joinrule_test.go`) is not an agreement test. It
