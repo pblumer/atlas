@@ -13,6 +13,14 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **A flow leaving an activity takes its condition in the modeler.** The properties panel offers
+  the **Condition (FEEL)** field for a sequence flow that leaves a task, a sub-process or a call
+  activity, and says how the engine reads it: every outgoing flow whose condition holds gets a
+  token when the activity completes, and so does every flow without one. The field appears once the
+  activity has more than one outgoing flow, or when the flow already carries a condition, so a
+  plain flow between two tasks stays as it was. An activity's default flow says what it is and
+  takes no condition; the wrench menu on the flow sets it, as for a gateway. The Design tab points
+  to the Implement tab for such a flow when it carries a condition (ADR-0574).
 - **A single product exports from its row.** Each row of a catalogue's product table has an
   `export` action that downloads that one product as `product-<id>.json`, the document
   `GET /api/v1/catalog-products/document?ids=<id>` answers and the import takes, without ticking it
@@ -94,9 +102,12 @@ _Changed_ / _Removed_ for each version.
   upgrade.** Two new warnings: `activity.missing-default` (only conditional flows and no default)
   and `flow.condition-ignored` (a condition on a flow leaving an event, a parallel gateway or an
   event-based gateway, which atlas still does not evaluate). An activity's default that names
-  another element's flow is refused at deploy (`gateway.default-not-outgoing`). The modeler's panel
-  does not offer the condition of such a flow yet; it is read from the XML. Found by the engine
+  another element's flow is refused at deploy (`gateway.default-not-outgoing`). Found by the engine
   survey of the conformance programme (ADR-0574).
+- **The modeler's hint for an inclusive gateway's branch states the inclusive rule.** The condition
+  field of a flow leaving an inclusive gateway carried the exclusive gateway's text ("the first
+  branch whose condition holds is taken"). It now says that every branch whose condition holds is
+  taken. The engine did the right thing before; the text was wrong.
 - **An inclusive join no longer waits for a branch that ended elsewhere.** A join fires when no
   token can still reach it (BPMN 2.0.2 Table 13.3). Atlas checked that only when a token arrived
   at the join, so a join whose remaining branch ended at another end event, was interrupted by a

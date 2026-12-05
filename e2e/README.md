@@ -418,6 +418,17 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   entirely, and the edit is undoable; the process (nothing selected), a pool *and* the process
   it executes, a black-box pool and the collaboration each take their own. Assertions are on
   the exported XML, because passthrough is the whole contract.
+- **`activity-flow-modeler.spec.mjs`** ([ADR-0574](../docs/adr/0574-activity-conditional-flows.md)):
+  the **condition and the default of a sequence flow that leaves an activity**. Such a flow
+  offers the Condition (FEEL) field once its activity has more than one outgoing flow, and a
+  typed condition lands as a `<bpmn:conditionExpression>` on that flow, with the label mirroring
+  it and the canvas drawing the conditional marker; a condition the model carries is shown and
+  can be cleared; an activity's only plain flow, and a flow leaving an event, offer nothing; a
+  lone flow that already carries a condition can be read and cleared; the default flow says
+  what it is and takes no condition, and the replace menu's "Default flow" moves the default
+  with the panel following; a second outgoing flow brings the field to the first. The gateway
+  texts are pinned beside it (exclusive: the first branch; inclusive: every branch), and the
+  Design tab points to Implement only for an activity flow that carries a condition.
 - **`markdown.spec.mjs`** ([ADR-0250](../docs/adr/0250-documentation-is-markdown.md)):
   the **documentation Markdown renderer** (`api/web/markdown.js`). Two claims, both of
   which need a browser. That prose written before the renderer existed still reads the way

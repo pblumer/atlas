@@ -167,16 +167,43 @@ got (ADR-0547).
 - **Negative / trade-offs accepted:** the incident API classifies incidents by a closed
   list of types; the new one reads `timer`, as a gateway's routing incident and every
   other job-less one does. Not changed here.
-- **Follow-ups / risks to watch:** the modeler is half way. Its replace menu (bpmn-js)
-  offers "Default flow" and "Conditional flow" on a flow leaving an activity and draws
-  both markers, and that is what the engine now reads. But the panel shows the FEEL
-  condition field only for a flow leaving an exclusive, inclusive or complex gateway
-  (`api/web/editor.js`), so the expression of a conditional flow leaving an activity
-  cannot be entered there, and a conditional flow with an empty expression is read as a
-  flow without a condition, as it always was. Extending the panel is a follow-up; it
-  was read in the source on 2026-12-04, not tried in a browser. The open question above. Whether a token count per branch (`fork`) should follow
+- **Follow-ups / risks to watch:** the modeler was half way when this record was
+  written: its replace menu (bpmn-js) offers "Default flow" and "Conditional flow" on a
+  flow leaving an activity and draws both markers, but the panel showed the FEEL
+  condition field only for a flow leaving an exclusive, inclusive or complex gateway.
+  Closed on 2026-12-05, see "As built: the modeler's panel" below. The open question above. Whether a token count per branch (`fork`) should follow
   the decision instead of the model: an activity with several outgoing flows mints a
   token per taken flow even when one flow is taken, which is what it did before.
+
+### As built: the modeler's panel (2026-12-05)
+
+The properties panel (`api/web/editor.js`) offers the condition of a flow leaving an
+activity, with these rules:
+
+- **Where the field appears.** On a sequence flow whose source is a task of any kind, a
+  sub-process, a transaction, an ad-hoc sub-process or a call activity, when that
+  activity has more than one outgoing flow, or when the flow already carries a
+  `conditionExpression`. A lone plain flow between two activities shows no condition
+  group: clause 8.4.13 requires another outgoing flow beside a conditional one, and
+  most flows never get a condition. A lone flow that carries one (another tool can
+  write it, and so can the replace menu) shows the field, because the engine evaluates
+  it and the author has to be able to read and clear it.
+- **The default flow** shows a text saying what it is and no field, as a gateway's
+  default does. The panel has no control of its own for setting the default; the
+  replace menu on the flow sets it, the same way as for a gateway.
+- **The Design tab** points to the Implement tab only when such a flow carries a
+  condition. A gateway branch is told either way, as before.
+- **The text under the field** names the activity rule. With it the inclusive gateway
+  got its own text; it had shown the exclusive gateway's ("the first branch whose
+  condition holds is taken").
+
+Not changed: the replace menu's "Conditional flow" writes an empty expression, which
+the canvas draws as a conditional flow and the compiler reads as no condition. The
+panel then shows an empty field. Flows leaving an event or a parallel or event-based
+gateway get no field; their conditions are still not evaluated (the open question).
+
+Verified in Chromium by `e2e/activity-flow-modeler.spec.mjs` (nine tests; they fail
+without the change, apart from the one that asserts the absence of the field).
 
 ## Pros and cons of the options
 
