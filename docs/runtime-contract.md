@@ -127,7 +127,7 @@ classes, and the class is visible from where the feature lives:
   silently differ from the notation. The parallel event-based gateway is the worked
   example: it parses, and the compiler refuses it with rule `event-gateway.kind` on the
   gateway. The instantiating one runs in one form and is refused in the others with the
-  same rule (ADR-draft-instantiating-event-gateway).
+  same rule (ADR-0576).
 - **Compatibility extension** — an adopted vendor extension, in that vendor's namespace.
   The `zeebe:` namespace is the case Atlas carries.
 - **Atlas extension** — Atlas's own, in the `atlas:` namespace.

@@ -1336,7 +1336,7 @@ function markedStartGateway(bo) {
 }
 
 // startsProcess reports whether an event-based gateway starts the process as the
-// compiler reads it (ADR-draft-instantiating-event-gateway): it has the form above and is the only such gateway of
+// compiler reads it (ADR-0576): it has the form above and is the only such gateway of
 // its process. BPMN lets several of them start one process only as groups that find
 // the instance by correlation, which atlas does not do, so with two neither starts.
 function startsProcess(bo) {
@@ -1356,7 +1356,7 @@ function startGatewayOf(bo) {
 
 // eventGatewayReason flags the kinds of event-based gateway atlas does not run. It runs
 // the exclusive choice inside a running instance (ADR-0110) and, for one gateway without
-// an incoming flow at the process level, at the process's start (ADR-draft-instantiating-event-gateway). A gateway
+// an incoming flow at the process level, at the process's start (ADR-0576). A gateway
 // that waits for every event (a Parallel eventGatewayType), or one marked instantiate
 // that is not of the starting form, the compiler refuses at deploy (event-gateway.kind,
 // #804), and the badge says so while the author is still drawing.
@@ -11529,7 +11529,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         const link = linkDefOf(bo);
         const cond = conditionalDefOf(bo);
         // Behind an event-based gateway that starts the process the event is one of the
-        // process's start events (ADR-draft-instantiating-event-gateway): a timer follows the start rules, and a
+        // process's start events (ADR-0576): a timer follows the start rules, and a
         // message is matched by name, as at a message start event.
         const starts = !!startGatewayOf(bo);
         if (timer && starts) {
@@ -11682,7 +11682,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         }
       } else if (bo.$type === "bpmn:EventBasedGateway") {
         // A deferred choice: the branches are the catch events it points at (ADR-0110).
-        // Its one setting is whether it starts the process (ADR-draft-instantiating-event-gateway) — on offer where
+        // Its one setting is whether it starts the process (ADR-0576) — on offer where
         // BPMN allows it, a gateway without an incoming flow at the process level, and
         // shown wherever the model already carries the mark, so it can be taken off.
         const marked = String(bo.instantiate).toLowerCase() === "true";
@@ -12883,7 +12883,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
     // change, so editing one field never drops the others (ADR-0076). Propagation
     // flags are written as booleans (moddle omits a value equal to its default);
     // the compiler reads an absent flag as true, matching Zeebe.
-    // The event-based gateway's one setting: whether it starts the process (ADR-draft-instantiating-event-gateway).
+    // The event-based gateway's one setting: whether it starts the process (ADR-0576).
     // The attribute is removed rather than written as false, which is its default.
     const febgInst = body.querySelector("#f-ebg-instantiate");
     if (febgInst) {

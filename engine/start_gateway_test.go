@@ -16,7 +16,7 @@ import (
 // clause 10.6.6, Figure 10.98): the gateway has no incoming flow and is marked
 // instantiate="true". Whichever of the three events occurs creates an instance, which
 // then waits at the user task so the test can look at it
-// (ADR-draft-instantiating-event-gateway).
+// (ADR-0576).
 const startGatewayXML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="defs">
   <bpmn:message id="Msg_mail" name="mail"/>

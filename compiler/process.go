@@ -3035,7 +3035,7 @@ func (p *CompiledProcess) StartEvents() []int32 { return p.startEvents }
 // marked instantiate="true", has no incoming flow, and the catch events it leads to are
 // the process's start events of their kind. No token ever enters such a gateway — the
 // event that occurs creates the instance at that event
-// (ADR-draft-instantiating-event-gateway).
+// (ADR-0576).
 func (p *CompiledProcess) StartGateway(id int32) bool {
 	for _, g := range p.startGateways {
 		if g == id {

@@ -1,4 +1,4 @@
-# ADR-DRAFT: An event-based gateway without an incoming flow starts the process
+# ADR-0576: An event-based gateway without an incoming flow starts the process
 
 - **Status:** Accepted
 - **Implementation:** Landed

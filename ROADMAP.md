@@ -951,7 +951,7 @@ Making processes wait, react, and time out.
   it natively) ([ADR-0110](docs/adr/0110-event-based-gateways.md)). A gateway without an
   incoming flow marked `instantiate="true"` starts the process: the catch events behind it are
   compiled as the start events of their kind, so the event that occurs creates the instance at
-  that event (ADR-draft-instantiating-event-gateway). A gateway marked
+  that event (ADR-0576). A gateway marked
   `eventGatewayType="Parallel"`, or marked `instantiate="true"` in any other form, is refused at
   deploy (stage-5 rule `event-gateway.kind`, #804) instead of running as the exclusive choice,
   and the Modeler flags it while it is drawn; a definition already deployed with one still

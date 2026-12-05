@@ -1,5 +1,5 @@
 // End-to-end coverage for the event-based gateway that starts the process, in the
-// Modeler (api/web/editor.js, ADR-draft-instantiating-event-gateway; BPMN 2.0.2 clause
+// Modeler (api/web/editor.js, ADR-0576; BPMN 2.0.2 clause
 // 10.6.6). A gateway without an incoming flow at the process level may be marked as the
 // process's start; the catch events behind it are then start events. The panel has to
 // let the author set the mark, say what the events behind it have become, and the badge

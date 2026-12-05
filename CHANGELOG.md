@@ -23,7 +23,7 @@ _Changed_ / _Removed_ for each version.
   process has one such gateway, at the process level. Still refused at deploy: the Parallel
   kind, a marked gateway with an incoming flow or inside a sub-process, several marked gateways,
   and a receive task or conditional event behind the gateway. An instance's path starts at the
-  event, so the gateway itself shows no visit (ADR-draft-instantiating-event-gateway).
+  event, so the gateway itself shows no visit (ADR-0576).
 - **A flow leaving an activity takes its condition in the modeler.** The properties panel offers
   the **Condition (FEEL)** field for a sequence flow that leaves a task, a sub-process or a call
   activity, and says how the engine reads it: every outgoing flow whose condition holds gets a

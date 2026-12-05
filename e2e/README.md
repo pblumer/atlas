@@ -429,7 +429,7 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   with the panel following; a second outgoing flow brings the field to the first. The gateway
   texts are pinned beside it (exclusive: the first branch; inclusive: every branch), and the
   Design tab points to Implement only for an activity flow that carries a condition.
-- **`start-gateway-modeler.spec.mjs`** (ADR-draft-instantiating-event-gateway): the
+- **`start-gateway-modeler.spec.mjs`** (ADR-0576): the
   **event-based gateway that starts the process**. A gateway without an incoming flow at the
   process level offers the setting *Starts the process*, one inside the flow does not; ticking
   it writes `instantiate="true"`, unticking removes the attribute, and the gateway's text says

@@ -116,7 +116,7 @@ func registerScope(
 	// flow, at the process root) makes each catch event it leads to an entry point: the
 	// event that occurs creates the instance, and nothing waits for the others. That is
 	// what several alternative start events do, so the targets are registered as the
-	// start events of their kind further down (ADR-draft-instantiating-event-gateway).
+	// start events of their kind further down (ADR-0576).
 	startGateways, startTargets := startGatewayTargets(b, c)
 	for _, s := range c.StartEvents {
 		if s.Message != nil {

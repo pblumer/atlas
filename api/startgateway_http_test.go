@@ -9,7 +9,7 @@ import (
 
 // A process started through an event-based gateway (BPMN 2.0.2 clause 10.6.6): the
 // gateway has no incoming flow and is marked instantiate="true"; each message behind it
-// starts an instance (ADR-draft-instantiating-event-gateway).
+// starts an instance (ADR-0576).
 const startGatewayHTTPBPMN = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL">
   <message id="m_mail" name="intake.mail"/>
   <message id="m_fax" name="intake.fax"/>

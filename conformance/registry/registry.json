@@ -220,7 +220,7 @@
         "event-gateway-start-message",
         "event-gateway-start-timer"
       ],
-      "limitations": "Runs for one gateway at the process level without an incoming flow, leading to message, timer or signal catch events: the event that occurs creates the instance at that event (ADR-draft-instantiating-event-gateway). Refused at deploy: several such gateways in one process (clause 10.5.6 then needs correlation across the groups), a receive task or a conditional event as target, a marked gateway that has an incoming flow or sits in a sub-process (rule `event-gateway.kind` or `event-gateway.invalid-target`). The Parallel form is FLOW-08.",
+      "limitations": "Runs for one gateway at the process level without an incoming flow, leading to message, timer or signal catch events: the event that occurs creates the instance at that event (ADR-0576). Refused at deploy: several such gateways in one process (clause 10.5.6 then needs correlation across the groups), a receive task or a conditional event as target, a marked gateway that has an incoming flow or sits in a sub-process (rule `event-gateway.kind` or `event-gateway.invalid-target`). The Parallel form is FLOW-08.",
       "reviewState": "provisional"
     },
     {

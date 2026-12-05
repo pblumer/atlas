@@ -9,7 +9,7 @@ import (
 // startGatewayBPMN is a process started through an event-based gateway (BPMN 2.0.2
 // clause 10.6.6, Figure 10.98): the gateway has no incoming flow and is marked
 // instantiate="true"; the three catch events behind it are the events that may start
-// the process (ADR-draft-instantiating-event-gateway).
+// the process (ADR-0576).
 const startGatewayBPMN = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
                   xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="defs">

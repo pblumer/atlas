@@ -197,7 +197,7 @@ const (
 	// incoming flow, inside a sub-process, or as one of several. atlas runs the
 	// exclusive deferred choice inside a running instance (ADR-0110) and, for one
 	// gateway without an incoming flow at the process level, at the process's start
-	// (ADR-draft-instantiating-event-gateway). It used to run every marked gateway as
+	// (ADR-0576). It used to run every marked gateway as
 	// the in-instance choice, so the model deployed and did something other than its
 	// diagram says. A deploy refuses it; a definition already deployed with one is
 	// brought back on reload and keeps the behaviour it had (ADR-0177, ADR-0393, #804).
@@ -1386,7 +1386,7 @@ func checkConditionalStarts(cp *CompiledProcess) []Problem {
 // a reload still brings the definition back unchanged.
 //
 // A gateway marked instantiate="true" that the compile took as the process's start is
-// not in the list (ADR-draft-instantiating-event-gateway). One that is here and is not
+// not in the list (ADR-0576). One that is here and is not
 // Parallel missed a condition of that form, and the message names which.
 func checkEventGatewayKinds(cp *CompiledProcess) []Problem {
 	var ps []Problem

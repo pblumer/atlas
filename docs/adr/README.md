@@ -663,6 +663,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0573](0573-catalogue-page-in-tabs.md) | A catalogue's own page is a row of tabs, and the tab open is in its address | Accepted | Landed |
 | [0574](0574-activity-conditional-flows.md) | An activity evaluates the conditions on its outgoing flows | Accepted | Landed |
 | [0575](0575-implicit-start.md) | A process or sub-process without a start event starts at its activities without an incoming flow | Accepted | Landed |
+| [0576](0576-instantiating-event-gateway.md) | An event-based gateway without an incoming flow starts the process | Accepted | Landed |
 
 ## The two states of a record
 
