@@ -222,7 +222,8 @@ type acceptanceRun struct {
 // commands under concurrent history reads; and a WAL replay into a fresh store
 // rebuilds identical answers — and logs the measured latencies and sizes. The
 // latency bounds are deliberately loose: they catch a full scan, not a slow CI
-// machine.
+// machine. The writer's bound is on what the readers add to a command, measured
+// against the same command without them (heldBehindReads).
 func TestFiftyThousandIterationsAreBoundedEndToEnd(t *testing.T) {
 	const n = 50_000
 	a := newAcceptanceServer(t)
@@ -499,9 +500,36 @@ func bodyPosition(t *testing.T, rv *state.ReadView, pi, body uint64) uint64 {
 	return e.ActivationPosition
 }
 
+// writerHoldLimit is how much longer a command may take behind MI history reads
+// than the same command took without them. Deliberately loose: it catches a read
+// that holds the writer for a scan, not a reader that competes for a CPU.
+const writerHoldLimit = 2 * time.Second
+
+// writerRounds is how often assertWriterResponsive measures before it fails. A read
+// that holds the writer does so whenever it is measured; a stall of the machine does
+// not happen in the loaded half of every round.
+const writerRounds = 3
+
+// heldBehindReads judges one measurement: alone is the worst latency of a command
+// without readers, under the worst with them. What the readers cost a command is the
+// difference, and only that is held against the limit. A machine on which the command
+// is slow either way says nothing about the readers.
+//
+// Until 2026-12-05 the limit was held against the latency under reads alone. A CI
+// machine failed that with 2.18 s alone and 2.45 s under reads: over the limit before
+// the first reader started.
+func heldBehindReads(alone, under time.Duration) (excess time.Duration, held bool) {
+	if excess = under - alone; excess < 0 {
+		excess = 0
+	}
+	return excess, excess > writerHoldLimit
+}
+
 // assertWriterResponsive starts small instances — commands that need the single
 // writer — while eight clients read MI history pages as fast as they can, and
-// compares their latency to the same commands without readers.
+// compares their latency to the same commands without readers, measured just
+// before. It fails when the readers cost a command more than writerHoldLimit in
+// every one of writerRounds measurements.
 func assertWriterResponsive(t *testing.T, a *acceptanceServer, base string) {
 	t.Helper()
 	trivial := a.deploy(trivialBPMN)
@@ -521,37 +549,78 @@ func assertWriterResponsive(t *testing.T, a *acceptanceServer, base string) {
 		}
 		return max
 	}
-	baseline := worst(20)
-	stop := make(chan struct{})
-	done := make(chan int)
-	for r := 0; r < 8; r++ {
-		go func(r int) {
-			reads := 0
-			for {
-				select {
-				case <-stop:
-					done <- reads
-					return
-				default:
+	// underReads measures the same commands while eight clients read pages, and
+	// reports how many pages they read.
+	underReads := func() (time.Duration, int) {
+		stop := make(chan struct{})
+		done := make(chan int)
+		for r := 0; r < 8; r++ {
+			go func(r int) {
+				reads := 0
+				for {
+					select {
+					case <-stop:
+						done <- reads
+						return
+					default:
+					}
+					res, err := http.Get(a.ts.URL + base + fmt.Sprintf("/iterations?from=%d", 1+(reads*7919+r*4999)%49900))
+					if err == nil {
+						_, _ = io.Copy(io.Discard, res.Body)
+						res.Body.Close()
+					}
+					reads++
 				}
-				res, err := http.Get(a.ts.URL + base + fmt.Sprintf("/iterations?from=%d", 1+(reads*7919+r*4999)%49900))
-				if err == nil {
-					_, _ = io.Copy(io.Discard, res.Body)
-					res.Body.Close()
-				}
-				reads++
-			}
-		}(r)
+			}(r)
+		}
+		loaded := worst(20)
+		close(stop)
+		total := 0
+		for r := 0; r < 8; r++ {
+			total += <-done
+		}
+		return loaded, total
 	}
-	loaded := worst(20)
-	close(stop)
-	total := 0
-	for r := 0; r < 8; r++ {
-		total += <-done
+	var alone, under, excess time.Duration
+	for round := 1; round <= writerRounds; round++ {
+		alone = worst(20)
+		var reads int
+		under, reads = underReads()
+		var held bool
+		excess, held = heldBehindReads(alone, under)
+		t.Logf("writer (round %d of %d): worst start-instance latency %v alone, %v under %d concurrent MI page reads",
+			round, writerRounds, alone, under, reads)
+		if !held {
+			return
+		}
 	}
-	t.Logf("writer: worst start-instance latency %v alone, %v under %d concurrent MI page reads", baseline, loaded, total)
-	if loaded > 2*time.Second {
-		t.Fatalf("a command waited %v behind MI history reads", loaded)
+	t.Fatalf("a command waited %v longer behind MI history reads than alone, in each of %d measurements (last: %v alone, %v under reads; limit %v)",
+		excess, writerRounds, alone, under, writerHoldLimit)
+}
+
+// TestHeldBehindReadsJudgesTheDifference pins what the writer check holds against
+// its limit: what the readers add, not how slow the machine is.
+func TestHeldBehindReadsJudgesTheDifference(t *testing.T) {
+	ms := time.Millisecond
+	for _, c := range []struct {
+		name         string
+		alone, under time.Duration
+		held         bool
+	}{
+		{"the measurement of ADR-0517", 3 * ms, 7 * ms, false},
+		{"a slow machine: over two seconds without readers (CI, 2026-12-05)", 2175 * ms, 2454 * ms, false},
+		{"readers that hold the writer", 3 * ms, 2500 * ms, true},
+		{"readers that hold the writer on a slow machine", 2175 * ms, 4500 * ms, true},
+		{"exactly the limit is not over it", 100 * ms, 100*ms + writerHoldLimit, false},
+		{"faster under reads than alone", 2175 * ms, 40 * ms, false},
+	} {
+		excess, held := heldBehindReads(c.alone, c.under)
+		if held != c.held {
+			t.Errorf("%s: %v alone, %v under reads: held = %v, want %v", c.name, c.alone, c.under, held, c.held)
+		}
+		if excess < 0 {
+			t.Errorf("%s: excess %v is negative", c.name, excess)
+		}
 	}
 }
 
