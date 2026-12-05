@@ -10,7 +10,7 @@ import (
 // A process without a start event has an implicit one: the instance starts at every
 // activity that has no incoming sequence flow, and a sub-process without a start
 // event starts at its own such activities (BPMN 2.0.2 clauses 10.5.2 and 13.3.4;
-// ADR-draft-implicit-start). The tests use service tasks, so a token is a waiting job.
+// ADR-0575). The tests use service tasks, so a token is a waiting job.
 
 // runJobs completes every waiting job of the type and reports how many there were.
 func runJobs(t *testing.T, p *engine.Processor, h *harness, jobType int32) int {
@@ -125,7 +125,7 @@ func TestMultiInstanceEntryActivityStartsAsBody(t *testing.T) {
 }
 
 // TestSubProcessWithoutStartEventRunsItsContent: start → sub{ t1 → t2, t3 } → end.
-// The sub-process starts at t1 and t3. Before ADR-draft-implicit-start it had no
+// The sub-process starts at t1 and t3. Before ADR-0575 it had no
 // entry, completed at once and never ran its content.
 func TestSubProcessWithoutStartEventRunsItsContent(t *testing.T) {
 	h := openHarness(t, t.TempDir())
@@ -174,7 +174,7 @@ func TestSubProcessWithoutStartEventRunsItsContent(t *testing.T) {
 
 // TestActivityBesideAStartEventIsNoEntry: where a scope has a start event, the
 // instance starts there and nowhere else. An activity nothing leads to stays what it
-// was, unreachable (the reading ADR-draft-implicit-start chose).
+// was, unreachable (the reading ADR-0575 chose).
 func TestActivityBesideAStartEventIsNoEntry(t *testing.T) {
 	h := openHarness(t, t.TempDir())
 	defer h.close(t)

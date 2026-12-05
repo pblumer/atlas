@@ -82,7 +82,7 @@ _Changed_ / _Removed_ for each version.
   `process.no-entry` (no start event and no activity to start at). **A stored definition whose
   sub-process has no start event runs that sub-process's content from the upgrade on.** A gateway
   without an incoming flow stays a deploy error, and an activity nothing leads to beside a start
-  event stays unreachable (ADR-draft-implicit-start).
+  event stays unreachable (ADR-0575).
 - **An activity evaluates the conditions on its outgoing sequence flows.** A flow that leaves a task,
   a sub-process or a call activity and carries a condition used to get a token whatever the
   condition said, and an activity's `default` attribute was not read. Now a completing activity

@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// ADR-draft-implicit-start over HTTP: a process without a start event deploys when it
+// ADR-0575 over HTTP: a process without a start event deploys when it
 // declares itself executable and is started by hand like any other; without the
 // declaration the model holds nothing to run and the deploy says how to change that.
 

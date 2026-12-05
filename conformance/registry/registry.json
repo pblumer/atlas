@@ -34,7 +34,7 @@
       "scenarioIds": [
         "sequence"
       ],
-      "limitations": "`conformance/scenario.go`. A process without a start event starts at its activities without an incoming sequence flow when it declares `isExecutable=\"true\"`, and an embedded sub-process without one always does (clauses 10.5.2 and 13.3.4; ADR-draft-implicit-start). Not covered: a gateway without an incoming flow as an entry (refused at deploy, `gateway.no-incoming`); a process without a start event that does not declare itself executable is left aside as a black-box pool; DEV-05.",
+      "limitations": "`conformance/scenario.go`. A process without a start event starts at its activities without an incoming sequence flow when it declares `isExecutable=\"true\"`, and an embedded sub-process without one always does (clauses 10.5.2 and 13.3.4; ADR-0575). Not covered: a gateway without an incoming flow as an entry (refused at deploy, `gateway.no-incoming`); a process without a start event that does not declare itself executable is left aside as a black-box pool; DEV-05.",
       "reviewState": "provisional"
     },
     {
@@ -3560,7 +3560,7 @@
       "requirement": "FLOW-01",
       "statement": "An activity without an incoming sequence flow is instantiated with its process or sub-process only when that level has no start event. Beside a start event it is not started and is reported as unreachable, although two sentences of the specification (clause 10.3, p. 151, and clause 10.5.2, p. 238) read literally do not make the absence of a start event a condition; two others (p. 245 and clause 13.3.4, p. 430) do.",
       "adr": [
-        "docs/adr/draft-implicit-start.md"
+        "docs/adr/0575-implicit-start.md"
       ]
     }
   ]

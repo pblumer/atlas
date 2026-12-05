@@ -254,7 +254,7 @@ const noExecutableProcess = `no executable <process> (a process needs a start ev
 // sketched pool looks exactly like that: a few tasks, no events. So a process without
 // a start event is run only when it says so itself, with isExecutable="true". The
 // attribute left out is a statement for a process that has a start event (atlas reads
-// it as true) and none for one that has not (ADR-draft-implicit-start).
+// it as true) and none for one that has not (ADR-0575).
 func declaresSomethingToRun(proc *xmlProcess) bool {
 	return len(proc.StartEvents) > 0 || proc.IsExecutable == "true"
 }
@@ -797,7 +797,7 @@ func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage f
 	// A process without a start event starts at its activities without an incoming
 	// flow, but only when it says it is one to run (declaresSomethingToRun). ParseAll
 	// has skipped the others already; this is the same answer for the doors that name
-	// a process (ADR-draft-implicit-start).
+	// a process (ADR-0575).
 	if !declaresSomethingToRun(&proc) {
 		return nil, fmt.Errorf("compiler: process %q has no start event; a process without one is run only when it declares isExecutable=\"true\"", proc.Id)
 	}

@@ -71,11 +71,11 @@ const (
 	// activities without an incoming flow — and forbids an end event on such a level
 	// ("If there is an End Event, then there MUST be at least one Start Event", clause
 	// 10.5.2). An error at deploy; a stored definition still reloads (ADR-0177,
-	// ADR-0393; ADR-draft-implicit-start).
+	// ADR-0393; ADR-0575).
 	RuleEndWithoutStart = "scope.end-without-start"
 	// RuleProcessNoEntry marks a process that has no start event and no activity
 	// without an incoming sequence flow: an instance of it would hold no token and
-	// never end (ADR-draft-implicit-start). An error.
+	// never end (ADR-0575). An error.
 	RuleProcessNoEntry       = "process.no-entry"
 	RuleBoundaryIncomingFlow = "boundary.incoming-flow"
 	RuleBoundaryInvalidHost  = "boundary.invalid-host"
@@ -825,7 +825,7 @@ func checkReachability(cp *CompiledProcess) []Problem {
 		// own start event(s), so a reached subprocess makes its inner starts reached
 		// and the walk continues from there (ADR-0074). One without a start event is
 		// entered at its activities without an incoming flow; ScopeStartEvents holds
-		// whichever it is (ADR-draft-implicit-start).
+		// whichever it is (ADR-0575).
 		if cp.nodes[n].Type == TypeSubProcess {
 			for _, id := range cp.ScopeStartEvents(n) {
 				push(id)
@@ -939,7 +939,7 @@ func checkDefaultDeclarations(cp *CompiledProcess) []Problem {
 // event-based gateway do not evaluate them, and the author is told that the condition
 // has no effect (RuleFlowConditionIgnored). Warnings only: nothing here stops a deploy.
 // checkImplicitStart holds a level without a start event to what BPMN 2.0.2 clause
-// 10.5.2 says of one (ADR-draft-implicit-start): it has no end event either, and the
+// 10.5.2 says of one (ADR-0575): it has no end event either, and the
 // process has something to start at. A level is the process root or an embedded
 // sub-process; an ad-hoc sub-process has no start event by definition and is not
 // one, and an event sub-process always has its triggering start event.

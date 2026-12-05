@@ -662,6 +662,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0572](0572-inclusive-join-path-rule.md) | Fire the inclusive join by Table 13.3's path rule | Accepted | Landed |
 | [0573](0573-catalogue-page-in-tabs.md) | A catalogue's own page is a row of tabs, and the tab open is in its address | Accepted | Landed |
 | [0574](0574-activity-conditional-flows.md) | An activity evaluates the conditions on its outgoing flows | Accepted | Landed |
+| [0575](0575-implicit-start.md) | A process or sub-process without a start event starts at its activities without an incoming flow | Accepted | Landed |
 
 ## The two states of a record
 

@@ -3841,7 +3841,7 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 			// A sub-process without a start event starts at its activities that have no
 			// incoming flow (BPMN 2.0.2 clause 13.3.4). It used to get no entry at all
 			// and complete at once, its content never run
-			// (ADR-draft-implicit-start).
+			// (ADR-0575).
 			if int32(len(scopeStarts)) == n.ScopeStartStart {
 				scopeStarts = b.appendImplicitEntries(scopeStarts, n.ElementId)
 			}
@@ -3990,7 +3990,7 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 	// instance starts at every activity that has no incoming flow (BPMN 2.0.2 clause
 	// 10.5.2). The entry points are stored where the start events would be, so every
 	// reader of them — the create, reachability, a call activity — finds the entries
-	// without knowing which kind they are (ADR-draft-implicit-start).
+	// without knowing which kind they are (ADR-0575).
 	implicitStart := false
 	if len(startEvents) == 0 {
 		startEvents = b.appendImplicitEntries(startEvents, -1)

@@ -297,7 +297,7 @@ func TestTheNeedsRouteAnswersForTheDrafts(t *testing.T) {
 	holdConstants(t, ts, "/api/v1/server/constants", `{"name":"MAIL_DOMAIN","type":"string","value":"example.ch"}`)
 	// A draft that does not compile is named, not guessed at. This one has no start
 	// event and does not declare itself executable, so it holds nothing to run (with
-	// isExecutable="true" it would start at its task, ADR-draft-implicit-start).
+	// isExecutable="true" it would start at its task, ADR-0575).
 	if code, body := doReq(t, ts, http.MethodPost, "/api/v1/drafts?projectId="+appID,
 		`<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="halb"><task id="t"/></process></definitions>`,
 		"application/xml"); code != http.StatusOK {

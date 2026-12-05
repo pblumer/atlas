@@ -1947,7 +1947,7 @@ func (p *CompiledProcess) BoundaryEvents(id int32) []int32 {
 // ScopeStartEvents returns the entry points of the subprocess node id, which the
 // subprocess behavior seeds on activation: the start events nested directly in it
 // (ADR-0074) or, when it has none, its activities without an incoming sequence flow
-// (ADR-draft-implicit-start). A slice into the shared topology array (no allocation).
+// (ADR-0575). A slice into the shared topology array (no allocation).
 // Empty for a non-subprocess node and for a subprocess with nothing to start.
 func (p *CompiledProcess) ScopeStartEvents(id int32) []int32 {
 	n := &p.nodes[id]
@@ -3032,7 +3032,7 @@ func (p *CompiledProcess) StartEvents() []int32 { return p.startEvents }
 
 // ImplicitStart reports whether the process has no start event and starts at its
 // activities without an incoming sequence flow instead (BPMN 2.0.2 clause 10.5.2;
-// ADR-draft-implicit-start). StartEvents then returns those activities. The implicit
+// ADR-0575). StartEvents then returns those activities. The implicit
 // start event has no trigger, so such a process is started by hand or by a call
 // activity and by nothing else.
 func (p *CompiledProcess) ImplicitStart() bool { return p.implicitStart }

@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// ADR-draft-implicit-start: a process or sub-process without a start event starts at
+// ADR-0575: a process or sub-process without a start event starts at
 // its activities without an incoming sequence flow (BPMN 2.0.2 clauses 10.5.2 and
 // 13.3.4). The compiler finds those entries, decides which start-less process is one
 // to run at all, and refuses the two shapes that cannot be run.

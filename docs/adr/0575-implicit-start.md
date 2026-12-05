@@ -1,4 +1,4 @@
-# ADR-DRAFT: A process or sub-process without a start event starts at its activities without an incoming flow
+# ADR-0575: A process or sub-process without a start event starts at its activities without an incoming flow
 
 - **Status:** Accepted
 - **Implementation:** Landed

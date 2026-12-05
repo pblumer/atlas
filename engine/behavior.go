@@ -337,7 +337,7 @@ func activateInstance(c *ProcessingContext, piKey uint64, seed instanceSeed) {
 		key := c.NewKey()
 		// An entry of a process without a start event is an activity, and a
 		// multi-instance one starts as its body, as taking a flow into it would
-		// (ADR-draft-implicit-start). A start event has no role.
+		// (ADR-0575). A start event has no role.
 		c.AppendElementCommand(key, model.IntentActivating, model.ElementInstanceValue{
 			ProcessInstanceKey: piKey,
 			ProcessDefKey:      defKey,
@@ -393,7 +393,7 @@ func startElementsFor(cp *compiler.CompiledProcess, triggered []int32) []int32 {
 	starts := cp.StartEvents()
 	if cp.ImplicitStart() {
 		// No start event: the implicit one has no trigger and begins at every entry
-		// activity (ADR-draft-implicit-start).
+		// activity (ADR-0575).
 		return starts
 	}
 	// The overwhelmingly common shape is one none start, and every none start is one an
@@ -4756,7 +4756,7 @@ type subProcessBehavior struct{}
 func (subProcessBehavior) OnActivated(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {
 	cp := c.process(ei.ProcessDefKey)
 	// The scope's entry points: its start events, or, without one, its activities
-	// that have no incoming flow (ADR-draft-implicit-start).
+	// that have no incoming flow (ADR-0575).
 	starts := cp.ScopeStartEvents(ei.ElementId)
 	if len(starts) == 0 {
 		// Nothing to start — an empty sub-process, or one whose every activity has an
