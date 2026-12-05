@@ -197,6 +197,19 @@ the legacy `/timeline` grows with the square of the iteration count: 139 MB at
 allocations per iteration (one additional point read for the loopCounter), time
 within run-to-run noise; `BenchmarkInstanceLifecycle` unchanged at 221 allocations.
 
+*Writer check changed (2026-12-05).* The acceptance test held the worst
+start-instance latency under concurrent page reads against a fixed 2 s. On a CI
+machine (`windows · api`, 2026-12-05) the same command took 2.18 s without any
+reader and 2.45 s with them, and the test failed on a diff that touched no Go file;
+the job passed when it was run again. The check now holds the **difference** between
+the two against the 2 s — what the readers add to a command — and fails only when
+that difference is over the limit in each of three measurements. It no longer fails
+because a machine is slow with and without readers. What it gives up: a slow writer
+as such is not held against any limit here (it never was a stated aim; the test logs
+both numbers), and a hold-up that shows in one measurement of three passes with its
+numbers in the log. Tried with every history read made to hold the writer for 400 ms:
+the check failed in all three measurements with 6.4 s under reads against 3 ms alone.
+
 **OHS2 increment 4 — Multi-Instance Explorer (2026-11-02).** The Operations
 replay asks the bounded API first. When an execution has more than 500
 iterations (or the top-level listing does not fit one page), it does not load
