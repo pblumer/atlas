@@ -96,6 +96,11 @@
         const m = window.__atlasModeler;
         m.get("modeling").updateProperties(m.get("elementRegistry").get(id), { instantiate: on ? true : undefined });
       };
+      // __type sets or clears the eventGatewayType attribute the same way.
+      window.__type = (id, type) => {
+        const m = window.__atlasModeler;
+        m.get("modeling").updateProperties(m.get("elementRegistry").get(id), { eventGatewayType: type || undefined });
+      };
       // The exported XML is what the deploy sends, so the tests assert against it.
       window.__xml = async () => (await window.__atlasModeler.saveXML({ format: true })).xml;
       window.__ready = true;

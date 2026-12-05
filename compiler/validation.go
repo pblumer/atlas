@@ -192,12 +192,13 @@ const (
 	RuleConditionalStart = "start.conditional"
 
 	// RuleEventGatewayKind marks an event-based gateway of a kind atlas does not run:
-	// eventGatewayType="Parallel", which makes it wait for every event rather than the
-	// first, or instantiate="true" in a form that cannot start the process — with an
-	// incoming flow, inside a sub-process, or as one of several. atlas runs the
+	// eventGatewayType="Parallel" on a gateway that does not start the process or leads
+	// to fewer than two events, or instantiate="true" in a form that cannot start the
+	// process — with an incoming flow, inside a sub-process, or as one of several. atlas runs the
 	// exclusive deferred choice inside a running instance (ADR-0110) and, for one
 	// gateway without an incoming flow at the process level, at the process's start
-	// (ADR-0576). It used to run every marked gateway as
+	// (ADR-0576), where it also runs the Parallel kind
+	// (ADR-draft-parallel-start-gateway). It used to run every marked gateway as
 	// the in-instance choice, so the model deployed and did something other than its
 	// diagram says. A deploy refuses it; a definition already deployed with one is
 	// brought back on reload and keeps the behaviour it had (ADR-0177, ADR-0393, #804).
@@ -1134,6 +1135,25 @@ func isEndEventType(t BpmnType) bool {
 // runtime would arm nothing on that branch and the token would deadlock.
 func checkEventGatewayTargets(cp *CompiledProcess, id int32) []Problem {
 	var ps []Problem
+	if cp.ParallelStartGateway(id) {
+		// "When used at the Process start as a Parallel Event Gateway, only message-based
+		// triggers are allowed", and the messages "MUST be part of a Conversation with
+		// the same correlation information" (clause 13.4.4). The correlation key is how
+		// a later message finds the instance the first one created, so an event without
+		// one could never be reached.
+		for _, fid := range cp.Outgoing(id) {
+			target := cp.Flow(fid).Target
+			switch {
+			case cp.nodes[target].Type != TypeMessageStartEvent:
+				ps = append(ps, problem(cp, id, SeverityError, RuleEventGatewayTarget,
+					fmt.Sprintf("%s is a parallel gateway that starts the process and targets %s, which is not a message intermediate catch event — every event of such a gateway is a message of one conversation, so that the later ones find the instance the first one created", describeNode(cp, id), describeNode(cp, target))))
+			case cp.messageStarts[cp.nodes[target].Detail].CorrelationKey == nil:
+				ps = append(ps, problem(cp, id, SeverityError, RuleEventGatewayTarget,
+					fmt.Sprintf("%s is a parallel gateway that starts the process and targets %s, whose message has no correlation key — the key is what tells one conversation from another, and without it a later message could not find the instance the first one created. Give the message a correlation key that reads the conversation's id from its payload", describeNode(cp, id), describeNode(cp, target))))
+			}
+		}
+		return ps
+	}
 	if cp.StartGateway(id) {
 		// The message, timer and signal catch events such a gateway leads to were
 		// registered as start events; anything else it leads to cannot start a process.
@@ -1393,14 +1413,10 @@ func checkEventGatewayKinds(cp *CompiledProcess) []Problem {
 	for _, k := range cp.eventGatewayKinds {
 		n := &cp.nodes[k.Node]
 		switch {
-		case k.Parallel:
-			marked := `eventGatewayType="Parallel", which would wait for every event`
-			if k.Instantiate {
-				marked = `instantiate="true" and ` + marked
-			}
+		case k.Parallel && !k.Instantiate:
 			ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
-				fmt.Sprintf("%s is marked %s; atlas runs an event-based gateway only as the exclusive choice, where the first event wins and the others are withdrawn. Remove the eventGatewayType attribute",
-					describeNode(cp, k.Node), marked)))
+				fmt.Sprintf(`%s is marked eventGatewayType="Parallel" without instantiate="true"; BPMN gives the Parallel type only to a gateway that starts the process (clause 10.6.6), and inside the flow atlas runs an event-based gateway as the exclusive choice, where the first event wins and the others are withdrawn. Remove the eventGatewayType attribute — to wait for every event inside the flow, use a parallel gateway with a catch event on each branch`,
+					describeNode(cp, k.Node))))
 		case n.FlowScope != -1:
 			ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
 				fmt.Sprintf(`%s is marked instantiate="true" inside a sub-process; only a process is instantiated, so the gateway can start one only at the process level. Remove the attribute, or move the gateway out of the sub-process`,
@@ -1411,8 +1427,18 @@ func checkEventGatewayKinds(cp *CompiledProcess) []Problem {
 					describeNode(cp, k.Node))))
 		default:
 			ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
-				fmt.Sprintf(`%s is one of several event-based gateways marked instantiate="true"; BPMN then waits for one event of each gateway and finds the instance by correlation, which atlas does not do at a process start. Keep one such gateway and let it lead to every event that may start the process`,
+				fmt.Sprintf(`%s is one of several event-based gateways marked instantiate="true"; BPMN then waits for one event of each gateway and finds the instance by correlation, and atlas runs one starting gateway per process. Keep one such gateway and let it lead to every event that may start the process`,
 					describeNode(cp, k.Node))))
+		}
+	}
+	// A Parallel starting gateway waits for every event it leads to. With one event
+	// there is nothing to wait for beside the one that created the instance, and a
+	// create by hand would have no way to say which conversation it opens.
+	for _, g := range cp.startGateways {
+		if cp.ParallelStartGateway(g) && len(cp.Outgoing(g)) < 2 {
+			ps = append(ps, problem(cp, g, SeverityError, RuleEventGatewayKind,
+				fmt.Sprintf(`%s is marked eventGatewayType="Parallel" and leads to fewer than two events; a parallel gateway waits for every event it leads to, so it needs at least two. Remove the eventGatewayType attribute, or let the gateway lead to each message of the conversation`,
+					describeNode(cp, g))))
 		}
 	}
 	return ps

@@ -13,6 +13,21 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **A parallel event-based gateway starts the process and waits for every message.** A gateway
+  that starts the process may now be of the Parallel kind (BPMN `eventGatewayType="Parallel"`,
+  clauses 10.6.6 and 13.4.4): the first message of a conversation creates the instance and
+  passes its event, the instance waits at the gateway's other message events, and each further
+  message of the same conversation is delivered there instead of creating another instance, in
+  whichever order they arrive. A conversation is told from another by the correlation key each
+  message reads from its payload, so every message behind the gateway needs one; a message that
+  gives the key no value starts nothing. The instance and its waits are written in the batch of
+  the first message, so a message that follows at once finds them. A conversation that began
+  before a redeployment goes on in the version it began in and receives its messages there;
+  none with its key begins in the new version while it lives. The modeler's panel has the
+  setting **Wait for every message** on a gateway that starts the process. Refused at deploy:
+  the Parallel type on a gateway that does not start the process, anything but message events
+  behind it, a message without a correlation key, and fewer than two events. A create by hand
+  is refused for a process that only such a gateway starts (ADR-draft-parallel-start-gateway).
 - **An event-based gateway can start the process.** A gateway without an incoming flow, marked
   as starting the process (BPMN `instantiate="true"`, clause 10.6.6), now deploys and runs: each
   message, timer or signal catch event it leads to is a start of the process. The event that
@@ -20,8 +35,8 @@ _Changed_ / _Removed_ for each version.
   other events, and a later occurrence creates a further instance. The modeler's panel has the
   setting **Starts the process** on such a gateway and says on the events behind it what they
   have become; a timer there follows the rules of a timer start event and may be a cycle. A
-  process has one such gateway, at the process level. Still refused at deploy: the Parallel
-  kind, a marked gateway with an incoming flow or inside a sub-process, several marked gateways,
+  process has one such gateway, at the process level. Still refused at deploy: a marked gateway
+  with an incoming flow or inside a sub-process, several marked gateways,
   and a receive task or conditional event behind the gateway. An instance's path starts at the
   event, so the gateway itself shows no visit (ADR-0576).
 - **A flow leaving an activity takes its condition in the modeler.** The properties panel offers

@@ -145,7 +145,12 @@ func messageOfElement(cp *compiler.CompiledProcess, id int32, live compiler.Bpmn
 	n := cp.Node(id)
 	switch live {
 	case compiler.TypeMessageCatchEvent:
-		return cp.MessageCatch(n.Detail).MessageName
+		// MessageWait rather than the catch table: an event behind a Parallel starting
+		// gateway waits as a catch and is compiled as a start
+		// (ADR-draft-parallel-start-gateway).
+		if d := cp.MessageWait(id); d != nil {
+			return d.MessageName
+		}
 	case compiler.TypeReceiveTask:
 		return cp.ReceiveTask(n.Detail).MessageName
 	case compiler.TypeBoundaryEvent:

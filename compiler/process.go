@@ -1848,6 +1848,8 @@ type CompiledProcess struct {
 	defaultDeclarations []defaultDeclaration // which gateway declared which flow its default; read by stage 5 only (ADR-0547)
 	eventGatewayKinds   []eventGatewayKind   // event-based gateways of a kind atlas does not run; read by stage 5 only
 	startGateways       []int32              // event-based gateways that start the process; their targets are start events
+	parallelStartGate   bool                 // the starting gateway is of the Parallel kind
+	parallelStarts      []int32              // the message start events behind a Parallel starting gateway
 	invalidWizards      []int32              // subprocess nodes whose atlas:wizard named no kind; read by stage 5 only (ADR-0449)
 	invalidAnsweredBy   []int32              // user task nodes whose atlas:answeredBy named no way; read by stage 5 only
 	answerTasks         map[int32]int32      // mail task node → interned BPMN id of the task answered by its link
@@ -2308,6 +2310,11 @@ type MessageStartEvent struct {
 	ElementId      int32
 	CorrelationKey *expr.Compiled
 	SingletonStart bool // one live instance per correlation key (ADR-0094)
+	// Parallel marks an event behind a Parallel starting gateway: it starts an
+	// instance only for a correlation key that has none, an empty key included, and
+	// the instance waits for the gateway's other events
+	// (ADR-draft-parallel-start-gateway).
+	Parallel bool
 }
 
 // MessageStartEvents returns each message-start event with its element index and
@@ -2325,6 +2332,7 @@ func (p *CompiledProcess) MessageStartEvents() []MessageStartEvent {
 				ElementId:      int32(id),
 				CorrelationKey: p.messageStarts[n.Detail].CorrelationKey,
 				SingletonStart: p.messageStarts[n.Detail].SingletonStart,
+				Parallel:       p.ParallelStart(int32(id)),
 			})
 		}
 	}
@@ -3043,6 +3051,47 @@ func (p *CompiledProcess) StartGateway(id int32) bool {
 		}
 	}
 	return false
+}
+
+// ParallelStartGateway reports whether the event-based gateway id starts the process
+// and is of the Parallel kind: every message behind it has to occur, the first one
+// creating the instance (BPMN 2.0.2 clauses 10.6.6 and 13.4.4;
+// ADR-draft-parallel-start-gateway).
+func (p *CompiledProcess) ParallelStartGateway(id int32) bool {
+	return p.parallelStartGate && p.StartGateway(id)
+}
+
+// ParallelStartEvents returns the message start events behind a Parallel starting
+// gateway, or nil when the process has none. They are one group: the message that
+// creates an instance is one of them, and the instance waits for each of the others.
+// The slice is the process's own; callers must not modify it.
+func (p *CompiledProcess) ParallelStartEvents() []int32 { return p.parallelStarts }
+
+// ParallelStart reports whether the element id is one of ParallelStartEvents.
+func (p *CompiledProcess) ParallelStart(id int32) bool {
+	for _, s := range p.parallelStarts {
+		if s == id {
+			return true
+		}
+	}
+	return false
+}
+
+// MessageWait returns the message an element waits for when it waits as a message
+// catch does, or nil when the element is of no kind that can. An intermediate message
+// catch event always waits. A message start event behind a Parallel starting gateway
+// waits in an instance that another event of the gateway created; it is compiled as a
+// start event, so its message is in the start table rather than the catch table
+// (ADR-draft-parallel-start-gateway).
+func (p *CompiledProcess) MessageWait(id int32) *MessageDetail {
+	n := &p.nodes[id]
+	switch n.Type {
+	case TypeMessageCatchEvent:
+		return &p.messageCatches[n.Detail]
+	case TypeMessageStartEvent:
+		return &p.messageStarts[n.Detail]
+	}
+	return nil
 }
 
 // ImplicitStart reports whether the process has no start event and starts at its

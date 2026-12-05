@@ -124,10 +124,12 @@ classes, and the class is visible from where the feature lives:
 - **Standard but not implemented, or restricted** — parsed or drawn, with the restriction
   stated. Where the element is one Atlas recognises but does not execute, the compiler
   refuses the deploy and names it, rather than accepting a model whose behaviour would
-  silently differ from the notation. The parallel event-based gateway is the worked
-  example: it parses, and the compiler refuses it with rule `event-gateway.kind` on the
-  gateway. The instantiating one runs in one form and is refused in the others with the
-  same rule (ADR-0576).
+  silently differ from the notation. The event-based gateway is the worked example: the
+  instantiating one runs in one form (ADR-0576), the parallel one runs as the start of a
+  process that waits for every message of one conversation
+  (ADR-draft-parallel-start-gateway), and every other form of
+  either parses and is refused by the compiler with rule `event-gateway.kind` on the
+  gateway.
 - **Compatibility extension** — an adopted vendor extension, in that vendor's namespace.
   The `zeebe:` namespace is the case Atlas carries.
 - **Atlas extension** — Atlas's own, in the `atlas:` namespace.

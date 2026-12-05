@@ -116,8 +116,10 @@ func registerScope(
 	// flow, at the process root) makes each catch event it leads to an entry point: the
 	// event that occurs creates the instance, and nothing waits for the others. That is
 	// what several alternative start events do, so the targets are registered as the
-	// start events of their kind further down (ADR-0576).
-	startGateways, startTargets := startGatewayTargets(b, c)
+	// start events of their kind further down (ADR-0576). Of the Parallel kind it makes
+	// them the messages of one conversation, all of which the instance waits for
+	// (ADR-draft-parallel-start-gateway).
+	startGateways, startTargets, parallelStart := startGatewayTargets(b, c)
 	for _, s := range c.StartEvents {
 		if s.Message != nil {
 			name, keyExpr, err := resolveMessage(s.Id, s.Message.MessageRef)
@@ -495,14 +497,14 @@ func registerScope(
 		parallel := strings.EqualFold(strings.TrimSpace(g.EventGatewayType), "Parallel")
 		switch {
 		case startGateways[g.Id]:
-			b.markStartGateway(id)
+			b.markStartGateway(id, parallel)
 		case instantiate || parallel:
 			b.markEventGatewayKind(id, instantiate, parallel)
 		}
 	}
 	for _, ev := range c.IntermediateCatchEvents {
 		if gw, ok := startTargets[ev.Id]; ok {
-			registered, err := registerStartGatewayTarget(b, reg, resolveMessage, resolveSignal, gw, &ev)
+			registered, err := registerStartGatewayTarget(b, reg, resolveMessage, resolveSignal, gw, parallelStart, &ev)
 			if err != nil {
 				return err
 			}
@@ -973,23 +975,27 @@ func registerScope(
 	return nil
 }
 
-// startGatewayTargets finds the event-based gateways of one scope that start the
-// process and the elements their outgoing flows lead to. A gateway starts the process
-// when it is marked instantiate="true", is not of the Parallel kind, sits at the
-// process root and no sequence flow leads to it — the form BPMN gives an instantiating
-// gateway (clause 10.6.6). One that is marked and misses any of these stays the
-// in-instance choice it has always compiled to and is refused in stage 5
-// (RuleEventGatewayKind), so a definition stored with one reloads unchanged.
+// startGatewayTargets finds the event-based gateway of one scope that starts the
+// process and the elements its outgoing flows lead to. A gateway starts the process
+// when it is marked instantiate="true", sits at the process root and no sequence flow
+// leads to it — the form BPMN gives an instantiating gateway (clause 10.6.6). One that
+// is marked and misses any of these stays the in-instance choice it has always compiled
+// to and is refused in stage 5 (RuleEventGatewayKind), so a definition stored with one
+// reloads unchanged.
+//
+// parallel reports the gateway's kind. Without eventGatewayType="Parallel" the events
+// are alternatives: the one that occurs creates the instance and nothing waits for the
+// others (ADR-0576). With it every event has to occur: the first creates the instance
+// and the others are waited for inside it (ADR-draft-parallel-start-gateway).
 //
 // gateways is keyed by the gateway's BPMN id; targets maps a target's BPMN id to the
 // id of the gateway that leads to it.
-func startGatewayTargets(b *Builder, c *xmlFlowContent) (gateways map[string]bool, targets map[string]string) {
+func startGatewayTargets(b *Builder, c *xmlFlowContent) (gateways map[string]bool, targets map[string]string, parallel bool) {
 	if b.CurrentScope() != -1 {
-		return nil, nil
+		return nil, nil, false
 	}
 	for _, g := range c.EventBasedGateways {
-		if !strings.EqualFold(strings.TrimSpace(g.Instantiate), "true") ||
-			strings.EqualFold(strings.TrimSpace(g.EventGatewayType), "Parallel") {
+		if !strings.EqualFold(strings.TrimSpace(g.Instantiate), "true") {
 			continue
 		}
 		if gateways == nil {
@@ -998,7 +1004,7 @@ func startGatewayTargets(b *Builder, c *xmlFlowContent) (gateways map[string]boo
 		gateways[g.Id] = true
 	}
 	if gateways == nil {
-		return nil, nil
+		return nil, nil, false
 	}
 	for _, f := range c.Flows {
 		delete(gateways, f.TargetRef)
@@ -1008,7 +1014,12 @@ func startGatewayTargets(b *Builder, c *xmlFlowContent) (gateways map[string]boo
 	// as independent entry points would be a different process, so none of them is
 	// taken as a start; stage 5 says why.
 	if len(gateways) != 1 {
-		return nil, nil
+		return nil, nil, false
+	}
+	for _, g := range c.EventBasedGateways {
+		if gateways[g.Id] {
+			parallel = strings.EqualFold(strings.TrimSpace(g.EventGatewayType), "Parallel")
+		}
 	}
 	targets = map[string]string{}
 	for _, f := range c.Flows {
@@ -1016,7 +1027,7 @@ func startGatewayTargets(b *Builder, c *xmlFlowContent) (gateways map[string]boo
 			targets[f.TargetRef] = f.SourceRef
 		}
 	}
-	return gateways, targets
+	return gateways, targets, parallel
 }
 
 // registerStartGatewayTarget registers a message, timer or signal catch event that an
@@ -1027,12 +1038,20 @@ func startGatewayTargets(b *Builder, c *xmlFlowContent) (gateways map[string]boo
 // A timer follows the rules of a timer start event rather than those of a catch: there
 // is no instance to read variables from, so a FEEL schedule must be constant, and a
 // cycle is accepted because a start may recur.
+//
+// Behind a Parallel gateway a message is the start of one conversation: it starts an
+// instance only when none is live for its correlation key, and it is recorded as a
+// member of the group the instance waits for
+// (ADR-draft-parallel-start-gateway). A timer or a signal is
+// registered as it would be behind the exclusive form and refused in stage 5
+// (RuleEventGatewayTarget): clause 13.4.4 allows only messages there.
 func registerStartGatewayTarget(
 	b *Builder,
 	reg *registrar,
 	resolveMessage func(ownerId, messageRef string) (string, *expr.Compiled, error),
 	resolveSignal func(ownerId, signalRef string) (string, error),
 	gateway string,
+	parallel bool,
 	ev *xmlIntermediateCatchEvent,
 ) (bool, error) {
 	switch {
@@ -1050,7 +1069,11 @@ func registerStartGatewayTarget(
 		if err != nil {
 			return false, err
 		}
-		reg.node(ev.Id, b.AddMessageStartEvent(name, keyExpr, false))
+		id := b.AddMessageStartEvent(name, keyExpr, parallel)
+		if parallel {
+			b.markParallelStart(id)
+		}
+		reg.node(ev.Id, id)
 	case ev.Signal != nil:
 		name, err := resolveSignal(ev.Id, ev.Signal.SignalRef)
 		if err != nil {

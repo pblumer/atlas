@@ -332,7 +332,21 @@ func activateInstance(c *ProcessingContext, piKey uint64, seed instanceSeed) {
 		c.AppendDataObjectEvent(model.IntentDataObjectCreated, obj)
 	}
 
+	// Behind a Parallel starting gateway every event has to occur. The one that created
+	// this instance has, and is seeded like any start event; each of the others is a
+	// wait the instance opens now, in the batch that creates it, so that a message
+	// following the first one at once finds it
+	// (ADR-draft-parallel-start-gateway).
+	parallelTrigger := parallelStartTrigger(cp, &seed)
 	for _, startID := range startElementsFor(cp, seed.StartElements) {
+		if cp.ParallelStart(startID) {
+			as := compiler.TypeMessageCatchEvent
+			if startID == parallelTrigger {
+				as = cp.Node(startID).Type
+			}
+			activateParallelStart(c, piKey, defKey, startID, as)
+			continue
+		}
 		node := cp.Node(startID)
 		key := c.NewKey()
 		// An entry of a process without a start event is an activity, and a
@@ -349,9 +363,68 @@ func activateInstance(c *ProcessingContext, piKey uint64, seed instanceSeed) {
 			SourceFlowId:       -1,
 		})
 	}
+	if parallelTrigger >= 0 {
+		for _, id := range cp.ParallelStartEvents() {
+			if id != parallelTrigger {
+				activateParallelStart(c, piKey, defKey, id, compiler.TypeMessageCatchEvent)
+			}
+		}
+	}
 	// Arm the root-scope event subprocesses: each opens its trigger (message/timer) and
 	// waits, ready to run its handler while the instance runs (ADR-0082).
 	armEventSubprocesses(c, piKey, defKey, piKey, cp.RootEventSubprocesses())
+}
+
+// parallelStartTrigger is the event of a Parallel starting gateway that created the
+// instance being seeded, or -1 when none did
+// (ADR-draft-parallel-start-gateway). A creation names it as the
+// one element it starts at. A fork names elements too, but they are where the
+// instance it continues was waiting, so none of them is a trigger: an event of the
+// gateway among them is one that had not occurred yet, and it goes on waiting.
+func parallelStartTrigger(cp *compiler.CompiledProcess, seed *instanceSeed) int32 {
+	if len(cp.ParallelStartEvents()) == 0 || seed.Instance.PredecessorInstanceKey != 0 ||
+		len(seed.StartElements) != 1 || !cp.ParallelStart(seed.StartElements[0]) {
+		return -1
+	}
+	return seed.StartElements[0]
+}
+
+// activateParallelStart activates one event of a Parallel starting gateway in a new
+// instance (BPMN 2.0.2 clause 13.4.4: "After the first trigger instantiates the
+// Process, the remaining Message triggers will be a part of the Process instance that
+// is already active"; ADR-draft-parallel-start-gateway).
+//
+// The element is compiled as a message start event, because it may be the one that
+// creates an instance. as says what it is in this one: the start event it is compiled
+// as, for the event that created the instance, which then flows straight on; or a
+// message catch event, for each of the others, which waits. The element instance's type
+// is what the engine dispatches on, as it is for an armed event-subprocess trigger.
+//
+// It is activated in this batch rather than by a follow-up command, as a re-armed
+// trigger is (rearmFiredTrigger). A wait's subscription has to exist before the next
+// message of the conversation is looked at, and that message may be the next command
+// of this very batch: one that came before the subscription would find the conversation
+// taken and nobody waiting, and be lost. The event that created the instance is
+// activated the same way so that it stands before the waits in the instance's history,
+// as it does in time.
+func activateParallelStart(c *ProcessingContext, piKey, defKey uint64, id int32, as compiler.BpmnType) {
+	key := c.NewKey()
+	v := model.ElementInstanceValue{
+		ProcessInstanceKey: piKey,
+		ProcessDefKey:      defKey,
+		ElementId:          id,
+		FlowScopeKey:       piKey,
+		BpmnElementType:    uint8(as),
+		TokenID:            key,
+		SourceFlowId:       -1,
+	}
+	c.AppendElementEvent(key, model.IntentActivated, v)
+	// What the element's own activation writes is the element's (ADR-0219), as it is
+	// when an element command runs it.
+	prev := c.producer
+	c.producer = key
+	runElementBehavior(c, key, &v)
+	c.producer = prev
 }
 
 // suppliesVariable reports whether a start's variables name this one. A scan rather than
@@ -2897,12 +2970,26 @@ type messageCatchEventBehavior struct{}
 
 func (messageCatchEventBehavior) OnActivated(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {
 	cp := c.process(ei.ProcessDefKey)
-	detail := cp.MessageCatch(cp.Node(ei.ElementId).Detail)
+	detail := cp.MessageWait(ei.ElementId)
+	var correlationKey string
+	if cp.ParallelStart(ei.ElementId) {
+		// An event of a Parallel starting gateway waits for a message of the
+		// conversation its instance belongs to, and the instance records that
+		// conversation's key: the one the message that created it carried. The event's
+		// own expression reads the key from its message's payload, which is not here
+		// yet, so it is not evaluated over the instance's variables
+		// (ADR-draft-parallel-start-gateway).
+		if pi := c.GetProcessInstance(ei.ProcessInstanceKey); pi != nil {
+			correlationKey = pi.CorrelationKey
+		}
+	} else {
+		correlationKey = evalCorrelationKey(c, detail.CorrelationKey, key)
+	}
 	openMessageSubscription(c, key, ei, model.MessageSubscriptionValue{
 		ProcessInstanceKey: ei.ProcessInstanceKey,
 		ElementInstanceKey: key,
 		MessageName:        detail.MessageName,
-		CorrelationKey:     evalCorrelationKey(c, detail.CorrelationKey, key),
+		CorrelationKey:     correlationKey,
 		ProcessDefKey:      ei.ProcessDefKey,
 		ElementId:          ei.ElementId,
 	})
@@ -3014,8 +3101,18 @@ func evalCorrelationKey(c *ProcessingContext, e *expr.Compiled, startScope uint6
 // A nil expression (no correlation key declared) or an evaluation error yields
 // "", so the started instance simply records no key.
 func evalStartCorrelationKey(e *expr.Compiled, vars []model.VariableValue) string {
-	if e == nil {
+	v, ok := evalOverPayload(e, vars)
+	if !ok {
 		return ""
+	}
+	return v.String()
+}
+
+// evalOverPayload evaluates a start event's expression over a message's payload, and
+// reports false for no expression or one that fails.
+func evalOverPayload(e *expr.Compiled, vars []model.VariableValue) (expr.Value, bool) {
+	if e == nil {
+		return nil, false
 	}
 	inputs := e.Inputs()
 	binding := make(map[string]expr.Value, len(inputs))
@@ -3029,6 +3126,25 @@ func evalStartCorrelationKey(e *expr.Compiled, vars []model.VariableValue) strin
 	}
 	v, err := e.Eval(binding)
 	if err != nil {
+		return nil, false
+	}
+	return v, true
+}
+
+// startKeyFor is the correlation key a message start event reads from a payload. For an
+// event behind a Parallel starting gateway it is the key of the conversation, and a
+// payload that gives the expression no value names none: null is "", where an ordinary
+// message start records the null it read as the text "null"
+// (ADR-draft-parallel-start-gateway).
+func startKeyFor(ref *messageStartRef, vars []model.VariableValue) string {
+	if !ref.parallel {
+		return evalStartCorrelationKey(ref.correlationKey, vars)
+	}
+	v, ok := evalOverPayload(ref.correlationKey, vars)
+	if !ok {
+		return ""
+	}
+	if kind, _, _ := expr.Classify(v); kind == expr.KindNull {
 		return ""
 	}
 	return v.String()
@@ -3183,6 +3299,16 @@ func correlateMessage(c *ProcessingContext, name, correlationKey string, vars []
 		matches = append(matches, subscriptionMatch{elKey: elKey, sub: *v})
 		return nil
 	}))
+	// The conversations of a Parallel starting gateway this message is already an event
+	// of: those whose wait the scan above found, and below those it joins or opens.
+	// Read before the delivery, which completes the waiting elements.
+	var entered []conversation
+	for _, ref := range c.p.messageStarts[name] {
+		if ref.parallel {
+			entered = conversationsAmong(c, matches, correlationKey)
+			break
+		}
+	}
 	reached := deliverToSubscriptions(c, matches, name, correlationKey, vars, from.piKey, true)
 	started := 0
 	delivered = reached > 0
@@ -3194,26 +3320,82 @@ func correlateMessage(c *ProcessingContext, name, correlationKey string, vars []
 	// both correlate a waiting instance and start new ones, all recovered from the
 	// events the created instances emit.
 	for _, ref := range c.p.messageStarts[name] {
-		// A deactivated definition does not start on a correlating message (ADR-0119):
-		// skip it entirely, so no instance and no message-flow record are created for it.
-		if !c.p.ProcessActive(ref.defKey) {
-			continue
-		}
-		startKey := evalStartCorrelationKey(ref.correlationKey, vars)
-		// A singleton message start (ADR-0094) instantiates only if no instance of this
-		// definition is already live for this correlation key. An empty key identifies
-		// no entity, so it is never singleton (it always starts).
-		if ref.singletonStart && startKey != "" {
-			taken, err := c.singletonStartTaken(ref.defKey, startKey)
+		if ref.parallel {
+			// An event behind a Parallel starting gateway is one message of a
+			// conversation, and the key is what tells one conversation from another
+			// (ADR-draft-parallel-start-gateway). A message whose payload gives the key
+			// no value belongs to none that could be found again, so it starts nothing.
+			startKey := startKeyFor(&ref, vars)
+			if startKey == "" {
+				continue
+			}
+			conv := conversation{process: c.process(ref.defKey).ProcessId(), key: startKey}
+			// One message is one event: where it has reached a wait of this
+			// conversation, or opened it through another event of the same name, it is
+			// spent.
+			if conv.in(entered) {
+				continue
+			}
+			// The conversation may have its instance, in this version of the process or
+			// in an earlier one, and this message is then part of it. The subscriptions
+			// above were found by the key the publisher named; the instance waits under
+			// the key its first message carried, which is the one this event reads from
+			// the payload. Where the two differ — a publish that names no key, as one to
+			// a message start may — the wait is looked up by the payload's. That is a
+			// delivery and not a start, so a deactivated definition does not stand in
+			// its way.
+			if startKey != correlationKey {
+				if n := deliverToConversation(c, conv, name, correlationKey, vars, from.piKey); n > 0 {
+					reached += n
+					delivered = true
+					entered = append(entered, conv)
+					continue
+				}
+			}
+			if !c.p.ProcessActive(ref.defKey) {
+				continue
+			}
+			live, err := c.conversationLive(ref.defKey, startKey)
 			if err != nil {
 				c.p.fail(err)
 				return delivered
 			}
-			if taken {
-				continue // a live instance for this key already exists (or is being started this batch)
+			if live {
+				continue // the event has already occurred in this conversation
 			}
+			// Created in this batch, with its waits: see activateParallelStart.
+			entered = append(entered, conv)
+			prev := c.producer
+			c.producer = 0 // the payload is the instance's start variables, written by no element
+			activateInstance(c, c.NewKey(), instanceSeed{
+				Instance:      model.ProcessInstanceValue{ProcessDefKey: ref.defKey, CorrelationKey: startKey},
+				Vars:          vars,
+				StartElements: []int32{ref.elementId},
+			})
+			c.producer = prev
+		} else {
+			// A deactivated definition does not start on a correlating message
+			// (ADR-0119): skip it entirely, so no instance and no message-flow record
+			// are created for it.
+			if !c.p.ProcessActive(ref.defKey) {
+				continue
+			}
+			startKey := evalStartCorrelationKey(ref.correlationKey, vars)
+			// A singleton message start (ADR-0094) instantiates only if no instance of
+			// this definition is already live for this correlation key. An empty key
+			// identifies no entity, so it is never singleton (it always starts).
+			if ref.singletonStart && startKey != "" {
+				taken, err := c.singletonStartTaken(ref.defKey, startKey)
+				if err != nil {
+					c.p.fail(err)
+					return delivered
+				}
+				if taken {
+					continue // a live instance for this key already exists (or is being started this batch)
+				}
+			}
+			c.AppendCreateInstanceCommand(ref.defKey, vars, startKey, ref.elementId)
 		}
-		c.AppendCreateInstanceCommand(ref.defKey, vars, startKey, ref.elementId)
 		delivered = true
 		started++
 		// Retain the delivery into the message-start event too, so the replay shows
@@ -3229,6 +3411,106 @@ func correlateMessage(c *ProcessingContext, name, correlationKey string, vars []
 	}
 	c.appendDispatch(model.DispatchMessage, from, name, correlationKey, reached, started)
 	return delivered
+}
+
+// conversation names one run of a Parallel starting gateway's group of events: the
+// process, by its BPMN id and so across its versions, and the key the first message
+// carried (ADR-draft-parallel-start-gateway).
+type conversation struct {
+	process string
+	key     string
+}
+
+func (v conversation) in(list []conversation) bool {
+	for _, o := range list {
+		if o == v {
+			return true
+		}
+	}
+	return false
+}
+
+// conversationOfWait reports the conversation an element instance waits in, if it is a
+// live wait at an event behind a Parallel starting gateway. The waiting element says
+// whose wait it is, not the subscription: a migration rebinds the element instance to
+// the version it moved to and leaves the subscription's label as it was written.
+func conversationOfWait(c *ProcessingContext, elKey uint64, key string) (conversation, bool) {
+	ei := c.GetElementInstance(elKey)
+	if ei == nil {
+		return conversation{}, false
+	}
+	cp := c.process(ei.ProcessDefKey)
+	if cp == nil || !cp.ParallelStart(ei.ElementId) {
+		return conversation{}, false
+	}
+	return conversation{process: cp.ProcessId(), key: key}, true
+}
+
+// conversationsAmong lists the conversations whose waits are among matches, the
+// subscriptions found under key.
+func conversationsAmong(c *ProcessingContext, matches []subscriptionMatch, key string) []conversation {
+	var list []conversation
+	for _, m := range matches {
+		if conv, ok := conversationOfWait(c, m.elKey, key); ok && !conv.in(list) {
+			list = append(list, conv)
+		}
+	}
+	return list
+}
+
+// deliverToConversation delivers a message to the instance of a Parallel starting
+// gateway's conversation that waits for it, found by the key the event reads from the
+// payload rather than by the one the publisher named
+// (ADR-draft-parallel-start-gateway). The instance may be of any version of the
+// process: a conversation that began before a redeployment goes on in the version it
+// began in. It reports how many waits it reached: none when the event has already
+// occurred in that conversation, or when there is none.
+func deliverToConversation(c *ProcessingContext, conv conversation, name, publishedKey string, vars []model.VariableValue, senderPIKey uint64) int {
+	var matches []subscriptionMatch
+	c.p.fail(c.tx.CorrelatableSubscriptions(name, conv.key, func(elKey uint64, v *model.MessageSubscriptionValue) error {
+		matches = append(matches, subscriptionMatch{elKey: elKey, sub: *v})
+		return nil
+	}))
+	kept := matches[:0]
+	for _, m := range matches {
+		if at, ok := conversationOfWait(c, m.elKey, conv.key); ok && at == conv {
+			kept = append(kept, m)
+		}
+	}
+	return deliverToSubscriptions(c, kept, name, publishedKey, vars, senderPIKey, true)
+}
+
+// startKeyTaken is the singleton check of a keyed message start: for an event behind a
+// Parallel starting gateway across the versions of its process, otherwise for the
+// definition (ADR-0094).
+func (c *ProcessingContext) startKeyTaken(ref *messageStartRef, key string) (bool, error) {
+	if ref.parallel {
+		return c.conversationLive(ref.defKey, key)
+	}
+	return c.singletonStartTaken(ref.defKey, key)
+}
+
+// conversationLive reports whether a conversation of defKey's process is live under
+// key — in this version, which also takes the key for the rest of the batch
+// (singletonStartTaken), or in another version of the process, where an instance that
+// began before a redeployment may still run. The count per version is the durable one
+// of ADR-0094; an instance created earlier in this batch is in it already, because a
+// Parallel start creates its instance in the batch.
+func (c *ProcessingContext) conversationLive(defKey uint64, key string) (bool, error) {
+	pid := c.process(defKey).ProcessId()
+	for other, cp := range c.p.processes {
+		if other == defKey || cp.ProcessId() != pid {
+			continue
+		}
+		n, err := c.tx.ActiveStartKeyCount(other, key)
+		if err != nil {
+			return false, err
+		}
+		if n > 0 {
+			return true, nil
+		}
+	}
+	return c.singletonStartTaken(defKey, key)
 }
 
 // signalCatchEventBehavior: an intermediate signal catch event. On activation it

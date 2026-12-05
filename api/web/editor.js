@@ -1324,15 +1324,27 @@ function unsupportedReason(bo) {
 }
 
 // markedStartGateway reports whether an event-based gateway is of the form that may
-// start the process: marked instantiate, not Parallel, no incoming flow, at the process
-// level. The moddle reads instantiate as a boolean; a model written by hand may still
-// carry it as text.
+// start the process: marked instantiate, no incoming flow, at the process level. The
+// moddle reads instantiate as a boolean; a model written by hand may still carry it as
+// text.
 function markedStartGateway(bo) {
   return !!bo && bo.$type === "bpmn:EventBasedGateway"
     && String(bo.instantiate).toLowerCase() === "true"
-    && String(bo.eventGatewayType || "").toLowerCase() !== "parallel"
     && !(bo.incoming || []).length
     && !!bo.$parent && bo.$parent.$type === "bpmn:Process";
+}
+
+// parallelGateway reports whether an event-based gateway carries the Parallel type.
+function parallelGateway(bo) {
+  return !!bo && String(bo.eventGatewayType || "").toLowerCase() === "parallel";
+}
+
+// waitsForEveryMessage reports whether an event-based gateway starts the process and is
+// of the Parallel kind: the first message of a conversation creates the instance, and
+// the instance waits for the gateway's other messages
+// (ADR-draft-parallel-start-gateway).
+function waitsForEveryMessage(bo) {
+  return startsProcess(bo) && parallelGateway(bo);
 }
 
 // startsProcess reports whether an event-based gateway starts the process as the
@@ -1356,10 +1368,12 @@ function startGatewayOf(bo) {
 
 // eventGatewayReason flags the kinds of event-based gateway atlas does not run. It runs
 // the exclusive choice inside a running instance (ADR-0110) and, for one gateway without
-// an incoming flow at the process level, at the process's start (ADR-0576). A gateway
-// that waits for every event (a Parallel eventGatewayType), or one marked instantiate
-// that is not of the starting form, the compiler refuses at deploy (event-gateway.kind,
-// #804), and the badge says so while the author is still drawing.
+// an incoming flow at the process level, at the process's start (ADR-0576), where it
+// also runs the Parallel kind, which waits for every message
+// (ADR-draft-parallel-start-gateway). A Parallel eventGatewayType
+// on a gateway that does not start the process, or one marked instantiate that is not of
+// the starting form, the compiler refuses at deploy (event-gateway.kind, #804), and the
+// badge says so while the author is still drawing.
 function eventGatewayReason(bo) {
   if (bo.$type !== "bpmn:EventBasedGateway") return null;
   const instantiate = String(bo.instantiate).toLowerCase() === "true";
@@ -11537,7 +11551,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         } else if (timer) {
           html += timerFieldsHTML(timer, ["duration", "date"], tr("pnl.main.ice.timer"));
         } else if (msg) {
-          html += messageFieldsHTML(modeler, msg, tr(starts ? "pnl.main.ice.startMsg" : "pnl.main.ice.msg"));
+          html += messageFieldsHTML(modeler, msg, tr(waitsForEveryMessage(startGatewayOf(bo)) ? "pnl.main.ice.parallelMsg" : starts ? "pnl.main.ice.startMsg" : "pnl.main.ice.msg"));
         } else if (sig) {
           html += signalFieldsHTML(modeler, sig, tr(starts ? "pnl.main.ice.startSig" : "pnl.main.ice.sig"), true);
         } else if (link) {
@@ -11692,7 +11706,15 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
             <label class="field checkbox"><input type="checkbox" id="f-ebg-instantiate" ${marked ? "checked" : ""}/> <span>${esc(tr("pnl.main.ebg.instantiate"))}</span></label>
             <p class="muted" style="font-size:12px">${tr("pnl.main.ebg.instantiateHint")}</p>`;
         }
-        html += `<p class="muted" style="font-size:12px">${tr(startsProcess(bo) ? "pnl.main.ebg.startHint" : "pnl.main.ebg.hint")}</p>`;
+        // Whether a starting gateway waits for every message (BPMN: eventGatewayType
+        // Parallel; ADR-draft-parallel-start-gateway). On offer on a gateway that
+        // starts the process, and shown wherever the model already carries the type, so
+        // it can be taken off.
+        if (startsProcess(bo) || parallelGateway(bo)) {
+          html += `<label class="field checkbox"><input type="checkbox" id="f-ebg-parallel" ${parallelGateway(bo) ? "checked" : ""}/> <span>${esc(tr("pnl.main.ebg.parallel"))}</span></label>
+            <p class="muted" style="font-size:12px">${tr("pnl.main.ebg.parallelHint")}</p>`;
+        }
+        html += `<p class="muted" style="font-size:12px">${tr(waitsForEveryMessage(bo) ? "pnl.main.ebg.parallelStartHint" : startsProcess(bo) ? "pnl.main.ebg.startHint" : "pnl.main.ebg.hint")}</p>`;
       } else if (bo.$type === "bpmn:EndEvent") {
         const msg = messageDefOf(bo);
         const sig = signalDefOf(bo);
@@ -12892,6 +12914,18 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
           modeler.get("modeling").updateProperties(element, { instantiate: febgInst.checked ? true : undefined });
         });
         show(element); // re-render: the gateway's text says which of the two it now is
+      });
+    }
+    // Whether the starting gateway waits for every message
+    // (ADR-draft-parallel-start-gateway). Exclusive is the default
+    // and is not written.
+    const febgPar = body.querySelector("#f-ebg-parallel");
+    if (febgPar) {
+      febgPar.addEventListener("change", () => {
+        savePreservingPanel(() => {
+          modeler.get("modeling").updateProperties(element, { eventGatewayType: febgPar.checked ? "Parallel" : undefined });
+        });
+        show(element);
       });
     }
     const fcallpid = body.querySelector("#f-call-processid");

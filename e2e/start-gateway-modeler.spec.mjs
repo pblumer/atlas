@@ -5,6 +5,11 @@
 // let the author set the mark, say what the events behind it have become, and the badge
 // has to stay on the forms a deploy refuses — and off the one it accepts.
 //
+// The same gateway may wait for every message instead of one event (eventGatewayType
+// Parallel, ADR-draft-parallel-start-gateway; clauses 10.6.6 and
+// 13.4.4): the panel offers that on a gateway that starts the process and says on the
+// message behind it what it has become.
+//
 // The harness model: GW has no incoming flow and leads to a message catch (M) and a
 // timer catch (T). S → GW2 → M2 is a gateway inside the flow. GW3 → M3 is a second
 // gateway without an incoming flow.
@@ -115,6 +120,53 @@ test("two starting gateways are both badged: a process has one", async ({ page }
   await expect(body(page)).not.toContainText("startet den Prozess");
 
   await page.evaluate(() => window.__mark("GW3", false));
+  await expect.poll(() => badges(page)).toEqual([]);
+  expect(page.__errors).toEqual([]);
+});
+
+const every = (page) => page.locator("#f-ebg-parallel");
+
+test("a starting gateway offers to wait for every message; the setting writes the Parallel type", async ({ page }) => {
+  // Not on offer before the gateway starts the process.
+  await open(page, "GW");
+  await expect(every(page)).toHaveCount(0);
+
+  await box(page).check();
+  await expect(every(page)).toBeVisible();
+  await expect(every(page)).not.toBeChecked();
+  await every(page).check();
+  const xml = await gatewayXML(page, "GW");
+  expect(xml).toContain('instantiate="true"');
+  expect(xml).toContain('eventGatewayType="Parallel"');
+  await expect(every(page)).toBeChecked();
+  await expect(body(page)).toContainText("wartet auf jede Nachricht");
+  // The form a deploy accepts carries no badge.
+  await expect.poll(() => badges(page)).toEqual([]);
+
+  // The message behind it says what it has become, and that it needs its key.
+  await open(page, "M");
+  await expect(body(page)).toContainText("erste ihrer Konversation");
+  await expect(body(page)).toContainText("Korrelationsschlüssel");
+
+  // Taken off again, the gateway is the exclusive start and the type is not written.
+  await open(page, "GW");
+  await every(page).uncheck();
+  expect(await gatewayXML(page, "GW")).not.toContain("eventGatewayType");
+  await expect(body(page)).not.toContainText("wartet auf jede Nachricht");
+  await open(page, "M");
+  await expect(body(page)).toContainText("erzeugt eine neue Instanz");
+  expect(page.__errors).toEqual([]);
+});
+
+test("the Parallel type on a gateway that does not start the process is badged and can be taken off", async ({ page }) => {
+  await page.evaluate(() => window.__type("GW2", "Parallel"));
+  await expect.poll(() => badges(page)).toEqual(["GW2"]);
+  await open(page, "GW2");
+  await expect(every(page)).toBeChecked();
+  // Taking it off a gateway inside the flow also takes the setting away.
+  await every(page).click();
+  await expect(every(page)).toHaveCount(0);
+  expect(await gatewayXML(page, "GW2")).not.toContain("eventGatewayType");
   await expect.poll(() => badges(page)).toEqual([]);
   expect(page.__errors).toEqual([]);
 });
