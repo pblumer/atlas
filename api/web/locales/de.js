@@ -3085,7 +3085,7 @@ export default {
   // The BPMN editor: elements the engine cannot run yet, the problems bar, the token
   // simulation's bar, and the marks drawn on the canvas.
   "bpmn.unsup.dataStore": "Datenspeicher werden noch nicht unterstützt",
-  "bpmn.unsup.eventGateway": "atlas führt ein ereignisbasiertes Gateway nur als exklusive verzögerte Auswahl in einer laufenden Instanz aus: Das erste Ereignis gewinnt, die anderen werden zurückgezogen. Ein instanziierendes oder paralleles ereignisbasiertes Gateway wird beim Deploy abgelehnt; um den Prozess mit einem von mehreren Ereignissen zu starten, verwende Nachrichten-, Timer- oder Signal-Start-Ereignisse",
+  "bpmn.unsup.eventGateway": "atlas führt ein ereignisbasiertes Gateway als exklusive Auswahl aus: in einer laufenden Instanz, oder als Start des Prozesses, wenn es als einziges Gateway des Prozesses «Startet den Prozess» trägt, keinen eingehenden Fluss hat und auf Prozessebene steht. Ein paralleles ereignisbasiertes Gateway und ein startendes in anderer Form — mit eingehendem Fluss, in einem Teilprozess oder als eines von mehreren — werden beim Deploy abgelehnt",
   "bpmn.unsup.conditionalStart": "Ein Bedingungs-Start-Ereignis läuft nur in einem Event-Subprozess: Bevor eine Instanz existiert, gibt es keine Variablen, die seine Bedingung lesen könnte. Verwende ein eintretendes Bedingungs-Zwischenereignis, ein Bedingungs-Grenzereignis oder einen Event-Subprozess, oder starte mit der Nachricht oder dem Timer, der die Bedingung beobachtet",
   "bpmn.prob.unsupBadge": "{reason} — entferne es, sonst läuft das Diagramm nicht",
   "bpmn.prob.error": "Fehler",
@@ -3791,6 +3791,7 @@ export default {
   // group's identity in data-group (pgroup.js), so <h3 data-group="General"> shows bpmn.group.general.
   "bpmn.group.process": "Prozess",
   "bpmn.group.activationCondition": "Aktivierungsbedingung (FEEL)",
+  "bpmn.group.processStart": "Prozessstart",
   "bpmn.group.conditionFeel": "Bedingung (FEEL)",
   "bpmn.group.behaviour": "Verhalten",
   "bpmn.group.startVariables": "Startvariablen",
@@ -5477,8 +5478,11 @@ export default {
   "pnl.main.flow.designHas": "Auf diesem Zweig ist eine FEEL-Bedingung gesetzt — bearbeite sie im Tab <b>Umsetzen</b>.",
   "pnl.main.flow.designSet": "Setze die FEEL-Bedingung dieses Zweigs im Tab <b>Umsetzen</b>.",
   "pnl.main.ice.timer": "Das Ereignis wartet und fährt dann fort (ADR-0054). <b>Dauer</b> wartet so lange (<b>PT30S</b>, <b>PT5M</b>, <b>P1DT2H</b>); <b>Datum &amp; Uhrzeit</b> wartet bis zu diesem Zeitpunkt. Ein eintretendes Ereignis feuert einmal, hat also keinen Zyklus.",
+  "pnl.main.ice.startTimer": "Dieses Ereignis <b>startet den Prozess</b>, weil es hinter einem startenden ereignisbasierten Gateway steht. Es feuert nach diesem Zeitplan ohne eingehendes Token, wie ein Timer-Start-Ereignis (ADR-0051): <b>Dauer</b> und <b>Datum &amp; Uhrzeit</b> feuern einmal — so lange nach dem Deploy oder zu diesem Zeitpunkt; <b>Zyklus</b> wiederholt sich (<b>R/PT1H</b>, <b>R3/P1D</b> oder ein Cron-Ausdruck).",
   "pnl.main.ice.msg": "Das Ereignis wartet, bis diese Nachricht mit passendem Korrelationsschlüssel veröffentlicht wird.",
+  "pnl.main.ice.startMsg": "Dieses Ereignis <b>startet den Prozess</b>, weil es hinter einem startenden ereignisbasierten Gateway steht: Jede veröffentlichte Nachricht mit diesem Namen erzeugt eine neue Instanz, wie bei einem Nachrichten-Start-Ereignis. Ein Korrelationsschlüssel entscheidet hier nicht, ob die Nachricht passt.",
   "pnl.main.ice.sig": "Das Ereignis wartet, bis ein Signal mit diesem Namen gesendet wird (von einem auslösenden Ereignis oder einem Signal-End-Ereignis, in dieser oder einer anderen Instanz).",
+  "pnl.main.ice.startSig": "Dieses Ereignis <b>startet den Prozess</b>, weil es hinter einem startenden ereignisbasierten Gateway steht: Jedes gesendete Signal mit diesem Namen erzeugt eine neue Instanz, wie bei einem Signal-Start-Ereignis.",
   "pnl.main.ice.link": "Das ist der Landepunkt eines <b>auslösenden Links</b> mit demselben Namen im selben Scope (ein Seitenverbinder). Es wartet nicht — ein über den Link ankommendes Token fliesst direkt weiter. Zeichne es ohne eingehenden Sequenzfluss.",
   "pnl.main.ice.cond": "Das Ereignis wartet, bis diese boolesche Bedingung über die Variablen der Instanz wahr wird — neu ausgewertet bei jeder Variablenänderung — und fährt dann fort. Gilt sie schon, wenn das Token ankommt, geht es direkt hindurch.",
   "pnl.main.ice.none": "Mach es über das Schraubenschlüssel-Symbol am Element zu einem eintretenden <b>Timer</b>-, <b>Nachrichten</b>-, <b>Signal</b>-, <b>Bedingungs</b>- oder <b>Link</b>-Zwischenereignis und konfiguriere es dann hier.",
@@ -5518,6 +5522,9 @@ export default {
   "pnl.main.start.formHint": "Wird gezeigt, bevor der Prozess startet — in der Ansicht <b>Start</b> der Tasks-App —, und seine Daten werden zu den Startvariablen der Instanz. <b>＋ Neues Formular</b> legt eines an; bei der Rückkehr zum Entwurf wird es mit diesem Start-Ereignis verknüpft.",
   "pnl.main.start.plain": "Ein einfaches Start-Ereignis beginnt eine Instanz direkt. Mach es über das Schraubenschlüssel-Symbol am Element stattdessen zu einem <b>Timer</b>-, <b>Nachrichten</b>- oder <b>Signal</b>-Start-Ereignis.",
   "pnl.main.ebg.hint": "Ein <b>ereignisbasiertes Gateway</b> ist eine <b>verzögerte Wahl</b>: Wird es erreicht, werden die eintretenden Ereignisse aller Zweige gleichzeitig scharf geschaltet (jeder ausgehende Fluss muss zu einem eintretenden <b>Nachrichten</b>-, <b>Timer</b>- oder <b>Signal</b>-Zwischenereignis führen), und der Zweig, dessen Ereignis <b>zuerst</b> feuert, wird genommen — die anderen werden abgebrochen. Der klassische Fall ist eine Anfrage mit Zeitlimit (ein Nachrichten-Catch im Wettlauf mit einem Timer-Catch).",
+  "pnl.main.ebg.instantiate": "Startet den Prozess",
+  "pnl.main.ebg.instantiateHint": "Ein ereignisbasiertes Gateway <b>ohne eingehenden Fluss</b> auf Prozessebene kann den Prozess starten (BPMN: <code>instantiate</code>). Das Ereignis, das eintritt, erzeugt eine Instanz; pro Prozess ist ein solches Gateway möglich.",
+  "pnl.main.ebg.startHint": "Dieses Gateway <b>startet den Prozess</b>: Jedes eintretende <b>Nachrichten</b>-, <b>Timer</b>- oder <b>Signal</b>-Zwischenereignis, zu dem es führt, ist ein Start des Prozesses. Das Ereignis, das eintritt, erzeugt eine neue Instanz, die bei diesem Ereignis beginnt; auf die anderen Ereignisse wartet in dieser Instanz nichts. Tritt später wieder eines ein, entsteht eine weitere Instanz. Von Hand lässt sich der Prozess nur starten, wenn er daneben ein Start-Ereignis ohne Auslöser hat oder das Gateway zu genau einem Ereignis führt.",
   "pnl.main.end.msg": "Erreicht der Ablauf dieses End-Ereignis, wird die Nachricht veröffentlicht; jede Instanz, die mit passendem Korrelationsschlüssel darauf wartet, fährt fort. Danach endet die Instanz.",
   "pnl.main.end.sig": "Erreicht der Ablauf dieses End-Ereignis, wird das Signal an jedes Ereignis gesendet, das auf diesen Signalnamen wartet, über alle Instanzen hinweg. Danach endet die Instanz.",
   "pnl.main.end.err": "Erreicht der Ablauf dieses End-Ereignis, wird der Fehler ausgelöst; er bricht seinen Scope ab und steigt bis zum nächsten passenden Fehler-Grenzereignis oder Fehler-Event-Subprozess auf. Nicht abgefangen erzeugt er einen Incident.",

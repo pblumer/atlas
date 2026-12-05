@@ -1,0 +1,17 @@
+{
+  "completed": true,
+  "activities": [
+    "by_schedule",
+    "end_schedule",
+    "note_schedule"
+  ],
+  "path": [
+    "by_schedule",
+    "note_schedule",
+    "end_schedule"
+  ],
+  "variables": {
+    "startedBy": "schedule"
+  },
+  "dataObjects": []
+}

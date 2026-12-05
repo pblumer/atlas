@@ -1847,6 +1847,7 @@ type CompiledProcess struct {
 	conditionalStarts   []int32              // process-level start nodes that carried a conditional event definition; read by stage 5 only
 	defaultDeclarations []defaultDeclaration // which gateway declared which flow its default; read by stage 5 only (ADR-0547)
 	eventGatewayKinds   []eventGatewayKind   // event-based gateways of a kind atlas does not run; read by stage 5 only
+	startGateways       []int32              // event-based gateways that start the process; their targets are start events
 	invalidWizards      []int32              // subprocess nodes whose atlas:wizard named no kind; read by stage 5 only (ADR-0449)
 	invalidAnsweredBy   []int32              // user task nodes whose atlas:answeredBy named no way; read by stage 5 only
 	answerTasks         map[int32]int32      // mail task node → interned BPMN id of the task answered by its link
@@ -3029,6 +3030,20 @@ func (p *CompiledProcess) ConnectorTaskOf(id int32) (*ConnectorTaskDetail, error
 // or, for a process without one, the activities its implicit start event begins at
 // (ImplicitStart).
 func (p *CompiledProcess) StartEvents() []int32 { return p.startEvents }
+
+// StartGateway reports whether the event-based gateway id starts the process: it is
+// marked instantiate="true", has no incoming flow, and the catch events it leads to are
+// the process's start events of their kind. No token ever enters such a gateway — the
+// event that occurs creates the instance at that event
+// (ADR-draft-instantiating-event-gateway).
+func (p *CompiledProcess) StartGateway(id int32) bool {
+	for _, g := range p.startGateways {
+		if g == id {
+			return true
+		}
+	}
+	return false
+}
 
 // ImplicitStart reports whether the process has no start event and starts at its
 // activities without an incoming sequence flow instead (BPMN 2.0.2 clause 10.5.2;

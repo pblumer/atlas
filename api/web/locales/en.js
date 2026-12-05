@@ -3024,7 +3024,7 @@ export default {
   // The BPMN editor: elements the engine cannot run yet, the problems bar, the token
   // simulation's bar, and the marks drawn on the canvas.
   "bpmn.unsup.dataStore": "Data stores aren't supported yet",
-  "bpmn.unsup.eventGateway": "atlas runs an event-based gateway only as the exclusive deferred choice inside a running instance: the first event wins and the others are withdrawn. An instantiating or parallel event gateway is refused at deploy; to start the process on any of several events, use message, timer or signal start events",
+  "bpmn.unsup.eventGateway": "atlas runs an event-based gateway as the exclusive choice: inside a running instance, or as the start of the process when it is the only gateway of the process marked \"Starts the process\", has no incoming flow and stands at the process level. A parallel event-based gateway, and a starting one in any other form — with an incoming flow, inside a sub-process, or as one of several — are refused at deploy",
   "bpmn.unsup.conditionalStart": "A conditional start event runs only inside an event subprocess: before an instance exists there are no variables for its condition to read. Use a conditional catch, boundary event or event subprocess, or start with the message or timer that observes the condition",
   "bpmn.prob.unsupBadge": "{reason} — remove it or the diagram won't run",
   "bpmn.prob.error": "Error",
@@ -3730,6 +3730,7 @@ export default {
   // group's identity in data-group (pgroup.js), so <h3 data-group="General"> shows bpmn.group.general.
   "bpmn.group.process": "Process",
   "bpmn.group.activationCondition": "Activation condition (FEEL)",
+  "bpmn.group.processStart": "Process start",
   "bpmn.group.conditionFeel": "Condition (FEEL)",
   "bpmn.group.behaviour": "Behaviour",
   "bpmn.group.startVariables": "Start variables",
@@ -5416,8 +5417,11 @@ export default {
   "pnl.main.flow.designHas": "A FEEL condition is set on this branch — edit it in the <b>Implement</b> tab.",
   "pnl.main.flow.designSet": "Set this branch's FEEL condition in the <b>Implement</b> tab.",
   "pnl.main.ice.timer": "The event waits, then continues (ADR-0054). <b>Duration</b> waits that long (<b>PT30S</b>, <b>PT5M</b>, <b>P1DT2H</b>); <b>Date &amp; time</b> waits until that instant. A catch fires once, so it has no cycle.",
+  "pnl.main.ice.startTimer": "This event <b>starts the process</b>, because it stands behind an event-based gateway that does. It fires on this schedule with no incoming token, like a timer start event (ADR-0051): <b>Duration</b> and <b>Date &amp; time</b> fire once — that long after deploy, or at that instant; <b>Cycle</b> recurs (<b>R/PT1H</b>, <b>R3/P1D</b> or a cron expression).",
   "pnl.main.ice.msg": "The event waits until this message is published with a matching correlation key.",
+  "pnl.main.ice.startMsg": "This event <b>starts the process</b>, because it stands behind an event-based gateway that does: every published message with this name creates a new instance, as at a message start event. A correlation key does not decide here whether the message matches.",
   "pnl.main.ice.sig": "The event waits until a signal with this name is broadcast (by a throw or signal end event, in this or any other instance).",
+  "pnl.main.ice.startSig": "This event <b>starts the process</b>, because it stands behind an event-based gateway that does: every broadcast signal with this name creates a new instance, as at a signal start event.",
   "pnl.main.ice.link": "This is the landing point of a <b>link throw</b> with the same name in the same scope (an off-page connector). It does not wait — a token arriving via the link flows straight on. Draw it with no incoming sequence flow.",
   "pnl.main.ice.cond": "The event waits until this boolean condition over the instance's variables becomes true — re-evaluated on every variable change — then continues. If it already holds when the token arrives, it passes straight through.",
   "pnl.main.ice.none": "Use the wrench icon on the element to make this a <b>Timer</b>, <b>Message</b>, <b>Signal</b>, <b>Conditional</b>, or <b>Link</b> intermediate catch event, then configure it here.",
@@ -5457,6 +5461,9 @@ export default {
   "pnl.main.start.formHint": "Shown before the process starts — from the Tasks app's <b>Start</b> view — its data becomes the instance's start variables. <b>＋ New form</b> creates one; coming back to the draft links it to this start event.",
   "pnl.main.start.plain": "A plain start event begins an instance directly. Use the wrench icon on the element to make this a <b>Timer</b>, <b>Message</b>, or <b>Signal</b> start event instead.",
   "pnl.main.ebg.hint": "An <b>event-based gateway</b> is a <b>deferred choice</b>: reaching it arms every branch's catch event at once (each outgoing flow must lead to a <b>message</b>, <b>timer</b>, or <b>signal</b> intermediate catch event), and the branch whose event fires <b>first</b> is taken — the others are cancelled. The classic use is a request with a timeout (a message catch raced against a timer catch).",
+  "pnl.main.ebg.instantiate": "Starts the process",
+  "pnl.main.ebg.instantiateHint": "An event-based gateway <b>without an incoming flow</b> at the process level can start the process (BPMN: <code>instantiate</code>). The event that occurs creates an instance; a process can have one such gateway.",
+  "pnl.main.ebg.startHint": "This gateway <b>starts the process</b>: every <b>message</b>, <b>timer</b> or <b>signal</b> intermediate catch event it leads to is a start of the process. The event that occurs creates a new instance, which begins at that event; nothing in that instance waits for the other events. When one occurs again later, another instance is created. The process can be started by hand only if it also has a start event without a trigger, or the gateway leads to exactly one event.",
   "pnl.main.end.msg": "On reaching this end event the message is published; any instance waiting on it with a matching correlation key continues. The instance then ends.",
   "pnl.main.end.sig": "On reaching this end event the signal is broadcast to every event waiting on that signal name, across all instances. The instance then ends.",
   "pnl.main.end.err": "On reaching this end event the error is thrown, aborting its scope and propagating up to the nearest matching error boundary or error event subprocess. Uncaught, it raises an incident.",

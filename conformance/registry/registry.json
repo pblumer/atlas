@@ -202,18 +202,25 @@
       "conformanceClass": "process-execution",
       "clause": "13.4",
       "applicability": "required",
-      "implementation": "unsupported",
-      "verification": "package-tested",
+      "implementation": "partial",
+      "verification": "sample-tested",
       "sourceRefs": [
+        "compiler/scope_compile.go",
         "compiler/validation.go",
         "compiler/process.go"
       ],
       "testRefs": [
-        "compiler/eventgateway_instantiate_test.go:TestParseRefusesAnEventGatewayAtlasDoesNotRun",
+        "compiler/eventgateway_start_test.go:TestStartGatewayMakesItsEventsStartEvents",
+        "compiler/eventgateway_start_test.go:TestStartGatewayRefusals",
+        "engine/start_gateway_test.go:TestStartGatewayEachEventCreatesAnInstanceAtThatEvent",
+        "engine/start_gateway_test.go:TestStartGatewayInstanceRecovers",
         "conformance/normative_oracles_test.go:TestCON2UnsupportedVariantsHaveExactDiagnostics"
       ],
-      "scenarioIds": [],
-      "limitations": "Refused at deploy with rule `event-gateway.kind` on the gateway (`instantiate=\"true\"`); no instantiating event gateway runs. CON6 candidate.",
+      "scenarioIds": [
+        "event-gateway-start-message",
+        "event-gateway-start-timer"
+      ],
+      "limitations": "Runs for one gateway at the process level without an incoming flow, leading to message, timer or signal catch events: the event that occurs creates the instance at that event (ADR-draft-instantiating-event-gateway). Refused at deploy: several such gateways in one process (clause 10.5.6 then needs correlation across the groups), a receive task or a conditional event as target, a marked gateway that has an incoming flow or sits in a sub-process (rule `event-gateway.kind` or `event-gateway.invalid-target`). The Parallel form is FLOW-08.",
       "reviewState": "provisional"
     },
     {

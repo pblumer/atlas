@@ -192,13 +192,15 @@ const (
 	RuleConditionalStart = "start.conditional"
 
 	// RuleEventGatewayKind marks an event-based gateway of a kind atlas does not run:
-	// instantiate="true", which makes the gateway start the instance, or
 	// eventGatewayType="Parallel", which makes it wait for every event rather than the
-	// first. atlas runs the exclusive deferred choice inside a running instance
-	// (ADR-0110) and used to run these as that, so the model deployed and did something
-	// other than its diagram says. A deploy refuses it; a definition already deployed
-	// with one is brought back on reload and keeps the behaviour it had (ADR-0177,
-	// ADR-0393, #804).
+	// first, or instantiate="true" in a form that cannot start the process — with an
+	// incoming flow, inside a sub-process, or as one of several. atlas runs the
+	// exclusive deferred choice inside a running instance (ADR-0110) and, for one
+	// gateway without an incoming flow at the process level, at the process's start
+	// (ADR-draft-instantiating-event-gateway). It used to run every marked gateway as
+	// the in-instance choice, so the model deployed and did something other than its
+	// diagram says. A deploy refuses it; a definition already deployed with one is
+	// brought back on reload and keeps the behaviour it had (ADR-0177, ADR-0393, #804).
 	RuleEventGatewayKind = "event-gateway.kind"
 
 	// The wizard rules (ADR-0449). A wizard is an embedded subprocess marked
@@ -796,6 +798,11 @@ func checkReachability(cp *CompiledProcess) []Problem {
 	for _, s := range cp.startEvents {
 		push(s)
 	}
+	// An event-based gateway that starts the process has no incoming flow by
+	// definition; it is the head of the events it chooses between, not dead code.
+	for _, g := range cp.startGateways {
+		push(g)
+	}
 	// An event subprocess is reached via its start event's trigger, not by a token
 	// flowing in, so seed each event-subprocess container as a reachability root — the
 	// subprocess case below then reaches its inner nodes (ADR-0082).
@@ -873,7 +880,9 @@ func checkGateways(cp *CompiledProcess) []Problem {
 			ps = append(ps, problem(cp, int32(id), SeverityError, RuleGatewayNoOutgoing,
 				fmt.Sprintf("%s has no outgoing sequence flow", describeNode(cp, int32(id)))))
 		}
-		if n.IncomingCount == 0 {
+		// The one gateway BPMN gives no incoming flow is the event-based gateway that
+		// starts the process (clause 10.5.6).
+		if n.IncomingCount == 0 && !cp.StartGateway(int32(id)) {
 			ps = append(ps, problem(cp, int32(id), SeverityError, RuleGatewayNoIncoming,
 				fmt.Sprintf("%s has no incoming sequence flow", describeNode(cp, int32(id)))))
 		}
@@ -894,10 +903,29 @@ func checkGateways(cp *CompiledProcess) []Problem {
 // still reloads, unchanged, with the problem reported (ADR-0177).
 func checkEventFlowEnds(cp *CompiledProcess) []Problem {
 	var ps []Problem
+	// A catch event behind an event-based gateway that starts the process is a start
+	// event with one incoming flow: the gateway's. No token travels it — it says which
+	// events the gateway chooses between. Any further flow into the event is refused
+	// like one into any start event (clause 10.6.6: the targets of an event gateway
+	// have no additional incoming flow).
+	var fromStartGateway map[int32]int32
+	for _, g := range cp.startGateways {
+		for _, fid := range cp.Outgoing(g) {
+			if fromStartGateway == nil {
+				fromStartGateway = map[int32]int32{}
+			}
+			fromStartGateway[cp.Flow(fid).Target]++
+		}
+	}
 	for i := range cp.nodes {
 		id := int32(i)
 		n := &cp.nodes[i]
 		switch {
+		case isStartEvent(n.Type) && fromStartGateway[id] > 0:
+			if n.IncomingCount > fromStartGateway[id] {
+				ps = append(ps, problem(cp, id, SeverityError, RuleStartIncomingFlow,
+					fmt.Sprintf("%s starts the process through an event-based gateway and is also the target of another sequence flow; the event creates the instance and cannot be waited at again — put a second catch event on that path instead", describeNode(cp, id))))
+			}
 		case isStartEvent(n.Type) && n.IncomingCount > 0:
 			ps = append(ps, problem(cp, id, SeverityError, RuleStartIncomingFlow,
 				fmt.Sprintf("%s is the target of a sequence flow; a start event has no incoming flow — route the flow to the element after the start event instead", describeNode(cp, id))))
@@ -1106,6 +1134,20 @@ func isEndEventType(t BpmnType) bool {
 // runtime would arm nothing on that branch and the token would deadlock.
 func checkEventGatewayTargets(cp *CompiledProcess, id int32) []Problem {
 	var ps []Problem
+	if cp.StartGateway(id) {
+		// The message, timer and signal catch events such a gateway leads to were
+		// registered as start events; anything else it leads to cannot start a process.
+		for _, fid := range cp.Outgoing(id) {
+			target := cp.Flow(fid).Target
+			switch cp.nodes[target].Type {
+			case TypeMessageStartEvent, TypeTimerStartEvent, TypeSignalStartEvent:
+			default:
+				ps = append(ps, problem(cp, id, SeverityError, RuleEventGatewayTarget,
+					fmt.Sprintf("%s starts the process and targets %s, which is not a message/timer/signal intermediate catch event — atlas starts a process on a message, a timer or a signal", describeNode(cp, id), describeNode(cp, target))))
+			}
+		}
+		return ps
+	}
 	for _, fid := range cp.Outgoing(id) {
 		target := cp.Flow(fid).Target
 		if !isCatchEvent(cp.nodes[target].Type) {
@@ -1342,19 +1384,36 @@ func checkConditionalStarts(cp *CompiledProcess) []Problem {
 // (RuleEventGatewayKind). The compile keeps it as the exclusive choice it has always
 // run as, and records what it was marked as, so this check can say so at deploy while
 // a reload still brings the definition back unchanged.
+//
+// A gateway marked instantiate="true" that the compile took as the process's start is
+// not in the list (ADR-draft-instantiating-event-gateway). One that is here and is not
+// Parallel missed a condition of that form, and the message names which.
 func checkEventGatewayKinds(cp *CompiledProcess) []Problem {
 	var ps []Problem
 	for _, k := range cp.eventGatewayKinds {
-		var marked []string
-		if k.Instantiate {
-			marked = append(marked, `instantiate="true", which would start the instance`)
+		n := &cp.nodes[k.Node]
+		switch {
+		case k.Parallel:
+			marked := `eventGatewayType="Parallel", which would wait for every event`
+			if k.Instantiate {
+				marked = `instantiate="true" and ` + marked
+			}
+			ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
+				fmt.Sprintf("%s is marked %s; atlas runs an event-based gateway only as the exclusive choice, where the first event wins and the others are withdrawn. Remove the eventGatewayType attribute",
+					describeNode(cp, k.Node), marked)))
+		case n.FlowScope != -1:
+			ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
+				fmt.Sprintf(`%s is marked instantiate="true" inside a sub-process; only a process is instantiated, so the gateway can start one only at the process level. Remove the attribute, or move the gateway out of the sub-process`,
+					describeNode(cp, k.Node))))
+		case n.IncomingCount > 0:
+			ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
+				fmt.Sprintf(`%s is marked instantiate="true" and has an incoming sequence flow; a gateway that starts the process has none, and one inside the flow does not start anything. Remove the attribute or the incoming flow`,
+					describeNode(cp, k.Node))))
+		default:
+			ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
+				fmt.Sprintf(`%s is one of several event-based gateways marked instantiate="true"; BPMN then waits for one event of each gateway and finds the instance by correlation, which atlas does not do at a process start. Keep one such gateway and let it lead to every event that may start the process`,
+					describeNode(cp, k.Node))))
 		}
-		if k.Parallel {
-			marked = append(marked, `eventGatewayType="Parallel", which would wait for every event`)
-		}
-		ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
-			fmt.Sprintf("%s is marked %s; atlas runs an event-based gateway only as the exclusive deferred choice inside a running instance, where the first event wins and the others are withdrawn. Remove the attribute, or to start the process on any of several events use message, timer or signal start events",
-				describeNode(cp, k.Node), strings.Join(marked, " and "))))
 	}
 	return ps
 }

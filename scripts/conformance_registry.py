@@ -24,7 +24,7 @@ LEGALITY = {"None": "10000011", "Message": "11111111", "Timer": "11111100",
             "Compensation": "01001011", "Conditional": "11111100", "Link": "00010010",
             "Signal": "11111111", "Terminate": "00000001", "Multiple": "11111111",
             "Parallel Multiple": "11111100"}
-UNSUPPORTED = {"FLOW-08", "FLOW-09", "ACT-12", "EVT-05"}
+UNSUPPORTED = {"FLOW-08", "ACT-12", "EVT-05"}
 IMPL = {"implemented", "partial", "unsupported", "unknown"}
 VERIFY = {"sample-tested", "package-tested", "unverified"}
 CLASSES = {"process-execution", "process-import", "process-modeling", "choreography-modeling", "bpel-execution"}
@@ -101,6 +101,8 @@ def validate(data: dict) -> None:
     for ident in UNSUPPORTED:
         need(by_id[ident]["implementation"] == "unsupported", f"{ident}: known gap silently marked supported")
     need(by_id["EVT-09"]["implementation"] == "partial", "intermediate timeCycle cannot be claimed fully implemented")
+    need(by_id["FLOW-09"]["implementation"] == "partial",
+         "an instantiating event-based gateway runs in one form only and cannot be claimed fully implemented")
     need(by_id["ACT-01"]["applicability"] == "non-operational", "`13.1 Manual/Abstract Task exemption lost")
     need(by_id["MODEL-07"]["conformanceClass"] == "bpel-execution", "BPEL is a separate conformance class")
 

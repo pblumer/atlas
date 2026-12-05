@@ -56,6 +56,7 @@ var Features = []Feature{
 	{"boundary-timer-interrupting", "Interrupting boundary timer event", nil},
 	{"boundary-message-noninterrupting", "Non-interrupting boundary message event", nil},
 	{"event-based-gateway", "Event-based gateway (deferred choice)", []string{"WCP-16"}},
+	{"event-gateway-start", "Event-based gateway that starts the process (instantiate)", nil},
 	{"message-start", "Message start event", nil},
 	{"timer-start", "Timer start event", nil},
 	{"incident", "Job failure raises an incident; resolve resumes it", nil},
@@ -123,6 +124,13 @@ var Scenarios = []Scenario{
 		Driver: []Step{Publish("go", "")}},
 	{Name: "event-gateway-timer", Model: "event-based-gateway.bpmn", Features: []string{"event-based-gateway"},
 		Driver: []Step{Wait(31 * time.Second)}},
+
+	// Event-based gateway at the process start (instantiate="true"): one model, two
+	// births — the event that occurs creates the instance at that event.
+	{Name: "event-gateway-start-message", Model: "event-gateway-start.bpmn", Features: []string{"event-gateway-start"},
+		Start: MessageStart("request-arrived", "")},
+	{Name: "event-gateway-start-timer", Model: "event-gateway-start.bpmn", Features: []string{"event-gateway-start"},
+		Start: TimerStart(31 * time.Second)},
 
 	// Start events: the instance is born from a trigger, not CreateInstance.
 	{Name: "message-start", Model: "message-start.bpmn", Features: []string{"message-start"},

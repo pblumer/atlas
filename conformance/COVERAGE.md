@@ -1,6 +1,6 @@
 # Registered BPMN scenario coverage (not OMG conformance)
 
-**Scope:** 34 registered features and 9 registered workflow patterns only. This report is not a BPMN 2.0.2 normative completeness or certification claim. See [normative candidate evidence](NORMATIVE_COVERAGE.md).
+**Scope:** 35 registered features and 9 registered workflow patterns only. This report is not a BPMN 2.0.2 normative completeness or certification claim. See [normative candidate evidence](NORMATIVE_COVERAGE.md).
 
 Generated from the register in `scenario.go` by `go test ./conformance -update`. Do not edit by hand.
 
@@ -21,6 +21,7 @@ Generated from the register in `scenario.go` by `go test ./conformance -update`.
 | Interrupting boundary timer event | — | boundary-timer-interrupting | ✅ |
 | Non-interrupting boundary message event | — | boundary-message-noninterrupting | ✅ |
 | Event-based gateway (deferred choice) | WCP-16 | event-gateway-message, event-gateway-timer | ✅ |
+| Event-based gateway that starts the process (instantiate) | — | event-gateway-start-message, event-gateway-start-timer | ✅ |
 | Message start event | — | message-start | ✅ |
 | Timer start event | — | timer-start | ✅ |
 | Job failure raises an incident; resolve resumes it | — | incident | ✅ |
