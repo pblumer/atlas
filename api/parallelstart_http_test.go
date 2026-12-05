@@ -8,7 +8,7 @@ import (
 
 // A process started through a Parallel event-based gateway (BPMN 2.0.2 clauses 10.6.6
 // and 13.4.4): both messages have to arrive, the first of a conversation creating the
-// instance (ADR-draft-parallel-start-gateway).
+// instance (ADR-0577).
 const parallelStartHTTPBPMN = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
              xmlns:zeebe="http://camunda.org/schema/zeebe/1.0">
   <message id="m_order" name="fulfil.order"><extensionElements><zeebe:subscription correlationKey="= orderId"/></extensionElements></message>

@@ -17,7 +17,7 @@ import (
 // 2.0.2 clause 10.6.6, Figure 10.119): both messages have to arrive, in either order,
 // the first one creating the instance. Each is followed by a user task, so a test can
 // see which of the two has occurred in an instance
-// (ADR-draft-parallel-start-gateway).
+// (ADR-0577).
 const parallelStartXML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
                   xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="defs">

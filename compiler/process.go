@@ -2313,7 +2313,7 @@ type MessageStartEvent struct {
 	// Parallel marks an event behind a Parallel starting gateway: it starts an
 	// instance only for a correlation key that has none, an empty key included, and
 	// the instance waits for the gateway's other events
-	// (ADR-draft-parallel-start-gateway).
+	// (ADR-0577).
 	Parallel bool
 }
 
@@ -3056,7 +3056,7 @@ func (p *CompiledProcess) StartGateway(id int32) bool {
 // ParallelStartGateway reports whether the event-based gateway id starts the process
 // and is of the Parallel kind: every message behind it has to occur, the first one
 // creating the instance (BPMN 2.0.2 clauses 10.6.6 and 13.4.4;
-// ADR-draft-parallel-start-gateway).
+// ADR-0577).
 func (p *CompiledProcess) ParallelStartGateway(id int32) bool {
 	return p.parallelStartGate && p.StartGateway(id)
 }
@@ -3082,7 +3082,7 @@ func (p *CompiledProcess) ParallelStart(id int32) bool {
 // catch event always waits. A message start event behind a Parallel starting gateway
 // waits in an instance that another event of the gateway created; it is compiled as a
 // start event, so its message is in the start table rather than the catch table
-// (ADR-draft-parallel-start-gateway).
+// (ADR-0577).
 func (p *CompiledProcess) MessageWait(id int32) *MessageDetail {
 	n := &p.nodes[id]
 	switch n.Type {

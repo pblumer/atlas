@@ -336,7 +336,7 @@ func activateInstance(c *ProcessingContext, piKey uint64, seed instanceSeed) {
 	// this instance has, and is seeded like any start event; each of the others is a
 	// wait the instance opens now, in the batch that creates it, so that a message
 	// following the first one at once finds it
-	// (ADR-draft-parallel-start-gateway).
+	// (ADR-0577).
 	parallelTrigger := parallelStartTrigger(cp, &seed)
 	for _, startID := range startElementsFor(cp, seed.StartElements) {
 		if cp.ParallelStart(startID) {
@@ -377,7 +377,7 @@ func activateInstance(c *ProcessingContext, piKey uint64, seed instanceSeed) {
 
 // parallelStartTrigger is the event of a Parallel starting gateway that created the
 // instance being seeded, or -1 when none did
-// (ADR-draft-parallel-start-gateway). A creation names it as the
+// (ADR-0577). A creation names it as the
 // one element it starts at. A fork names elements too, but they are where the
 // instance it continues was waiting, so none of them is a trigger: an event of the
 // gateway among them is one that had not occurred yet, and it goes on waiting.
@@ -392,7 +392,7 @@ func parallelStartTrigger(cp *compiler.CompiledProcess, seed *instanceSeed) int3
 // activateParallelStart activates one event of a Parallel starting gateway in a new
 // instance (BPMN 2.0.2 clause 13.4.4: "After the first trigger instantiates the
 // Process, the remaining Message triggers will be a part of the Process instance that
-// is already active"; ADR-draft-parallel-start-gateway).
+// is already active"; ADR-0577).
 //
 // The element is compiled as a message start event, because it may be the one that
 // creates an instance. as says what it is in this one: the start event it is compiled
@@ -2978,7 +2978,7 @@ func (messageCatchEventBehavior) OnActivated(c *ProcessingContext, key uint64, e
 		// conversation's key: the one the message that created it carried. The event's
 		// own expression reads the key from its message's payload, which is not here
 		// yet, so it is not evaluated over the instance's variables
-		// (ADR-draft-parallel-start-gateway).
+		// (ADR-0577).
 		if pi := c.GetProcessInstance(ei.ProcessInstanceKey); pi != nil {
 			correlationKey = pi.CorrelationKey
 		}
@@ -3135,7 +3135,7 @@ func evalOverPayload(e *expr.Compiled, vars []model.VariableValue) (expr.Value, 
 // event behind a Parallel starting gateway it is the key of the conversation, and a
 // payload that gives the expression no value names none: null is "", where an ordinary
 // message start records the null it read as the text "null"
-// (ADR-draft-parallel-start-gateway).
+// (ADR-0577).
 func startKeyFor(ref *messageStartRef, vars []model.VariableValue) string {
 	if !ref.parallel {
 		return evalStartCorrelationKey(ref.correlationKey, vars)
@@ -3323,7 +3323,7 @@ func correlateMessage(c *ProcessingContext, name, correlationKey string, vars []
 		if ref.parallel {
 			// An event behind a Parallel starting gateway is one message of a
 			// conversation, and the key is what tells one conversation from another
-			// (ADR-draft-parallel-start-gateway). A message whose payload gives the key
+			// (ADR-0577). A message whose payload gives the key
 			// no value belongs to none that could be found again, so it starts nothing.
 			startKey := startKeyFor(&ref, vars)
 			if startKey == "" {
@@ -3415,7 +3415,7 @@ func correlateMessage(c *ProcessingContext, name, correlationKey string, vars []
 
 // conversation names one run of a Parallel starting gateway's group of events: the
 // process, by its BPMN id and so across its versions, and the key the first message
-// carried (ADR-draft-parallel-start-gateway).
+// carried (ADR-0577).
 type conversation struct {
 	process string
 	key     string
@@ -3461,7 +3461,7 @@ func conversationsAmong(c *ProcessingContext, matches []subscriptionMatch, key s
 // deliverToConversation delivers a message to the instance of a Parallel starting
 // gateway's conversation that waits for it, found by the key the event reads from the
 // payload rather than by the one the publisher named
-// (ADR-draft-parallel-start-gateway). The instance may be of any version of the
+// (ADR-0577). The instance may be of any version of the
 // process: a conversation that began before a redeployment goes on in the version it
 // began in. It reports how many waits it reached: none when the event has already
 // occurred in that conversation, or when there is none.

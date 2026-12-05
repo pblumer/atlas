@@ -438,7 +438,7 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   catch does not. The "atlas does not run this" badge is absent from the accepted form and
   present on a marked gateway with an incoming flow (where the panel lets the mark be taken
   off) and on each of two starting gateways. A gateway that starts the process also offers
-  *Wait for every message* (ADR-draft-parallel-start-gateway):
+  *Wait for every message* (ADR-0577):
   ticking it writes `eventGatewayType="Parallel"`, the gateway and the message behind it say
   what they have become, unticking removes the attribute, and the Parallel type on a gateway
   inside the flow is badged and can be taken off there.

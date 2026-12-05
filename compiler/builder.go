@@ -1142,7 +1142,7 @@ func (b *Builder) markEventGatewayKind(id int32, instantiate, parallel bool) {
 //
 // parallel says the gateway is of the Parallel kind: every event behind it has to
 // occur, the first one creating the instance
-// (ADR-draft-parallel-start-gateway).
+// (ADR-0577).
 func (b *Builder) markStartGateway(id int32, parallel bool) {
 	b.startGateways = append(b.startGateways, id)
 	b.parallelStartGate = b.parallelStartGate || parallel
@@ -1150,7 +1150,7 @@ func (b *Builder) markStartGateway(id int32, parallel bool) {
 
 // markParallelStart records the message start event id as one of the events behind a
 // Parallel starting gateway: the group an instance created by one of them waits for
-// (ADR-draft-parallel-start-gateway).
+// (ADR-0577).
 func (b *Builder) markParallelStart(id int32) {
 	b.parallelStarts = append(b.parallelStarts, id)
 }

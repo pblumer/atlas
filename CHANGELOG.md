@@ -27,7 +27,7 @@ _Changed_ / _Removed_ for each version.
   setting **Wait for every message** on a gateway that starts the process. Refused at deploy:
   the Parallel type on a gateway that does not start the process, anything but message events
   behind it, a message without a correlation key, and fewer than two events. A create by hand
-  is refused for a process that only such a gateway starts (ADR-draft-parallel-start-gateway).
+  is refused for a process that only such a gateway starts (ADR-0577).
 - **An event-based gateway can start the process.** A gateway without an incoming flow, marked
   as starting the process (BPMN `instantiate="true"`, clause 10.6.6), now deploys and runs: each
   message, timer or signal catch event it leads to is a start of the process. The event that

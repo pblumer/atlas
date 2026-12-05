@@ -127,7 +127,7 @@ classes, and the class is visible from where the feature lives:
   silently differ from the notation. The event-based gateway is the worked example: the
   instantiating one runs in one form (ADR-0576), the parallel one runs as the start of a
   process that waits for every message of one conversation
-  (ADR-draft-parallel-start-gateway), and every other form of
+  (ADR-0577), and every other form of
   either parses and is refused by the compiler with rule `event-gateway.kind` on the
   gateway.
 - **Compatibility extension** — an adopted vendor extension, in that vendor's namespace.

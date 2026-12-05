@@ -1,4 +1,4 @@
-# ADR-DRAFT: A Parallel event-based gateway starts the process and waits for every message
+# ADR-0577: A Parallel event-based gateway starts the process and waits for every message
 
 - **Status:** Accepted
 - **Implementation:** Landed

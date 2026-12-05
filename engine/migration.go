@@ -186,7 +186,7 @@ func ValidateMigration(from, to *compiler.CompiledProcess, live []MigrationEleme
 func waitName(cp *compiler.CompiledProcess, id int32) (string, bool) {
 	// MessageWait also answers for an event behind a Parallel starting gateway, which
 	// waits in an instance another of the gateway's events created
-	// (ADR-draft-parallel-start-gateway).
+	// (ADR-0577).
 	if cp.Node(id).Type == compiler.TypeMessageCatchEvent || cp.ParallelStart(id) {
 		return cp.MessageWait(id).MessageName, true
 	}

@@ -664,6 +664,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0574](0574-activity-conditional-flows.md) | An activity evaluates the conditions on its outgoing flows | Accepted | Landed |
 | [0575](0575-implicit-start.md) | A process or sub-process without a start event starts at its activities without an incoming flow | Accepted | Landed |
 | [0576](0576-instantiating-event-gateway.md) | An event-based gateway without an incoming flow starts the process | Accepted | Landed |
+| [0577](0577-parallel-start-gateway.md) | A Parallel event-based gateway starts the process and waits for every message | Accepted | Landed |
 
 ## The two states of a record
 

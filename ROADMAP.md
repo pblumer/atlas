@@ -955,7 +955,7 @@ Making processes wait, react, and time out.
   `eventGatewayType="Parallel"` waits for every message behind it: the first message of a
   conversation creates the instance, in the batch that processes it, and the others are
   delivered into that instance, found by the correlation key each reads from its payload
-  (ADR-draft-parallel-start-gateway). A gateway marked
+  (ADR-0577). A gateway marked
   `eventGatewayType="Parallel"` that does not start the process, or marked `instantiate="true"`
   in any other form, is refused at deploy (stage-5 rule `event-gateway.kind`, #804) instead of
   running as the exclusive choice, and the Modeler flags it while it is drawn; a definition

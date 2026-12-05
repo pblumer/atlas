@@ -9,7 +9,7 @@ import (
 // 2.0.2 clause 10.6.6, Figure 10.119): the gateway has no incoming flow and is marked
 // instantiate="true" eventGatewayType="Parallel"; both messages behind it have to
 // arrive, the first one creating the instance, and they find each other by the order
-// id each carries (ADR-draft-parallel-start-gateway).
+// id each carries (ADR-0577).
 const parallelStartBPMN = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
                   xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="defs">

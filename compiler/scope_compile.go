@@ -118,7 +118,7 @@ func registerScope(
 	// what several alternative start events do, so the targets are registered as the
 	// start events of their kind further down (ADR-0576). Of the Parallel kind it makes
 	// them the messages of one conversation, all of which the instance waits for
-	// (ADR-draft-parallel-start-gateway).
+	// (ADR-0577).
 	startGateways, startTargets, parallelStart := startGatewayTargets(b, c)
 	for _, s := range c.StartEvents {
 		if s.Message != nil {
@@ -986,7 +986,7 @@ func registerScope(
 // parallel reports the gateway's kind. Without eventGatewayType="Parallel" the events
 // are alternatives: the one that occurs creates the instance and nothing waits for the
 // others (ADR-0576). With it every event has to occur: the first creates the instance
-// and the others are waited for inside it (ADR-draft-parallel-start-gateway).
+// and the others are waited for inside it (ADR-0577).
 //
 // gateways is keyed by the gateway's BPMN id; targets maps a target's BPMN id to the
 // id of the gateway that leads to it.
@@ -1042,7 +1042,7 @@ func startGatewayTargets(b *Builder, c *xmlFlowContent) (gateways map[string]boo
 // Behind a Parallel gateway a message is the start of one conversation: it starts an
 // instance only when none is live for its correlation key, and it is recorded as a
 // member of the group the instance waits for
-// (ADR-draft-parallel-start-gateway). A timer or a signal is
+// (ADR-0577). A timer or a signal is
 // registered as it would be behind the exclusive form and refused in stage 5
 // (RuleEventGatewayTarget): clause 13.4.4 allows only messages there.
 func registerStartGatewayTarget(

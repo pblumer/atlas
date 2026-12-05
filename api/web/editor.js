@@ -1342,7 +1342,7 @@ function parallelGateway(bo) {
 // waitsForEveryMessage reports whether an event-based gateway starts the process and is
 // of the Parallel kind: the first message of a conversation creates the instance, and
 // the instance waits for the gateway's other messages
-// (ADR-draft-parallel-start-gateway).
+// (ADR-0577).
 function waitsForEveryMessage(bo) {
   return startsProcess(bo) && parallelGateway(bo);
 }
@@ -1370,7 +1370,7 @@ function startGatewayOf(bo) {
 // the exclusive choice inside a running instance (ADR-0110) and, for one gateway without
 // an incoming flow at the process level, at the process's start (ADR-0576), where it
 // also runs the Parallel kind, which waits for every message
-// (ADR-draft-parallel-start-gateway). A Parallel eventGatewayType
+// (ADR-0577). A Parallel eventGatewayType
 // on a gateway that does not start the process, or one marked instantiate that is not of
 // the starting form, the compiler refuses at deploy (event-gateway.kind, #804), and the
 // badge says so while the author is still drawing.
@@ -11707,7 +11707,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
             <p class="muted" style="font-size:12px">${tr("pnl.main.ebg.instantiateHint")}</p>`;
         }
         // Whether a starting gateway waits for every message (BPMN: eventGatewayType
-        // Parallel; ADR-draft-parallel-start-gateway). On offer on a gateway that
+        // Parallel; ADR-0577). On offer on a gateway that
         // starts the process, and shown wherever the model already carries the type, so
         // it can be taken off.
         if (startsProcess(bo) || parallelGateway(bo)) {
@@ -12917,7 +12917,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
       });
     }
     // Whether the starting gateway waits for every message
-    // (ADR-draft-parallel-start-gateway). Exclusive is the default
+    // (ADR-0577). Exclusive is the default
     // and is not written.
     const febgPar = body.querySelector("#f-ebg-parallel");
     if (febgPar) {

@@ -147,7 +147,7 @@ func messageOfElement(cp *compiler.CompiledProcess, id int32, live compiler.Bpmn
 	case compiler.TypeMessageCatchEvent:
 		// MessageWait rather than the catch table: an event behind a Parallel starting
 		// gateway waits as a catch and is compiled as a start
-		// (ADR-draft-parallel-start-gateway).
+		// (ADR-0577).
 		if d := cp.MessageWait(id); d != nil {
 			return d.MessageName
 		}

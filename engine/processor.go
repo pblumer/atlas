@@ -475,7 +475,7 @@ type messageStartRef struct {
 	// parallel marks an event behind a Parallel starting gateway: one conversation,
 	// told apart by the correlation key, has one instance, created in the batch of the
 	// message that opens it and waiting for the gateway's other messages
-	// (ADR-draft-parallel-start-gateway).
+	// (ADR-0577).
 	parallel bool
 }
 

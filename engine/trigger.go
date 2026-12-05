@@ -38,7 +38,7 @@ const (
 	// TriggerNoCorrelationKey: the start event is behind a Parallel starting gateway
 	// and its correlation key reads nothing from the variables sent. The key is what
 	// tells one conversation from another there, so without it nothing is started
-	// (ADR-draft-parallel-start-gateway).
+	// (ADR-0577).
 	TriggerNoCorrelationKey
 )
 
@@ -122,7 +122,7 @@ func handleTriggering(c *ProcessingContext) {
 	}
 	if ref.singletonStart && startKey != "" {
 		// A Parallel starting gateway's conversation may live in an earlier version of
-		// the process (ADR-draft-parallel-start-gateway).
+		// the process (ADR-0577).
 		taken, err := c.startKeyTaken(ref, startKey)
 		if err != nil {
 			c.p.fail(err)

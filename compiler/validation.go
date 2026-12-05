@@ -198,7 +198,7 @@ const (
 	// exclusive deferred choice inside a running instance (ADR-0110) and, for one
 	// gateway without an incoming flow at the process level, at the process's start
 	// (ADR-0576), where it also runs the Parallel kind
-	// (ADR-draft-parallel-start-gateway). It used to run every marked gateway as
+	// (ADR-0577). It used to run every marked gateway as
 	// the in-instance choice, so the model deployed and did something other than its
 	// diagram says. A deploy refuses it; a definition already deployed with one is
 	// brought back on reload and keeps the behaviour it had (ADR-0177, ADR-0393, #804).

@@ -6,7 +6,7 @@
 // has to stay on the forms a deploy refuses — and off the one it accepts.
 //
 // The same gateway may wait for every message instead of one event (eventGatewayType
-// Parallel, ADR-draft-parallel-start-gateway; clauses 10.6.6 and
+// Parallel, ADR-0577; clauses 10.6.6 and
 // 13.4.4): the panel offers that on a gateway that starts the process and says on the
 // message behind it what it has become.
 //
