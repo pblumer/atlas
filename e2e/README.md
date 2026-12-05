@@ -429,6 +429,18 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   with the panel following; a second outgoing flow brings the field to the first. The gateway
   texts are pinned beside it (exclusive: the first branch; inclusive: every branch), and the
   Design tab points to Implement only for an activity flow that carries a condition.
+- **`adhoc-sequential.spec.mjs`** (ADR-draft-sequential-adhoc-subprocess): the **order of a
+  sequential ad-hoc subprocess**. In the Modeler: a parallel ad-hoc subprocess carries no
+  numbers; choosing *one after the other* writes `ordering="Sequential"`, numbers the entry
+  activities in the order of the file (which the harness makes differ from the order in the
+  diagram), lists them in the panel and no longer offers "cancel the rest or let it finish";
+  switching back removes attribute and numbers. An entry activity's *Position* moves it in
+  the exported XML among the places the entries hold, the other elements stay where they
+  were written, and each move is one undo step. An activity a flow leads to has no position,
+  and drawing a flow to an entry takes its number away. In the instance view the same
+  numbers carry a state read from the instance's timeline: done, running and pending while
+  the subprocess runs, skipped for a turn that never started because the subprocess ended
+  first, and no state for an instance that has not reached it.
 - **`start-gateway-modeler.spec.mjs`** (ADR-0576): the
   **event-based gateway that starts the process**. A gateway without an incoming flow at the
   process level offers the setting *Starts the process*, one inside the flow does not; ticking

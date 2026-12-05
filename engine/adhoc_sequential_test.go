@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/pblumer/atlas/compiler"
@@ -210,6 +211,21 @@ func TestSequentialAdHocCompletionConditionStopsAFlow(t *testing.T) {
 	}
 }
 
+// TestSequentialAdHocConditionReadsThePosition: the position is a variable of the
+// container's scope, so a completion condition can say "after the second entry".
+func TestSequentialAdHocConditionReadsThePosition(t *testing.T) {
+	h := openHarness(t, t.TempDir())
+	defer h.close(t)
+	xml := strings.Replace(sequentialAdHocXML, "= done = true", "= adHocPosition &gt;= 2", 1)
+	p, cp, pi := startSequential(t, h, xml)
+	finishAt(t, p, h.store, cp, pi, "research")
+	expectWork(t, h, cp, pi, "after the first entry", "write")
+	finishAt(t, p, h.store, cp, pi, "write")
+	// The second entry has completed: the condition holds, so neither edit, which the
+	// flow leads to, nor refs starts.
+	expectWork(t, h, cp, pi, "after the second entry", "after")
+}
+
 // TestSequentialAdHocRecovers: the position is an event in the log. A second processor
 // that replays the log goes on with the entry whose turn it is.
 func TestSequentialAdHocRecovers(t *testing.T) {
@@ -264,4 +280,59 @@ func TestSequentialAdHocPositionThatIsNoPositionEndsTheSequence(t *testing.T) {
 	p, cp, pi := startSequential(t, h, sequentialAdHocXML)
 	finishAt(t, p, h.store, cp, pi, "research", model.VariableValue{Name: engine.AdHocPositionVariable, Kind: model.VarString, Text: "soon"})
 	expectWork(t, h, cp, pi, "after the position was overwritten", "after")
+}
+
+// adHocCompensationXML is an ad-hoc subprocess whose activity research has a
+// compensation handler, undo; a flow leads from research to an event that compensates
+// it. ORDERING is replaced by the ordering attribute.
+const adHocCompensationXML = `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:zeebe="http://camunda.org/schema/zeebe/1.0">
+  <process id="comp" isExecutable="true">
+    <startEvent id="s"/><endEvent id="e"/>
+    <sequenceFlow id="f1" sourceRef="s" targetRef="adhoc"/>
+    <sequenceFlow id="f2" sourceRef="adhoc" targetRef="e"/>
+    <adHocSubProcess id="adhoc"ORDERING>
+      <serviceTask id="research"><extensionElements><zeebe:taskDefinition type="research"/></extensionElements></serviceTask>
+      <boundaryEvent id="cb" attachedToRef="research"><compensateEventDefinition/></boundaryEvent>
+      <serviceTask id="undo" isForCompensation="true"><extensionElements><zeebe:taskDefinition type="undo"/></extensionElements></serviceTask>
+      <association id="a1" associationDirection="One" sourceRef="cb" targetRef="undo"/>
+      <intermediateThrowEvent id="throw"><compensateEventDefinition activityRef="research"/></intermediateThrowEvent>
+      <sequenceFlow id="w1" sourceRef="research" targetRef="throw"/>
+      <serviceTask id="refs"><extensionElements><zeebe:taskDefinition type="refs"/></extensionElements></serviceTask>
+    </adHocSubProcess>
+  </process>
+</definitions>`
+
+// TestAdHocCompensationHandlerRunsOnlyWhenCompensated: a compensation handler inside an
+// ad-hoc subprocess is not one of its entry activities. It used to be started on entry
+// and again by the compensation, in the parallel ordering. In the sequential ordering
+// it has no turn of its own and runs within the turn of the activity it compensates.
+func TestAdHocCompensationHandlerRunsOnlyWhenCompensated(t *testing.T) {
+	for _, tc := range []struct {
+		name, ordering string
+		steps          [][]string // work under way on entry, after research, after undo
+	}{
+		{"parallel", "", [][]string{{"research", "refs"}, {"refs", "undo"}, {"refs"}}},
+		{"sequential", ` ordering="Sequential"`, [][]string{{"research"}, {"undo"}, {"refs"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := openHarness(t, t.TempDir())
+			defer h.close(t)
+			p, cp, pi := startSequential(t, h, strings.Replace(adHocCompensationXML, "ORDERING", tc.ordering, 1))
+			expectWork(t, h, cp, pi, "on entry", tc.steps[0]...)
+			finishAt(t, p, h.store, cp, pi, "research")
+			expectWork(t, h, cp, pi, "after research", tc.steps[1]...)
+			finishAt(t, p, h.store, cp, pi, "undo")
+			expectWork(t, h, cp, pi, "after undo", tc.steps[2]...)
+			finishAt(t, p, h.store, cp, pi, "refs")
+			live := 0
+			if err := h.store.ActiveProcessInstances(func(uint64, *model.ProcessInstanceValue) error { live++; return nil }); err != nil {
+				t.Fatalf("ActiveProcessInstances: %v", err)
+			}
+			if live != 0 {
+				t.Fatalf("live instances = %d, want 0: the container did not complete", live)
+			}
+		})
+	}
 }

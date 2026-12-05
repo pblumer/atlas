@@ -3431,6 +3431,25 @@ table.vt { width: 100%; border-collapse: collapse; font-size: 13px; }
 }
 .wizard-badge svg { display: block; width: 13px; height: 13px; border-radius: 3px; }
 
+/* The turn of an entry activity in a sequential ad-hoc subprocess (drawAdHocOrderBadges,
+   ADR-draft-sequential-adhoc-subprocess): a small number on the middle of the
+   shape's left edge, where a flow would arrive if one led to it. Quiet in the Modeler, where it says an order and nothing else. In the instance
+   view it also says how far the instance has come: done, running, pending, skipped. */
+.adhoc-order {
+  display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px;
+  box-sizing: border-box; border-radius: 9px;
+  background: var(--surface); color: var(--muted); box-shadow: 0 0 0 1px var(--border-strong);
+  font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
+  cursor: default; user-select: none;
+}
+.adhoc-order.running { background: var(--accent); color: #fff; box-shadow: 0 0 0 1px var(--accent); }
+.adhoc-order.done { background: color-mix(in srgb, var(--ok, #2e7d32) 16%, var(--surface)); color: var(--ok, #2e7d32); box-shadow: 0 0 0 1px var(--ok, #2e7d32); }
+.adhoc-order.pending { box-shadow: none; border: 1px dashed var(--border-strong); }
+.adhoc-order.skipped { opacity: 0.55; text-decoration: line-through; }
+/* The same order as a list, in the panel of the subprocess. */
+.adhoc-order-list { margin: 4px 0 10px 0; padding-left: 22px; font-size: 12px; color: var(--muted); }
+.adhoc-order-list li { padding: 1px 0; }
+
 /* The form mark on a start event or user task that names a form (ADR-0465,
    drawFormBadges): the wizard badge's size, but a link — a click opens the form, so it
    says so on hover. */

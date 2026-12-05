@@ -89,7 +89,11 @@ func activateAdHocEntry(c *ProcessingContext, key uint64, ei *model.ElementInsta
 // multi-instance loop's loopCounter is: an event in the log, folded back on recovery
 // like any other, readable by the completion condition and by whoever looks at the
 // instance. It is dropped with the container's scope when the container completes.
-const AdHocPositionVariable = "adHocPosition"
+//
+// Being a variable, it can be written by what runs inside the container: an activity
+// that hands back a value under this name sets the position. The compiler warns about
+// the writes a model declares (compiler.RuleAdHocPositionWritten).
+const AdHocPositionVariable = compiler.AdHocPositionVariable
 
 func setAdHocPosition(c *ProcessingContext, scope uint64, position int, intent model.Intent) {
 	prev := c.producer
@@ -102,8 +106,8 @@ func setAdHocPosition(c *ProcessingContext, scope uint64, position int, intent m
 
 // adHocPosition reads how many entry activities a sequential ad-hoc has started. A
 // value that is missing or is not a position among the entries reads as "all of them":
-// whatever wrote it, the container then ends when its scope drains, and neither starts
-// an activity twice nor one the model does not have.
+// the container then ends when its scope drains and starts no activity the model does
+// not have. A position among the entries is taken as it stands, whatever wrote it.
 func adHocPosition(c *ProcessingContext, scope uint64, entries int) int {
 	v := c.GetVariable(scope, AdHocPositionVariable)
 	if v == nil || v.Kind != model.VarNumber {

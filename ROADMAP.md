@@ -883,8 +883,14 @@ Making processes wait, react, and time out.
   boundary events on it, interrupts, and recovery come for free (all recovery-tested). This is what
   BPMN offers for **flexible / case-management** work: "do any of these, in whatever order, until
   we're done." Authored in the Modeler (completion condition + cancel-remaining). **Sequential
-  ordering is refused at deploy** rather than silently run as parallel — a documented follow-up,
-  since a "which entries have started" cursor needs durable state.
+  ordering** (`ordering="Sequential"`) starts the entry activities one at a time, in the order
+  the file states them, the next when the one before it and what its flows led to has ended; the
+  position is a variable of the container's scope (`adHocPosition`), so it needs no new state.
+  The Modeler numbers the turns and lets a position be changed, and the instance view shows
+  which are done, running, pending or skipped. What would run two activities at once inside
+  such a container is refused at deploy (`adhoc.sequential-concurrency`). The order is the
+  engine's choice where BPMN leaves it to a performer
+  (ADR-draft-sequential-adhoc-subprocess).
 - ✅ **Agent-driven ad-hoc subprocesses** ([ADR-0253](docs/adr/0253-agent-tool-calls-drive-adhoc-activation.md),
   [ADR-0254](docs/adr/0254-agent-rounds-on-a-worker.md)): the same container with a second entry
   semantics. With an `<atlas:agentConnector>` on it, entry activates **nothing** — each round, a model

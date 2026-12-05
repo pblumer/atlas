@@ -3897,10 +3897,12 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 			// the runtime activates on entry (ADR-0138). A node targeted by a flow inside
 			// the ad-hoc is reached by that flow instead, a boundary event arms on its host,
 			// and an event-subprocess handler is armed as a trigger — none are entries.
+			// Nor is a compensation handler: it runs when its activity is compensated
+			// (ADR-0103), and used to be started on entry as well, so it ran twice.
 			for j := range b.nodes {
 				s := &b.nodes[j]
 				if s.FlowScope == n.ElementId && s.IncomingCount == 0 &&
-					s.Type != TypeBoundaryEvent && s.EventSub < 0 {
+					s.Type != TypeBoundaryEvent && s.EventSub < 0 && !s.CompensationHandler {
 					scopeStarts = append(scopeStarts, s.ElementId)
 				}
 			}

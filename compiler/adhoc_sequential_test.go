@@ -221,3 +221,51 @@ func TestSequentialAgentAdHocIsRefused(t *testing.T) {
 		}
 	}
 }
+
+// TestAdHocCompensationHandlerIsNoEntry: a compensation handler inside an ad-hoc
+// subprocess has no incoming flow and is still not an entry activity, in either
+// ordering; and its compensation boundary event is not what the sequential ordering
+// refuses, since it leads to nothing by itself.
+func TestAdHocCompensationHandlerIsNoEntry(t *testing.T) {
+	inside := `<boundaryEvent id="cb" attachedToRef="research"><compensateEventDefinition/></boundaryEvent>
+      <serviceTask id="undo" isForCompensation="true"><extensionElements><zeebe:taskDefinition type="undo"/></extensionElements></serviceTask>
+      <association id="a1" associationDirection="One" sourceRef="cb" targetRef="undo"/>`
+	for _, ordering := range []string{` ordering="Sequential"`, ""} {
+		x := strings.Replace(sequentialAdHocBPMN, ` ordering="Sequential"`, ordering, 1)
+		cp, err := Parse(1, 1, strings.NewReader(strings.Replace(x, "<!--INSIDE-->", inside, 1)))
+		if err != nil {
+			t.Fatalf("ordering %q: Parse: %v", ordering, err)
+		}
+		for _, id := range entryIds(cp, "adhoc") {
+			if id == "undo" {
+				t.Errorf("ordering %q: the compensation handler is an entry activity: %v", ordering, entryIds(cp, "adhoc"))
+			}
+		}
+	}
+}
+
+// TestSequentialAdHocPositionWrittenWarning: a model that writes a variable under the
+// name the container keeps its position in is warned about, and only where a sequential
+// ad-hoc subprocess exists.
+func TestSequentialAdHocPositionWrittenWarning(t *testing.T) {
+	writer := `<scriptTask id="w"><extensionElements><zeebe:script expression="= 1" resultVariable="adHocPosition"/></extensionElements></scriptTask>`
+	found := func(xml string) bool {
+		ps, err := ValidateModel(strings.NewReader(xml))
+		if err != nil {
+			t.Fatalf("ValidateModel: %v", err)
+		}
+		for _, p := range ps {
+			if p.Rule == RuleAdHocPositionWritten && p.Severity == SeverityWarning && p.Element == "w" {
+				return true
+			}
+		}
+		return false
+	}
+	sequential := strings.Replace(sequentialAdHocBPMN, "<!--INSIDE-->", writer, 1)
+	if !found(sequential) {
+		t.Errorf("no %s warning on a write to %s inside a sequential ad-hoc subprocess", RuleAdHocPositionWritten, AdHocPositionVariable)
+	}
+	if found(strings.Replace(sequential, ` ordering="Sequential"`, "", 1)) {
+		t.Errorf("%s warning in a process without a sequential ad-hoc subprocess", RuleAdHocPositionWritten)
+	}
+}

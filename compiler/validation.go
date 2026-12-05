@@ -113,6 +113,14 @@ const (
 	// is refused rather than run with two activities at once
 	// (ADR-draft-sequential-adhoc-subprocess).
 	RuleAdHocSequential = "adhoc.sequential-concurrency"
+	// RuleAdHocPositionWritten marks a variable the model writes under the name
+	// AdHocPositionVariable in a process with a sequential ad-hoc subprocess. The
+	// container keeps the position of the entry activity whose turn it is under that
+	// name, in its own scope, and reads it back when the scope has drained. A write to
+	// it from inside the container moves the sequence or ends it. A warning: the rule
+	// sees the writes a model declares (mappings, result variables), not the variables
+	// a worker hands back with a job (ADR-draft-sequential-adhoc-subprocess).
+	RuleAdHocPositionWritten = "adhoc.position-written"
 	// RuleComplexBindingShadowed marks a variable written under a name a complex
 	// gateway binds in its own expressions: activationCount and activatedFlows in the
 	// activation condition, waitingForStart in its outgoing conditions. The gateway's
@@ -375,6 +383,7 @@ func Validate(cp *CompiledProcess) []Problem {
 	ps = append(ps, checkImplicitStart(cp)...)
 	ps = append(ps, checkComplexGateways(cp)...)
 	ps = append(ps, checkSequentialAdHocs(cp)...)
+	ps = append(ps, checkAdHocPositionWritten(cp)...)
 	ps = append(ps, checkScopes(cp)...)
 	ps = append(ps, checkErrorHandling(cp)...)
 	ps = append(ps, checkTransactions(cp)...)
@@ -1128,7 +1137,9 @@ func checkSequentialAdHocs(cp *CompiledProcess) []Problem {
 						fmt.Sprintf("the event subprocess %q is non-interrupting, so it would run beside an activity %s; make it interrupting or set the ordering to parallel", cp.ElementBpmnId(id), in)))
 				}
 			case n.Type == TypeBoundaryEvent:
-				if !cp.BoundaryEvent(n.Detail).Interrupting {
+				// A compensation boundary event never fires on its own: it names the
+				// handler a compensation throw runs, and leads to nothing.
+				if d := cp.BoundaryEvent(n.Detail); !d.Interrupting && d.Kind != BoundaryCompensation {
 					ps = append(ps, problem(cp, id, SeverityError, RuleAdHocSequential,
 						fmt.Sprintf("the boundary event %q is non-interrupting, so what it leads to would run beside its activity %s; make it interrupting or set the ordering to parallel", cp.ElementBpmnId(id), in)))
 				}
@@ -1145,6 +1156,39 @@ func checkSequentialAdHocs(cp *CompiledProcess) []Problem {
 			}
 		}
 	}
+	return ps
+}
+
+// AdHocPositionVariable is the variable a sequential ad-hoc subprocess keeps in its own
+// scope: the position, from 1, of the entry activity whose turn it is
+// (ADR-draft-sequential-adhoc-subprocess). The engine writes and reads it; the name is
+// declared here so that stage 5 can warn about a model that writes it too.
+const AdHocPositionVariable = "adHocPosition"
+
+// checkAdHocPositionWritten reports a variable the model writes under
+// AdHocPositionVariable in a process with a sequential ad-hoc subprocess
+// (RuleAdHocPositionWritten).
+func checkAdHocPositionWritten(cp *CompiledProcess) []Problem {
+	sequential := false
+	for i := range cp.nodes {
+		if cp.nodes[i].Type == TypeAdHocSubProcess && cp.AdHoc(cp.nodes[i].Detail).Sequential {
+			sequential = true
+			break
+		}
+	}
+	if !sequential {
+		return nil
+	}
+	var ps []Problem
+	forEachVariableWrite(cp, func(elementID int32, what, name string) {
+		if name != AdHocPositionVariable {
+			return
+		}
+		ps = append(ps, problem(cp, elementID, SeverityWarning, RuleAdHocPositionWritten, fmt.Sprintf(
+			"writes %s to %q, the name under which a sequential ad-hoc subprocess keeps the position of the entry activity whose turn it is; "+
+				"written inside such a subprocess it moves the sequence or ends it. Give the variable another name.",
+			what, name)))
+	})
 	return ps
 }
 

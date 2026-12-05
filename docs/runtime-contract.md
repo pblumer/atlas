@@ -130,6 +130,10 @@ classes, and the class is visible from where the feature lives:
   (ADR-0577), and every other form of
   either parses and is refused by the compiler with rule `event-gateway.kind` on the
   gateway.
+  The sequential ad-hoc subprocess is another: it runs with the engine starting the entry
+  activities in the order of the document, where the specification leaves the choice to a
+  performer, and what would run two of its activities at once is refused with rule
+  `adhoc.sequential-concurrency` (ADR-draft-sequential-adhoc-subprocess).
 - **Compatibility extension** — an adopted vendor extension, in that vendor's namespace.
   The `zeebe:` namespace is the case Atlas carries.
 - **Atlas extension** — Atlas's own, in the `atlas:` namespace.
