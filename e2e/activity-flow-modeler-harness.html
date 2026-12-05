@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Atlas activity-flow modeler e2e harness</title>
+    <!-- Drives the *real* api/web/editor.js mountEditor against a mock `api`, to verify
+         the condition and default of a sequence flow that leaves an activity (ADR-0574).
+         The engine routes such flows like an inclusive split when the activity completes;
+         the panel has to let the author write what the engine reads.
+
+         The model: start → A, which has three outgoing flows (a_b plain, a_c carrying a
+         condition, a_d its default); B has one plain flow; C has one flow that carries a
+         condition (a shape another tool can write); D leads into an exclusive and an
+         inclusive gateway, so the gateway texts stay what they were. -->
+    <link rel="stylesheet" href="/app.css" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #fff; }
+      :root { --topbar-h: 0px; }
+    </style>
+  </head>
+  <body>
+    <div id="view" style="height:100vh"></div>
+    <script type="module">
+      import { mountEditor } from "/editor.js";
+
+      const view = document.getElementById("view");
+      const noop = () => {};
+
+      const XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_af" targetNamespace="http://atlas/bpmn">
+  <bpmn:process id="aktivitaetsfluesse" name="Flüsse einer Aktivität" isExecutable="true">
+    <bpmn:startEvent id="Start_1"><bpmn:outgoing>s_a</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:userTask id="A" name="Prüfen" default="a_d">
+      <bpmn:incoming>s_a</bpmn:incoming>
+      <bpmn:outgoing>a_b</bpmn:outgoing><bpmn:outgoing>a_c</bpmn:outgoing><bpmn:outgoing>a_d</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="B" name="Buchen"><bpmn:incoming>a_b</bpmn:incoming><bpmn:outgoing>b_e</bpmn:outgoing></bpmn:userTask>
+    <bpmn:userTask id="C" name="Klären"><bpmn:incoming>a_c</bpmn:incoming><bpmn:outgoing>c_e</bpmn:outgoing></bpmn:userTask>
+    <bpmn:userTask id="D" name="Ablegen"><bpmn:incoming>a_d</bpmn:incoming><bpmn:outgoing>d_x</bpmn:outgoing></bpmn:userTask>
+    <bpmn:exclusiveGateway id="X"><bpmn:incoming>d_x</bpmn:incoming><bpmn:outgoing>x_o</bpmn:outgoing><bpmn:outgoing>x_e</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:inclusiveGateway id="O"><bpmn:incoming>x_o</bpmn:incoming><bpmn:outgoing>o_e</bpmn:outgoing><bpmn:outgoing>o_e2</bpmn:outgoing></bpmn:inclusiveGateway>
+    <bpmn:endEvent id="End_1">
+      <bpmn:incoming>b_e</bpmn:incoming><bpmn:incoming>c_e</bpmn:incoming><bpmn:incoming>x_e</bpmn:incoming>
+      <bpmn:incoming>o_e</bpmn:incoming><bpmn:incoming>o_e2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="s_a" sourceRef="Start_1" targetRef="A"/>
+    <bpmn:sequenceFlow id="a_b" sourceRef="A" targetRef="B"/>
+    <bpmn:sequenceFlow id="a_c" name="betrag &gt; 100" sourceRef="A" targetRef="C">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">= betrag &gt; 100</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="a_d" sourceRef="A" targetRef="D"/>
+    <bpmn:sequenceFlow id="b_e" sourceRef="B" targetRef="End_1"/>
+    <bpmn:sequenceFlow id="c_e" sourceRef="C" targetRef="End_1">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">= geklaert</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="d_x" sourceRef="D" targetRef="X"/>
+    <bpmn:sequenceFlow id="x_o" sourceRef="X" targetRef="O"/>
+    <bpmn:sequenceFlow id="x_e" sourceRef="X" targetRef="End_1"/>
+    <bpmn:sequenceFlow id="o_e" sourceRef="O" targetRef="End_1"/>
+    <bpmn:sequenceFlow id="o_e2" sourceRef="O" targetRef="End_1"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Dg"><bpmndi:BPMNPlane id="Pl" bpmnElement="aktivitaetsfluesse">
+    <bpmndi:BPMNShape id="Start_1_s" bpmnElement="Start_1"><dc:Bounds x="120" y="182" width="36" height="36"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="A_s" bpmnElement="A"><dc:Bounds x="210" y="160" width="100" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="B_s" bpmnElement="B"><dc:Bounds x="390" y="40" width="100" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="C_s" bpmnElement="C"><dc:Bounds x="390" y="160" width="100" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="D_s" bpmnElement="D"><dc:Bounds x="390" y="280" width="100" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="X_s" bpmnElement="X" isMarkerVisible="true"><dc:Bounds x="555" y="295" width="50" height="50"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="O_s" bpmnElement="O"><dc:Bounds x="665" y="295" width="50" height="50"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="End_1_s" bpmnElement="End_1"><dc:Bounds x="792" y="182" width="36" height="36"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="s_a_e" bpmnElement="s_a"><di:waypoint x="156" y="200"/><di:waypoint x="210" y="200"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="a_b_e" bpmnElement="a_b"><di:waypoint x="260" y="160"/><di:waypoint x="260" y="80"/><di:waypoint x="390" y="80"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="a_c_e" bpmnElement="a_c"><di:waypoint x="310" y="200"/><di:waypoint x="390" y="200"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="a_d_e" bpmnElement="a_d"><di:waypoint x="260" y="240"/><di:waypoint x="260" y="320"/><di:waypoint x="390" y="320"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="b_e_e" bpmnElement="b_e"><di:waypoint x="490" y="80"/><di:waypoint x="810" y="80"/><di:waypoint x="810" y="182"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="c_e_e" bpmnElement="c_e"><di:waypoint x="490" y="200"/><di:waypoint x="792" y="200"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="d_x_e" bpmnElement="d_x"><di:waypoint x="490" y="320"/><di:waypoint x="555" y="320"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="x_o_e" bpmnElement="x_o"><di:waypoint x="605" y="320"/><di:waypoint x="665" y="320"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="x_e_e" bpmnElement="x_e"><di:waypoint x="580" y="295"/><di:waypoint x="580" y="250"/><di:waypoint x="800" y="250"/><di:waypoint x="800" y="216"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="o_e_e" bpmnElement="o_e"><di:waypoint x="715" y="320"/><di:waypoint x="810" y="320"/><di:waypoint x="810" y="218"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="o_e2_e" bpmnElement="o_e2"><di:waypoint x="690" y="345"/><di:waypoint x="690" y="380"/><di:waypoint x="820" y="380"/><di:waypoint x="820" y="216"/></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+      const api = async (method, url) => {
+        if (method === "GET" && /\/processes\/[\w-]+\/xml$/.test(url)) return XML;
+        if (method === "GET" && /\/processes$/.test(url)) return [];
+        if (method === "GET" && /\/drafts$/.test(url)) return [];
+        if (method === "GET" && /\/decisions/.test(url)) return [];
+        if (method === "GET" && /\/forms/.test(url)) return [];
+        if (method === "POST" && /\/validate$/.test(url)) return { version: "test", problems: [] };
+        return {};
+      };
+
+      window.__mount = () => mountEditor(view, { api, toast: noop, key: 42 });
+      window.__select = (id) =>
+        window.__atlasModeler.get("selection").select(window.__atlasModeler.get("elementRegistry").get(id));
+      window.__name = (id) => window.__atlasModeler.get("elementRegistry").get(id).businessObject.name || "";
+      // The exported XML is what the deploy sends, so the tests assert against it.
+      window.__xml = async () => (await window.__atlasModeler.saveXML({ format: true })).xml;
+      window.__ready = true;
+    </script>
+  </body>
+</html>

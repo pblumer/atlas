@@ -11022,7 +11022,15 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
     // A complex gateway routes twice, on activation and on reset; its flows read
     // waitingForStart to tell the two apart (ADR-0551).
     const isComplexFlow = isGatewayFlow && src.$type === "bpmn:ComplexGateway";
-    const isDefaultFlow = isGatewayFlow && src.default === bo;
+    const isInclusiveFlow = isGatewayFlow && src.$type === "bpmn:InclusiveGateway";
+    // A flow that leaves an activity can carry a condition and be the activity's
+    // default too; the activity then routes like an inclusive split when it completes
+    // (ADR-0574). The field is offered where a condition can mean something: the
+    // activity has another outgoing flow (BPMN requires one beside a conditional
+    // flow), or the flow already carries a condition that must stay editable.
+    const isActivityFlow = isSeqFlow && !!src && /(Task|SubProcess|Transaction|CallActivity)$/.test(src.$type || "");
+    const activityFlowRoutes = isActivityFlow && (((src.outgoing || []).length > 1) || !!bo.conditionExpression);
+    const isDefaultFlow = (isGatewayFlow || isActivityFlow) && src.default === bo;
 
     // General: the descriptive view shared by both tabs. For a sequence flow the
     // name IS the diagram label (e.g. the branch outcome "Großauftrag").
@@ -11471,13 +11479,17 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
           <p class="muted" style="font-size:12px">${tr("pnl.main.complex.activationHint")}</p>`;
       } else if (isDefaultFlow) {
         html += `<h3 data-group="Condition (FEEL)">${esc(tr("bpmn.group.conditionFeel"))}</h3>
-          <p class="muted" style="font-size:12px">${tr("pnl.main.flow.defaultHint")}</p>`;
-      } else if (isGatewayFlow) {
+          <p class="muted" style="font-size:12px">${tr(isActivityFlow ? "pnl.main.flow.activityDefaultHint" : "pnl.main.flow.defaultHint")}</p>`;
+      } else if (isGatewayFlow || activityFlowRoutes) {
         const condText = ((bo.conditionExpression && bo.conditionExpression.body) || "").replace(/^=\s*/, "");
+        const condHint = isActivityFlow ? "pnl.main.flow.activityCondHint"
+          : isComplexFlow ? "pnl.main.flow.complexCondHint"
+          : isInclusiveFlow ? "pnl.main.flow.inclusiveCondHint"
+          : "pnl.main.flow.condHint";
         html += `<h3 data-group="Condition (FEEL)">${esc(tr("bpmn.group.conditionFeel"))}</h3>
           <label class="field"><span>${esc(tr("pnl.main.expression"))}</span>
             <textarea id="f-cond" rows="2" placeholder="${isComplexFlow ? "waitingForStart" : "amount > 100"}">${esc(condText)}</textarea></label>
-          <p class="muted" style="font-size:12px">${tr(isComplexFlow ? "pnl.main.flow.complexCondHint" : "pnl.main.flow.condHint")}</p>`;
+          <p class="muted" style="font-size:12px">${tr(condHint)}</p>`;
       } else if (bo.$type === "bpmn:IntermediateCatchEvent") {
         const timer = timerDefOf(bo);
         const msg = messageDefOf(bo);
@@ -11655,8 +11667,10 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
           html += `<p class="muted" style="font-size:12px">${tr("pnl.main.end.plain")}</p>`;
         }
       }
-    } else if (isGatewayFlow && !isDefaultFlow) {
-      // Design tab: point to where the executable rule lives.
+    } else if (!isDefaultFlow && (isGatewayFlow || (isActivityFlow && bo.conditionExpression && bo.conditionExpression.body))) {
+      // Design tab: point to where the executable rule lives. A gateway branch is told
+      // either way; a flow leaving an activity only when it carries a condition, or
+      // every plain flow in the diagram would ask for one.
       const has = bo.conditionExpression && bo.conditionExpression.body;
       html += `<p class="muted" style="font-size:12px">${has
         ? tr("pnl.main.flow.designHas")
