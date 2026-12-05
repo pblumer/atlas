@@ -3442,7 +3442,7 @@ table.vt { width: 100%; border-collapse: collapse; font-size: 13px; }
   font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
   cursor: default; user-select: none;
 }
-.adhoc-order.running { background: var(--accent); color: #fff; box-shadow: 0 0 0 1px var(--accent); }
+.adhoc-order.running { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent); }
 .adhoc-order.done { background: color-mix(in srgb, var(--ok, #2e7d32) 16%, var(--surface)); color: var(--ok, #2e7d32); box-shadow: 0 0 0 1px var(--ok, #2e7d32); }
 .adhoc-order.pending { box-shadow: none; border: 1px dashed var(--border-strong); }
 .adhoc-order.skipped { opacity: 0.55; text-decoration: line-through; }
