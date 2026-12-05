@@ -1323,17 +1323,49 @@ function unsupportedReason(bo) {
   return conditionalStartReason(bo) || eventGatewayReason(bo);
 }
 
-// eventGatewayReason flags the two kinds of event-based gateway atlas does not run. It
-// runs the exclusive deferred choice inside a running instance (ADR-0110); a gateway that
-// starts the instance (instantiate) or waits for every event (a Parallel
-// eventGatewayType) the compiler refuses at deploy (event-gateway.kind, #804), and the
-// badge says so while the author is still drawing. The moddle reads instantiate as a
-// boolean; a model written by hand may still carry it as text.
+// markedStartGateway reports whether an event-based gateway is of the form that may
+// start the process: marked instantiate, not Parallel, no incoming flow, at the process
+// level. The moddle reads instantiate as a boolean; a model written by hand may still
+// carry it as text.
+function markedStartGateway(bo) {
+  return !!bo && bo.$type === "bpmn:EventBasedGateway"
+    && String(bo.instantiate).toLowerCase() === "true"
+    && String(bo.eventGatewayType || "").toLowerCase() !== "parallel"
+    && !(bo.incoming || []).length
+    && !!bo.$parent && bo.$parent.$type === "bpmn:Process";
+}
+
+// startsProcess reports whether an event-based gateway starts the process as the
+// compiler reads it (ADR-draft-instantiating-event-gateway): it has the form above and is the only such gateway of
+// its process. BPMN lets several of them start one process only as groups that find
+// the instance by correlation, which atlas does not do, so with two neither starts.
+function startsProcess(bo) {
+  if (!markedStartGateway(bo)) return false;
+  return !(bo.$parent.flowElements || []).some((e) => e !== bo && markedStartGateway(e));
+}
+
+// startGatewayOf returns the gateway that makes a catch event a start of the process —
+// the event's only incoming flow comes from a gateway that starts the process — or null.
+function startGatewayOf(bo) {
+  if (!bo || bo.$type !== "bpmn:IntermediateCatchEvent") return null;
+  const inc = bo.incoming || [];
+  if (inc.length !== 1) return null;
+  const src = inc[0].sourceRef;
+  return startsProcess(src) ? src : null;
+}
+
+// eventGatewayReason flags the kinds of event-based gateway atlas does not run. It runs
+// the exclusive choice inside a running instance (ADR-0110) and, for one gateway without
+// an incoming flow at the process level, at the process's start (ADR-draft-instantiating-event-gateway). A gateway
+// that waits for every event (a Parallel eventGatewayType), or one marked instantiate
+// that is not of the starting form, the compiler refuses at deploy (event-gateway.kind,
+// #804), and the badge says so while the author is still drawing.
 function eventGatewayReason(bo) {
   if (bo.$type !== "bpmn:EventBasedGateway") return null;
   const instantiate = String(bo.instantiate).toLowerCase() === "true";
   const parallel = String(bo.eventGatewayType || "").toLowerCase() === "parallel";
   if (!instantiate && !parallel) return null;
+  if (startsProcess(bo)) return null;
   return tr("bpmn.unsup.eventGateway");
 }
 
@@ -11496,12 +11528,18 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         const sig = signalDefOf(bo);
         const link = linkDefOf(bo);
         const cond = conditionalDefOf(bo);
-        if (timer) {
+        // Behind an event-based gateway that starts the process the event is one of the
+        // process's start events (ADR-draft-instantiating-event-gateway): a timer follows the start rules, and a
+        // message is matched by name, as at a message start event.
+        const starts = !!startGatewayOf(bo);
+        if (timer && starts) {
+          html += timerFieldsHTML(timer, ["duration", "date", "cycle"], tr("pnl.main.ice.startTimer"), { constant: true });
+        } else if (timer) {
           html += timerFieldsHTML(timer, ["duration", "date"], tr("pnl.main.ice.timer"));
         } else if (msg) {
-          html += messageFieldsHTML(modeler, msg, tr("pnl.main.ice.msg"));
+          html += messageFieldsHTML(modeler, msg, tr(starts ? "pnl.main.ice.startMsg" : "pnl.main.ice.msg"));
         } else if (sig) {
-          html += signalFieldsHTML(modeler, sig, tr("pnl.main.ice.sig"), true);
+          html += signalFieldsHTML(modeler, sig, tr(starts ? "pnl.main.ice.startSig" : "pnl.main.ice.sig"), true);
         } else if (link) {
           html += linkFieldsHTML(link, tr("pnl.main.ice.link"));
         } else if (cond) {
@@ -11643,9 +11681,18 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
             <p class="muted" style="font-size:12px">${tr("pnl.main.start.plain")}</p>`;
         }
       } else if (bo.$type === "bpmn:EventBasedGateway") {
-        // A deferred choice: no configuration of its own — the branches are the
-        // catch events it points at (ADR-0110).
-        html += `<p class="muted" style="font-size:12px">${tr("pnl.main.ebg.hint")}</p>`;
+        // A deferred choice: the branches are the catch events it points at (ADR-0110).
+        // Its one setting is whether it starts the process (ADR-draft-instantiating-event-gateway) — on offer where
+        // BPMN allows it, a gateway without an incoming flow at the process level, and
+        // shown wherever the model already carries the mark, so it can be taken off.
+        const marked = String(bo.instantiate).toLowerCase() === "true";
+        const mayStart = !(bo.incoming || []).length && !!bo.$parent && bo.$parent.$type === "bpmn:Process";
+        if (marked || mayStart) {
+          html += `<h3 data-group="Process start">${esc(tr("bpmn.group.processStart"))}</h3>
+            <label class="field checkbox"><input type="checkbox" id="f-ebg-instantiate" ${marked ? "checked" : ""}/> <span>${esc(tr("pnl.main.ebg.instantiate"))}</span></label>
+            <p class="muted" style="font-size:12px">${tr("pnl.main.ebg.instantiateHint")}</p>`;
+        }
+        html += `<p class="muted" style="font-size:12px">${tr(startsProcess(bo) ? "pnl.main.ebg.startHint" : "pnl.main.ebg.hint")}</p>`;
       } else if (bo.$type === "bpmn:EndEvent") {
         const msg = messageDefOf(bo);
         const sig = signalDefOf(bo);
@@ -12836,6 +12883,17 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
     // change, so editing one field never drops the others (ADR-0076). Propagation
     // flags are written as booleans (moddle omits a value equal to its default);
     // the compiler reads an absent flag as true, matching Zeebe.
+    // The event-based gateway's one setting: whether it starts the process (ADR-draft-instantiating-event-gateway).
+    // The attribute is removed rather than written as false, which is its default.
+    const febgInst = body.querySelector("#f-ebg-instantiate");
+    if (febgInst) {
+      febgInst.addEventListener("change", () => {
+        savePreservingPanel(() => {
+          modeler.get("modeling").updateProperties(element, { instantiate: febgInst.checked ? true : undefined });
+        });
+        show(element); // re-render: the gateway's text says which of the two it now is
+      });
+    }
     const fcallpid = body.querySelector("#f-call-processid");
     if (fcallpid) {
       const fcallbind = body.querySelector("#f-call-binding");

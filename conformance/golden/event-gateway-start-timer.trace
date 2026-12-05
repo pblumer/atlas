@@ -1,0 +1,4 @@
+state: completed
+path: by_schedule -> note_schedule -> end_schedule
+vars:
+  startedBy=schedule

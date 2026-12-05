@@ -4,7 +4,7 @@ Auto-generated index of the conformance scenarios. Each page carries the model's
 description, its diagram, how the instance is driven, and the outcome Atlas must
 produce. Regenerate with `go test ./conformance -update`; do not edit by hand.
 
-## Positive scenarios (34)
+## Positive scenarios (36)
 
 | Scenario | Features | Patterns |
 |---|---|---|
@@ -21,6 +21,8 @@ produce. Regenerate with `go test ./conformance -update`; do not edit by hand.
 | [boundary-message-noninterrupting](boundary-message-noninterrupting.md) | `boundary-message-noninterrupting` | — |
 | [event-gateway-message](event-gateway-message.md) | `event-based-gateway` | WCP-16 |
 | [event-gateway-timer](event-gateway-timer.md) | `event-based-gateway` | WCP-16 |
+| [event-gateway-start-message](event-gateway-start-message.md) | `event-gateway-start` | — |
+| [event-gateway-start-timer](event-gateway-start-timer.md) | `event-gateway-start` | — |
 | [message-start](message-start.md) | `message-start` | — |
 | [timer-start](timer-start.md) | `timer-start` | — |
 | [incident](incident.md) | `incident` | — |

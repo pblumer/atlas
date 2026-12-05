@@ -429,6 +429,15 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   with the panel following; a second outgoing flow brings the field to the first. The gateway
   texts are pinned beside it (exclusive: the first branch; inclusive: every branch), and the
   Design tab points to Implement only for an activity flow that carries a condition.
+- **`start-gateway-modeler.spec.mjs`** (ADR-draft-instantiating-event-gateway): the
+  **event-based gateway that starts the process**. A gateway without an incoming flow at the
+  process level offers the setting *Starts the process*, one inside the flow does not; ticking
+  it writes `instantiate="true"`, unticking removes the attribute, and the gateway's text says
+  which of the two it is. The events behind a starting gateway read as starts: the message
+  text says every message of the name creates an instance, and the timer offers the cycle a
+  catch does not. The "atlas does not run this" badge is absent from the accepted form and
+  present on a marked gateway with an incoming flow (where the panel lets the mark be taken
+  off) and on each of two starting gateways.
 - **`markdown.spec.mjs`** ([ADR-0250](../docs/adr/0250-documentation-is-markdown.md)):
   the **documentation Markdown renderer** (`api/web/markdown.js`). Two claims, both of
   which need a browser. That prose written before the renderer existed still reads the way
