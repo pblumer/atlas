@@ -4552,9 +4552,11 @@ async function renderEnvironmentValues(host) {
         <tbody>${valueRows}</tbody></table></div>`
       : `<p class="muted">${esc(tr("envvalues.none"))}</p>`}
     ${canEdit
-      ? `<form class="row" id="ev-form" style="margin-top:10px;flex-wrap:wrap;gap:8px">
-          <input type="text" id="ev-name" placeholder="stock" aria-label="${esc(tr("envvalues.th.name"))}" pattern="[A-Za-z][A-Za-z0-9_]{0,63}" required/>
-          <input type="text" id="ev-value" placeholder="12" aria-label="${esc(tr("envvalues.th.value"))}" required/>
+      ? `<form class="row" id="ev-form" style="gap:10px; margin-top:10px; flex-wrap:wrap; align-items:flex-end">
+          <label class="field" style="margin:0"><span>${esc(tr("envvalues.th.name"))}</span>
+            <input type="text" id="ev-name" placeholder="stock" pattern="[A-Za-z][A-Za-z0-9_]{0,63}" maxlength="64" required/></label>
+          <label class="field" style="margin:0"><span>${esc(tr("envvalues.th.value"))}</span>
+            <input type="text" id="ev-value" placeholder="12" required/></label>
           <button type="submit" class="btn" title="${esc(tr("envvalues.setTitle"))}">${esc(tr("envvalues.set"))}</button>
           <span class="err" id="ev-err"></span></form>
         <p class="muted" style="font-size:12px">${tr("envvalues.valueHint")}</p>`
