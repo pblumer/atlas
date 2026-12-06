@@ -320,12 +320,44 @@ func TestParseCompilesAConditionalStartOverEnvironmentValues(t *testing.T) {
 		if len(starts) != 1 || cp.ElementBpmnId(starts[0]) != "low" {
 			t.Fatalf("%s: conditional starts = %v, want the one at low", tc.cond, starts)
 		}
+		if !cp.HasConditionalStarts() {
+			t.Errorf("%s: HasConditionalStarts = false, want true", tc.cond)
+		}
 		d := cp.ConditionalStart(cp.Node(starts[0]).Detail)
 		got := append([]string{}, d.Members...)
 		sort.Strings(got)
 		if strings.Join(got, ",") != strings.Join(tc.members, ",") || d.ReadsAll != tc.readsAll {
 			t.Errorf("%s: members = %v readsAll = %v, want %v and %v", tc.cond, got, d.ReadsAll, tc.members, tc.readsAll)
 		}
+	}
+}
+
+// TestConditionalStartRefusalNamesEveryNameItReads: the finding lists what the
+// condition reads besides environment, so the author sees what to remove; a process
+// without a conditional start says it has none.
+func TestConditionalStartRefusalNamesEveryNameItReads(t *testing.T) {
+	const xml = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p" isExecutable="true">
+	  <startEvent id="s"><conditionalEventDefinition><condition>= usedGB &gt; quotaGB and environment.open</condition></conditionalEventDefinition></startEvent>
+	  <endEvent id="e"/><sequenceFlow id="f1" sourceRef="s" targetRef="e"/></process></definitions>`
+	ps, err := ValidateModel(strings.NewReader(xml))
+	if err != nil {
+		t.Fatalf("ValidateModel: %v", err)
+	}
+	var msg string
+	for _, p := range ps {
+		if p.Rule == RuleConditionalStart {
+			msg = p.Message
+		}
+	}
+	if !strings.Contains(msg, `"quotaGB"`) || !strings.Contains(msg, `"usedGB"`) || strings.Contains(msg, `"environment"`) {
+		t.Fatalf("message = %q, want it to name quotaGB and usedGB and not environment", msg)
+	}
+	plain, err := Parse(1, 1, strings.NewReader(`<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="q" isExecutable="true"><startEvent id="s"/><endEvent id="e"/><sequenceFlow id="f1" sourceRef="s" targetRef="e"/></process></definitions>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain.HasConditionalStarts() || len(plain.ConditionalStartEvents()) != 0 {
+		t.Fatal("a process with a none start reports a conditional start")
 	}
 }
 

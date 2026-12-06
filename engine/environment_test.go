@@ -316,3 +316,22 @@ func TestAConditionReadingInstanceDataIsRefused(t *testing.T) {
 		t.Fatalf("Parse err = %v, want the start.conditional refusal naming limit", err)
 	}
 }
+
+// TestArmingASupersededVersionDoesNothing: the arming of a deploy that is no longer the
+// newest of its process by the time it runs leaves the latches to the newer one's.
+func TestArmingASupersededVersionDoesNothing(t *testing.T) {
+	h := openHarness(t, t.TempDir())
+	defer h.close(t)
+	r := newEnvRig(t, h)
+	r.set("bestand", "5")
+	v1 := parseXML(t, 80, reorderXML("reorder", reorderCondition))
+	r.p.Deploy(v1)
+	r.deploy(81, reorderXML("reorder", reorderCondition))
+	before, _ := latchOf(t, h.store, "reorder", "low")
+	r.p.ArmConditionalStarts(v1.Key)
+	settle(t, r.p, "arm the superseded version")
+	after, ok := latchOf(t, h.store, "reorder", "low")
+	if !ok || after != before || after.ProcessDefKey == v1.Key {
+		t.Fatalf("latch after arming v1 = %+v, want the newer version's %+v unchanged", after, before)
+	}
+}

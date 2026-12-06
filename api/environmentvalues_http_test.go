@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -122,5 +123,91 @@ func TestEnvironmentValueRefusesBadInput(t *testing.T) {
 		if code, raw := doReq(t, ts, http.MethodPut, tc.path, tc.body, "application/json"); code != http.StatusBadRequest {
 			t.Errorf("PUT %s %s = %d, want 400; body=%s", tc.path, tc.body, code, raw)
 		}
+	}
+}
+
+// TestEnvironmentValueKeepsEachKindOfJSON: a value comes back as the JSON it was set
+// as — a boolean, a string, a number and an object — and removing a name that is not
+// held answers unchanged.
+func TestEnvironmentValueKeepsEachKindOfJSON(t *testing.T) {
+	ts := newTestServer(t)
+	for _, tc := range []struct{ name, body, want string }{
+		{"open", `{"value": true}`, `true`},
+		{"closed", `{"value": false}`, `false`},
+		{"mode", `{"value": "eco"}`, `"eco"`},
+		{"level", `{"value": 2.5}`, `2.5`},
+		{"site", `{"value": {"city": "Bern", "floors": [1, 2]}}`, `{"city":"Bern","floors":[1,2]}`},
+	} {
+		if got := putEnv(t, ts, tc.name, tc.body); !got.Changed {
+			t.Fatalf("PUT %s: %+v, want changed", tc.name, got)
+		}
+		code, raw := doReq(t, ts, http.MethodGet, "/api/v1/environment/values", "", "")
+		if code != http.StatusOK {
+			t.Fatalf("GET = %d; body=%s", code, raw)
+		}
+		var list struct {
+			Values []struct {
+				Name  string          `json:"name"`
+				Value json.RawMessage `json:"value"`
+			} `json:"values"`
+		}
+		if err := json.Unmarshal(raw, &list); err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, v := range list.Values {
+			if v.Name == tc.name {
+				found = true
+				if string(v.Value) != tc.want {
+					t.Errorf("%s = %s, want %s", tc.name, v.Value, tc.want)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s is not listed: %s", tc.name, raw)
+		}
+	}
+
+	code, raw := doReq(t, ts, http.MethodDelete, "/api/v1/environment/values/absent", "", "")
+	if code != http.StatusOK || !strings.Contains(string(raw), `"changed":false`) {
+		t.Fatalf("DELETE of a name not held = %d %s, want 200 unchanged", code, raw)
+	}
+	if code, raw := doReq(t, ts, http.MethodDelete, "/api/v1/environment/values/9lives", "", ""); code != http.StatusBadRequest {
+		t.Fatalf("DELETE of an invalid name = %d %s, want 400", code, raw)
+	}
+	big := `{"value": "` + strings.Repeat("x", 17<<10) + `"}`
+	if code, raw := doReq(t, ts, http.MethodPut, "/api/v1/environment/values/big", big, "application/json"); code != http.StatusBadRequest {
+		t.Fatalf("PUT of a value over 16 KiB = %d %.80s, want 400", code, raw)
+	}
+}
+
+// TestEnvironmentListingShowsAConditionalStartNothingDecided: a conditional start
+// whose condition no change has evaluated is listed as not decided, with what it reads.
+func TestEnvironmentListingShowsAConditionalStartNothingDecided(t *testing.T) {
+	ts := newTestServer(t)
+	deployXML(t, ts, strings.ReplaceAll(restockBPMN, "environment.stock", "environment.level"))
+	code, raw := doReq(t, ts, http.MethodGet, "/api/v1/environment/values", "", "")
+	if code != http.StatusOK {
+		t.Fatalf("GET = %d; body=%s", code, raw)
+	}
+	for _, want := range []string{`"processId":"restock"`, `"reads":["level"]`, `"decided":false`, `"active":true`, `"condition":"environment.level `} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("listing %s does not contain %s", raw, want)
+		}
+	}
+}
+
+// TestEnvironmentValuesAreBounded: the installation holds at most 1000 values; a new
+// name past that is refused with 409, while a held name can still change.
+func TestEnvironmentValuesAreBounded(t *testing.T) {
+	ts := newTestServer(t)
+	for i := 0; i < 1000; i++ {
+		putEnv(t, ts, "v"+strconv.Itoa(i), `{"value": 1}`)
+	}
+	if code, raw := doReq(t, ts, http.MethodPut, "/api/v1/environment/values/one_more", `{"value": 1}`, "application/json"); code != http.StatusConflict {
+		t.Fatalf("PUT of the 1001st name = %d %s, want 409", code, raw)
+	}
+	if got := putEnv(t, ts, "v7", `{"value": 2}`); !got.Changed {
+		t.Fatalf("changing a held name at the bound = %+v, want changed", got)
 	}
 }
