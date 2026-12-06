@@ -148,16 +148,21 @@ func registerScope(
 			reg.node(s.Id, b.AddTimerStartEvent(schedule))
 			continue
 		}
+		// A conditional start at the root of the process starts an instance when its
+		// condition over the environment values becomes true
+		// (ADR-draft-environment-values-conditional-start). An event subprocess's
+		// conditional start is its trigger and is compiled with the subprocess below;
+		// it is never in root scope.
+		if s.Conditional != nil && b.CurrentScope() == -1 {
+			cond, err := compileCondition(b.gate(), s.Id, s.Conditional.Condition)
+			if err != nil {
+				return err
+			}
+			reg.node(s.Id, b.AddConditionalStartEvent(cond))
+			continue
+		}
 		startID := b.AddStartEvent()
 		reg.node(s.Id, startID)
-		// A process-level start with a condition compiles as the plain start it has
-		// always run as, and is marked so stage 5 refuses it at deploy: a condition
-		// reads variables, and before an instance exists there are none
-		// (RuleConditionalStart). An event subprocess's conditional start is its
-		// trigger and is compiled with the subprocess below; it is never in root scope.
-		if s.Conditional != nil && b.CurrentScope() == -1 {
-			b.markConditionalStart(startID)
-		}
 		// A none start event may carry a start form; the first one that does wins as
 		// the process's start form (ADR-0028). Only a root-scope start is a process
 		// entry, so a form on a subprocess start is ignored.

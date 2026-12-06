@@ -1398,6 +1398,14 @@ func (s *Server) deployModel(body []byte, dmnXMLs [][]byte, deployedAt int64, pr
 		if version > 1 || len(cp.TimerStartEvents()) > 0 {
 			s.proc.ArmStartTimers(cp.Key)
 		}
+		// Bring the latches of its conditional start events in line with the
+		// environment as it is, without starting anything, and clear those of start
+		// events the prior version had and this one has not
+		// (ADR-draft-environment-values-conditional-start). Fresh deploys only, as
+		// for timers.
+		if version > 1 || cp.HasConditionalStarts() {
+			s.proc.ArmConditionalStarts(cp.Key)
+		}
 		// Register the process's decisions so its business rule tasks can evaluate.
 		// A process may bundle several models (its tasks span models); register each.
 		for _, dmnXML := range dmnXMLs {

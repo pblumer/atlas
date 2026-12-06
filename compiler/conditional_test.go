@@ -214,10 +214,10 @@ func TestParseConditionalInvalidFeel(t *testing.T) {
 	}
 }
 
-// conditionalStartModel starts its process at a conditional start event. Atlas runs a
-// conditional event only inside an instance (ADR-0137); at process level there are no
-// variables for the condition to read, so the start compiles as the plain start it has
-// always been and stage 5 says so (RuleConditionalStart).
+// conditionalStartModel starts its process at a conditional start event whose condition
+// reads a process variable. Before an instance exists there are none; a start condition
+// may read only the environment values (ADR-draft-environment-values-conditional-start),
+// so stage 5 refuses it (RuleConditionalStart).
 const conditionalStartModel = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL">
   <process id="p" isExecutable="true">
     <startEvent id="full">
@@ -271,8 +271,9 @@ func TestValidateModelReportsAProcessLevelConditionalStart(t *testing.T) {
 }
 
 // TestReloadKeepsAProcessLevelConditionalStart draws the ADR-0177 line: a definition
-// deployed before the rule existed comes back on reload as the plain start it has
-// always run as, with the finding reported beside it rather than in place of it.
+// deployed before the rule existed comes back on reload as the conditional start it is,
+// with the finding reported beside it rather than in place of it. Its condition reads a
+// name that is no environment value, which reads null, so it is never met.
 func TestReloadKeepsAProcessLevelConditionalStart(t *testing.T) {
 	cp, problems, err := ReloadNamed(1, 1, strings.NewReader(conditionalStartModel), "p")
 	if err != nil {
@@ -281,8 +282,8 @@ func TestReloadKeepsAProcessLevelConditionalStart(t *testing.T) {
 	if cp == nil {
 		t.Fatal("ReloadNamed returned no compiled process")
 	}
-	if n := nodeByBpmnId(t, cp, "full"); n.Type != TypeStartEvent {
-		t.Fatalf("start type = %v, want the plain StartEvent it has always compiled to", n.Type)
+	if n := nodeByBpmnId(t, cp, "full"); n.Type != TypeConditionalStartEvent {
+		t.Fatalf("start type = %v, want ConditionalStartEvent", n.Type)
 	}
 	var found bool
 	for _, p := range problems {
