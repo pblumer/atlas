@@ -96,8 +96,9 @@ condition is met, so it starts again only after the condition was false in betwe
   characters, case-sensitive: `bestand`, `temperatur`, `SP500_CHANGE`.
 - A **value** in JSON: a number, a string, a boolean, an object or a list, at most 16 KiB
   as text. `null` is not a value; removing the value is.
-- **Who set it and when.** The actor is the principal reference of the caller; the time is
-  the command's, frozen into the event (I6).
+- **Who set it and when.** The actor is the account id of the caller, which the Console
+  resolves to a name, so the log carries no name; the time is the command's, frozen into
+  the event (I6).
 - At most 1000 values per installation.
 
 A value is an **engine fact**, not a sidecar record: value type `EnvironmentValue`,
@@ -117,8 +118,11 @@ any other.
 - A **conditional start event** at the root of an executable process. Its condition is
   compiled at deploy (FEEL, as every condition) and may read **only** `environment`
   (`environment.bestand < 20`). Any other free name is refused at deploy with the rule
-  `start.conditional-reads`: it would be instance data, which the clause rules out, and in
-  atlas there is none at that moment.
+  `start.conditional`, which until now refused every process-level conditional start: it
+  would be instance data, which the clause rules out, and in atlas there is none at that
+  moment. The message names what the condition reads.
+- A conditional start event inside an embedded subprocess, which starts with a none start
+  event, is not evaluated by anything; the Modeler marks it as not running.
 - A missing value reads as null. `null < 20` is null, which is not true, so a condition over
   a value nobody has reported is not met.
 - An evaluation that fails is not met, and the failure is recorded with the latch (below),
@@ -129,8 +133,11 @@ any other.
 
 ### The latch
 
-Value type `ConditionalStart`: `IntentConditionalStartMet` (the condition became true) and
-`IntentConditionalStartUnmet` (it became false, or the start event is gone). It is keyed
+Value type `ConditionalStart`: `IntentConditionalStartMet` (the condition became true),
+`IntentConditionalStartUnmet` (it became false, or its evaluation failed) and
+`IntentConditionalStartCleared` (the newest version no longer has the start event). It
+carries the key of the definition that evaluated it and, on `Met`, the key of the instance
+it created. It is keyed
 by the **process id and the start event's id**, not by the definition key, so a new version
 of the process keeps the latch of the old one: redeploying a model while the stock is low
 does not order a second time.
@@ -142,7 +149,7 @@ The evaluation of one start event:
 | true | not met | `Met`, and the instance is created in the same batch |
 | true | met | nothing |
 | not true | met | `Unmet` |
-| not true | not met | nothing |
+| not true | not met | nothing, unless the failure differs from the recorded one: then `Unmet` with the failure |
 
 `Met` carries whether an instance was created. It is not created when the definition is
 deactivated (ADR-0119): the latch is still set, so reactivating the definition while the
@@ -181,14 +188,22 @@ condition holds does not start the episode it slept through.
   for each conditional start: its process, the members it reads, whether it is met, and the
   last failure. `PUT /api/v1/environment/values/{name}` with `{"value": …}` sets a value;
   `DELETE` removes it. Reading is open to every signed-in caller, as the server constants
-  are; writing requires the right to broadcast a signal, because a write can start
-  instances of any process, which is what a broadcast can do.
-- **MCP:** `atlas_environment_values` reads, `atlas_set_environment_value` sets or removes.
+  are; writing requires the operator role, as publishing a message does, because a write
+  can start instances of any process. atlas has no route that broadcasts a signal from
+  outside, which was the first comparison. A report of the value held answers
+  `changed: false`; every answer lists the instances it started.
+- **MCP:** `atlas_environment_values` reads, `atlas_set_environment_value` sets and
+  `atlas_remove_environment_value` removes.
 - **Console:** Admin → Engine → *Environment values*: the list, a form to set and remove,
   and the conditional starts with their state.
 - **Modeler:** the conditional start event is offered at the root of a process; its panel
   edits the condition, and completion offers the names the installation holds under
-  `environment.`.
+  `environment.` and nothing else.
+- **Handbook:** a recipe sets a value across the threshold and back, and the recipe test
+  replays it on a real server.
+- **Started by hand:** a process whose only start event is a conditional start can still be
+  started by hand, like a message-only process (ADR-0035, ADR-0426); the instance then has
+  no `environment` variable.
 
 ### Recovery
 
@@ -268,3 +283,4 @@ Nothing in this record reads another partition's state.
 - relates to [ADR-0051](0051-timer-start-events.md) (arming after a deploy, not on reload)
 - relates to [ADR-0119](0119-deactivate-deployed-process.md) (a deactivated definition does not start)
 - relates to [ADR-0456](0456-constant-namespaces.md) (namespaces read as `name.MEMBER`)
+- amends [ADR-0429](0429-product-actions-are-commands-with-published-outcomes.md) §9 (a process-level conditional start was refused at deploy; now refused only when its condition reads anything but `environment`)

@@ -1,0 +1,4 @@
+state: completed
+path: low -> reorder -> end
+vars:
+  environment={"stock":12}

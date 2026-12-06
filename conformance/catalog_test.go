@@ -236,6 +236,9 @@ func describeStart(s Start) string {
 		return fmt.Sprintf("timer start — an armed timer firing after `%s` births the instance.", s.after)
 	case startSignal:
 		return fmt.Sprintf("signal start — instantiating the `%s` process broadcasts the signal that births the instance.", s.trigger)
+	case startEnvironment:
+		return fmt.Sprintf("conditional start — setting the environment value `%s` to %s in turn births the instance when the condition becomes true.",
+			s.message, "`"+strings.Join(s.values, "`, then `")+"`")
 	default:
 		return "explicit `CreateInstance` on the root process."
 	}
@@ -257,6 +260,8 @@ func describeStep(s Step) string {
 		return fmt.Sprintf("Resolve the incident on `%s`, re-activating its job.", s.element)
 	case stepThrowError:
 		return fmt.Sprintf("Throw business error `%s` from job `%s` so a boundary error event catches it.", s.message, s.element)
+	case stepEnvironment:
+		return fmt.Sprintf("Set the environment value `%s` to `%s`.", s.message, s.value)
 	default: // stepComplete
 		return fmt.Sprintf("Complete job `%s`", s.element) + varsSuffix(s.vars) + "."
 	}
