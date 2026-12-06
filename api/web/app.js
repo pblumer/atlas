@@ -4516,8 +4516,10 @@ async function renderEnvironmentValues(host) {
   let view;
   try { view = await api("GET", "/api/v1/environment/values"); }
   catch (e) { host.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
-  const values = (view && view.values) || [];
-  const starts = (view && view.starts) || [];
+  // An answer of another shape (an older server, a proxy's page) draws as empty
+  // rather than breaking the rest of Admin → Engine.
+  const values = Array.isArray(view && view.values) ? view.values : [];
+  const starts = Array.isArray(view && view.starts) ? view.starts : [];
   const canEdit = mayUse("operator");
 
   const valueRows = values.map((v) => `<tr data-env="${esc(v.name)}">

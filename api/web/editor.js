@@ -9743,7 +9743,7 @@ async function loadHeldConstants(api, projectId) {
   // offered as completion.
   try {
     const env = await api("GET", "/api/v1/environment/values");
-    HELD.environment = ((env && env.values) || []).map((v) => v.name);
+    HELD.environment = (Array.isArray(env && env.values) ? env.values : []).map((v) => v && v.name).filter(Boolean);
   } catch { /* offline: offer none */ }
   if (projectId && projectId !== "ungrouped") {
     try {
