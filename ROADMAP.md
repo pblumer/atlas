@@ -890,7 +890,7 @@ Making processes wait, react, and time out.
   which are done, running, pending or skipped. What would run two activities at once inside
   such a container is refused at deploy (`adhoc.sequential-concurrency`). The order is the
   engine's choice where BPMN leaves it to a performer
-  (ADR-draft-sequential-adhoc-subprocess).
+  (ADR-0578).
 - ✅ **Agent-driven ad-hoc subprocesses** ([ADR-0253](docs/adr/0253-agent-tool-calls-drive-adhoc-activation.md),
   [ADR-0254](docs/adr/0254-agent-rounds-on-a-worker.md)): the same container with a second entry
   semantics. With an `<atlas:agentConnector>` on it, entry activates **nothing** — each round, a model

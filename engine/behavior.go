@@ -2084,7 +2084,7 @@ func completeScope(c *ProcessingContext, scope uint64) {
 			return
 		}
 		// A sequential ad-hoc's drained scope is the end of one entry activity's turn:
-		// the next one starts, if there is one (ADR-draft-sequential-adhoc-subprocess).
+		// the next one starts, if there is one (ADR-0578).
 		if startNextAdHocEntry(c, scope, ei) {
 			return
 		}

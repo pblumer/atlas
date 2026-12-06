@@ -199,7 +199,7 @@ type Processor struct {
 	// closedScopesThisBatch collects the scopes that ended during this batch while a
 	// token was still on its way into them over a sequence flow: a sequential ad-hoc
 	// subprocess whose completion condition held as an activity with an outgoing flow
-	// completed (ADR-draft-sequential-adhoc-subprocess). advanceQueue drops those
+	// completed (ADR-0578). advanceQueue drops those
 	// activations, as it drops the work of a terminated instance, so the element the
 	// flow leads to does not start inside a container that has completed. Reused across
 	// batches like terminatedThisBatch.

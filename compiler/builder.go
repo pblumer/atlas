@@ -3907,7 +3907,7 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 				}
 			}
 			// A sequential ad-hoc starts them one after the other, in the order the
-			// document states them (ADR-draft-sequential-adhoc-subprocess). Node order is
+			// document states them (ADR-0578). Node order is
 			// by element type, which says nothing an author wrote.
 			if b.adHocs[n.Detail].Sequential {
 				b.sortByDocumentOrder(scopeStarts[n.ScopeStartStart:])

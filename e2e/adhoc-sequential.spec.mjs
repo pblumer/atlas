@@ -1,5 +1,5 @@
 // End-to-end coverage for the order of a sequential ad-hoc subprocess
-// (ADR-draft-sequential-adhoc-subprocess).
+// (ADR-0578).
 //
 // A sequential ad-hoc subprocess starts its entry activities one after the other, in
 // the order the file states them. A diagram does not show that order: the file lists

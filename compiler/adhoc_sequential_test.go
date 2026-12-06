@@ -42,7 +42,7 @@ func entryIds(cp *CompiledProcess, adhoc string) []string {
 
 // TestParseSequentialAdHoc: ordering="Sequential" compiles, and the entry activities are
 // in the order the document states them, whatever their element types
-// (ADR-draft-sequential-adhoc-subprocess).
+// (ADR-0578).
 func TestParseSequentialAdHoc(t *testing.T) {
 	cp, err := Parse(1, 1, strings.NewReader(sequentialAdHocBPMN))
 	if err != nil {

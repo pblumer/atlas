@@ -133,7 +133,7 @@ classes, and the class is visible from where the feature lives:
   The sequential ad-hoc subprocess is another: it runs with the engine starting the entry
   activities in the order of the document, where the specification leaves the choice to a
   performer, and what would run two of its activities at once is refused with rule
-  `adhoc.sequential-concurrency` (ADR-draft-sequential-adhoc-subprocess).
+  `adhoc.sequential-concurrency` (ADR-0578).
 - **Compatibility extension** — an adopted vendor extension, in that vendor's namespace.
   The `zeebe:` namespace is the case Atlas carries.
 - **Atlas extension** — Atlas's own, in the `atlas:` namespace.

@@ -721,7 +721,7 @@ func registerScope(
 			if ah.Ordering == "Sequential" {
 				// Which activity runs is the model's choice, round by round, and a
 				// round may ask for several. An order of entry has nothing to order
-				// there (ADR-draft-sequential-adhoc-subprocess).
+				// there (ADR-0578).
 				return elementErrorf(ah.Id, "compiler: agent-driven ad-hoc subprocess %q sets ordering=\"Sequential\", "+
 					"which an agent-driven container can't honour — its agent picks the activities of a round, "+
 					"and a round may run several at once", ah.Id)

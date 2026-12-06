@@ -30,7 +30,7 @@ _Changed_ / _Removed_ for each version.
   event subprocess; and an agent-driven container with the sequential ordering. A model that
   writes a variable named `adHocPosition` beside a sequential container is warned about
   (`adhoc.position-written`). The order is the engine's choice where the text leaves it to a
-  performer (ADR-draft-sequential-adhoc-subprocess).
+  performer (ADR-0578).
 - **A parallel event-based gateway starts the process and waits for every message.** A gateway
   that starts the process may now be of the Parallel kind (BPMN `eventGatewayType="Parallel"`,
   clauses 10.6.6 and 13.4.4): the first message of a conversation creates the instance and
@@ -126,7 +126,7 @@ _Changed_ / _Removed_ for each version.
 - **A compensation handler inside an ad-hoc subprocess no longer starts on entry.** It has no
   incoming flow and was taken for one of the container's entry activities, so it ran once when
   the subprocess was entered and again when its activity was compensated. It is no entry
-  activity now and runs when its activity is compensated (ADR-draft-sequential-adhoc-subprocess).
+  activity now and runs when its activity is compensated (ADR-0578).
 - **A process or sub-process without a start event starts at its activities without an incoming
   flow.** A sub-process that had no start event used to complete the moment a token reached it,
   without running anything in it; a process without one was refused. Now such a level starts at

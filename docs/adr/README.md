@@ -665,6 +665,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0575](0575-implicit-start.md) | A process or sub-process without a start event starts at its activities without an incoming flow | Accepted | Landed |
 | [0576](0576-instantiating-event-gateway.md) | An event-based gateway without an incoming flow starts the process | Accepted | Landed |
 | [0577](0577-parallel-start-gateway.md) | A Parallel event-based gateway starts the process and waits for every message | Accepted | Landed |
+| [0578](0578-sequential-adhoc-subprocess.md) | A sequential ad-hoc subprocess starts its entry activities one at a time, in document order | Accepted | Landed |
 
 ## The two states of a record
 

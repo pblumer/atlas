@@ -13,7 +13,7 @@ import (
 
 // TestDifferentialSequentialAdHoc runs the sequential ad-hoc subprocess of the
 // conformance suite on atlas and on the reference engine and compares what ran
-// (ADR-draft-sequential-adhoc-subprocess). The tasks wait, so the reference is driven:
+// (ADR-0578). The tasks wait, so the reference is driven:
 // each task is signalled when it waits. Both engines start the entry activities one
 // after the other and end with every activity run.
 //

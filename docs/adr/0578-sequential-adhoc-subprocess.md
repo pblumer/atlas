@@ -1,4 +1,4 @@
-# ADR-DRAFT: A sequential ad-hoc subprocess starts its entry activities one at a time, in document order
+# ADR-0578: A sequential ad-hoc subprocess starts its entry activities one at a time, in document order
 
 - **Status:** Accepted
 - **Implementation:** Landed

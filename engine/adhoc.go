@@ -84,7 +84,7 @@ func activateAdHocEntry(c *ProcessingContext, key uint64, ei *model.ElementInsta
 
 // AdHocPositionVariable is the variable a sequential ad-hoc subprocess keeps in its own
 // scope: the position, from 1, of the entry activity whose turn it is — which is also
-// how many have been started (ADR-draft-sequential-adhoc-subprocess). It is the
+// how many have been started (ADR-0578). It is the
 // container's only memory of how far it has come, and it is a variable for the reason a
 // multi-instance loop's loopCounter is: an event in the log, folded back on recovery
 // like any other, readable by the completion condition and by whoever looks at the
@@ -121,7 +121,7 @@ func adHocPosition(c *ProcessingContext, scope uint64, entries int) int {
 }
 
 // startNextAdHocEntry is the turn boundary of a sequential ad-hoc subprocess
-// (ADR-draft-sequential-adhoc-subprocess). It runs when the container's scope has
+// (ADR-0578). It runs when the container's scope has
 // drained — the entry activity whose turn it was has ended, with everything a sequence
 // flow led on to from it — and reports whether it started the next one. True means the
 // caller must not complete the container.

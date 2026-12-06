@@ -72,7 +72,7 @@ projection unit tests (no Node required) — those are what the coverage gate se
 `TestDifferentialSequentialAdHoc` (`adhoc_sequential_test.go`) runs the conformance
 model `adhoc-sequential` on both engines, with the reference driven by signalling each
 user task as it waits, and compares what ran. Both end with all four activities run
-once (ADR-draft-sequential-adhoc-subprocess, register row ACT-12).
+once (ADR-0578, register row ACT-12).
 
 The projection is a set and does not show the order. The order was looked at once,
 by hand, on 2026-12-05 with `bpmn-engine` 26.0.6 (`bpmn-elements` 18.1.2,

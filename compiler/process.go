@@ -1637,7 +1637,7 @@ type AdHocDetail struct {
 	CancelRemaining     bool
 	// Sequential is ordering="Sequential": the entry activities start one after the
 	// other, in document order, each when the scope has nothing running
-	// (ADR-draft-sequential-adhoc-subprocess). AdHocEntries is in that order.
+	// (ADR-0578). AdHocEntries is in that order.
 	Sequential bool
 
 	AgentDriven bool

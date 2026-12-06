@@ -2306,7 +2306,7 @@ function makeImplementBadges(root, modeler, api, openForm, openDecision) {
   return refresh;
 }
 
-// --- The order of a sequential ad-hoc subprocess (ADR-draft-sequential-adhoc-subprocess) ---
+// --- The order of a sequential ad-hoc subprocess (ADR-0578) ---
 //
 // An ad-hoc subprocess with ordering="Sequential" starts its entry activities one after
 // the other, in the order the document states them. That order is not what the diagram
@@ -11240,7 +11240,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
       <p class="muted" style="font-size:12px">${tr("pnl.main.gen.docHint")}${isUserTask ? " " + tr("pnl.main.gen.docHintUserTask") : ""}</p>`;
 
     // Its turn, when it is an entry activity of a sequential ad-hoc subprocess
-    // (ADR-draft-sequential-adhoc-subprocess). On both tabs: the order is what the
+    // (ADR-0578). On both tabs: the order is what the
     // diagram means, and the number on the shape is drawn on both.
     html += adHocTurnHTML(bo);
 
@@ -11586,7 +11586,7 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         // There are three ways its activities start, and the first thing this panel does
         // is say which one is in force: every entry activity at once (ordering Parallel,
         // the default), one after the other in the order of the document (ordering
-        // Sequential, ADR-draft-sequential-adhoc-subprocess), or none on entry, with a
+        // Sequential, ADR-0578), or none on entry, with a
         // model picking what runs next, round by round (ADR-0253). The last is a second
         // entry semantics on one element — the trade-off the record accepted and asked
         // the Modeler to carry.
@@ -17822,7 +17822,7 @@ export async function mountInstanceReplay(root, { api, toast, key, mayUse }) {
   // drawAdHocTurns numbers the entry activities of a sequential ad-hoc subprocess and
   // says, by the instance's own history, how far it has come: which have had their
   // turn, which one runs, which are still to start, and which never started because
-  // the subprocess ended first (ADR-draft-sequential-adhoc-subprocess). It reads where
+  // the subprocess ended first (ADR-0578). It reads where
   // the instance is now, as the count badges do, not where the playhead stands.
   let adHocTurnIds = [];
   function drawAdHocTurns() {

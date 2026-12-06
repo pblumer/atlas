@@ -3432,7 +3432,7 @@ table.vt { width: 100%; border-collapse: collapse; font-size: 13px; }
 .wizard-badge svg { display: block; width: 13px; height: 13px; border-radius: 3px; }
 
 /* The turn of an entry activity in a sequential ad-hoc subprocess (drawAdHocOrderBadges,
-   ADR-draft-sequential-adhoc-subprocess): a small number on the middle of the
+   ADR-0578): a small number on the middle of the
    shape's left edge, where a flow would arrive if one led to it. Quiet in the Modeler, where it says an order and nothing else. In the instance
    view it also says how far the instance has come: done, running, pending, skipped. */
 .adhoc-order {

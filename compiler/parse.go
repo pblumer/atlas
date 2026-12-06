@@ -361,7 +361,7 @@ func decodeDefinitions(r io.Reader) (xmlDefinitions, map[string]string, map[stri
 
 // elementOrder numbers the elements that carry an id in the order their start tags
 // appear in the document, from 0. A sequential ad-hoc subprocess starts its entry
-// activities in this order (ADR-draft-sequential-adhoc-subprocess): it is the one order
+// activities in this order (ADR-0578): it is the one order
 // a model states without an extension, and the one the Modeler shows and edits.
 //
 // Best-effort like elementDocumentation: the strict decode has already refused

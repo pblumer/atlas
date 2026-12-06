@@ -111,7 +111,7 @@ const (
 	// the next entry activity when the scope has nothing running; it does not hold a
 	// token back that a fork inside the scope sets off. So the model that asks for both
 	// is refused rather than run with two activities at once
-	// (ADR-draft-sequential-adhoc-subprocess).
+	// (ADR-0578).
 	RuleAdHocSequential = "adhoc.sequential-concurrency"
 	// RuleAdHocPositionWritten marks a variable the model writes under the name
 	// AdHocPositionVariable in a process with a sequential ad-hoc subprocess. The
@@ -119,7 +119,7 @@ const (
 	// name, in its own scope, and reads it back when the scope has drained. A write to
 	// it from inside the container moves the sequence or ends it. A warning: the rule
 	// sees the writes a model declares (mappings, result variables), not the variables
-	// a worker hands back with a job (ADR-draft-sequential-adhoc-subprocess).
+	// a worker hands back with a job (ADR-0578).
 	RuleAdHocPositionWritten = "adhoc.position-written"
 	// RuleComplexBindingShadowed marks a variable written under a name a complex
 	// gateway binds in its own expressions: activationCount and activatedFlows in the
@@ -1161,7 +1161,7 @@ func checkSequentialAdHocs(cp *CompiledProcess) []Problem {
 
 // AdHocPositionVariable is the variable a sequential ad-hoc subprocess keeps in its own
 // scope: the position, from 1, of the entry activity whose turn it is
-// (ADR-draft-sequential-adhoc-subprocess). The engine writes and reads it; the name is
+// (ADR-0578). The engine writes and reads it; the name is
 // declared here so that stage 5 can warn about a model that writes it too.
 const AdHocPositionVariable = "adHocPosition"
 
