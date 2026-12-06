@@ -1387,14 +1387,25 @@ function eventGatewayReason(bo) {
 
 // conditionalStartReason flags the one event definition whose support depends on where
 // it stands. An event subprocess's conditional start is its trigger and runs while the
-// parent scope does (ADR-0137); any other conditional start has no instance whose
-// variables the condition could read. At process level the compiler refuses it at deploy
-// (start.conditional); the badge says so while the author is still drawing.
+// parent scope does (ADR-0137). At process level it starts an instance when its
+// condition over the environment values becomes true
+// (ADR-draft-environment-values-conditional-start); what else it reads the compiler
+// refuses at deploy (start.conditional), and that finding comes from the server. Inside
+// an embedded subprocess, which starts with a none start event, nothing would ever
+// evaluate it; the badge says so while the author is still drawing.
 function conditionalStartReason(bo) {
   if (bo.$type !== "bpmn:StartEvent") return null;
   if (!(bo.eventDefinitions || []).some((d) => d.$type === "bpmn:ConditionalEventDefinition")) return null;
   if (bo.$parent && bo.$parent.triggeredByEvent) return null;
+  if (processConditionalStart(bo)) return null;
   return tr("bpmn.unsup.conditionalStart");
+}
+
+// processConditionalStart reports whether bo is a conditional start event at the level
+// of a process: the one that reads environment values and starts an instance.
+function processConditionalStart(bo) {
+  return !!bo && bo.$type === "bpmn:StartEvent" && !!bo.$parent && bo.$parent.$type === "bpmn:Process" &&
+    (bo.eventDefinitions || []).some((d) => d.$type === "bpmn:ConditionalEventDefinition");
 }
 
 // A data object's declared type is BPMN's itemSubjectRef, and it is a *reference*
@@ -9714,11 +9725,12 @@ function readConstants(bo) {
 // deployed processes already read — so the Variables panel and completion can offer what
 // a model has not declared yet, and declare it when picked (ADR-0456).
 // Loaded once per editor; best-effort, because a Modeler without it still edits.
-const HELD = { application: [], server: [] };
+const HELD = { application: [], server: [], environment: [] };
 
 async function loadHeldConstants(api, projectId) {
   HELD.application = [];
   HELD.server = [];
+  HELD.environment = [];
   const names = (view) => {
     const out = new Map();
     for (const c of (view && view.constants) || []) out.set(c.name, c.type || "string");
@@ -9726,11 +9738,25 @@ async function loadHeldConstants(api, projectId) {
     return [...out].map(([name, type]) => ({ name, type }));
   };
   try { HELD.server = names(await api("GET", "/api/v1/server/constants")); } catch { /* offline: offer none */ }
+  // The environment values a process-level conditional start reads
+  // (ADR-draft-environment-values-conditional-start): not declared on the model, only
+  // offered as completion.
+  try {
+    const env = await api("GET", "/api/v1/environment/values");
+    HELD.environment = ((env && env.values) || []).map((v) => v.name);
+  } catch { /* offline: offer none */ }
   if (projectId && projectId !== "ungrouped") {
     try {
       HELD.application = names(await api("GET", `/api/v1/applications/${encodeURIComponent(projectId)}/constants`));
     } catch { /* not readable here: offer none */ }
   }
+}
+
+// environmentCompletion is what a process-level conditional start's condition can read:
+// the environment values this installation holds, as environment.NAME.
+function environmentCompletion() {
+  return [{ name: "environment", detail: "environment values" },
+    ...HELD.environment.map((n) => ({ name: `environment.${n}`, detail: "environment value" }))];
 }
 
 // undeclaredMembers lists what a process could read from its namespaces but does not
@@ -11850,7 +11876,10 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         const timer = timerDefOf(bo);
         const msg = messageDefOf(bo);
         const sig = signalDefOf(bo);
-        if (timer) {
+        const cond = processConditionalStart(bo) ? conditionalDefOf(bo) : null;
+        if (cond) {
+          html += conditionalFieldsHTML(cond, tr("pnl.main.start.cond"));
+        } else if (timer) {
           html += timerFieldsHTML(timer, ["duration", "date", "cycle"], tr("pnl.main.start.timer"), { constant: true });
         } else if (msg) {
           html += messageFieldsHTML(modeler, msg, tr("pnl.main.start.msg"));
@@ -13873,7 +13902,10 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
       const evaluate = api ? (expression, variables) => api("POST", "/api/v1/feel/evaluate", { expression, variables }) : null;
       enhanceFeel(body, "#f-expr", feelVars, validate, evaluate);
       enhanceFeel(body, "#f-cond", feelVars, validate, evaluate);
-      enhanceFeel(body, "#f-condition", feelVars, validate, evaluate);
+      // A process-level conditional start reads environment values and nothing else
+      // (start.conditional), so its completion offers those and not the instance's
+      // variables, which do not exist yet when it is evaluated.
+      enhanceFeel(body, "#f-condition", processConditionalStart(element.businessObject) ? environmentCompletion() : feelVars, validate, evaluate);
       enhanceFeel(body, "#f-adhoccond", feelVars, validate, evaluate);
       enhanceFeel(body, "#f-agent-resultelem", feelVars, validate, evaluate);
       enhanceFeel(body, "#f-corrkey", feelVars, validate, evaluate);
