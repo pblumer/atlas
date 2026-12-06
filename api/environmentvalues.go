@@ -162,8 +162,11 @@ func (s *Server) handlePutEnvironmentValue(w http.ResponseWriter, r *http.Reques
 		httpapi.Error(w, http.StatusBadRequest, "an environment value's name is letters, digits and underscores, starting with a letter, at most 64 characters: "+name)
 		return
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxEnvironmentValueBytes+1024))
+	body, err := io.ReadAll(httpapi.LimitBody(w, r, s.budgets().Request))
 	if err != nil {
+		if httpapi.BodyTooLarge(w, err) {
+			return
+		}
 		httpapi.Error(w, http.StatusBadRequest, "read body: "+err.Error())
 		return
 	}
