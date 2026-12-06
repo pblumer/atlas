@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/pblumer/atlas/compiler"
@@ -51,21 +52,121 @@ func (adHocSubProcessBehavior) OnActivated(c *ProcessingContext, key uint64, ei 
 	// An ad-hoc is a scope like any other, so it may host event subprocesses; arm them
 	// before its activities run (ADR-0082).
 	armEventSubprocesses(c, ei.ProcessInstanceKey, ei.ProcessDefKey, key, cp.EventSubprocesses(ei.ElementId))
+	if cp.AdHoc(cp.Node(ei.ElementId).Detail).Sequential {
+		// One at a time, in the order the model states them: the first now, each next one
+		// when the scope has nothing running (startNextAdHocEntry).
+		activateAdHocEntry(c, key, ei, cp, entries[0])
+		setAdHocPosition(c, key, 1, model.IntentVariableCreated)
+		return
+	}
 	for _, entryID := range entries {
-		node := cp.Node(entryID)
-		k := c.NewKey()
-		// Entering the ad-hoc activates a contained multi-instance activity as its body,
-		// exactly as taking a flow into one does — miRoleOf is where that rule lives.
-		c.AppendElementCommand(k, model.IntentActivating, model.ElementInstanceValue{
-			ProcessInstanceKey: ei.ProcessInstanceKey,
-			ProcessDefKey:      ei.ProcessDefKey,
-			ElementId:          entryID,
-			FlowScopeKey:       key, // contained activities are scoped by this ad-hoc instance
-			BpmnElementType:    uint8(node.Type),
-			MultiInstance:      miRoleOf(node),
-			TokenID:            k,
-			SourceFlowId:       -1, // activated on entry, not by a sequence flow
-		})
+		activateAdHocEntry(c, key, ei, cp, entryID)
+	}
+}
+
+// activateAdHocEntry activates one entry activity of an ad-hoc container, scoped by it.
+func activateAdHocEntry(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue, cp *compiler.CompiledProcess, entryID int32) {
+	node := cp.Node(entryID)
+	k := c.NewKey()
+	// Entering the ad-hoc activates a contained multi-instance activity as its body,
+	// exactly as taking a flow into one does — miRoleOf is where that rule lives.
+	c.AppendElementCommand(k, model.IntentActivating, model.ElementInstanceValue{
+		ProcessInstanceKey: ei.ProcessInstanceKey,
+		ProcessDefKey:      ei.ProcessDefKey,
+		ElementId:          entryID,
+		FlowScopeKey:       key, // contained activities are scoped by this ad-hoc instance
+		BpmnElementType:    uint8(node.Type),
+		MultiInstance:      miRoleOf(node),
+		TokenID:            k,
+		SourceFlowId:       -1, // activated on entry, not by a sequence flow
+	})
+}
+
+// AdHocPositionVariable is the variable a sequential ad-hoc subprocess keeps in its own
+// scope: the position, from 1, of the entry activity whose turn it is — which is also
+// how many have been started (ADR-draft-sequential-adhoc-subprocess). It is the
+// container's only memory of how far it has come, and it is a variable for the reason a
+// multi-instance loop's loopCounter is: an event in the log, folded back on recovery
+// like any other, readable by the completion condition and by whoever looks at the
+// instance. It is dropped with the container's scope when the container completes.
+//
+// Being a variable, it can be written by what runs inside the container: an activity
+// that hands back a value under this name sets the position. The compiler warns about
+// the writes a model declares (compiler.RuleAdHocPositionWritten).
+const AdHocPositionVariable = compiler.AdHocPositionVariable
+
+func setAdHocPosition(c *ProcessingContext, scope uint64, position int, intent model.Intent) {
+	prev := c.producer
+	c.producer = scope // the container wrote it, not the activity whose completion led here
+	c.AppendVariableEvent(intent, model.VariableValue{
+		ScopeKey: scope, Name: AdHocPositionVariable, Kind: model.VarNumber, Text: strconv.Itoa(position),
+	})
+	c.producer = prev
+}
+
+// adHocPosition reads how many entry activities a sequential ad-hoc has started. A
+// value that is missing or is not a position among the entries reads as "all of them":
+// the container then ends when its scope drains and starts no activity the model does
+// not have. A position among the entries is taken as it stands, whatever wrote it.
+func adHocPosition(c *ProcessingContext, scope uint64, entries int) int {
+	v := c.GetVariable(scope, AdHocPositionVariable)
+	if v == nil || v.Kind != model.VarNumber {
+		return entries
+	}
+	n, err := strconv.Atoi(v.Text)
+	if err != nil || n < 1 || n > entries {
+		return entries
+	}
+	return n
+}
+
+// startNextAdHocEntry is the turn boundary of a sequential ad-hoc subprocess
+// (ADR-draft-sequential-adhoc-subprocess). It runs when the container's scope has
+// drained — the entry activity whose turn it was has ended, with everything a sequence
+// flow led on to from it — and reports whether it started the next one. True means the
+// caller must not complete the container.
+//
+// The completion condition wins first, as it does for an agent's round
+// (startNextAgentRound): it is what checkAdHocCompletion drove here.
+func startNextAdHocEntry(c *ProcessingContext, scope uint64, ei *model.ElementInstanceValue) bool {
+	if ei.BpmnElementType != uint8(compiler.TypeAdHocSubProcess) {
+		return false
+	}
+	cp := c.process(ei.ProcessDefKey)
+	d := cp.AdHoc(cp.Node(ei.ElementId).Detail)
+	if !d.Sequential {
+		return false
+	}
+	entries := cp.AdHocEntries(ei.ElementId)
+	started := adHocPosition(c, scope, len(entries))
+	if started >= len(entries) {
+		return false
+	}
+	if d.CompletionCondition != nil && adHocConditionHolds(c, d.CompletionCondition, scope) {
+		return false
+	}
+	activateAdHocEntry(c, scope, ei, cp, entries[started])
+	setAdHocPosition(c, scope, started+1, model.IntentVariableUpdated)
+	return true
+}
+
+// closeAdHocSequence ends a sequential ad-hoc's sequence of entry activities without
+// completing the container: no further entry starts, and the container completes when
+// its scope drains. It is what an interrupting event subprocess inside the container
+// does to it — the handler takes the scope over, and what the scope was doing is not
+// resumed when the handler ends. A no-op for every other scope.
+func closeAdHocSequence(c *ProcessingContext, scope uint64) {
+	ei := c.GetElementInstance(scope)
+	if ei == nil || ei.BpmnElementType != uint8(compiler.TypeAdHocSubProcess) {
+		return
+	}
+	cp := c.process(ei.ProcessDefKey)
+	if !cp.AdHoc(cp.Node(ei.ElementId).Detail).Sequential {
+		return
+	}
+	entries := len(cp.AdHocEntries(ei.ElementId))
+	if adHocPosition(c, scope, entries) < entries {
+		setAdHocPosition(c, scope, entries, model.IntentVariableUpdated)
 	}
 }
 
@@ -110,6 +211,25 @@ func checkAdHocCompletion(c *ProcessingContext, scopeKey uint64) {
 		return // no predicate: the ad-hoc completes when its scope drains
 	}
 	if !adHocConditionHolds(c, d.CompletionCondition, scopeKey) {
+		return
+	}
+	if d.Sequential {
+		// "The Ad-Hoc Sub-Process completes without executing further inner Activities"
+		// (clause 13.3.5); cancelRemainingInstances is, by the text, for parallel
+		// ordering only. Where the scope drained with this completion, the drain funnel
+		// has already weighed the condition and completed the container
+		// (startNextAdHocEntry), and doing it here too would complete it twice. What is
+		// left for this checkpoint is the activity that completed into a sequence flow:
+		// the element the flow leads to is a further inner activity, and its activation
+		// is still in the queue. It is dropped there, and the container completes now.
+		if c.ActiveChildren(scopeKey) == 0 && !c.TokenEntering(scopeKey) {
+			return
+		}
+		closeAdHocSequence(c, scopeKey)
+		terminateScope(c, scope.ProcessInstanceKey, scopeKey)
+		c.dropFlowsInto(scopeKey)
+		disarmEventSubprocesses(c, scope.ProcessInstanceKey, scopeKey)
+		c.AppendElementCommand(scopeKey, model.IntentCompleting, *scope)
 		return
 	}
 	if !d.CancelRemaining {
@@ -335,4 +455,15 @@ func collectAgentToolResult(c *ProcessingContext, key uint64, ei *model.ElementI
 	}
 	name := cp.Intern(d.ResultCollection)
 	writeList(c, ei.FlowScopeKey, name, append(readList(c, ei.FlowScopeKey, name), val))
+}
+
+// dropFlowsInto ends the tokens that are on their way into scope over a sequence flow:
+// their activations, queued in this batch, are dropped when the next queue is built
+// (closedScopesThisBatch). The caller completes the scope itself — completeScope would
+// wait for those tokens.
+func (c *ProcessingContext) dropFlowsInto(scope uint64) {
+	if c.p.closedScopesThisBatch == nil {
+		c.p.closedScopesThisBatch = make(map[uint64]struct{})
+	}
+	c.p.closedScopesThisBatch[scope] = struct{}{}
 }

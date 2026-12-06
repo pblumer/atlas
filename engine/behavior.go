@@ -2083,6 +2083,11 @@ func completeScope(c *ProcessingContext, scope uint64) {
 		if startNextAgentRound(c, scope, ei) {
 			return
 		}
+		// A sequential ad-hoc's drained scope is the end of one entry activity's turn:
+		// the next one starts, if there is one (ADR-draft-sequential-adhoc-subprocess).
+		if startNextAdHocEntry(c, scope, ei) {
+			return
+		}
 		// A subprocess scope: disarm its event-subprocess triggers (they are uncounted, so
 		// the scope drained with them still armed), then drive its container to Completing.
 		disarmEventSubprocesses(c, ei.ProcessInstanceKey, scope)
@@ -5227,6 +5232,9 @@ func (eventSubProcessStartBehavior) OnCompleting(c *ProcessingContext, key uint6
 		// Terminate the parent scope's other work — the main flow and, since event-sub
 		// triggers live in the same scope, the sibling triggers — before the handler runs.
 		terminateScope(c, ei.ProcessInstanceKey, parentScope)
+		// A sequential ad-hoc the handler interrupts does not go on to its next entry
+		// when the handler ends.
+		closeAdHocSequence(c, parentScope)
 	}
 	bindTriggerPayload(c, key, activateEventSubHandler(c, ei, parentScope))
 	// A non-interrupting message or signal trigger re-arms a fresh subscription so a

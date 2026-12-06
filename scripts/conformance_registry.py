@@ -24,7 +24,7 @@ LEGALITY = {"None": "10000011", "Message": "11111111", "Timer": "11111100",
             "Compensation": "01001011", "Conditional": "11111100", "Link": "00010010",
             "Signal": "11111111", "Terminate": "00000001", "Multiple": "11111111",
             "Parallel Multiple": "11111100"}
-UNSUPPORTED = {"ACT-12", "EVT-05"}
+UNSUPPORTED = {"EVT-05"}
 IMPL = {"implemented", "partial", "unsupported", "unknown"}
 VERIFY = {"sample-tested", "package-tested", "unverified"}
 CLASSES = {"process-execution", "process-import", "process-modeling", "choreography-modeling", "bpel-execution"}
@@ -105,6 +105,8 @@ def validate(data: dict) -> None:
          "an instantiating event-based gateway runs in one form only and cannot be claimed fully implemented")
     need(by_id["FLOW-08"]["implementation"] == "partial",
          "a parallel event-based gateway runs in one form only and cannot be claimed fully implemented")
+    need(by_id["ACT-12"]["implementation"] == "partial",
+         "a sequential ad-hoc subprocess runs with the engine choosing the order and cannot be claimed fully implemented")
     need(by_id["ACT-01"]["applicability"] == "non-operational", "`13.1 Manual/Abstract Task exemption lost")
     need(by_id["MODEL-07"]["conformanceClass"] == "bpel-execution", "BPEL is a separate conformance class")
 

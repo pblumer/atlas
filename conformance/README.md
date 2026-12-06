@@ -9,7 +9,7 @@ The suite keeps two questions apart:
 
 - **Registered scenario coverage** — which features **this suite lists**, and
   which listed features have a scenario? See [`scenario.go`](scenario.go) and
-  [`COVERAGE.md`](COVERAGE.md). This is a closed, narrow <!-- con:features -->36<!-- /con -->-feature/<!-- con:patterns -->9<!-- /con -->-WCP
+  [`COVERAGE.md`](COVERAGE.md). This is a closed, narrow <!-- con:features -->37<!-- /con -->-feature/<!-- con:patterns -->9<!-- /con -->-WCP
   denominator, not a complete OMG BPMN execution inventory.
 - **Normative candidate inventory** — [registry/registry.json](registry/registry.json)
   lists candidates, implementation/evidence states, <!-- con:legal-event-cells -->63<!-- /con --> legal event-position

@@ -13,6 +13,24 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **A sequential ad-hoc subprocess runs its activities one after the other.** An ad-hoc
+  subprocess with BPMN `ordering="Sequential"` (clause 13.3.5, Table 10.22) now deploys and
+  runs: its entry activities, the ones no sequence flow leads to, start one at a time in the
+  order the file states them, each when the one before it and everything its sequence flows
+  led on to has ended. The completion condition is weighed after each activity; once it is
+  true nothing further starts, neither the entries whose turn had not come nor what a flow
+  would have started next. The container keeps the position of the current entry in the
+  variable `adHocPosition` of its own scope. The modeler offers **one after the other** beside
+  all at once and an agent decides, writes each turn onto its activity as a number, and has a
+  **Position in the order** field on an entry activity that moves it in the file. The instance
+  view shows the same numbers with their state: done, running, pending, or skipped. Refused at
+  deploy, because they would run two activities of the container at once
+  (`adhoc.sequential-concurrency`): a forking parallel, inclusive or complex gateway, an
+  activity or event with several outgoing flows, and a non-interrupting boundary event or
+  event subprocess; and an agent-driven container with the sequential ordering. A model that
+  writes a variable named `adHocPosition` beside a sequential container is warned about
+  (`adhoc.position-written`). The order is the engine's choice where the text leaves it to a
+  performer (ADR-draft-sequential-adhoc-subprocess).
 - **A parallel event-based gateway starts the process and waits for every message.** A gateway
   that starts the process may now be of the Parallel kind (BPMN `eventGatewayType="Parallel"`,
   clauses 10.6.6 and 13.4.4): the first message of a conversation creates the instance and
@@ -105,6 +123,10 @@ _Changed_ / _Removed_ for each version.
   product search already uses. A position leads to its product; the variant is edited inside it.
 
 ### Fixed
+- **A compensation handler inside an ad-hoc subprocess no longer starts on entry.** It has no
+  incoming flow and was taken for one of the container's entry activities, so it ran once when
+  the subprocess was entered and again when its activity was compensated. It is no entry
+  activity now and runs when its activity is compensated (ADR-draft-sequential-adhoc-subprocess).
 - **A process or sub-process without a start event starts at its activities without an incoming
   flow.** A sub-process that had no start event used to complete the moment a token reached it,
   without running anything in it; a process without one was refused. Now such a level starts at

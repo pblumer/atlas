@@ -4,7 +4,7 @@ Auto-generated index of the conformance scenarios. Each page carries the model's
 description, its diagram, how the instance is driven, and the outcome Atlas must
 produce. Regenerate with `go test ./conformance -update`; do not edit by hand.
 
-## Positive scenarios (38)
+## Positive scenarios (40)
 
 | Scenario | Features | Patterns |
 |---|---|---|
@@ -25,6 +25,8 @@ produce. Regenerate with `go test ./conformance -update`; do not edit by hand.
 | [event-gateway-start-timer](event-gateway-start-timer.md) | `event-gateway-start` | — |
 | [event-gateway-parallel-start-order-first](event-gateway-parallel-start-order-first.md) | `event-gateway-parallel-start` | — |
 | [event-gateway-parallel-start-payment-first](event-gateway-parallel-start-payment-first.md) | `event-gateway-parallel-start` | — |
+| [adhoc-sequential-every-entry](adhoc-sequential-every-entry.md) | `adhoc-sequential` | — |
+| [adhoc-sequential-condition](adhoc-sequential-condition.md) | `adhoc-sequential` | — |
 | [message-start](message-start.md) | `message-start` | — |
 | [timer-start](timer-start.md) | `timer-start` | — |
 | [incident](incident.md) | `incident` | — |

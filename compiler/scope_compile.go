@@ -698,18 +698,11 @@ func registerScope(
 	// condition and its ordering / cancel-remaining flags, then recurse into its flow content.
 	for i := range c.AdHocSubProcesses {
 		ah := &c.AdHocSubProcesses[i]
-		// Sequential ordering runs one contained activity at a time. The engine implements
-		// the parallel form (ADR-0138); rather than silently running a Sequential ad-hoc as
-		// parallel — which would run every activity at once, not what the model says — it is
-		// refused at deploy until the sequential driver lands.
-		if ah.Ordering == "Sequential" {
-			return elementErrorf(ah.Id, "compiler: ad-hoc subprocess %q uses ordering=\"Sequential\", which atlas can't execute yet "+
-				"(only the default parallel ordering, where every entry activity is activated at once, is supported)", ah.Id)
-		}
 		d := AdHocDetail{
 			// BPMN defaults: cancel the remaining activities when the completion condition
 			// holds, and run the entry activities in parallel.
 			CancelRemaining:  ah.CancelRemainingInstances != "false",
+			Sequential:       ah.Ordering == "Sequential",
 			AgentWorker:      -1,
 			AgentModel:       -1,
 			ResultCollection: -1,
@@ -724,6 +717,14 @@ func registerScope(
 				return elementErrorf(ah.Id, "compiler: agent-driven ad-hoc subprocess %q names no connector "+
 					"(<atlas:agentConnector connector=\"…\"> must name a configured agent Worker; "+
 					"its credential is resolved from the vault, never carried in the model)", ah.Id)
+			}
+			if ah.Ordering == "Sequential" {
+				// Which activity runs is the model's choice, round by round, and a
+				// round may ask for several. An order of entry has nothing to order
+				// there (ADR-draft-sequential-adhoc-subprocess).
+				return elementErrorf(ah.Id, "compiler: agent-driven ad-hoc subprocess %q sets ordering=\"Sequential\", "+
+					"which an agent-driven container can't honour — its agent picks the activities of a round, "+
+					"and a round may run several at once", ah.Id)
 			}
 			if ah.CancelRemainingInstances == "false" {
 				// The round boundary is the scope drain: "let the rest finish" has no

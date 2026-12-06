@@ -182,7 +182,7 @@ func connectorAuth(taskID, kind, authType, username, apiKeyName, secret string) 
 // (<zeebe:taskDefinition type="..." retries="..."/>), the de-facto standard for
 // executable BPMN.
 func Parse(key uint64, version int32, r io.Reader) (*CompiledProcess, error) {
-	defs, docs, agentParams, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, err := decodeDefinitions(r)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +190,7 @@ func Parse(key uint64, version int32, r io.Reader) (*CompiledProcess, error) {
 		return nil, fmt.Errorf("compiler: no <process> element in definitions")
 	}
 	g := strictFEEL // a deploy: a call that can only be null is refused (ADR-0388)
-	return compileProcess(key, version, defs.Processes[0], buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, g)
+	return compileProcess(key, version, defs.Processes[0], buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, order, g)
 }
 
 // Deployable is one executable process compiled from a model, plus the display
@@ -212,7 +212,7 @@ type Deployable struct {
 // so a caller assigning keys sequentially advances its counter by len(result). It
 // errors only if the model has no executable process at all.
 func ParseAll(baseKey uint64, version int32, r io.Reader) ([]Deployable, error) {
-	defs, docs, agentParams, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, err := decodeDefinitions(r)
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +231,7 @@ func ParseAll(baseKey uint64, version int32, r io.Reader) ([]Deployable, error) 
 		if !declaresSomethingToRun(&proc) {
 			continue // black-box pool: nothing to run
 		}
-		cp, err := compileProcess(baseKey+uint64(len(out)), version, proc, resolve, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, g)
+		cp, err := compileProcess(baseKey+uint64(len(out)), version, proc, resolve, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, order, g)
 		if err != nil {
 			return nil, err
 		}
@@ -298,7 +298,7 @@ func ReloadNamed(key uint64, version int32, r io.Reader, processId string) (*Com
 // the deploy-time validation gate applies: it does on the deploy path, and it does
 // not on the reload path, where the definition was gated once already.
 func parseNamed(key uint64, version int32, r io.Reader, processId string, gated bool) (*CompiledProcess, []Problem, error) {
-	defs, docs, agentParams, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, err := decodeDefinitions(r)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -315,7 +315,7 @@ func parseNamed(key uint64, version int32, r io.Reader, processId string, gated 
 		if proc.Id != processId {
 			continue
 		}
-		cp, err := compileProcess(key, version, proc, buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, g)
+		cp, err := compileProcess(key, version, proc, buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, order, g)
 		if err == nil {
 			// A tolerant gate may have kept something today's compiler refuses; that is
 			// drift to report, not a reason to withhold the definition.
@@ -343,16 +343,46 @@ const nsBPMN = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 // (elementDocumentation) and its <atlas:agentParam> declarations (elementAgentParams). The model
 // is read into memory first because those are further passes over the same bytes; deploy-time
 // only, and every caller already holds the whole model in memory anyway.
-func decodeDefinitions(r io.Reader) (xmlDefinitions, map[string]string, map[string][]xmlAgentParam, error) {
+//
+// It also returns the order in which the elements appear in the document
+// (elementOrder), which the typed structs lose: they collect each element type into
+// its own slice.
+func decodeDefinitions(r io.Reader) (xmlDefinitions, map[string]string, map[string][]xmlAgentParam, map[string]int, error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
-		return xmlDefinitions{}, nil, nil, fmt.Errorf("compiler: read BPMN: %w", err)
+		return xmlDefinitions{}, nil, nil, nil, fmt.Errorf("compiler: read BPMN: %w", err)
 	}
 	var defs xmlDefinitions
 	if err := xml.Unmarshal(data, &defs); err != nil {
-		return xmlDefinitions{}, nil, nil, fmt.Errorf("compiler: parse BPMN: %w", err)
+		return xmlDefinitions{}, nil, nil, nil, fmt.Errorf("compiler: parse BPMN: %w", err)
 	}
-	return defs, elementDocumentation(data), elementAgentParams(data), nil
+	return defs, elementDocumentation(data), elementAgentParams(data), elementOrder(data), nil
+}
+
+// elementOrder numbers the elements that carry an id in the order their start tags
+// appear in the document, from 0. A sequential ad-hoc subprocess starts its entry
+// activities in this order (ADR-draft-sequential-adhoc-subprocess): it is the one order
+// a model states without an extension, and the one the Modeler shows and edits.
+//
+// Best-effort like elementDocumentation: the strict decode has already refused
+// malformed XML, so a token error ends the walk with what was numbered so far. An id
+// that appears twice keeps its first position.
+func elementOrder(data []byte) map[string]int {
+	order := map[string]int{}
+	dec := xml.NewDecoder(bytes.NewReader(data))
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return order
+		}
+		if t, ok := tok.(xml.StartElement); ok {
+			if id := attrValue(t, "id"); id != "" {
+				if _, seen := order[id]; !seen {
+					order[id] = len(order)
+				}
+			}
+		}
+	}
 }
 
 // elementDocumentation indexes each element's <bpmn:documentation> text by the id of the
@@ -613,8 +643,9 @@ func buildEscalationResolver(defs xmlDefinitions) func(ownerId, escalationRef st
 // resolveError (shared across a collaboration's processes). docs is the model-wide
 // element-id → <bpmn:documentation> index (elementDocumentation), likewise shared: it is
 // keyed by BPMN element id, and this process only ever looks up its own.
-func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage func(ownerId, messageRef string) (string, *expr.Compiled, error), resolveSignal func(ownerId, signalRef string) (string, error), resolveError func(ownerId, errorRef string) (string, error), resolveEscalation func(ownerId, escalationRef string) (string, error), resolveOperation func(ownerId, operationRef string) (string, error), resolveItemType func(string) string, resolveDataStore func(ref, ownName string) string, docs map[string]string, agentParams map[string][]xmlAgentParam, g *feelGate) (*CompiledProcess, error) {
+func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage func(ownerId, messageRef string) (string, *expr.Compiled, error), resolveSignal func(ownerId, signalRef string) (string, error), resolveError func(ownerId, errorRef string) (string, error), resolveEscalation func(ownerId, escalationRef string) (string, error), resolveOperation func(ownerId, operationRef string) (string, error), resolveItemType func(string) string, resolveDataStore func(ref, ownName string) string, docs map[string]string, agentParams map[string][]xmlAgentParam, order map[string]int, g *feelGate) (*CompiledProcess, error) {
 	b := NewBuilder(key, proc.Id, version)
+	b.SetDocumentOrder(order)
 	b.setFeelGate(g)
 	b.SetDocumentation(docs[proc.Id]) // the process's own prose; "" interns to -1 (ADR-0025)
 	// The tool-parameter declarations, translated out of the parse layer's types so the

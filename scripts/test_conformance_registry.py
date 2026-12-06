@@ -39,8 +39,13 @@ class ConformanceRegistryTests(unittest.TestCase):
 
     def test_known_unsupported_cannot_become_implemented(self):
         altered = deepcopy(self.data)
-        next(x for x in altered["requirements"] if x["id"] == "ACT-12")["implementation"] = "implemented"
+        next(x for x in altered["requirements"] if x["id"] == "EVT-05")["implementation"] = "implemented"
         self.assert_invalid(altered, "known gap")
+
+    def test_a_sequential_ad_hoc_cannot_become_implemented(self):
+        altered = deepcopy(self.data)
+        next(x for x in altered["requirements"] if x["id"] == "ACT-12")["implementation"] = "implemented"
+        self.assert_invalid(altered, "sequential ad-hoc subprocess")
 
     def test_a_form_that_runs_in_part_cannot_become_implemented(self):
         altered = deepcopy(self.data)

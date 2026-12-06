@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Conformance micro-fixture: an ad-hoc subprocess with ordering="Sequential".
+
+  The container "chapter" holds four user tasks. Three have no incoming flow and are
+  its entry activities, in the order this document states them: "research", "write",
+  "refs". A sequence flow leads from "write" on to "edit". Sequential ordering starts
+  one entry activity at a time (BPMN 2.0.2 Table 10.22, clause 13.3.5): "research"
+  first, "write" when it has ended, "refs" when "write" and the "edit" that follows it
+  have ended. The completion condition is weighed after each activity; once "done" is
+  "yes" the container completes without starting a further activity.
+
+  One model, two scenarios: every entry has its turn, and the condition ends the
+  sequence as "write" completes into its flow.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             id="defs_adhoc_sequential" targetNamespace="http://atlas/conformance">
+  <process id="adhoc-sequential" name="Sequential ad-hoc subprocess" isExecutable="true">
+    <startEvent id="start" name="Chapter commissioned"/>
+    <adHocSubProcess id="chapter" name="Write a chapter" ordering="Sequential">
+      <completionCondition>= done = "yes"</completionCondition>
+      <userTask id="research" name="Research the topic"/>
+      <userTask id="write" name="Write text"/>
+      <userTask id="edit" name="Edit text"/>
+      <userTask id="refs" name="Organize references"/>
+      <sequenceFlow id="w1" sourceRef="write" targetRef="edit"/>
+    </adHocSubProcess>
+    <endEvent id="end" name="Chapter finished"/>
+    <sequenceFlow id="f1" sourceRef="start" targetRef="chapter"/>
+    <sequenceFlow id="f2" sourceRef="chapter" targetRef="end"/>
+  </process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="adhoc-sequential">
+      <bpmndi:BPMNShape id="di_start" bpmnElement="start"><dc:Bounds x="150" y="262" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_chapter" bpmnElement="chapter" isExpanded="true"><dc:Bounds x="250" y="110" width="470" height="340"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_research" bpmnElement="research"><dc:Bounds x="290" y="150" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_write" bpmnElement="write"><dc:Bounds x="290" y="250" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_edit" bpmnElement="edit"><dc:Bounds x="500" y="250" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_refs" bpmnElement="refs"><dc:Bounds x="290" y="350" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_end" bpmnElement="end"><dc:Bounds x="790" y="262" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="di_w1" bpmnElement="w1"><di:waypoint x="410" y="285"/><di:waypoint x="500" y="285"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f1" bpmnElement="f1"><di:waypoint x="186" y="280"/><di:waypoint x="250" y="280"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f2" bpmnElement="f2"><di:waypoint x="720" y="280"/><di:waypoint x="790" y="280"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

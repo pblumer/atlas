@@ -86,32 +86,6 @@ func TestParseAdHocCompletionConditionAndCancel(t *testing.T) {
 	}
 }
 
-// TestParseAdHocSequentialRejected: sequential ordering runs one contained activity at a time,
-// which the engine does not implement yet — it is refused at deploy rather than silently run as
-// parallel (which would start every activity at once, not what the model says) (ADR-0138).
-func TestParseAdHocSequentialRejected(t *testing.T) {
-	const xml = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
-	             xmlns:zeebe="http://camunda.org/schema/zeebe/1.0">
-	  <process id="p" isExecutable="true">
-	    <startEvent id="s"/><endEvent id="e"/>
-	    <sequenceFlow id="f1" sourceRef="s" targetRef="adhoc"/>
-	    <sequenceFlow id="f2" sourceRef="adhoc" targetRef="e"/>
-	    <adHocSubProcess id="adhoc" ordering="Sequential">
-	      <serviceTask id="a"><extensionElements><zeebe:taskDefinition type="ta"/></extensionElements></serviceTask>
-	    </adHocSubProcess>
-	  </process>
-	</definitions>`
-	_, err := Parse(1, 1, strings.NewReader(xml))
-	if err == nil {
-		t.Fatal("Parse succeeded, want an error for ordering=\"Sequential\"")
-	}
-	for _, want := range []string{"adhoc", "Sequential", "parallel"} {
-		if !strings.Contains(err.Error(), want) {
-			t.Errorf("error %q should mention %q", err.Error(), want)
-		}
-	}
-}
-
 // TestParseAdHocEntryActivities checks which contained nodes count as entry activities
 // (ADR-0138): a node targeted by a sequence flow inside the ad-hoc is NOT an entry (it is reached
 // by the flow), and a boundary event attached to a contained activity is not an entry either (it
