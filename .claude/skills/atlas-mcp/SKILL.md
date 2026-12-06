@@ -59,6 +59,9 @@ Bearer` header.
 | `atlas_runtime_health` | `seconds?` | admin: over a window (default 5 s, at most 20; 0 = since the start), the run loop's wait and held latencies, the writer's throughput and fsync/commit latencies, scheduler latency, goroutines, GC and heap — read it first when the server is slow |
 | `atlas_runtime_profile` | `kind`, `seconds?`, `top?`, `gc?` | admin: a summarized runtime profile — `profile` (CPU over up to 20 s), `heap`, `allocs` as top functions by flat and cum; `goroutine` as the largest groups sharing a stack, leaf first |
 | `atlas_publish_message` | `name`, `correlationKey?`, `variables?`, `timeToLiveMs?`, `messageId?` | correlates a message to waiting instances; with `timeToLiveMs` keeps an unmatched one for an instance that waits later (ADR-0370); returns stats |
+| `atlas_environment_values` | — | the environment values the installation holds and every process-level conditional start with whether its condition is met |
+| `atlas_set_environment_value` | `name`, `value` | sets an environment value (any JSON); a conditional start whose condition becomes true starts its process — returns the instances started. Operator. |
+| `atlas_remove_environment_value` | `name` | removes an environment value; a condition reading it sees null. Operator. |
 | `atlas_buffered_messages` | `name?`, `correlationKey?`, `limit?`, `after?` | lists the messages waiting in the buffer, with payload and expiry; returns `{messages, total, nextCursor}` |
 | `atlas_complete_job` | `key`, `variables?` | completes a job by hand (operator counterpart to a worker) |
 | `atlas_fail_job` | `key`, `retries?`, `message?` | fails a job; `retries` 0 (default) raises an incident, positive re-activates |

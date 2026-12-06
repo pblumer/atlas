@@ -1225,6 +1225,67 @@ func runtimeTools() []Tool {
 			},
 		},
 		{
+			Name: "atlas_environment_values",
+			Description: "Report the environment values this installation holds — named states of the " +
+				"world outside, such as a stock level or a temperature, that external systems report — and " +
+				"every conditional start event of the newest version of each process: its condition over " +
+				"environment.NAME, the values it reads, whether it is met, the instance it last started and " +
+				"why its evaluation last failed. A conditional start starts its process once each time its " +
+				"condition becomes true (ADR-draft-environment-values-conditional-start).",
+			InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				return asText(c.get("/api/v1/environment/values"))
+			},
+		},
+		{
+			Name: "atlas_set_environment_value",
+			Description: "Set an environment value by 'name' (letters, digits, underscores; starting with a " +
+				"letter) to 'value' (a number, string, boolean, object or list). The conditional starts are " +
+				"evaluated at once: each whose condition has become true starts its process, and 'started' " +
+				"lists those instances. A value equal to the one held changes nothing (changed=false). A " +
+				"condition that stays true starts nothing more; it must become false first.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"name":  stringProp("The value's name, read by a condition as environment.NAME, e.g. \"bestand\"."),
+					"value": map[string]any{"description": "The value: a number, string, boolean, object or list. Not null — use atlas_remove_environment_value."},
+				},
+				"required": []any{"name", "value"},
+			},
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				name, err := argString(args, "name")
+				if err != nil {
+					return "", err
+				}
+				v, ok := args["value"]
+				if !ok || v == nil {
+					return "", fmt.Errorf("value is required; to remove a value use atlas_remove_environment_value")
+				}
+				body, err := json.Marshal(map[string]any{"value": v})
+				if err != nil {
+					return "", err
+				}
+				return asText(c.put("/api/v1/environment/values/"+url.PathEscape(name), "application/json", body))
+			},
+		},
+		{
+			Name: "atlas_remove_environment_value",
+			Description: "Remove an environment value by 'name'. A condition that read it reads null and is " +
+				"no longer met. Removing a value not held answers changed=false.",
+			InputSchema: map[string]any{
+				"type":       "object",
+				"properties": map[string]any{"name": stringProp("The value's name.")},
+				"required":   []any{"name"},
+			},
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				name, err := argString(args, "name")
+				if err != nil {
+					return "", err
+				}
+				return asText(c.del("/api/v1/environment/values/" + url.PathEscape(name)))
+			},
+		},
+		{
 			Name: "atlas_publish_message",
 			Description: "Publish a message for correlation: any instance waiting at a message catch event " +
 				"whose correlation key matches is delivered the message and advances. Provide the message " +

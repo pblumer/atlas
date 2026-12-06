@@ -80,6 +80,12 @@ type inflightValue struct {
 	// (ADR-0566), behind a pointer for the same reason: it is a dozen
 	// strings wide and is allocated off the hot path.
 	agentRun *model.AgentRunValue
+	// env and condStart ride on the commands and events of environment values and the
+	// latches of conditional starts (ADR-draft-environment-values-conditional-start).
+	// Behind pointers like agentRun: they are written only on those rare paths, never
+	// on token movement, so they cost the hot path two words.
+	env       *model.EnvironmentValue
+	condStart *model.ConditionalStartValue
 }
 
 // asValue returns a model.Value pointing at the active field, for encoding. The
@@ -150,6 +156,14 @@ func (v *inflightValue) asValue(vt model.ValueType) model.Value {
 	case model.VTAgentRun:
 		if v.agentRun != nil {
 			return v.agentRun
+		}
+	case model.VTEnvironmentValue:
+		if v.env != nil {
+			return v.env
+		}
+	case model.VTConditionalStart:
+		if v.condStart != nil {
+			return v.condStart
 		}
 	}
 	return nil
@@ -279,6 +293,14 @@ func inflightFromRecord(rec model.Record) inflightValue {
 	case model.VTAgentRun:
 		if v, ok := rec.Value.(*model.AgentRunValue); ok {
 			iv.agentRun = v
+		}
+	case model.VTEnvironmentValue:
+		if v, ok := rec.Value.(*model.EnvironmentValue); ok {
+			iv.env = v
+		}
+	case model.VTConditionalStart:
+		if v, ok := rec.Value.(*model.ConditionalStartValue); ok {
+			iv.condStart = v
 		}
 	}
 	return iv

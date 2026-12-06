@@ -1673,6 +1673,10 @@ func newValue(vt ValueType) Value {
 		return &TaskAnswerValue{}
 	case VTAgentRun:
 		return &AgentRunValue{}
+	case VTEnvironmentValue:
+		return &EnvironmentValue{}
+	case VTConditionalStart:
+		return &ConditionalStartValue{}
 	default:
 		return nil
 	}

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Conformance micro-fixture: a process-level conditional start event.
+
+  The start event "low" carries the condition environment.stock < 20 over the
+  environment values the installation holds
+  (ADR-draft-environment-values-conditional-start). The deploy arms its latch
+  without starting anything; the change that makes the condition true starts one
+  instance: conditionalStart "low" -> service task "reorder" -> End. A further
+  change while the condition stays true starts nothing (BPMN 2.0.2 Table 10.84:
+  the condition must become false and then true again). The suite's Start hook is
+  EnvironmentStart("stock", ...); the runner insists on exactly one root instance,
+  so a second start would fail the scenario.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+             id="defs_conditional_start" targetNamespace="http://atlas/conformance">
+  <process id="conditional-start" name="Conditional start" isExecutable="true">
+    <startEvent id="low" name="Stock below 20">
+      <conditionalEventDefinition>
+        <condition>= environment.stock &lt; 20</condition>
+      </conditionalEventDefinition>
+    </startEvent>
+    <serviceTask id="reorder" name="Reorder">
+      <extensionElements>
+        <zeebe:taskDefinition type="reorder"/>
+      </extensionElements>
+    </serviceTask>
+    <endEvent id="end" name="Done"/>
+    <sequenceFlow id="f1" sourceRef="low" targetRef="reorder"/>
+    <sequenceFlow id="f2" sourceRef="reorder" targetRef="end"/>
+  </process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="conditional-start">
+      <bpmndi:BPMNShape id="di_low" bpmnElement="low"><dc:Bounds x="160" y="182" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_reorder" bpmnElement="reorder"><dc:Bounds x="270" y="160" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_end" bpmnElement="end"><dc:Bounds x="440" y="182" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="di_f1" bpmnElement="f1"><di:waypoint x="196" y="200"/><di:waypoint x="270" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f2" bpmnElement="f2"><di:waypoint x="370" y="200"/><di:waypoint x="440" y="200"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

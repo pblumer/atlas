@@ -615,6 +615,35 @@ func applyToState(tx *stateTx, h model.RecordHeader, v *inflightValue) error {
 			return tx.PruneEventLog(h.PartitionId, v.feedRetention.Through)
 		}
 
+	case model.VTEnvironmentValue:
+		// An environment value set or removed
+		// (ADR-draft-environment-values-conditional-start). The value, the actor and
+		// the time are in the event, so replay rebuilds the identical set (I4, I6).
+		if v.env == nil {
+			return nil
+		}
+		switch h.Intent {
+		case model.IntentEnvironmentValueSet:
+			return tx.PutEnvironmentValue(v.env)
+		case model.IntentEnvironmentValueRemoved:
+			return tx.DeleteEnvironmentValue(v.env.Name)
+		}
+
+	case model.VTConditionalStart:
+		// The latch of a conditional start: what the evaluation decided is in the
+		// event; nothing is evaluated here.
+		if v.condStart == nil {
+			return nil
+		}
+		switch h.Intent {
+		case model.IntentConditionalStartMet:
+			return tx.PutConditionalStart(v.condStart, true)
+		case model.IntentConditionalStartUnmet:
+			return tx.PutConditionalStart(v.condStart, false)
+		case model.IntentConditionalStartCleared:
+			return tx.DeleteConditionalStart(v.condStart.ProcessId, v.condStart.ElementId)
+		}
+
 	case model.VTTriggerReceipt:
 		switch h.Intent {
 		case model.IntentTriggerReceived:

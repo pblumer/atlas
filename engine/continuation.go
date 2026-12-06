@@ -53,6 +53,7 @@ var continuationCarries = map[string]string{
 	"LeaseFor":      "external",
 	"Created":       "external", // a caller's pointer, set only on an API start
 	"Triggered":     "external", // a caller's pointer, set only on a directed trigger
+	"Environment":   "external", // a caller's pointer, set only on an environment change
 	"Delivered":     "external", // a caller's pointer, set only on a directed delivery
 	"Reported":      "external", // a caller's pointer, set only on an outcome report
 	"Authorized":    "external", // a caller's pointer, set only by an enforcement point

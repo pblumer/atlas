@@ -182,6 +182,23 @@ func (s *Server) apiRoutes() []apiRoute {
 			tag:     "System", role: RoleAdmin,
 			req:  jsonBody("Constants", schemaObj(map[string]any{"constants": tArray()}, "constants")),
 			resp: jsonBody("Constants and requirements", tObject())}},
+		// The environment values the installation holds, read by a conditional start
+		// event as environment.NAME; a change evaluates the conditional starts and starts
+		// those whose condition has become true
+		// (ADR-draft-environment-values-conditional-start).
+		{"GET", "/api/v1/environment/values", s.handleGetEnvironmentValues, apiOp{
+			summary: "The environment values this installation holds — read by a conditional start event as environment.NAME — with who set each and when, and every conditional start event of the newest version of each process: its condition, the values it reads, whether it is met, the instance it last started and why its evaluation last failed",
+			tag:     "System", role: roleAny,
+			resp: jsonBody("Environment values and conditional starts", tObject())}},
+		{"PUT", "/api/v1/environment/values/{name}", s.handlePutEnvironmentValue, apiOp{
+			summary: "Set an environment value: body {value} with a number, string, boolean, object or list, at most 16 KiB. The conditional starts are evaluated in the same step, and each whose condition has become true starts its process once; started lists those instances. A value equal to the one held changes nothing (changed=false). At most 1000 values (409 past that)",
+			tag:     "System", role: RoleOperator,
+			req:  jsonBody("Value", schemaObj(map[string]any{"value": map[string]any{}}, "value")),
+			resp: jsonBody("Change result", tObject())}},
+		{"DELETE", "/api/v1/environment/values/{name}", s.handleDeleteEnvironmentValue, apiOp{
+			summary: "Remove an environment value. A condition that read it reads null and is not met; nothing is started by a removal unless a condition reads the value's absence. Removing a value not held answers changed=false",
+			tag:     "System", role: RoleOperator,
+			resp: jsonBody("Change result", tObject())}},
 		// The release notes the Console's landing page shows: CHANGELOG.md as this
 		// binary was built from it (ADR-0444). Behind
 		// the login like the page that reads them; /api/v1/info already tells a visitor

@@ -32,7 +32,7 @@ Each class is its own denominator. Rows outside `process-execution` and `process
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `bpel-execution` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
 | `choreography-modeling` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
-| `process-execution` | 91 | 41 | 23 | 1 | 26 | 42 | 25 | 24 |
+| `process-execution` | 91 | 41 | 24 | 0 | 26 | 43 | 24 | 24 |
 | `process-import` | 8 | 3 | 2 | 0 | 3 | 0 | 0 | 8 |
 | `process-modeling` | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 4 |
 
@@ -42,7 +42,7 @@ The axes are separate; a row can sit on several. None of them is a specification
 
 | Evidence | Rows |
 | --- | --- |
-| Registered scenario sample (golden trace and replay projection) | 42 |
+| Registered scenario sample (golden trace and replay projection) | 43 |
 | At least one linked test function (package or CON2/CON3 oracle) | 39 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 8 |
@@ -54,15 +54,13 @@ A reviewer listed in the register has read the row against the cited text and ac
 
 None yet.
 
-## Unsupported (1)
+## Unsupported (0)
 
 Refused at deploy with a diagnostic. A refusal is evidence of a truthful diagnostic, never of support.
 
-| ID | Candidate | Section | Limitations |
-| --- | --- | --- | --- |
-| EVT-05 | Process-root Conditional Start | 13.2 | A process-level conditional start is refused with rule `start.conditional`; conditions run only inside an instance (intermediate catch, boundary, event subprocess, ADR-0137). CON6 candidate. |
+None.
 
-## Partially supported (25)
+## Partially supported (26)
 
 Some variants run; the limitations say which do not.
 
@@ -83,6 +81,7 @@ Some variants run; the limitations say which do not.
 | ACT-17 | Sequential Multi-Instance; cancellation/outputs | 13.3 | `multi-instance-sequential` narrow variant |
 | ACT-20 | Compensation handler selection/reverse completion order | 13.3 | `compensation`; broader spec matrix |
 | EVT-03 | Timer Start: date, duration, cycle | 13.5 | `timer-start` tests limited variant |
+| EVT-05 | Process-root Conditional Start | 13.2 | Runs where the condition reads environment values: named values the installation holds, set by an external system, an operator or an agent over the API, MCP or the Console, and read as `environment.NAME` (ADR-draft-environment-values-conditional-start). Every change of a value evaluates the conditional starts of the newest version of every process in the batch of the change; one whose condition has become true starts an instance there, and a latch per process and start event makes it start again only after the condition was false in between (Table 10.84). A deploy arms the latch without starting; a deactivated definition sets it without starting. The instance is seeded with `environment`, holding the members the condition read. The standard leaves open what data a start condition reads; atlas reads environment values only. Refused at deploy: a condition that reads anything else (rule `start.conditional`). Not measured against a reference engine: Camunda 7 evaluates start conditions only when called, without a latch, and bpmn-engine has no process-level conditional start. |
 | EVT-09 | Intermediate Timer Catch | 13.5 | `timer-catch` covers a subset; `compiler/scope_compile.go` rejects intermediate-catch `timeCycle` |
 | EVT-23 | Boundary Message interrupting/non | 13.5 | `boundary-message-noninterrupting` |
 | EVT-24 | Boundary Signal interrupting/non | 13.5 | `signal-boundary` |
@@ -167,9 +166,9 @@ Behaviour atlas chose deliberately where the specification says otherwise or lea
 
 ## Test assets
 
-- Registered suite: **37** features, **9** patterns, **40** positive scenarios, **4** negative models.
-- Portable TCK: **40** positive cases, **4** negative models.
-- Independent reference engine: **5** translated cases (`exclusive-gateway`, `inclusive-gateway`, `linear-independent`, `parallel-independent`, `sequence`); the other **35** TCK cases are checked by atlas alone.
+- Registered suite: **38** features, **9** patterns, **42** positive scenarios, **4** negative models.
+- Portable TCK: **42** positive cases, **4** negative models.
+- Independent reference engine: **5** translated cases (`exclusive-gateway`, `inclusive-gateway`, `linear-independent`, `parallel-independent`, `sequence`); the other **37** TCK cases are checked by atlas alone.
 - Mid-flight restart checkpoints: **13** (`service-task@0` job, `message-catch@0` message, `timer-catch@0` timer, `incident@1` incident, `event-gateway-message@0` race, `boundary-message-noninterrupting@0` job, `multi-instance-sequential@1` job, `compensation@1` job, `transaction-cancel@1` job, `event-subprocess-concurrent-runs@2` message, `event-subprocess-concurrent-runs@3` message, `transaction-cancel-event-subprocess@2` job, `compensation-event-subprocess@2` job).
 
 ## Regenerate
