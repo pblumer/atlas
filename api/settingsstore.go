@@ -14,8 +14,9 @@ import (
 	"github.com/pblumer/atlas/connector/ldif"
 )
 
-// uiTheme is the org-wide UI theme (ADR-0113): a single brand accent colour the
-// whole Console is tinted with. It is design-time configuration — an operator
+// uiTheme is the org-wide UI theme: the brand accent colour the whole Console is
+// tinted with (ADR-0113) and the ready-made look it is drawn in
+// (ADR-draft-ready-made-looks). It is design-time configuration — an operator
 // preference shared across the instance, not engine state — so it lives in a
 // sidecar JSON file, is served to every browser, and is captured by the
 // design-time backup. Only the source accent is stored; the hover/soft shades are
@@ -23,6 +24,10 @@ import (
 type uiTheme struct {
 	// Accent is a normalised "#rrggbb" hex, or "" for the built-in default.
 	Accent string `json:"accent"`
+	// Look is one of looks, or "" for the stock console. A name a later version
+	// stored and this one does not know is served as it is and drawn as the stock
+	// console: the browser only applies a look its stylesheet has.
+	Look string `json:"look"`
 }
 
 // registrationSetting is the org-wide self-service-registration configuration
