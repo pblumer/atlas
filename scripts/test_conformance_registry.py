@@ -54,7 +54,46 @@ class ConformanceRegistryTests(unittest.TestCase):
 
     def test_refuse_unapproved_compliance_claim(self):
         altered = deepcopy(self.data)
+        altered.pop("signOff", None)
         altered["denominatorApproved"] = True
+        altered["reviewState"] = "owner-accepted"
+        self.assert_invalid(altered, "owner sign-off")
+
+    def signed_off(self):
+        altered = deepcopy(self.data)
+        altered["denominatorApproved"] = True
+        altered["reviewState"] = "owner-accepted"
+        altered["signOff"] = {"by": altered["reviewers"][0], "on": "2026-12-07",
+                              "covers": ["CON0 denominator (#1615)"], "basis": "accepted as it stands"}
+        return altered
+
+    def test_a_signed_off_denominator_is_valid_and_rendered(self):
+        altered = self.signed_off()
+        registry.validate(altered)
+        text = registry.render(altered)
+        self.assertIn("## Owner sign-off", text)
+        self.assertNotIn("NOT approved", text)
+        self.assertTrue(all(r["reviewState"] in {"provisional", "reviewed"} for r in altered["requirements"]))
+
+    def test_sign_off_by_an_unlisted_person_fails(self):
+        altered = self.signed_off()
+        altered["signOff"]["by"] = "somebody-else"
+        self.assert_invalid(altered, "not a listed reviewer")
+
+    def test_sign_off_without_basis_fails(self):
+        altered = self.signed_off()
+        altered["signOff"]["basis"] = " "
+        self.assert_invalid(altered, "on what basis")
+
+    def test_sign_off_without_covered_gates_fails(self):
+        altered = self.signed_off()
+        altered["signOff"]["covers"] = []
+        self.assert_invalid(altered, "which gates")
+
+    def test_sign_off_on_an_unapproved_denominator_fails(self):
+        altered = self.signed_off()
+        altered["denominatorApproved"] = False
+        altered["reviewState"] = "provisional"
         self.assert_invalid(altered, "owner sign-off")
 
     def test_reference_to_missing_code_is_rejected(self):
@@ -123,9 +162,10 @@ class ConformanceRegistryTests(unittest.TestCase):
         self.assertIn("| FLOW-05 | " + altered["reviewers"][0] + " | 2026-12-04 |", registry.render(altered))
 
     def test_review_does_not_approve_the_denominator(self):
+        before = deepcopy(self.data)
         altered, _ = self.reviewed()
-        self.assertFalse(altered["denominatorApproved"])
-        self.assertEqual(altered["reviewState"], "provisional")
+        self.assertEqual(altered["denominatorApproved"], before["denominatorApproved"])
+        self.assertEqual(altered["reviewState"], before["reviewState"])
 
     def test_reviewed_without_record_fails(self):
         altered = deepcopy(self.data)
