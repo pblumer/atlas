@@ -144,6 +144,15 @@ process's ports, names a placeholder, and sees a drift finding after a redeploy.
 - **Architectural divergence.** None beyond the amendment of 2026-11-25, which is recorded in
   ADR-0559 itself.
 
+## Acceptance of 2026-12-04
+
+The programme owner accepted **LCV1** and **LCV2**; both are `complete` in the manifest. Their
+pull request #1710 carries no review on GitHub. What LCV2 left out, narrowing the view and its
+replay to one correlation key (ADR-0559 §7), is tracked in
+[issue #1779](https://github.com/pblumer/atlas/issues/1779). LCV3 stays `active`: its four pull
+requests are unreviewed, `flow-not-observed` is not built and the amendment's three questions
+are open.
+
 ## Handoff
 
 Each slice's pull request updates [the manifest](../programs/lcv/program.json), this plan,
