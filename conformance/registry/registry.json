@@ -5,12 +5,22 @@
   "target": "process-execution",
   "sourceCommit": "662c9e92e28b384a8c1ff4ddec7311ebf74ef87e",
   "reviewDate": "2026-11-08",
-  "denominatorApproved": false,
-  "reviewState": "provisional",
+  "denominatorApproved": true,
+  "reviewState": "owner-accepted",
   "reviewers": [
     "pblumer"
   ],
-  "scopeNote": "CON0 normative candidate list, not a signed-off statement-level denominator. Source references identify code surfaces, not definitive proof. WCP is a separate non-normative axis. None of these values constitutes an OMG conformance claim.",
+  "signOff": {
+    "by": "pblumer",
+    "on": "2026-12-07",
+    "covers": [
+      "CON0 (#1615): the 105 candidate rows, the 13x8 event legality matrix, the 43 WCP rows and the clause 13.1 exclusions as the normative denominator and scope",
+      "CON1 (#1617): the machine-readable register, its validator, the drift guard and the generated reports",
+      "CON2 and CON3: the semantic oracles and the mid-flight restart checks as they stand"
+    ],
+    "basis": "The owner's decision of 2026-12-07, given on the provisional inventory as it stood, without reading each row, clause or oracle against the specification text. No row is reviewed by it; a row is reviewed only when a listed reviewer reads it against the text."
+  },
+  "scopeNote": "CON0 normative candidate list, accepted by the owner as the denominator on 2026-12-07 (signOff) without a review of each row. Clauses are section-level pointers, not a statement-level SHALL mapping. Source references identify code surfaces, not definitive proof. WCP is a separate non-normative axis. None of these values constitutes an OMG conformance claim.",
   "requirements": [
     {
       "id": "FLOW-01",
