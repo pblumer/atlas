@@ -7,12 +7,12 @@
   "last_reviewed": "2026-12-07",
   "plan": "../../planning/bpmn-conformance-program.md",
   "milestone": "../../../ROADMAP.md#milestone-1--core-bpmn-",
-  "next_action": "Engine survey: owner review of the cases' bases, of the reach classification, of the clause sentences (kind, rows, reach) and of their situations; both atlas findings of the new cases are fixed (ADR-0574, merged with #1788; ADR-0575 in #1789, whose merge is the owner's acceptance of it); their open questions wait for the owner; after that the capability that opens the most waiting situations and rows. The two rows that were still unsupported followed on the owner's request of 2026-12-05, each with its own ADR and pull request: the eighth slice, sequential ad-hoc (ACT-12, ADR-0578), was merged by the owner with #1795; the ninth, process-level conditional start over environment values (EVT-05, ADR-0582), was merged by the owner with #1796, and its Console page with #1806; the open questions of both records wait for the owner. No register row is unsupported now. The tenth slice, repeatable non-interrupting conditional events (EVT-27, EVT-32, ADR-draft-repeatable-conditional-events), was asked for by the owner on 2026-12-07 and is in its own pull request, which waits for the owner, as does the record's open question (the false-then-true rule applied to boundary and event subprocess by analogy). Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
+  "next_action": "Engine survey: owner review of the cases' bases, of the reach classification, of the clause sentences (kind, rows, reach) and of their situations; both atlas findings of the new cases are fixed (ADR-0574, merged with #1788; ADR-0575 in #1789, whose merge is the owner's acceptance of it); their open questions wait for the owner; after that the capability that opens the most waiting situations and rows. The two rows that were still unsupported followed on the owner's request of 2026-12-05, each with its own ADR and pull request: the eighth slice, sequential ad-hoc (ACT-12, ADR-0578), was merged by the owner with #1795; the ninth, process-level conditional start over environment values (EVT-05, ADR-0582), was merged by the owner with #1796, and its Console page with #1806; the open questions of both records wait for the owner. No register row is unsupported now. The tenth slice, repeatable non-interrupting conditional events (EVT-27, EVT-32, ADR-draft-repeatable-conditional-events), was asked for by the owner on 2026-12-07 and is in its own pull request, which waits for the owner, as does the record's open question (the false-then-true rule applied to boundary and event subprocess by analogy). CON0, CON1 and the CON2/CON3 oracles were accepted by the owner on 2026-12-07 without a review of each row (signOff in the register). Next, on the owner's request of 2026-12-07: classify the 29 required rows still unknown, one family per pull request, each with evidence.",
   "slices": [
     {
       "id": "CON0",
       "title": "Normative inventory and source-to-evidence audit",
-      "status": "active",
+      "status": "complete",
       "owner": "pblumer",
       "depends_on": [],
       "issues": [
@@ -21,7 +21,7 @@
       "prs": [
         1618
       ],
-      "note": "Normative source audit, 13x8 event legality (63 legal), and all 43 revised WCP titles inventoried. Reviewer sign-off on complete SHALL-level denominator and exact §13.1 exclusions remains open; PR #1616 has been superseded by combined PR #1618. Do not mark complete on an inventory count alone.",
+      "note": "Normative source audit, 13x8 event legality (63 legal), and all 43 revised WCP titles inventoried. Reviewer sign-off on complete SHALL-level denominator and exact §13.1 exclusions remains open; PR #1616 has been superseded by combined PR #1618. Do not mark complete on an inventory count alone. Accepted by the owner on 2026-12-07 (signOff in conformance/registry/registry.json), on the provisional inventory as it stood and without reading each row against the text; rows stay provisional.",
       "evidence": [
         "../../planning/bpmn-conformance-con0-audit.md",
         "../../planning/bpmn-conformance-con0-event-matrix.md",
@@ -31,7 +31,7 @@
     {
       "id": "CON1",
       "title": "Machine-readable registry and truthful coverage generator",
-      "status": "active",
+      "status": "complete",
       "owner": "pblumer",
       "depends_on": [
         "CON0"
@@ -42,7 +42,7 @@
       "prs": [
         1618
       ],
-      "note": "Owner-requested combined CON0/CON1 implementation against explicitly frozen provisional CON0 candidate IDs: JSON registry, 105 requirements, 104 event cells, 43 WCPs; Python validator, 15 regression tests, generated evidence report, CI gate, legacy report correction. Dependency exception is implementation-only, not acceptance. PR #1618 merged on 2026-11-08 with green CI. Row review added 2026-12-04: a requirement row can be `reviewed` by a reviewer listed in the register, recorded with name, date, the text read against and a fingerprint of the row; a row that changes afterwards fails the check until reviewed again or set back to provisional. A review is not a pass and does not approve the denominator. No row is reviewed yet. Open: normative per-SHALL review and CON0 sign-off.",
+      "note": "Owner-requested combined CON0/CON1 implementation against explicitly frozen provisional CON0 candidate IDs: JSON registry, 105 requirements, 104 event cells, 43 WCPs; Python validator, 15 regression tests, generated evidence report, CI gate, legacy report correction. Dependency exception is implementation-only, not acceptance. PR #1618 merged on 2026-11-08 with green CI. Row review added 2026-12-04: a requirement row can be `reviewed` by a reviewer listed in the register, recorded with name, date, the text read against and a fingerprint of the row; a row that changes afterwards fails the check until reviewed again or set back to provisional. A review is not a pass and does not approve the denominator. No row is reviewed yet. Open: normative per-SHALL review and CON0 sign-off. Accepted by the owner on 2026-12-07 (signOff in conformance/registry/registry.json), on the provisional inventory as it stood and without reading each row against the text; rows stay provisional.",
       "evidence": [
         "../../../conformance/registry/registry.json",
         "../../../conformance/NORMATIVE_COVERAGE.md",
@@ -64,7 +64,7 @@
       "prs": [
         1622
       ],
-      "note": "First increment (PR #1622): execution outcomes for exclusive event race, parallel/inclusive joins and boundary paths; exact rule/severity/element diagnostics for unsupported variants and Complex Gateway. Second increment: inline oracles for terminate end (root and subprocess scope), link throw/catch, error end interrupting a concurrent sibling, escalation end (interrupting) and throw (non-interrupting), signal end, message end and message throw, exclusive default flow and no-route incident, uncontrolled flow without gateways; register now links CON2/CON3 tests to 27 rows (unverified 50 -> 40). Third increment: exact negative diagnostics (normative_diagnostics_test.go) — 8 located rule+element errors, 10 element-local refusals that carry only rule \"compile\" with no element field, 2 non-blocking warnings, and a characterisation of three spec-forbidden shapes atlas deploys without error (end-event outgoing flow silently never taken; non-outgoing default ignored). FLOW-14 moves to partial. No spec-wide support claim; clause anchors are the provisional register anchors. Owner review of clauses and remaining variants pending. PR #1738 (ADR-0551 part 1, merged 2026-12-02, listed under CON6) replaced the inclusive-join hang characterisation in normative_joins_test.go with passing oracles.",
+      "note": "First increment (PR #1622): execution outcomes for exclusive event race, parallel/inclusive joins and boundary paths; exact rule/severity/element diagnostics for unsupported variants and Complex Gateway. Second increment: inline oracles for terminate end (root and subprocess scope), link throw/catch, error end interrupting a concurrent sibling, escalation end (interrupting) and throw (non-interrupting), signal end, message end and message throw, exclusive default flow and no-route incident, uncontrolled flow without gateways; register now links CON2/CON3 tests to 27 rows (unverified 50 -> 40). Third increment: exact negative diagnostics (normative_diagnostics_test.go) — 8 located rule+element errors, 10 element-local refusals that carry only rule \"compile\" with no element field, 2 non-blocking warnings, and a characterisation of three spec-forbidden shapes atlas deploys without error (end-event outgoing flow silently never taken; non-outgoing default ignored). FLOW-14 moves to partial. No spec-wide support claim; clause anchors are the provisional register anchors. Owner review of clauses and remaining variants pending. PR #1738 (ADR-0551 part 1, merged 2026-12-02, listed under CON6) replaced the inclusive-join hang characterisation in normative_joins_test.go with passing oracles. The oracles were accepted by the owner's sign-off of 2026-12-07 as they stand, not reviewed clause by clause; the slice stays active for further increments.",
       "evidence": [
         "../../../conformance/normative_oracles_test.go",
         "../../../conformance/normative_events_oracles_test.go",
@@ -85,7 +85,7 @@
       "prs": [
         1622
       ],
-      "note": "Thirteen deterministic mid-flight checkpoints: activatable job, message, timer, incident, event-gateway competing waits, non-interrupting boundary (PR #1622), plus in-flight sequential multi-instance, compensation and transaction cancellation awaiting their handler, two concurrent and one half-answered non-interrupting event-subprocess run, and cancellation/compensation thrown from an event subprocess. Restart via WAL into a fresh state; compare durable process, element, job, timer, incident, variable and subscription-count families; repeat Recover and continue. The harness now resumes the restarted clock from the last live reading (a clock reset made post-restart step history sort before pre-restart steps). Remaining: byte-level full-state families and child-scope variables beyond active scopes, checkpoint compaction, clock-regression and failover scenarios.",
+      "note": "Thirteen deterministic mid-flight checkpoints: activatable job, message, timer, incident, event-gateway competing waits, non-interrupting boundary (PR #1622), plus in-flight sequential multi-instance, compensation and transaction cancellation awaiting their handler, two concurrent and one half-answered non-interrupting event-subprocess run, and cancellation/compensation thrown from an event subprocess. Restart via WAL into a fresh state; compare durable process, element, job, timer, incident, variable and subscription-count families; repeat Recover and continue. The harness now resumes the restarted clock from the last live reading (a clock reset made post-restart step history sort before pre-restart steps). Remaining: byte-level full-state families and child-scope variables beyond active scopes, checkpoint compaction, clock-regression and failover scenarios. The oracles were accepted by the owner's sign-off of 2026-12-07 as they stand, not reviewed clause by clause; the slice stays active for further increments.",
       "evidence": [
         "../../../conformance/recovery_midflight_test.go"
       ]

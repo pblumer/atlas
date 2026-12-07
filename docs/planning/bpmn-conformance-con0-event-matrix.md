@@ -72,4 +72,6 @@ The seed status table must be checked against precise code, not inferred from th
 | Message/timer/signal | `conformance/scenario.go` and `engine/behavior.go` | Position, payload, repeating timing and parallel trigger variants missing |
 | Multiple/Parallel Multiple | §10.5.4–10.5.5, §13.2 | No evidence sufficient for support classification |
 
-**CON0 completion gates still outstanding:** expand the **63** legal cells into attribute/trigger/interruptibility/repetition/nesting variants; inspect exact code and tests per row; independently review expected semantics and reject illegal variants with correct diagnostics; obtain owner approval on the normative denominator before CON1 calculates anything. A successful compilation of one example is not a pass for its entire cell.
+**Owner sign-off (2026-12-07):** the owner accepted CON0, the denominator and these cells as they stand, without reading each against the text; the items below are open work, no longer gates.
+
+**CON0 completion gates still outstanding at the audit:** expand the **63** legal cells into attribute/trigger/interruptibility/repetition/nesting variants; inspect exact code and tests per row; independently review expected semantics and reject illegal variants with correct diagnostics; obtain owner approval on the normative denominator before CON1 calculates anything. A successful compilation of one example is not a pass for its entire cell.

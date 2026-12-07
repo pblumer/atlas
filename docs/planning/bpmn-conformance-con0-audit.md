@@ -121,7 +121,7 @@ This table identifies **review surfaces**, not assertion-by-assertion proof. Eve
 - [ ] Review Collaboration import, message-flow and participant references (§2.3.2), ResourceRole/Operation, DataStore and all remaining unknown rows.
 - [ ] Independently verify normalized row IDs and normative feature denominator; distinguish required, non-operational, optional, invalid and separate conformance classes.
 - [ ] Map each applicable normative rule to a **run and reviewed outcome**, or explicitly missing evidence. The code-path audit alone does not prove correct behavior.
-- [ ] Obtain maintainer sign-off on in-scope denominator/exclusions before CON1 computes percentages.
+- [x] Obtain maintainer sign-off on in-scope denominator/exclusions before CON1 computes percentages. Given by the owner on 2026-12-07 on the provisional inventory, without reading each row against the text (`signOff` in the register); the open review items above stay open as work, not as gates.
 - [ ] Execute actual repository tests/CI and record results before declaring the slice complete.
 
 **Result of this PR:** traceable normative review map, registered-only versus supported distinctions, explicit gaps and a 43/43 WCP title inventory. No feature-implementation, runtime or storage changes. No unsupported semantic is described as fully BPMN-conformant.

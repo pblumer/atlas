@@ -15,7 +15,7 @@ The suite keeps two questions apart:
   lists candidates, implementation/evidence states, <!-- con:legal-event-cells -->63<!-- /con --> legal event-position
   combinations and <!-- con:wcp -->43<!-- /con --> WCP entries. [NORMATIVE_COVERAGE.md](NORMATIVE_COVERAGE.md)
   is generated independently and **does not claim OMG conformance**; its
-  denominator is explicitly pending maintainer review.
+  denominator was accepted by the owner's sign-off of 2026-12-07, without a review of each row.
 - **Public report (CON5)** — [CONFORMANCE_REPORT.md](CONFORMANCE_REPORT.md) combines the
   register, the programme state and the test sources into one audit view: candidates per
   conformance class, evidence strength, unsupported, partial and unknown rows, and the
