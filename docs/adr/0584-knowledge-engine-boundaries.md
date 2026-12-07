@@ -1,4 +1,4 @@
-# ADR-DRAFT: Knowledge Engine boundaries and sources of truth
+# ADR-0584: Knowledge Engine boundaries and sources of truth
 
 - **Status:** Proposed
 - **Implementation:** Not started

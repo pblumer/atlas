@@ -25,7 +25,7 @@
       "note": "Inventory code, tests, ADR statuses and ownership; owner accepts evidence and unresolved questions before further slices.",
       "evidence": [
         "../../architecture/knowledge-engine/current-state.md",
-        "../../adr/draft-knowledge-engine-boundaries.md"
+        "../../adr/0584-knowledge-engine-boundaries.md"
       ]
     },
     {

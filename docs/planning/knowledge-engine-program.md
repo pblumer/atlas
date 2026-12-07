@@ -13,7 +13,7 @@ Non-goals: rebuild BPMN/DMN, replace Panorama or rungraph, duplicate CDA/IAE aut
 
 ## Architecture contract
 
-Read the [initial baseline](../architecture/knowledge-engine/current-state.md), [concept](../architecture/knowledge-engine/README.md), [storage research plan](../architecture/knowledge-engine/storage-research.md) and [proposed boundary ADR](../adr/draft-knowledge-engine-boundaries.md). Preserve I1–I6, pure Go/no mandatory CGO, standalone single-binary operation and optional activation. Every service has an explicit scale-out seam, independent budgets and a state owner. ADR-0175 is Proposed/Not started, not a shipped consensus substrate. All new decisions are Proposed until accepted.
+Read the [initial baseline](../architecture/knowledge-engine/current-state.md), [concept](../architecture/knowledge-engine/README.md), [storage research plan](../architecture/knowledge-engine/storage-research.md) and [proposed boundary ADR](../adr/0584-knowledge-engine-boundaries.md). Preserve I1–I6, pure Go/no mandatory CGO, standalone single-binary operation and optional activation. Every service has an explicit scale-out seam, independent budgets and a state owner. ADR-0175 is Proposed/Not started, not a shipped consensus substrate. All new decisions are Proposed until accepted.
 
 ## Delivery gates
 

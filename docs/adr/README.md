@@ -671,6 +671,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0581](0581-ready-made-looks.md) | Ready-made looks are token-only palettes, chosen for the organisation | Proposed | Partial |
 | [0582](0582-environment-values-conditional-start.md) | A conditional start event reads the environment values the installation holds, and starts once each time its condition becomes true | Accepted | Landed |
 | [0583](0583-repeatable-conditional-events.md) | A non-interrupting conditional boundary event or event subprocess fires once each time its condition becomes true | Accepted | Landed |
+| [0584](0584-knowledge-engine-boundaries.md) | Knowledge Engine boundaries and sources of truth | Proposed | Not started |
 
 ## The two states of a record
 
