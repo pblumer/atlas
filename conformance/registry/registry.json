@@ -778,15 +778,26 @@
       "conformanceClass": "process-execution",
       "clause": "13.3",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "sample-tested",
       "sourceRefs": [
+        "compiler/parse.go",
         "compiler/scope_compile.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
-      "scenarioIds": [],
-      "limitations": "map existing engine tests",
+      "testRefs": [
+        "engine/multiinstance_test.go:TestMultiInstanceSequentialCompletionCondition",
+        "engine/multiinstance_test.go:TestMultiInstanceParallelCompletionCondition",
+        "engine/multiinstance_test.go:TestMultiInstanceOutputCollection",
+        "engine/multiinstance_test.go:TestMultiInstanceOutputCollectionAfterGateway",
+        "engine/multiinstance_test.go:TestMultiInstanceRecovers",
+        "engine/multiinstance_test.go:TestMultiInstanceSequentialRecovers"
+      ],
+      "scenarioIds": [
+        "multi-instance",
+        "multi-instance-sequential"
+      ],
+      "limitations": "The BPMN completionCondition of multiInstanceLoopCharacteristics is read and evaluated after each iteration; when it holds, a parallel loop cancels its running iterations and a sequential loop starts no further one (engine tests, ADR-0077). The output collection is atlas's Zeebe extension (zeebe:loopCharacteristics outputCollection/outputElement), kept in input order. Partial because the BPMN data form is not read: loopDataOutputRef and outputDataItem are ignored without a diagnostic, and a loop that names only loopDataInputRef/inputDataItem is refused for lacking an inputCollection or a loopCardinality. The attributes behavior, oneBehaviorEventRef, noneBehaviorEventRef and complexBehaviorDefinition are not read. Input order of the output list is asserted only for iterations that complete in order; no test completes parallel iterations out of order. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -795,15 +806,24 @@
       "conformanceClass": "process-execution",
       "clause": "13.3",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "package-tested",
       "sourceRefs": [
+        "compiler/parse.go",
         "compiler/scope_compile.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "engine/iomapping_test.go:TestInputMappingWritesLocalScope",
+        "engine/iomapping_test.go:TestOutputMappingPromotesToParent",
+        "engine/iomapping_test.go:TestOutputMappingRecoversAcrossRestart",
+        "engine/iomapping_test.go:TestJobOutputMappingPromotesResult",
+        "engine/iomapping_test.go:TestJobWithoutOutputMappingMergesToParent",
+        "compiler/iomapping_test.go:TestParseIOMapping",
+        "compiler/iomapping_test.go:TestParseIOMappingErrors"
+      ],
       "scenarioIds": [],
-      "limitations": "ADR-0068; not centrally registered",
+      "limitations": "Activity input and output mappings are atlas's Zeebe extension (zeebe:ioMapping, ADR-0068): inputs write the activity's local scope, outputs promote to the parent, a job's result without an output mapping merges into the parent, and the mapping survives a restart (engine tests). That is not the BPMN form: ioSpecification with its dataInputs, dataOutputs, inputSets and outputSets (clause 10.4) is not read anywhere in the compiler or the engine and is ignored without a diagnostic. zeebe:ioMapping is read on service, user, script, business-rule, receive and send tasks, call activities and embedded sub-processes; on a plain task, a manual task and an ad-hoc sub-process it is ignored without a diagnostic. Data associations are row DATA-04. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -833,15 +853,28 @@
       "conformanceClass": "process-execution",
       "clause": "13.3",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "sample-tested",
       "sourceRefs": [
         "compiler/scope_compile.go",
-        "engine/behavior.go"
+        "engine/behavior.go",
+        "engine/processor.go"
       ],
-      "testRefs": [],
-      "scenarioIds": [],
-      "limitations": "OMG §13.3; recovery checkpoints",
+      "testRefs": [
+        "conformance/normative_activity_test.go:TestCON2InterruptingBoundaryTerminatesNestedActivities",
+        "engine/boundary_event_test.go:TestBoundaryTimerInterrupts",
+        "engine/boundary_event_test.go:TestBoundaryInterruptsHostWithoutJob",
+        "engine/boundary_event_test.go:TestTwoInterruptingBoundariesRaceGuard",
+        "engine/subprocess_boundary_test.go:TestSubProcessBoundaryInterrupts",
+        "engine/subprocess_boundary_test.go:TestSubProcessBoundaryInterruptsAfterRecovery",
+        "engine/terminate_test.go:TestTerminateEndScopesToSubProcess"
+      ],
+      "scenarioIds": [
+        "boundary-timer-interrupting",
+        "boundary-error",
+        "subprocess"
+      ],
+      "limitations": "An interrupting boundary event terminates its host and every activity inside it at any depth, with their jobs (CON2 oracle with a nested sub-process; engine tests, also after a restart); two interrupting boundaries that fire together interrupt once. A terminate end ends only its own scope. Partial because the failure half of the lifecycle of clause 13.3.2 is not followed: an activity that fails (a job failed without retries, an expression error, an error nobody catches) raises an incident and stays where it is, instead of passing through Failing to Failed and ending its scope abnormally (the incident model of ADR-0089; DEV-03 records it for EVT-35). Compensation states are row ACT-20. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -850,15 +883,14 @@
       "conformanceClass": "process-execution",
       "clause": "13.2",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "unsupported",
       "verification": "unverified",
       "sourceRefs": [
-        "compiler/scope_compile.go",
-        "engine/behavior.go"
+        "compiler/parse.go"
       ],
       "testRefs": [],
       "scenarioIds": [],
-      "limitations": "OMG §13.2 permits instance creation; ordinary `receive-task` does not verify this",
+      "limitations": "The attribute instantiate of a receive task, with which the task creates the process instance when its message arrives, is not read: xmlReceiveTask in compiler/parse.go has no field for it, and nothing in the compiler or the engine names it. A model that sets it deploys without a diagnostic, and the receive task behaves as an ordinary one that waits once an instance has reached it; a matching message does not create an instance. Supported instead: a message start event. Classified 2026-12-07 from the code; no test pins either behaviour.",
       "reviewState": "provisional"
     },
     {

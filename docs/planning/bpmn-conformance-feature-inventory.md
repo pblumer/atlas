@@ -52,11 +52,11 @@ Each authoritative machine-readable row needs `id`, normative `specClause`, `con
 | ACT-15 | Standard loop: before/after/max/zero repeats | P | `standard-loop` covers one variant |
 | ACT-16 | Parallel Multi-Instance; cardinality/empty input | P | `multi-instance` narrow variant |
 | ACT-17 | Sequential Multi-Instance; cancellation/outputs | P | `multi-instance-sequential` narrow variant |
-| ACT-18 | MI completionCondition and ordered outputCollection | ? | map existing engine tests |
-| ACT-19 | Activity I/O mappings and variable scope | ? | ADR-0068; not centrally registered |
+| ACT-18 | MI completionCondition and ordered outputCollection | P | `engine/multiinstance_test.go`; BPMN loopDataOutputRef/outputDataItem and behavior not read |
+| ACT-19 | Activity I/O mappings and variable scope | P | zeebe:ioMapping (ADR-0068, `engine/iomapping_test.go`); BPMN ioSpecification not read |
 | ACT-20 | Compensation handler selection/reverse completion order | P | `compensation`; broader spec matrix |
-| ACT-21 | Activity lifecycle, boundary interruption, nested termination | ? | OMG §13.3; recovery checkpoints |
-| ACT-22 | Receive Task with instantiate=true | ? | OMG §13.2 permits instance creation; ordinary `receive-task` does not verify this |
+| ACT-21 | Activity lifecycle, boundary interruption, nested termination | P | `TestCON2InterruptingBoundaryTerminatesNestedActivities`; failure goes to an incident, not Failing/Failed |
+| ACT-22 | Receive Task with instantiate=true | N | attribute not read, no diagnostic; a message start event is the supported form |
 
 ## Start and intermediate catch events
 
