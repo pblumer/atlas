@@ -119,26 +119,26 @@ Each authoritative machine-readable row needs `id`, normative `specClause`, `con
 | DATA-01 | DataObject/Reference/DataState | I | `data-object` |
 | DATA-02 | Collection DataObject | I | `collection-data-object` |
 | DATA-03 | Field-level DataObject writes | I | `data-object-fields` |
-| DATA-04 | DataInput/DataOutput and Associations | ? | ADR-0058/0059 |
-| DATA-05 | Assignment/transformation and item definition | ? | verify spec-supported dialect |
+| DATA-04 | DataInput/DataOutput and Associations | P | associations run (`data-object`, `data-object-fields`); ioSpecification not read |
+| DATA-05 | Assignment/transformation and item definition | P | FEEL assignments in order; transformation and expressionLanguage not read |
 | DATA-06 | DataStore/DataStoreReference metadata | P | declarative layer in ROADMAP |
 | DATA-07 | DataStore runtime reads/writes | P | runtime read pending, writes refused |
-| DATA-08 | Property, variables and scope propagation | ? | BPMN vs Zeebe semantics |
+| DATA-08 | Property, variables and scope propagation | P | scope chain per Zeebe semantics; BPMN property not read |
 | DATA-09 | Group, TextAnnotation, Association | ? | modelling class, not execution |
 | COLL-01 | Collaboration with multiple pools/participants | I | `ROADMAP.md` Milestone 3 |
 | COLL-02 | Black-box participants | I | `ROADMAP.md` |
 | COLL-03 | Message flow and runtime message relationships | P | message-flow validation outstanding |
 | COLL-04 | Lane/childLaneSet and flowNodeRef | I | ADR-0121 Layer A |
 | COLL-05 | Collaboration import, atomic multi-process deployment | P | roadmap gap |
-| COLL-06 | Resource/role and interface/operation metadata | ? | model metadata vs execution |
-| MODEL-01 | BPMN XML/XSD import and validation | ? | class §2.3 import requirement |
+| COLL-06 | Resource/role and interface/operation metadata | P | send task operationRef → inMessageRef (ADR-0112); resource roles not read; split is the owner's call |
+| MODEL-01 | BPMN XML/XSD import and validation | P | encoding/xml by local name, no XSD validation (ADR-0269); unknown elements ignored |
 | MODEL-02 | BPMNDI/layout/visual round trip | ? | modelling conformance, separate KPI |
-| MODEL-03 | XML export/foreign namespaces and extensions | ? | interoperability evaluation |
+| MODEL-03 | XML export/foreign namespaces and extensions | P | server keeps the document; DI extensions kept on transplant; modeller round trip not tested |
 | MODEL-04 | Documentation/artifacts | ? | non-executable subset |
 | MODEL-05 | Choreography Task/Sub-Choreography | ? | separate OMG conformance class |
 | MODEL-06 | Conversation Node/Link | ? | modelling/interchange classification |
 | MODEL-07 | BPEL Process Execution mapping | ? | separate OMG class, evaluate out-of-scope |
-| MODEL-08 | Activity/process lifecycle and token semantics (OMG §13) | ? | cross-cutting semantic requirements |
+| MODEL-08 | Activity/process lifecycle and token semantics (OMG §13) | P | umbrella; see FLOW-01/11/12/15/16, ACT-20/21 |
 
 ## Workflow Patterns — independent second axis
 

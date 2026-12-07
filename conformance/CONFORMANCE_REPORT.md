@@ -32,8 +32,8 @@ Each class is its own denominator. Rows outside `process-execution` and `process
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `bpel-execution` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
 | `choreography-modeling` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
-| `process-execution` | 91 | 43 | 22 | 0 | 26 | 45 | 22 | 24 |
-| `process-import` | 8 | 3 | 2 | 0 | 3 | 0 | 0 | 8 |
+| `process-execution` | 91 | 43 | 26 | 0 | 22 | 47 | 24 | 20 |
+| `process-import` | 8 | 3 | 5 | 0 | 0 | 0 | 3 | 5 |
 | `process-modeling` | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 4 |
 
 ## Evidence strength (process execution)
@@ -42,8 +42,8 @@ The axes are separate; a row can sit on several. None of them is a specification
 
 | Evidence | Rows |
 | --- | --- |
-| Registered scenario sample (golden trace and replay projection) | 45 |
-| At least one linked test function (package or CON2/CON3 oracle) | 39 |
+| Registered scenario sample (golden trace and replay projection) | 47 |
+| At least one linked test function (package or CON2/CON3 oracle) | 43 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 8 |
 | Row reviewed against the specification by a listed reviewer | 0 |
@@ -60,7 +60,7 @@ Refused at deploy with a diagnostic. A refusal is evidence of a truthful diagnos
 
 None.
 
-## Partially supported (24)
+## Partially supported (31)
 
 Some variants run; the limitations say which do not.
 
@@ -86,10 +86,17 @@ Some variants run; the limitations say which do not.
 | EVT-23 | Boundary Message interrupting/non | 13.5 | `boundary-message-noninterrupting` |
 | EVT-24 | Boundary Signal interrupting/non | 13.5 | `signal-boundary` |
 | EVT-26 | Boundary Escalation interrupting/non | 13.5 | `compiler/escalation_test.go` |
+| DATA-04 | DataInput/DataOutput and Associations | 10.4 | Data input and output associations between activities and data objects are read and executed, also after a restart (ADR-0058/0059; scenarios). Partial because the activity's own data interface is not: ioSpecification with dataInput, dataOutput, inputSet and outputSet is read nowhere in the compiler or the engine and is ignored without a diagnostic, so an association that targets a dataInput rather than a data object has nothing to bind to. Data stores are row DATA-07. Classified 2026-12-07. |
+| DATA-05 | Assignment/transformation and item definition | 10.4 | Assignments (from/to) inside a data association are executed as FEEL, several on one association in order, with a target path into a field (ADR-0060). An itemDefinition is resolved for its type name. Partial because the association's transformation element is not read and is ignored without a diagnostic, and expressionLanguage is not read: every expression is taken as FEEL whatever the model declares. Classified 2026-12-07. |
 | DATA-06 | DataStore/DataStoreReference metadata | 10.4 | declarative layer in ROADMAP |
 | DATA-07 | DataStore runtime reads/writes | 10.4 | runtime read pending, writes refused |
+| DATA-08 | Property, variables and scope propagation | 10.4 | Variables live in scopes along the instance's scope chain: a read resolves outward, a write updates the nearest scope that defines the name, an input mapping writes the activity's local scope (engine tests). That is atlas's variable model, following Zeebe. Partial because BPMN properties (<property> on a process or an activity) are read nowhere and are ignored without a diagnostic. Classified 2026-12-07. |
 | COLL-03 | Message flow and runtime message relationships | 9.3 | message-flow validation outstanding |
 | COLL-05 | Collaboration import, atomic multi-process deployment | 2.3.2 | roadmap gap |
+| COLL-06 | Resource/role and interface/operation metadata | 9.3 | Interface and operation are used in one place: a send task's operationRef resolves to the operation's inMessageRef, the message it publishes (ADR-0112); a broken reference is a deploy error. The operation's outMessageRef is ignored, and implementationRef is not used. Resource roles (performer, humanPerformer, potentialOwner) are read nowhere and are ignored without a diagnostic; user-task assignment uses atlas's own extension. The row joins two topics, interfaces and resources; splitting it is the owner's decision. Classified 2026-12-07. |
+| MODEL-01 | BPMN XML/XSD import and validation | 2.3.2 | BPMN XML is imported with Go's encoding/xml: elements are matched by their local name, the namespace is not checked (ADR-0269 warns at deploy when an atlas extension sits in a foreign namespace), and the document is not validated against the BPMN XSD. Malformed XML and a definitions without an executable process are refused. Elements and attributes the parser does not know are ignored without a diagnostic; the rows that depend on that are listed under their own ids (for example ACT-19, ACT-22, DATA-04, DATA-05, EVT-07). Classified 2026-12-07. |
+| MODEL-03 | XML export/foreign namespaces and extensions | 2.3.2 | The server keeps the deployed document as it was received, and a layout transplant keeps diagram extensions such as colours. Whether the modeller keeps foreign namespaces and extensions through an edit and a save is not tested. The row joins export and extension handling; splitting it is the owner's decision. Classified 2026-12-07. |
+| MODEL-08 | Activity/process lifecycle and token semantics (OMG §13) | 13.1 | A cross-cutting row for the token and lifecycle semantics of clause 13. Its parts are classified under their own rows: flow and completion FLOW-01, FLOW-11, FLOW-12, FLOW-15, FLOW-16; activity lifecycle ACT-21; compensation ACT-20. It is partial because some of those are (ACT-21: a failing activity raises an incident instead of reaching Failed; FLOW-11: startQuantity and completionQuantity are not read). The tests named here are a sample, not the evidence for the whole row. Classified 2026-12-07. |
 
 ## Implemented but without runnable evidence (5)
 
@@ -103,7 +110,7 @@ Code exists; no test in this repository shows the variant running. Not a pass.
 | COLL-02 | Black-box participants | 9.3 | `ROADMAP.md` |
 | COLL-04 | Lane/childLaneSet and flowNodeRef | 9.3 | ADR-0121 Layer A |
 
-## Unknown (35)
+## Unknown (28)
 
 Not yet classified by source audit. Unknown is never counted as supported.
 
@@ -131,19 +138,12 @@ Not yet classified by source audit. Unknown is never counted as supported.
 | EVT-42 | Error and escalation propagation across scopes/call activity | 13.5 | needs independent semantics oracle |
 | EVT-43 | Message delivery, correlation, deduplication and races | 13.5 | distinguish BPMN and atlas extensions |
 | EVT-44 | Timer events across restart / cancelled losing waits | 13.5 | CON3 restarts at a pending timer and at an armed timer/message race; repeating timers and cancelled losing waits after restart not separately asserted. Implementation status left for reviewer. |
-| DATA-04 | DataInput/DataOutput and Associations | 10.4 | ADR-0058/0059 |
-| DATA-05 | Assignment/transformation and item definition | 10.4 | verify spec-supported dialect |
-| DATA-08 | Property, variables and scope propagation | 10.4 | BPMN vs Zeebe semantics |
 | DATA-09 | Group, TextAnnotation, Association | 10.4 | modelling class, not execution |
-| COLL-06 | Resource/role and interface/operation metadata | 9.3 | model metadata vs execution |
-| MODEL-01 | BPMN XML/XSD import and validation | 2.3.2 | class §2.3 import requirement |
 | MODEL-02 | BPMNDI/layout/visual round trip | 2.2 | modelling conformance, separate KPI |
-| MODEL-03 | XML export/foreign namespaces and extensions | 2.3.2 | interoperability evaluation |
 | MODEL-04 | Documentation/artifacts | 2.2 | non-executable subset |
 | MODEL-05 | Choreography Task/Sub-Choreography | 2.2 | separate OMG conformance class |
 | MODEL-06 | Conversation Node/Link | 2.2 | modelling/interchange classification |
 | MODEL-07 | BPEL Process Execution mapping | 2.2 | separate OMG class, evaluate out-of-scope |
-| MODEL-08 | Activity/process lifecycle and token semantics (OMG §13) | 13.1 | cross-cutting semantic requirements |
 
 ## Known deviations
 

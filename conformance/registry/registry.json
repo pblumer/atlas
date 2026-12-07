@@ -1735,14 +1735,28 @@
       "conformanceClass": "process-execution",
       "clause": "10.4",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "sample-tested",
       "sourceRefs": [
-        "compiler/parse.go"
+        "compiler/parse.go",
+        "compiler/builder.go",
+        "engine/behavior.go"
       ],
-      "testRefs": [],
-      "scenarioIds": [],
-      "limitations": "ADR-0058/0059",
+      "testRefs": [
+        "compiler/dataobject_test.go:TestParseDataOutputAssociation",
+        "compiler/dataobject_test.go:TestParseDataInputAssociation",
+        "compiler/dataobject_test.go:TestParseDataInputAssociationErrors",
+        "compiler/dataobject_test.go:TestParseDataOutputAssociationUnknownTarget",
+        "engine/dataobject_test.go:TestDataOutputAssociationWritesAndRecovers",
+        "engine/dataobject_test.go:TestDataOutputAssociationWritesApplyInOrder",
+        "engine/dataobject_test.go:TestDataInputAssociationConstantTransform"
+      ],
+      "scenarioIds": [
+        "data-object",
+        "data-object-fields",
+        "collection-data-object"
+      ],
+      "limitations": "Data input and output associations between activities and data objects are read and executed, also after a restart (ADR-0058/0059; scenarios). Partial because the activity's own data interface is not: ioSpecification with dataInput, dataOutput, inputSet and outputSet is read nowhere in the compiler or the engine and is ignored without a diagnostic, so an association that targets a dataInput rather than a data object has nothing to bind to. Data stores are row DATA-07. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1751,14 +1765,22 @@
       "conformanceClass": "process-execution",
       "clause": "10.4",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "sample-tested",
       "sourceRefs": [
         "compiler/parse.go"
       ],
-      "testRefs": [],
-      "scenarioIds": [],
-      "limitations": "verify spec-supported dialect",
+      "testRefs": [
+        "compiler/dataobject_test.go:TestParseDataOutputAssociationTargetPath",
+        "compiler/dataobject_test.go:TestParseDataOutputAssociationSeveralAssignments",
+        "compiler/dataobject_test.go:TestDataObjectItemSubjectRefResolvesThroughItemDefinition",
+        "engine/dataobject_test.go:TestDataInputAssociationConstantTransform",
+        "engine/dataobject_test.go:TestDataOutputAssociationWritesApplyInOrder"
+      ],
+      "scenarioIds": [
+        "data-object-fields"
+      ],
+      "limitations": "Assignments (from/to) inside a data association are executed as FEEL, several on one association in order, with a target path into a field (ADR-0060). An itemDefinition is resolved for its type name. Partial because the association's transformation element is not read and is ignored without a diagnostic, and expressionLanguage is not read: every expression is taken as FEEL whatever the model declares. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1799,14 +1821,20 @@
       "conformanceClass": "process-execution",
       "clause": "10.4",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "package-tested",
       "sourceRefs": [
-        "compiler/parse.go"
+        "compiler/parse.go",
+        "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "engine/scope_internal_test.go:TestResolveInChain",
+        "engine/scope_internal_test.go:TestDefiningScopeInChain",
+        "engine/scope_messaging_test.go:TestMessagePayloadUpdatesNearestDefiningScope",
+        "engine/iomapping_test.go:TestInputMappingWritesLocalScope"
+      ],
       "scenarioIds": [],
-      "limitations": "BPMN vs Zeebe semantics",
+      "limitations": "Variables live in scopes along the instance's scope chain: a read resolves outward, a write updates the nearest scope that defines the name, an input mapping writes the activity's local scope (engine tests). That is atlas's variable model, following Zeebe. Partial because BPMN properties (<property> on a process or an activity) are read nowhere and are ignored without a diagnostic. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1911,14 +1939,17 @@
       "conformanceClass": "process-import",
       "clause": "9.3",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "package-tested",
       "sourceRefs": [
         "compiler/parse.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "compiler/send_task_test.go:TestParseSendTaskOperationRef",
+        "compiler/send_task_test.go:TestParseSendTaskOperationErrors"
+      ],
       "scenarioIds": [],
-      "limitations": "model metadata vs execution",
+      "limitations": "Interface and operation are used in one place: a send task's operationRef resolves to the operation's inMessageRef, the message it publishes (ADR-0112); a broken reference is a deploy error. The operation's outMessageRef is ignored, and implementationRef is not used. Resource roles (performer, humanPerformer, potentialOwner) are read nowhere and are ignored without a diagnostic; user-task assignment uses atlas's own extension. The row joins two topics, interfaces and resources; splitting it is the owner's decision. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1927,14 +1958,18 @@
       "conformanceClass": "process-import",
       "clause": "2.3.2",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "package-tested",
       "sourceRefs": [
-        "docs/ARCHITECTURE.md"
+        "compiler/parse.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "compiler/parse_test.go:TestParseErrors",
+        "compiler/collaboration_test.go:TestParseAllNoExecutableProcess",
+        "api/moddlenamespace_http_test.go:TestDeployWarnsAboutAForeignAtlasNamespace"
+      ],
       "scenarioIds": [],
-      "limitations": "class §2.3 import requirement",
+      "limitations": "BPMN XML is imported with Go's encoding/xml: elements are matched by their local name, the namespace is not checked (ADR-0269 warns at deploy when an atlas extension sits in a foreign namespace), and the document is not validated against the BPMN XSD. Malformed XML and a definitions without an executable process are refused. Elements and attributes the parser does not know are ignored without a diagnostic; the rows that depend on that are listed under their own ids (for example ACT-19, ACT-22, DATA-04, DATA-05, EVT-07). Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1959,14 +1994,17 @@
       "conformanceClass": "process-import",
       "clause": "2.3.2",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "package-tested",
       "sourceRefs": [
-        "docs/ARCHITECTURE.md"
+        "api/layout/transplant.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "api/layout/transplant_test.go:TestTransplantKeepsDiagramExtensions",
+        "api/documentation_http_test.go:TestDocumentedModelDeploysAndRoundTrips"
+      ],
       "scenarioIds": [],
-      "limitations": "interoperability evaluation",
+      "limitations": "The server keeps the deployed document as it was received, and a layout transplant keeps diagram extensions such as colours. Whether the modeller keeps foreign namespaces and extensions through an edit and a save is not tested. The row joins export and extension handling; splitting it is the owner's decision. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -2039,14 +2077,20 @@
       "conformanceClass": "process-execution",
       "clause": "13.1",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "package-tested",
       "sourceRefs": [
-        "docs/ARCHITECTURE.md"
+        "engine/behavior.go",
+        "engine/processor.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/normative_events_oracles_test.go:TestCON2UncontrolledFlowWithoutGateways",
+        "conformance/normative_events_oracles_test.go:TestCON2TerminateEndConsumesEveryTokenOfItsScope",
+        "engine/scope_drain_test.go:TestAScopeIsNotDrainedWhileATokenIsBetweenElements",
+        "engine/scope_drain_test.go:TestAnInstanceWithWorkAheadIsNotReportedComplete"
+      ],
       "scenarioIds": [],
-      "limitations": "cross-cutting semantic requirements",
+      "limitations": "A cross-cutting row for the token and lifecycle semantics of clause 13. Its parts are classified under their own rows: flow and completion FLOW-01, FLOW-11, FLOW-12, FLOW-15, FLOW-16; activity lifecycle ACT-21; compensation ACT-20. It is partial because some of those are (ACT-21: a failing activity raises an incident instead of reaching Failed; FLOW-11: startQuantity and completionQuantity are not read). The tests named here are a sample, not the evidence for the whole row. Classified 2026-12-07.",
       "reviewState": "provisional"
     }
   ],
