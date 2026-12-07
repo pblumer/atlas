@@ -10,8 +10,8 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 
 ## Provisional inventory
 
-- Candidate requirements: **105**; implementation provisionally **50** implemented, **25** partial, **0** unsupported, **30** unknown.
-- Evidence levels: **46** scenario samples, **23** package tests, **36** unverified.
+- Candidate requirements: **105**; implementation provisionally **51** implemented, **25** partial, **0** unsupported, **29** unknown.
+- Evidence levels: **46** scenario samples, **24** package tests, **35** unverified.
 - Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row's classification, limitations and evidence as stated; it is not a pass and does not approve the denominator.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
@@ -61,7 +61,7 @@ of any row: rows stay `provisional` until a listed reviewer reads them against t
 | ACT-10 | Transaction: normal commit, cancel, compensation | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-11 | Ad-hoc Subprocess, parallel ordering | 13.3 | process-execution | required | implemented | package-tested | provisional |
 | ACT-12 | Ad-hoc Subprocess, sequential ordering | 13.3.5 | process-execution | required | partial | sample-tested | provisional |
-| ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | 13.3 | process-execution | required | unknown | unverified | provisional |
+| ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | 13.3 | process-execution | required | implemented | package-tested | provisional |
 | ACT-14 | Call Activity, binding, child error/termination | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-15 | Standard loop: before/after/max/zero repeats | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-16 | Parallel Multi-Instance; cardinality/empty input | 13.3 | process-execution | required | partial | sample-tested | provisional |
