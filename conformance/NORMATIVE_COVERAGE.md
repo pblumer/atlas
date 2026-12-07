@@ -10,8 +10,8 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 
 ## Provisional inventory
 
-- Candidate requirements: **105**; implementation provisionally **46** implemented, **24** partial, **0** unsupported, **35** unknown.
-- Evidence levels: **45** scenario samples, **22** package tests, **38** unverified.
+- Candidate requirements: **105**; implementation provisionally **46** implemented, **27** partial, **1** unsupported, **31** unknown.
+- Evidence levels: **47** scenario samples, **23** package tests, **35** unverified.
 - Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row's classification, limitations and evidence as stated; it is not a pass and does not approve the denominator.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
@@ -53,11 +53,11 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 | ACT-15 | Standard loop: before/after/max/zero repeats | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-16 | Parallel Multi-Instance; cardinality/empty input | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-17 | Sequential Multi-Instance; cancellation/outputs | 13.3 | process-execution | required | partial | sample-tested | provisional |
-| ACT-18 | MI completionCondition and ordered outputCollection | 13.3 | process-execution | required | unknown | unverified | provisional |
-| ACT-19 | Activity I/O mappings and variable scope | 13.3 | process-execution | required | unknown | unverified | provisional |
+| ACT-18 | MI completionCondition and ordered outputCollection | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-19 | Activity I/O mappings and variable scope | 13.3 | process-execution | required | partial | package-tested | provisional |
 | ACT-20 | Compensation handler selection/reverse completion order | 13.3 | process-execution | required | partial | sample-tested | provisional |
-| ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | process-execution | required | unknown | unverified | provisional |
-| ACT-22 | Receive Task with instantiate=true | 13.2 | process-execution | required | unknown | unverified | provisional |
+| ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-22 | Receive Task with instantiate=true | 13.2 | process-execution | required | unsupported | unverified | provisional |
 | EVT-01 | None Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-02 | Message Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-03 | Timer Start: date, duration, cycle | 13.5 | process-execution | required | partial | sample-tested | provisional |
@@ -136,6 +136,7 @@ None yet.
 
 ## Known unsupported candidates
 
+- **ACT-22** Receive Task with instantiate=true — The attribute instantiate of a receive task, with which the task creates the process instance when its message arrives, is not read: xmlReceiveTask in compiler/parse.go has no field for it, and nothing in the compiler or the engine names it. A model that sets it deploys without a diagnostic, and the receive task behaves as an ordinary one that waits once an instance has reached it; a matching message does not create an instance. Supported instead: a message start event. Classified 2026-12-07 from the code; no test pins either behaviour.
 
 A negative compile/test case proves a diagnostic only, not execution support.
 
