@@ -2,7 +2,7 @@
 <!--
   Conformance micro-fixture: a non-interrupting conditional event subprocess that
   runs once each time its condition becomes true
-  (ADR-draft-repeatable-conditional-events).
+  (ADR-0583).
 
   Start -> userTask "monitor" -> End "done", with an event subprocess "alarm" whose
   non-interrupting conditional start "too_warm" (temperature > 8) leads to End

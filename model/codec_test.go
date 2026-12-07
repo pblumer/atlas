@@ -698,7 +698,7 @@ func TestVariableIndexAppendCompatible(t *testing.T) {
 }
 
 // TestElementInstanceConditionMetIsEncodedOnlyWhenSet: the latch of a repeating conditional
-// (ADR-draft-repeatable-conditional-events) round-trips, and an element instance without it
+// (ADR-0583) round-trips, and an element instance without it
 // encodes to exactly the bytes it did before the field existed.
 func TestElementInstanceConditionMetIsEncodedOnlyWhenSet(t *testing.T) {
 	base := ElementInstanceValue{ProcessInstanceKey: NewKey(1, 1), ElementId: 4, EventGatewayKey: NewKey(1, 9)}

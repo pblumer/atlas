@@ -661,7 +661,7 @@ const (
 	// boundary event or event-subprocess trigger recorded what its condition was when
 	// evaluated (VTElementInstance; the value's ConditionMet). The element instance
 	// stays armed; nothing else about it changes
-	// (ADR-draft-repeatable-conditional-events).
+	// (ADR-0583).
 	IntentConditionLatched
 )
 

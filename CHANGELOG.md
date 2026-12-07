@@ -23,7 +23,7 @@ _Changed_ / _Removed_ for each version.
   the condition was when last evaluated is kept on the armed element and survives a restart.
   The conformance suite gains two scenarios and a driver step that sets a process variable
   (TCK action `setVariable`); register rows EVT-27 and EVT-32 are implemented
-  ([ADR-draft-repeatable-conditional-events](docs/adr/draft-repeatable-conditional-events.md)).
+  ([ADR-0583](docs/adr/0583-repeatable-conditional-events.md)).
 
 ## [0.33.0] — 2026-12-07
 

@@ -124,7 +124,7 @@ var Scenarios = []Scenario{
 	{Name: "boundary-message-noninterrupting", Model: "boundary-message-noninterrupting.bpmn", Features: []string{"boundary-message-noninterrupting"},
 		Driver: []Step{Publish("ping", "K"), Complete("review")}},
 	// Repeating conditional boundary: true, still true, false, true again — two alarms,
-	// one per false→true (ADR-draft-repeatable-conditional-events).
+	// one per false→true (ADR-0583).
 	{Name: "boundary-conditional-repeating", Model: "boundary-conditional-repeating.bpmn", Features: []string{"boundary-conditional-noninterrupting"},
 		Driver: []Step{
 			SetVariable("temperature", "9"),

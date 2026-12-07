@@ -8,7 +8,7 @@
 > **Amended (2026-12-07).** The follow-up is done: a non-interrupting conditional boundary
 > event or event-subprocess trigger stays armed and fires once per false→true of its
 > condition, with the `ConditionMet` latch on the element instance that this record
-> describes below ([ADR-draft-repeatable-conditional-events](draft-repeatable-conditional-events.md)).
+> describes below ([ADR-0583](0583-repeatable-conditional-events.md)).
 > Interrupting forms and the intermediate catch are unchanged. The text below keeps the
 > state of 2026-08-17.
 >
@@ -181,7 +181,7 @@ logic is (a) parsing `<conditionalEventDefinition><condition>` and compiling the
   change; the first true fires. Interrupting `interruptHost`s the activity and routes the recovery
   flow; the catch `completeAndTakeFlows`. No transition-tracking is needed — it fires exactly once.
 - **Non-interrupting boundary / event subprocess (fire-once, as shipped; superseded 2026-12-07 by
-  [ADR-draft-repeatable-conditional-events](draft-repeatable-conditional-events.md), which makes both
+  [ADR-0583](0583-repeatable-conditional-events.md), which makes both
   fire once per false→true).** A non-interrupting
   conditional fires when its condition **first becomes true** and spawns the handler alongside the
   still-running host/scope (reusing the ADR-0040/0082 non-interrupting path). The boundary takes its

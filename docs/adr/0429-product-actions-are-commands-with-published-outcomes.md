@@ -171,7 +171,7 @@ from loading the engine:
 
   > **Amended (2026-12-07).** A non-interrupting conditional boundary or event subprocess
   > now stays armed and fires once each time its condition becomes true again, after it
-  > was false in between ([ADR-draft-repeatable-conditional-events](draft-repeatable-conditional-events.md)).
+  > was false in between ([ADR-0583](0583-repeatable-conditional-events.md)).
   > A strand that must react to every crossing can use one beside its wait; the relative
   > threshold below still keeps a grown quota from counting as a crossing. The loop with a
   > conditional catch stays valid. The text below describes the state before the amendment.

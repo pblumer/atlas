@@ -120,7 +120,7 @@ func SetEnvironment(name, value string) Step {
 // operator's variable correction does. A conditional event whose condition reads the
 // variable is re-evaluated by the write (ADR-0137); a non-interrupting conditional boundary
 // or event-subprocess trigger fires once per false→true of its condition
-// (ADR-draft-repeatable-conditional-events).
+// (ADR-0583).
 func SetVariable(name, value string) Step {
 	return Step{kind: stepVariable, message: name, value: value}
 }

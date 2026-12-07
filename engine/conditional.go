@@ -41,7 +41,7 @@ func handleConditionRecheck(c *ProcessingContext) {
 //
 // A non-interrupting conditional boundary or event-subprocess trigger stays armed after it
 // fires and fires again each time its condition becomes true once more
-// (ADR-draft-repeatable-conditional-events). Its latch, ConditionMet on the element instance,
+// (ADR-0583). Its latch, ConditionMet on the element instance,
 // is what it was when last evaluated: it fires when the condition holds and the latch is
 // not set, and a condition found false clears the latch. The latch moves by an event in the
 // batch that evaluated it, so a restart between two writes neither fires twice nor misses
@@ -89,7 +89,7 @@ func latchCondition(c *ProcessingContext, elKey uint64, ei *model.ElementInstanc
 // armed conditional catch, a conditional boundary or a conditional event-subprocess trigger,
 // or nil otherwise (ADR-0137); repeats is true for a non-interrupting boundary or trigger,
 // which stays armed and fires once per false→true of its condition
-// (ADR-draft-repeatable-conditional-events).
+// (ADR-0583).
 func armedConditionOf(c *ProcessingContext, ei *model.ElementInstanceValue) (cond *expr.Compiled, repeats bool) {
 	cp := c.process(ei.ProcessDefKey)
 	node := cp.Node(ei.ElementId)
