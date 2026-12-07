@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/pblumer/atlas/connector/agent"
+	"github.com/pblumer/atlas/connector/oauth2"
 )
 
 // agentEnvPrefix is where an agent worker's models live. It is the convention every
@@ -42,6 +43,21 @@ const (
 // _ENDPOINT, _AUTH (x-api-key or bearer), _THINKING (off), _MAX_TOKENS,
 // _ANSWER_VARIABLE.
 //
+// A gateway that issues short-lived access tokens for a client id and secret — an
+// OAuth2 client-credentials grant, as KOBY's AI Gateway behind Keycloak does — takes
+// the client in place of a key (ADR-draft-agent-worker-oauth-client-credentials):
+//
+//	ATLAS_AGENT_KOBY_PROTOCOL=chat-completions
+//	ATLAS_AGENT_KOBY_ENDPOINT=https://models.koby.admin.ch/ai-model/deepseek-v4-1-flash-1017/v1/chat/completions
+//	ATLAS_AGENT_KOBY_MODEL=<model id from GET …/v1/models>
+//	ATLAS_AGENT_KOBY_TOKEN_URL=https://auth.koby.admin.ch/realms/…/protocol/openid-connect/token
+//	ATLAS_AGENT_KOBY_CLIENT_ID=…
+//	ATLAS_AGENT_KOBY_CLIENT_SECRET=…
+//	ATLAS_AGENT_KOBY_SCOPE=…                                 # optional
+//
+// The token is fetched when first needed and refreshed shortly before it expires, so a
+// worker runs for months on a client whose tokens live five minutes.
+//
 // A key is required unless an endpoint is named, and the asymmetry is deliberate:
 // pointing at a provider's public endpoint with no credential is certainly a
 // misconfiguration, while a self-hosted or in-cluster endpoint may legitimately be
@@ -66,9 +82,26 @@ func agentModelsFromEnv(env func(string) string) (map[string]agent.Model, []stri
 			auth     = strings.TrimSpace(env(key + "AUTH"))
 			answer   = strings.TrimSpace(env(key + "ANSWER_VARIABLE"))
 		)
-		if apiKey == "" && endpoint == "" {
+		client, err := agentClientFromEnv(env, key)
+		if err != nil {
+			return nil, nil, fmt.Errorf("worker: agent model %q: %v", name, err)
+		}
+		if client != nil && apiKey != "" {
+			return nil, nil, fmt.Errorf("worker: agent model %q has both %sAPI_KEY and an OAuth2 client (%sTOKEN_URL); name one",
+				name, key, key)
+		}
+		if client != nil && auth != "" && auth != agent.AuthBearer {
+			return nil, nil, fmt.Errorf("worker: agent model %q: an OAuth2 access token is a bearer token; %sAUTH=%q cannot carry it",
+				name, key, auth)
+		}
+		if apiKey == "" && endpoint == "" && client == nil {
 			return nil, nil, fmt.Errorf("worker: agent model %q has no credential: set %sAPI_KEY, "+
-				"or %sENDPOINT if that endpoint needs none", name, key, key)
+				"an OAuth2 client (%sTOKEN_URL, %sCLIENT_ID, %sCLIENT_SECRET), "+
+				"or %sENDPOINT if that endpoint needs none", name, key, key, key, key, key)
+		}
+		var tokens oauth2.TokenSource
+		if client != nil {
+			tokens = client.TokenSource(nil)
 		}
 		maxTokens, err := agentMaxTokens(env(key + "MAX_TOKENS"))
 		if err != nil {
@@ -82,7 +115,7 @@ func agentModelsFromEnv(env func(string) string) (map[string]agent.Model, []stri
 			models[name] = &agent.HTTPModel{
 				Endpoint: endpoint, APIKey: apiKey, Model: modelID,
 				MaxTokens: maxTokens, AnswerVariable: answer, Auth: auth,
-				Thinking: strings.TrimSpace(env(key + "THINKING")),
+				Thinking: strings.TrimSpace(env(key + "THINKING")), Tokens: tokens,
 			}
 		case agentProtocolChatCompletions:
 			if modelID == "" {
@@ -94,7 +127,7 @@ func agentModelsFromEnv(env func(string) string) (map[string]agent.Model, []stri
 			}
 			models[name] = &agent.ChatCompletionsModel{
 				Endpoint: endpoint, APIKey: apiKey, Model: modelID,
-				MaxTokens: maxTokens, AnswerVariable: answer, Auth: auth,
+				MaxTokens: maxTokens, AnswerVariable: answer, Auth: auth, Tokens: tokens,
 			}
 		default:
 			return nil, nil, fmt.Errorf("worker: agent model %q speaks unknown protocol %q: use %q or %q",
@@ -102,6 +135,29 @@ func agentModelsFromEnv(env func(string) string) (map[string]agent.Model, []stri
 		}
 	}
 	return models, names, nil
+}
+
+// agentClientFromEnv reads an OAuth2 client from _TOKEN_URL, _CLIENT_ID, _CLIENT_SECRET
+// and _SCOPE. None of them set is no client; some of them set is a client half
+// configured, which is refused here rather than discovered as a 401 mid-run.
+func agentClientFromEnv(env func(string) string, key string) (*agent.ClientCredentials, error) {
+	c := agent.ClientCredentials{
+		TokenURL:     strings.TrimSpace(env(key + "TOKEN_URL")),
+		ClientID:     strings.TrimSpace(env(key + "CLIENT_ID")),
+		ClientSecret: strings.TrimSpace(env(key + "CLIENT_SECRET")),
+		Scope:        strings.TrimSpace(env(key + "SCOPE")),
+	}
+	if c.TokenURL == "" && c.ClientID == "" && c.ClientSecret == "" {
+		if c.Scope != "" {
+			return nil, fmt.Errorf("%sSCOPE is set without an OAuth2 client; set %sTOKEN_URL, %sCLIENT_ID and %sCLIENT_SECRET",
+				key, key, key, key)
+		}
+		return nil, nil
+	}
+	if err := c.Validate(); err != nil {
+		return nil, fmt.Errorf("%s (set %sTOKEN_URL, %sCLIENT_ID and %sCLIENT_SECRET)", err, key, key, key)
+	}
+	return &c, nil
 }
 
 func agentMaxTokens(raw string) (int, error) {

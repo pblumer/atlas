@@ -7,6 +7,7 @@ import (
 
 	"github.com/pblumer/atlas/api/formgen"
 	"github.com/pblumer/atlas/connector/agent"
+	"github.com/pblumer/atlas/connector/oauth2"
 )
 
 // What the form generator is allowed to reach (ADR-0260).
@@ -98,11 +99,21 @@ func (s *Server) dialAgentWorker(_ *http.Request, name string) (agent.Model, err
 	if !ok {
 		return nil, fmt.Errorf("no enabled AI Worker named %q", name)
 	}
+	// A key, or an OAuth2 client exchanged for tokens on demand
+	// (ADR-draft-agent-worker-oauth-client-credentials).
+	apiKey, client, err := agent.ParseCredential(apiKey)
+	if err != nil {
+		return nil, fmt.Errorf("the AI Worker %q: %v", name, err)
+	}
+	var tokens oauth2.TokenSource
+	if client != nil {
+		tokens = client.TokenSource(nil)
+	}
 	endpoint := strings.TrimSpace(found.Endpoint)
 	// The worker's own rule (ADR-0254/0255), applied where the author is: pointing at a
 	// provider's public endpoint with no credential is certainly a misconfiguration,
 	// while a self-hosted endpoint may legitimately need none.
-	if apiKey == "" && endpoint == "" {
+	if apiKey == "" && client == nil && endpoint == "" {
 		return nil, fmt.Errorf("the AI Worker %q has neither a credential nor an endpoint", name)
 	}
 	model := strings.TrimSpace(found.Model)
@@ -113,11 +124,11 @@ func (s *Server) dialAgentWorker(_ *http.Request, name string) (agent.Model, err
 			return nil, fmt.Errorf("the AI Worker %q names no model, and its protocol has no default", name)
 		}
 		return &agent.ChatCompletionsModel{
-			Endpoint: endpoint, APIKey: apiKey, Model: model, MaxTokens: generationMaxTokens,
+			Endpoint: endpoint, APIKey: apiKey, Model: model, MaxTokens: generationMaxTokens, Tokens: tokens,
 		}, nil
 	}
 	return &agent.HTTPModel{
-		Endpoint: endpoint, APIKey: apiKey, Model: model, MaxTokens: generationMaxTokens,
+		Endpoint: endpoint, APIKey: apiKey, Model: model, MaxTokens: generationMaxTokens, Tokens: tokens,
 	}, nil
 }
 
