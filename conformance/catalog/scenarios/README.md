@@ -4,7 +4,7 @@ Auto-generated index of the conformance scenarios. Each page carries the model's
 description, its diagram, how the instance is driven, and the outcome Atlas must
 produce. Regenerate with `go test ./conformance -update`; do not edit by hand.
 
-## Positive scenarios (40)
+## Positive scenarios (42)
 
 | Scenario | Features | Patterns |
 |---|---|---|
@@ -28,6 +28,8 @@ produce. Regenerate with `go test ./conformance -update`; do not edit by hand.
 | [adhoc-sequential-every-entry](adhoc-sequential-every-entry.md) | `adhoc-sequential` | — |
 | [adhoc-sequential-condition](adhoc-sequential-condition.md) | `adhoc-sequential` | — |
 | [message-start](message-start.md) | `message-start` | — |
+| [conditional-start](conditional-start.md) | `conditional-start` | — |
+| [conditional-start-latched](conditional-start-latched.md) | `conditional-start` | — |
 | [timer-start](timer-start.md) | `timer-start` | — |
 | [incident](incident.md) | `incident` | — |
 | [boundary-error](boundary-error.md) | `boundary-error` | — |

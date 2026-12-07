@@ -1,12 +1,14 @@
 package conformance
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/pblumer/atlas/compiler"
 	"github.com/pblumer/atlas/engine"
+	"github.com/pblumer/atlas/expr"
 	"github.com/pblumer/atlas/model"
 	"github.com/pblumer/atlas/state"
 )
@@ -23,6 +25,7 @@ type Step struct {
 	correlation string        // Publish: correlation key
 	after       time.Duration // Wait: clock jump before firing due timers
 	vars        []Var         // Complete outputs / Publish payload
+	value       string        // SetEnvironment: the value as JSON text (name in message)
 }
 
 type stepKind int
@@ -34,6 +37,7 @@ const (
 	stepFail
 	stepResolve
 	stepThrowError
+	stepEnvironment
 )
 
 // incidentResolveRetries is how many fresh attempts a Resolve step grants the job
@@ -60,17 +64,19 @@ type Start struct {
 	message     string
 	correlation string
 	after       time.Duration
-	trigger     string // signal start: the BPMN id of the process that throws the signal
-	vars        []Var  // message start: the payload the instance is seeded with
+	trigger     string   // signal start: the BPMN id of the process that throws the signal
+	vars        []Var    // message start: the payload the instance is seeded with
+	values      []string // environment start: the values, as JSON text, set one after another
 }
 
 type startKind int
 
 const (
-	startExplicit startKind = iota // CreateInstance(cp.Key)
-	startMessage                   // a message start event: PublishMessage births the instance
-	startTimer                     // a timer start event: an armed timer births the instance
-	startSignal                    // a signal start event: another process's throw births the instance
+	startExplicit    startKind = iota // CreateInstance(cp.Key)
+	startMessage                      // a message start event: PublishMessage births the instance
+	startTimer                        // a timer start event: an armed timer births the instance
+	startSignal                       // a signal start event: another process's throw births the instance
+	startEnvironment                  // a conditional start event: an environment value births the instance
 )
 
 // MessageStart births the instance by publishing a message to a message start
@@ -91,6 +97,22 @@ func TimerStart(after time.Duration) Start {
 // its BPMN id), whose signal throw broadcasts to the root's signal start event.
 func SignalStart(triggerProcessId string) Start {
 	return Start{kind: startSignal, trigger: triggerProcessId}
+}
+
+// EnvironmentStart births the instance through a process-level conditional start
+// event: the deploy arms the start's latch as a fresh deploy does, and then the
+// environment value name is set to each of values (JSON text) in turn; the change that
+// makes the condition true starts the instance
+// (ADR-0582).
+func EnvironmentStart(name string, values ...string) Start {
+	return Start{kind: startEnvironment, message: name, values: values}
+}
+
+// SetEnvironment sets the environment value name to value (JSON text). A conditional
+// start whose condition becomes true starts another instance; one that stays true
+// does not.
+func SetEnvironment(name, value string) Step {
+	return Step{kind: stepEnvironment, message: name, value: value}
 }
 
 // Complete completes the parked job of the task with the given BPMN id, writing
@@ -141,6 +163,8 @@ func (s Step) describe() string {
 		return "resolve " + s.element
 	case stepThrowError:
 		return fmt.Sprintf("throw %s/%s", s.element, s.message)
+	case stepEnvironment:
+		return fmt.Sprintf("environment %s=%s", s.message, s.value)
 	default:
 		return "unknown"
 	}
@@ -189,6 +213,17 @@ func (d *driver) begin(s Start) error {
 		}
 		d.p.CreateInstance(triggerCp.Key)
 		return d.p.RunUntilIdle()
+	case startEnvironment:
+		d.p.ArmConditionalStarts(d.cp.Key)
+		if err := d.p.RunUntilIdle(); err != nil {
+			return err
+		}
+		for _, v := range s.values {
+			if err := d.setEnvironment(s.message, v); err != nil {
+				return err
+			}
+		}
+		return nil
 	default:
 		return fmt.Errorf("unknown start kind %d", s.kind)
 	}
@@ -228,9 +263,36 @@ func (d *driver) apply(s Step) error {
 		}
 		d.p.ThrowJobError(jobKey, s.message)
 		return d.p.RunUntilIdle()
+	case stepEnvironment:
+		return d.setEnvironment(s.message, s.value)
 	default:
 		return fmt.Errorf("unknown step kind %d", s.kind)
 	}
+}
+
+// setEnvironment sets one environment value, given as JSON text, and drains.
+func (d *driver) setEnvironment(name, text string) error {
+	var raw any
+	dec := json.NewDecoder(strings.NewReader(text))
+	dec.UseNumber()
+	if err := dec.Decode(&raw); err != nil {
+		return fmt.Errorf("environment value %s=%s: %w", name, text, err)
+	}
+	var kind model.VarKind
+	switch raw.(type) {
+	case bool:
+		kind = model.VarBool
+	case json.Number:
+		kind = model.VarNumber
+	case string:
+		kind = model.VarString
+	default:
+		kind = model.VarJSON
+	}
+	_, b, t := expr.Classify(expr.FromJSON(raw))
+	var res engine.EnvironmentResult
+	d.p.SetEnvironmentValue(name, kind, b, t, "", &res)
+	return d.p.RunUntilIdle()
 }
 
 // resolveIncident clears the incident raised on the given task's element, granting

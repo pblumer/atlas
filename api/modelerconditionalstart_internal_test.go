@@ -7,19 +7,21 @@ import (
 	"github.com/pblumer/atlas/compiler"
 )
 
-// A process-level conditional start event is refused at deploy
-// (compiler.RuleConditionalStart). The Modeler says so earlier, while the author is
-// still drawing: unsupportedReason puts the ⚠ badge on the element and a warning in the
-// Problems bar, and the server's finding on the same element replaces the warning once
-// validation answers.
+// A conditional start event runs in two places: as the trigger of an event subprocess
+// (ADR-0137) and at the level of a process, where its condition reads environment
+// values (ADR-0582). Inside an embedded
+// subprocess, which starts with a none start event, nothing evaluates it. The Modeler
+// says so while the author is still drawing: unsupportedReason puts the ⚠ badge on the
+// element and a warning in the Problems bar. A process-level conditional start that
+// reads more than environment values is the compiler's finding (start.conditional),
+// which the server reports on the element.
 //
-// The two halves live in different languages and nothing links them, which is how the
-// silence this rule ends came about in the first place: the compiler dropped the
-// condition and the Modeler had no entry for it. So the pairing is checked here.
+// The two halves live in different languages and nothing links them, so the pairing is
+// checked here.
 
 // TestModelerWarnsOfAConditionalStartTheCompilerRefuses keeps the Modeler's warning in
-// step with the compiler's rule: the check exists, unsupportedReason reaches it, and it
-// spares an event subprocess, whose conditional start is its trigger and runs.
+// step with what runs: the check exists, unsupportedReason reaches it, and it spares an
+// event subprocess's start and a process-level start, both of which run.
 func TestModelerWarnsOfAConditionalStartTheCompilerRefuses(t *testing.T) {
 	if compiler.RuleConditionalStart == "" {
 		t.Fatal("compiler.RuleConditionalStart is empty; the rule this test pairs with is gone")
@@ -36,10 +38,19 @@ func TestModelerWarnsOfAConditionalStartTheCompilerRefuses(t *testing.T) {
 		t.Fatal("conditionalStartReason has no end in editor.js")
 	}
 	body := src[start : start+end]
-	for _, want := range []string{`"bpmn:StartEvent"`, `"bpmn:ConditionalEventDefinition"`, "triggeredByEvent"} {
+	for _, want := range []string{`"bpmn:StartEvent"`, `"bpmn:ConditionalEventDefinition"`, "triggeredByEvent", "processConditionalStart(bo)"} {
 		if !strings.Contains(body, want) {
-			t.Errorf("conditionalStartReason does not mention %s; it must flag a conditional start outside an event subprocess and only that", want)
+			t.Errorf("conditionalStartReason does not mention %s; it must flag a conditional start inside an embedded subprocess and only that", want)
 		}
+	}
+	const pdecl = "function processConditionalStart(bo) {"
+	ps := strings.Index(src, pdecl)
+	if ps < 0 {
+		t.Fatal("editor.js has no processConditionalStart; a process-level conditional start would be flagged as not running")
+	}
+	pe := strings.Index(src[ps:], "\n}\n")
+	if pe < 0 || !strings.Contains(src[ps:ps+pe], `"bpmn:Process"`) {
+		t.Error("processConditionalStart does not check for a process parent; it must spare only the process-level start")
 	}
 
 	const reason = "function unsupportedReason(bo) {"

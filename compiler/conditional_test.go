@@ -2,6 +2,7 @@ package compiler
 
 import (
 	"errors"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -214,10 +215,10 @@ func TestParseConditionalInvalidFeel(t *testing.T) {
 	}
 }
 
-// conditionalStartModel starts its process at a conditional start event. Atlas runs a
-// conditional event only inside an instance (ADR-0137); at process level there are no
-// variables for the condition to read, so the start compiles as the plain start it has
-// always been and stage 5 says so (RuleConditionalStart).
+// conditionalStartModel starts its process at a conditional start event whose condition
+// reads a process variable. Before an instance exists there are none; a start condition
+// may read only the environment values (ADR-0582),
+// so stage 5 refuses it (RuleConditionalStart).
 const conditionalStartModel = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL">
   <process id="p" isExecutable="true">
     <startEvent id="full">
@@ -228,10 +229,11 @@ const conditionalStartModel = `<definitions xmlns="http://www.omg.org/spec/BPMN/
   </process>
 </definitions>`
 
-// TestParseRefusesAProcessLevelConditionalStart is the point of the rule: the model
-// used to deploy, never start on its own, and run unconditionally when started by
-// hand. A deploy now refuses it, anchored to the start event.
-func TestParseRefusesAProcessLevelConditionalStart(t *testing.T) {
+// TestParseRefusesAConditionalStartThatReadsInstanceData is the point of the rule: a
+// start condition is evaluated before the instance exists, so a name it reads that is
+// not an environment value would always read null and the start would never fire. A
+// deploy refuses it, anchored to the start event.
+func TestParseRefusesAConditionalStartThatReadsInstanceData(t *testing.T) {
 	_, err := Parse(1, 1, strings.NewReader(conditionalStartModel))
 	var ve *ValidationError
 	if !errors.As(err, &ve) {
@@ -244,8 +246,8 @@ func TestParseRefusesAProcessLevelConditionalStart(t *testing.T) {
 			if p.Severity != SeverityError || p.Element != "full" {
 				t.Errorf("problem = %+v, want an error anchored to %q", p, "full")
 			}
-			if !strings.Contains(p.Message, "conditional start event") {
-				t.Errorf("message = %q, want it to name the conditional start event", p.Message)
+			if !strings.Contains(p.Message, "conditional start event") || !strings.Contains(p.Message, `"mailboxStorageGB"`) {
+				t.Errorf("message = %q, want it to name the conditional start event and what it reads", p.Message)
 			}
 		}
 	}
@@ -254,10 +256,10 @@ func TestParseRefusesAProcessLevelConditionalStart(t *testing.T) {
 	}
 }
 
-// TestValidateModelReportsAProcessLevelConditionalStart keeps the Modeler's Problems
+// TestValidateModelReportsAConditionalStartThatReadsInstanceData keeps the Modeler's Problems
 // panel telling the same truth as a deploy: the dry run raises the same finding on the
 // same element.
-func TestValidateModelReportsAProcessLevelConditionalStart(t *testing.T) {
+func TestValidateModelReportsAConditionalStartThatReadsInstanceData(t *testing.T) {
 	ps, err := ValidateModel(strings.NewReader(conditionalStartModel))
 	if err != nil {
 		t.Fatalf("ValidateModel: %v", err)
@@ -271,8 +273,9 @@ func TestValidateModelReportsAProcessLevelConditionalStart(t *testing.T) {
 }
 
 // TestReloadKeepsAProcessLevelConditionalStart draws the ADR-0177 line: a definition
-// deployed before the rule existed comes back on reload as the plain start it has
-// always run as, with the finding reported beside it rather than in place of it.
+// deployed before the rule existed comes back on reload as the conditional start it is,
+// with the finding reported beside it rather than in place of it. Its condition reads a
+// name that is no environment value, which reads null, so it is never met.
 func TestReloadKeepsAProcessLevelConditionalStart(t *testing.T) {
 	cp, problems, err := ReloadNamed(1, 1, strings.NewReader(conditionalStartModel), "p")
 	if err != nil {
@@ -281,8 +284,8 @@ func TestReloadKeepsAProcessLevelConditionalStart(t *testing.T) {
 	if cp == nil {
 		t.Fatal("ReloadNamed returned no compiled process")
 	}
-	if n := nodeByBpmnId(t, cp, "full"); n.Type != TypeStartEvent {
-		t.Fatalf("start type = %v, want the plain StartEvent it has always compiled to", n.Type)
+	if n := nodeByBpmnId(t, cp, "full"); n.Type != TypeConditionalStartEvent {
+		t.Fatalf("start type = %v, want ConditionalStartEvent", n.Type)
 	}
 	var found bool
 	for _, p := range problems {
@@ -290,6 +293,71 @@ func TestReloadKeepsAProcessLevelConditionalStart(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("problems = %+v, want %s reported", problems, RuleConditionalStart)
+	}
+}
+
+// TestParseCompilesAConditionalStartOverEnvironmentValues: a condition that reads only
+// environment values deploys, and the compiled start says which members it reads — the
+// members an instance it starts is seeded with.
+func TestParseCompilesAConditionalStartOverEnvironmentValues(t *testing.T) {
+	for _, tc := range []struct {
+		cond     string
+		members  []string
+		readsAll bool
+	}{
+		{"= environment.stock &lt; 20", []string{"stock"}, false},
+		{"= environment.stock &lt; environment.minimum and environment.open", []string{"minimum", "open", "stock"}, false},
+		{"= count(get entries(environment)) &gt; 3", nil, true},
+	} {
+		xml := `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p" isExecutable="true">
+		  <startEvent id="low"><conditionalEventDefinition><condition>` + tc.cond + `</condition></conditionalEventDefinition></startEvent>
+		  <endEvent id="e"/><sequenceFlow id="f1" sourceRef="low" targetRef="e"/></process></definitions>`
+		cp, err := Parse(1, 1, strings.NewReader(xml))
+		if err != nil {
+			t.Fatalf("%s: Parse: %v", tc.cond, err)
+		}
+		starts := cp.ConditionalStartEvents()
+		if len(starts) != 1 || cp.ElementBpmnId(starts[0]) != "low" {
+			t.Fatalf("%s: conditional starts = %v, want the one at low", tc.cond, starts)
+		}
+		if !cp.HasConditionalStarts() {
+			t.Errorf("%s: HasConditionalStarts = false, want true", tc.cond)
+		}
+		d := cp.ConditionalStart(cp.Node(starts[0]).Detail)
+		got := append([]string{}, d.Members...)
+		sort.Strings(got)
+		if strings.Join(got, ",") != strings.Join(tc.members, ",") || d.ReadsAll != tc.readsAll {
+			t.Errorf("%s: members = %v readsAll = %v, want %v and %v", tc.cond, got, d.ReadsAll, tc.members, tc.readsAll)
+		}
+	}
+}
+
+// TestConditionalStartRefusalNamesEveryNameItReads: the finding lists what the
+// condition reads besides environment, so the author sees what to remove; a process
+// without a conditional start says it has none.
+func TestConditionalStartRefusalNamesEveryNameItReads(t *testing.T) {
+	const xml = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p" isExecutable="true">
+	  <startEvent id="s"><conditionalEventDefinition><condition>= usedGB &gt; quotaGB and environment.open</condition></conditionalEventDefinition></startEvent>
+	  <endEvent id="e"/><sequenceFlow id="f1" sourceRef="s" targetRef="e"/></process></definitions>`
+	ps, err := ValidateModel(strings.NewReader(xml))
+	if err != nil {
+		t.Fatalf("ValidateModel: %v", err)
+	}
+	var msg string
+	for _, p := range ps {
+		if p.Rule == RuleConditionalStart {
+			msg = p.Message
+		}
+	}
+	if !strings.Contains(msg, `"quotaGB"`) || !strings.Contains(msg, `"usedGB"`) || strings.Contains(msg, `"environment"`) {
+		t.Fatalf("message = %q, want it to name quotaGB and usedGB and not environment", msg)
+	}
+	plain, err := Parse(1, 1, strings.NewReader(`<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="q" isExecutable="true"><startEvent id="s"/><endEvent id="e"/><sequenceFlow id="f1" sourceRef="s" targetRef="e"/></process></definitions>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain.HasConditionalStarts() || len(plain.ConditionalStartEvents()) != 0 {
+		t.Fatal("a process with a none start reports a conditional start")
 	}
 }
 

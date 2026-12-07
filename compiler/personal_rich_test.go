@@ -49,6 +49,10 @@ const richPersonalModel = `<?xml version="1.0" encoding="UTF-8"?>
       <timerEventDefinition><timeCycle>= "R/PT5M"</timeCycle></timerEventDefinition>
     </startEvent>
 
+    <startEvent id="s_cond">
+      <conditionalEventDefinition><condition>= environment.bestand &lt; 20</condition></conditionalEventDefinition>
+    </startEvent>
+
     <exclusiveGateway id="gw"/>
 
     <scriptTask id="skript">
@@ -220,6 +224,7 @@ const richPersonalModel = `<?xml version="1.0" encoding="UTF-8"?>
     <sequenceFlow id="f24" sourceRef="komplex" targetRef="e"><conditionExpression>= waitingForStart</conditionExpression></sequenceFlow>
     <sequenceFlow id="f19" sourceRef="s_msg" targetRef="gw"/>
     <sequenceFlow id="f20" sourceRef="s_timer" targetRef="gw"/>
+    <sequenceFlow id="f20b" sourceRef="s_cond" targetRef="gw"/>
     <sequenceFlow id="f21" sourceRef="rand_bedingt" targetRef="e"/>
     <sequenceFlow id="f22" sourceRef="rand_msg" targetRef="e"/>
     <sequenceFlow id="f23" sourceRef="rand_timer" targetRef="e"/>

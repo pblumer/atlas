@@ -1787,6 +1787,55 @@ footer{max-width:1180px;margin:0 auto;padding:26px clamp(16px,4vw,44px) 60px;
         </details>
         <p class="rz-how"><span data-l="de">Ein Nachrichten-Start braucht keinen <code>correlationKey</code> – jede passende Nachricht startet eine <i>neue</i> Instanz. Ideal als Einstieg für ereignisgetriebene Prozesse.</span><span data-l="en">A message start needs no <code>correlationKey</code> – each matching message starts a <i>new</i> instance. Ideal as the entry point for event-driven processes.</span></p>
       </div>
+      <div class="recipe" id="rz-conditional-start" data-proc="recipe-cond-start" data-start="env:recipeStock=50;12" data-end="end">
+        <h4><span class="rz-emoji" aria-hidden="true">🌡️</span>
+          <span data-l="de">Bedingungs-Start: starten, wenn ein Umgebungswert eine Schwelle kreuzt</span><span data-l="en">Conditional start: start when an environment value crosses a threshold</span></h4>
+        <p class="rz-when"><span class="lbl" data-l="de">Wann</span><span class="lbl" data-l="en">When</span>
+          <span data-l="de">Eine neue Instanz anlegen, sobald ein Zustand ausserhalb von atlas eintritt – der Lagerbestand fällt unter 20, die Temperatur steigt über 30 –, ohne dass jemand eine Nachricht schickt.</span><span data-l="en">Create a new instance as soon as a state outside atlas comes about – the stock falls below 20, the temperature rises above 30 – without anyone sending a message.</span></p>
+                <div class="rz-diagram">
+          <span class="rz-dhint" data-l="de">Diagramm wird geladen…</span><span class="rz-dhint" data-l="en">Loading diagram…</span>
+        </div>
+        <div class="rz-actions">
+          <button class="rz-btn rz-run" type="button"><span data-l="de">▶ Ausprobieren</span><span data-l="en">▶ Try it</span></button>
+          <button class="rz-btn ghost rz-open" type="button"><span data-l="de">✏️ Im Modeler öffnen</span><span data-l="en">✏️ Open in the Modeler</span></button>
+        </div>
+        <div class="rz-status" role="status" aria-live="polite"></div>
+        <div class="rz-try">
+          <p class="rz-try-h"><span data-l="de">So probierst du es aus</span><span data-l="en">How to try it</span></p>
+          <ol>
+            <li><span data-l="de">Klicke <b>▶ Ausprobieren</b>. Der Knopf deployt den Prozess, setzt den Umgebungswert <code>recipeStock</code> auf 50 – die Bedingung ist falsch, nichts startet – und dann auf 12: Die Bedingung wird wahr, und genau eine Instanz startet.</span><span data-l="en">Click <b>▶ Try it</b>. The button deploys the process, sets the environment value <code>recipeStock</code> to 50 – the condition is false, nothing starts – and then to 12: the condition becomes true, and exactly one instance starts.</span></li>
+            <li><span data-l="de">Setze den Wert auf 8. Er ist immer noch unter 20, also startet <i>keine</i> zweite Instanz: Die Bedingung muss zuerst wieder falsch werden.</span><span data-l="en">Set the value to 8. It is still below 20, so <i>no</i> second instance starts: the condition has to become false first.</span>
+              <span class="rz-acts"><button class="rz-btn rz-act" type="button" data-act="env" data-name="recipeStock" data-value="8"><span data-l="de">recipeStock = 8</span><span data-l="en">recipeStock = 8</span></button></span></li>
+            <li><span data-l="de">Setze ihn auf 40 und dann auf 5. Bei 40 ist die Bedingung falsch, bei 5 wieder wahr – jetzt startet die zweite Instanz.</span><span data-l="en">Set it to 40 and then to 5. At 40 the condition is false, at 5 it is true again – now the second instance starts.</span>
+              <span class="rz-acts"><button class="rz-btn rz-act" type="button" data-act="env" data-name="recipeStock" data-value="40"><span data-l="de">recipeStock = 40</span><span data-l="en">recipeStock = 40</span></button>
+                <button class="rz-btn rz-act" type="button" data-act="env" data-name="recipeStock" data-value="5"><span data-l="de">recipeStock = 5</span><span data-l="en">recipeStock = 5</span></button></span></li>
+            <li><span data-l="de">Jede Instanz wartet bei «Nachbestellen» auf einen Job. Schliesse ihn ab; die Instanz endet.</span><span data-l="en">Each instance waits at «Nachbestellen» for a job. Complete it; the instance ends.</span>
+              <span class="rz-acts"><button class="rz-btn rz-act" type="button" data-act="job" data-el="reorder"><span data-l="de">✓ Job «Nachbestellen» abschliessen</span><span data-l="en">✓ Complete the «Nachbestellen» job</span></button></span></li>
+          </ol>
+        </div>
+        <details class="rz-xml">
+          <summary><span data-l="de">XML anzeigen</span><span data-l="en">Show the XML</span></summary>
+          <pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;definitions xmlns=&quot;http://www.omg.org/spec/BPMN/20100524/MODEL&quot;
+             xmlns:zeebe=&quot;http://camunda.org/schema/zeebe/1.0&quot;
+             id=&quot;defs_recipe-cond-start&quot; targetNamespace=&quot;http://atlas/recipes&quot;&gt;
+  &lt;process id=&quot;recipe-cond-start&quot; name=&quot;Bestand niedrig&quot; isExecutable=&quot;true&quot;&gt;
+    &lt;startEvent id=&quot;low&quot; name=&quot;Bestand unter 20&quot;&gt;
+      &lt;conditionalEventDefinition&gt;
+        &lt;condition&gt;= environment.recipeStock &amp;lt; 20&lt;/condition&gt;
+      &lt;/conditionalEventDefinition&gt;
+    &lt;/startEvent&gt;
+    &lt;serviceTask id=&quot;reorder&quot; name=&quot;Nachbestellen&quot;&gt;
+      &lt;extensionElements&gt;&lt;zeebe:taskDefinition type=&quot;reorder&quot;/&gt;&lt;/extensionElements&gt;
+    &lt;/serviceTask&gt;
+    &lt;endEvent id=&quot;end&quot;/&gt;
+    &lt;sequenceFlow id=&quot;f1&quot; sourceRef=&quot;low&quot; targetRef=&quot;reorder&quot;/&gt;
+    &lt;sequenceFlow id=&quot;f2&quot; sourceRef=&quot;reorder&quot; targetRef=&quot;end&quot;/&gt;
+  &lt;/process&gt;
+&lt;/definitions&gt;</code></pre>
+        </details>
+        <p class="rz-how"><span data-l="de">Die Bedingung eines Bedingungs-Starts liest <b>Umgebungswerte</b>: benannte Werte, die die Installation über ihre Umgebung hält. Ein externes System setzt sie über <code>PUT /api/v1/environment/values/NAME</code> oder das MCP-Tool <code>atlas_set_environment_value</code>, ein Operator unter <b>Console → Admin → Engine</b>. Im Ausdruck heisst ein Wert <code>environment.NAME</code>; andere Variablen kann die Bedingung nicht lesen, denn bevor die Instanz existiert, gibt es keine. Jede Änderung eines Werts wertet die Bedingungen aus. Wird eine wahr, startet ihr Prozess eine Instanz; erneut startet er erst, nachdem die Bedingung zwischendurch falsch war. Ein Deploy startet nichts, auch wenn die Bedingung schon wahr ist – er merkt sich nur den Zustand. Die neue Instanz bekommt in der Variablen <code>environment</code> die Werte, die die Bedingung gelesen hat. Ein Prozess mit diesem einen Start-Ereignis lässt sich wie ein Nachrichten-Start auch von Hand starten; <code>environment</code> fehlt dann.</span><span data-l="en">The condition of a conditional start reads <b>environment values</b>: named values the installation holds about its environment. An external system sets them with <code>PUT /api/v1/environment/values/NAME</code> or the MCP tool <code>atlas_set_environment_value</code>, an operator under <b>Console → Admin → Engine</b>. In the expression a value is <code>environment.NAME</code>; the condition cannot read other variables, because before the instance exists there are none. Every change of a value evaluates the conditions. When one becomes true, its process starts an instance; it starts again only after the condition was false in between. A deploy starts nothing, even when the condition is already true – it only remembers the state. The new instance gets the values the condition read in the variable <code>environment</code>. A process with this one start event can also be started by hand, like a message start; <code>environment</code> is then missing.</span></p>
+      </div>
       <div class="recipe" id="rz-boundary-message" data-proc="recipe-boundary-msg" data-end="done">
         <h4><span class="rz-emoji" aria-hidden="true">🔔</span>
           <span data-l="de">Boundary-Nachricht (nicht unterbrechend)</span><span data-l="en">Boundary message (non-interrupting)</span></h4>
@@ -13739,6 +13788,18 @@ Get-Content leaf.pem, chain.pem | Set-Content -Encoding ascii C:\Atlas\tls\tls.c
         <li data-l="en"><b>The brand colour stays the brand colour.</b> Buttons are the same colour in both
           appearances. Only where the colour is used as text – a link, an active tab – is it lightened in the
           dark until it stays readable.</li>
+        <li data-l="de"><b>Ein Look gilt für alle, hell oder dunkel wählt jede Person selbst.</b> Unter
+          Console → Organization → Appearance wählt eine Administratorin einen fertigen Look – Ocean, Forest,
+          Sunset, Berry, Swiss oder Capacity. Ein Look bringt eine ganze Farbpalette für die helle und die dunkle
+          Darstellung und die Rundung der Karten mit. Eine gesetzte Firmenfarbe gilt weiterhin vor der Farbe des
+          Looks; das Cockpit bleibt, wie es ist. Schriften und die Anordnung der Ansichten ändert ein Look
+          nicht, und die Editoren behalten ihre Bedienung.</li>
+        <li data-l="en"><b>A look is for everyone; light or dark stays each person's choice.</b> Under
+          Console → Organization → Appearance an administrator picks a ready-made look – Ocean, Forest, Sunset,
+          Berry, Swiss or Capacity. A look brings a whole palette for the light and the dark appearance and the
+          rounding of the cards. A brand colour that is set still applies over the look's colour; the cockpit
+          stays as it is. A look changes neither typefaces nor the layout of a view, and the editors work as
+          before.</li>
         <li data-l="de"><b>Exporte bleiben hell.</b> Die Prozess- und Entscheidungsdokumentation zeigt das
           Diagramm so, wie es gedruckt wird, und ein exportiertes BPMN enthält keine Farben der Darstellung.</li>
         <li data-l="en"><b>Exports stay light.</b> The process and decision documentation shows the diagram the
@@ -15997,6 +16058,15 @@ POST /api/v1/applications/{id}/publish         &rarr; definitions + release</cod
         card._floor = await keyFloor(card._defs);
         setStatus(card, T("Nachricht senden…", "Sending the message…"));
         await call("POST", "/api/v1/messages", { name: start.slice(8) });
+      } else if (start.startsWith("env:")){
+        // A conditional start: set the environment value to each listed value in turn,
+        // so the condition goes false and then true and the engine starts the instance.
+        card._floor = await keyFloor(card._defs);
+        const [name, list] = start.slice(4).split("=");
+        for (const v of list.split(";")){
+          setStatus(card, T("Umgebungswert setzen: ", "Setting the environment value: ") + name + " = " + v);
+          await call("PUT", "/api/v1/environment/values/" + encodeURIComponent(name), { value: JSON.parse(v) });
+        }
       } else {
         setStatus(card, T("Instanz starten…", "Starting an instance…"));
         // No variables: what the model reads, it declares as start variables with a
@@ -16041,7 +16111,9 @@ POST /api/v1/applications/{id}/publish         &rarr; definitions + release</cod
     const d = btn.dataset;
     btn.disabled = true;
     try {
-      if (d.act === "msg"){
+      if (d.act === "env"){
+        await call("PUT", "/api/v1/environment/values/" + encodeURIComponent(d.name), { value: JSON.parse(d.value) });
+      } else if (d.act === "msg"){
         const body = { name: d.msg };
         if (d.key){
           const key = await variableOf(card, d.key);

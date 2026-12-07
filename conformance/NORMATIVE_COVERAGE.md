@@ -10,8 +10,8 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 
 ## Provisional inventory
 
-- Candidate requirements: **105**; implementation provisionally **44** implemented, **25** partial, **1** unsupported, **35** unknown.
-- Evidence levels: **42** scenario samples, **25** package tests, **38** unverified.
+- Candidate requirements: **105**; implementation provisionally **44** implemented, **26** partial, **0** unsupported, **35** unknown.
+- Evidence levels: **43** scenario samples, **24** package tests, **38** unverified.
 - Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row's classification, limitations and evidence as stated; it is not a pass and does not approve the denominator.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
@@ -62,7 +62,7 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 | EVT-02 | Message Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-03 | Timer Start: date, duration, cycle | 13.5 | process-execution | required | partial | sample-tested | provisional |
 | EVT-04 | Signal Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
-| EVT-05 | Process-root Conditional Start | 13.2 | process-execution | required | unsupported | package-tested | provisional |
+| EVT-05 | Process-root Conditional Start | 13.2 | process-execution | required | partial | sample-tested | provisional |
 | EVT-06 | Conditional/Error/Escalation Start in event subprocess | 13.5 | process-execution | required | unknown | unverified | provisional |
 | EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | process-execution | required | unknown | unverified | provisional |
 | EVT-08 | Intermediate Message Catch | 13.5 | process-execution | required | implemented | sample-tested | provisional |
@@ -136,7 +136,6 @@ None yet.
 
 ## Known unsupported candidates
 
-- **EVT-05** Process-root Conditional Start — A process-level conditional start is refused with rule `start.conditional`; conditions run only inside an instance (intermediate catch, boundary, event subprocess, ADR-0137). CON6 candidate.
 
 A negative compile/test case proves a diagnostic only, not execution support.
 

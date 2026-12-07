@@ -895,18 +895,35 @@
       "conformanceClass": "process-execution",
       "clause": "13.2",
       "applicability": "required",
-      "implementation": "unsupported",
-      "verification": "package-tested",
+      "implementation": "partial",
+      "verification": "sample-tested",
       "sourceRefs": [
         "compiler/scope_compile.go",
-        "engine/behavior.go"
+        "compiler/builder.go",
+        "compiler/validation.go",
+        "expr/members.go",
+        "engine/environment.go",
+        "engine/behavior.go",
+        "state/environment.go",
+        "api/environmentvalues.go"
       ],
       "testRefs": [
-        "compiler/conditional_test.go:TestParseRefusesAProcessLevelConditionalStart",
+        "compiler/conditional_test.go:TestParseCompilesAConditionalStartOverEnvironmentValues",
+        "compiler/conditional_test.go:TestParseRefusesAConditionalStartThatReadsInstanceData",
+        "engine/environment_test.go:TestConditionalStartStartsOnceEachTimeItBecomesTrue",
+        "engine/environment_test.go:TestADeployDoesNotStart",
+        "engine/environment_test.go:TestANewVersionKeepsTheLatch",
+        "engine/environment_test.go:TestADeactivatedDefinitionSetsTheLatchWithoutStarting",
+        "engine/environment_test.go:TestOneChangeStartsEveryProcessWhoseConditionBecameTrue",
+        "engine/environment_test.go:TestEnvironmentValuesAndLatchesSurviveARestart",
+        "api/environmentvalues_http_test.go:TestEnvironmentValueStartsAProcessWhenItsConditionBecomesTrue",
         "conformance/normative_oracles_test.go:TestCON2UnsupportedVariantsHaveExactDiagnostics"
       ],
-      "scenarioIds": [],
-      "limitations": "A process-level conditional start is refused with rule `start.conditional`; conditions run only inside an instance (intermediate catch, boundary, event subprocess, ADR-0137). CON6 candidate.",
+      "scenarioIds": [
+        "conditional-start",
+        "conditional-start-latched"
+      ],
+      "limitations": "Runs where the condition reads environment values: named values the installation holds, set by an external system, an operator or an agent over the API, MCP or the Console, and read as `environment.NAME` (ADR-0582). Every change of a value evaluates the conditional starts of the newest version of every process in the batch of the change; one whose condition has become true starts an instance there, and a latch per process and start event makes it start again only after the condition was false in between (Table 10.84). A deploy arms the latch without starting; a deactivated definition sets it without starting. The instance is seeded with `environment`, holding the members the condition read. The standard leaves open what data a start condition reads; atlas reads environment values only. Refused at deploy: a condition that reads anything else (rule `start.conditional`). Not measured against a reference engine: Camunda 7 evaluates start conditions only when called, without a latch, and bpmn-engine has no process-level conditional start.",
       "reviewState": "provisional"
     },
     {

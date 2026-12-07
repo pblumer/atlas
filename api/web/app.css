@@ -391,6 +391,41 @@
   --breadcrumbs-arrow-color: var(--text);
 }
 
+/* The form editor's frame (form-playground.css) — the four section heads, their
+   Download and Embed buttons, and the two JSON panes under the form. The form itself
+   and the palette beside it are painted through form-theme.css; these three pieces
+   are not, because the playground gives its frame role tokens of its own on
+   .fjs-pgl-root and a white the buttons read directly. Left alone, a dark page shows
+   pale bars with the page's light text on them and white buttons with white labels.
+   Naming the roles after the console's tokens is the same bridge as diagram-js's
+   above; the vendored sheet stays as it is.
+
+   The JSON panes are a CodeMirror with a light theme compiled into the bundle: its
+   text and its syntax colours are literals behind generated class names (ͼ…), which
+   no selector here can name without breaking at the next vendor build, and it has no
+   ground of its own — so dark ink lands on the dark surface. The gutter and the
+   cursor are stable class names and are set from the tokens. The text layer is
+   turned over as a whole instead: inverted and rotated back by half a turn, which
+   keeps a key blue and a string green and makes both light. ADR-0507 rules a
+   generic inversion out for the diagram canvas, where it would turn brand, status
+   and model colours; a pane of JSON text carries none of those. */
+:root:is([data-appearance="dark"], [data-appearance="cockpit"]) .fjs-pgl-root {
+  --color-button-hover: var(--border);
+  --color-section-border: var(--border-strong);
+  --color-section-header-background: var(--bg);
+  --color-section-header-border-bottom: var(--border);
+}
+:root:is([data-appearance="dark"], [data-appearance="cockpit"]) .fjs-pgl-button {
+  background-color: var(--surface); color: var(--text); border-color: var(--border-strong);
+}
+:root:is([data-appearance="dark"], [data-appearance="cockpit"]) .fjs-pgl-button:hover { background-color: var(--border); }
+:root:is([data-appearance="dark"], [data-appearance="cockpit"]) .fjs-json-editor .cm-gutters {
+  background-color: var(--bg); color: var(--muted); border-right-color: var(--border);
+}
+:root:is([data-appearance="dark"], [data-appearance="cockpit"]) .fjs-json-editor .cm-activeLineGutter { background-color: var(--border); }
+:root:is([data-appearance="dark"], [data-appearance="cockpit"]) .fjs-json-editor .cm-cursor { border-left-color: var(--text); }
+:root:is([data-appearance="dark"], [data-appearance="cockpit"]) .fjs-json-editor .cm-content { filter: invert(1) hue-rotate(180deg); }
+
 /* dmn-js (the decision table, the literal and boxed expressions, the DRD's
    definitions box) and the properties panel it carries have far more custom
    properties than diagram-js — some two hundred — but they all resolve to one small
@@ -5120,6 +5155,14 @@ tr[hidden] { display: none; }
 .theme-swatch:hover { border-color: var(--accent); }
 .theme-swatch.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 .theme-dot { width: 15px; height: 15px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15); }
+/* A look's preview: its page, its surface and its accent side by side, as looks.css
+   declares them. Literal colours on purpose — the chips show the look that would be
+   chosen, not the one in force. */
+.look-chips {
+  display: inline-flex; width: 36px; height: 15px; border-radius: 4px; overflow: hidden;
+  border: 1px solid var(--border-strong); box-sizing: content-box;
+}
+.look-chips > span { flex: 1 1 0; }
 .theme-custom { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 /* A tidy, square colour well — browsers render input[type=color] as a chunky
    button otherwise. */

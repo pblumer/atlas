@@ -203,6 +203,17 @@ const (
 	// Append-only history keyed under its process instance, like VTDecisionEvaluation.
 	// Appended last so every prior value type keeps its numeric value on the log.
 	VTAgentRun
+	// VTEnvironmentValue is one value the installation holds about its environment,
+	// set or removed by an external system or a person
+	// (ADR-0582). Installation-wide state, not
+	// keyed under an instance. Appended last so every prior value type keeps its
+	// numeric value on the log.
+	VTEnvironmentValue
+	// VTConditionalStart is the latch of one conditional start event: whether its
+	// condition is met, so it starts again only after it was false in between
+	// (ADR-0582). Appended last so every prior
+	// value type keeps its numeric value on the log.
+	VTConditionalStart
 )
 
 func (t ValueType) String() string {
@@ -243,6 +254,10 @@ func (t ValueType) String() string {
 		return "TaskAnswer"
 	case VTAgentRun:
 		return "AgentRun"
+	case VTEnvironmentValue:
+		return "EnvironmentValue"
+	case VTConditionalStart:
+		return "ConditionalStart"
 	case VTSignal:
 		return "Signal"
 	case VTError:
@@ -617,6 +632,31 @@ const (
 	// arrival runs; the fire is the persisted Completed/Activating chain, so the intent
 	// never reaches the log. Appended at the end so every prior intent keeps its value.
 	IntentJoinRecheck
+	// IntentEnvironmentValueSetting is a command-only intent: set an environment value
+	// (VTEnvironmentValue). Its handler writes IntentEnvironmentValueSet when the value
+	// differs from what the installation holds, then evaluates the conditional starts
+	// in the same batch (ADR-0582).
+	IntentEnvironmentValueSetting
+	// IntentEnvironmentValueSet is the fact that an environment value was set.
+	IntentEnvironmentValueSet
+	// IntentEnvironmentValueRemoving is a command-only intent: remove an environment
+	// value. Its handler writes IntentEnvironmentValueRemoved when the value was held.
+	IntentEnvironmentValueRemoving
+	// IntentEnvironmentValueRemoved is the fact that an environment value was removed.
+	IntentEnvironmentValueRemoved
+	// IntentConditionalStartArming is a command-only intent submitted after a fresh
+	// deploy: bring the latches of the new version's conditional starts in line with
+	// the environment as it is, without starting anything.
+	IntentConditionalStartArming
+	// IntentConditionalStartMet is the fact that a conditional start's condition
+	// became true (VTConditionalStart).
+	IntentConditionalStartMet
+	// IntentConditionalStartUnmet is the fact that a conditional start's condition is
+	// not true (VTConditionalStart). Error says why, when the evaluation failed.
+	IntentConditionalStartUnmet
+	// IntentConditionalStartCleared is the fact that a latch was dropped: the newest
+	// version of its process no longer has the start event (VTConditionalStart).
+	IntentConditionalStartCleared
 )
 
 func (i Intent) String() string {
@@ -765,6 +805,22 @@ func (i Intent) String() string {
 		return "AgentRunRecorded"
 	case IntentJoinRecheck:
 		return "JoinRecheck"
+	case IntentEnvironmentValueSetting:
+		return "EnvironmentValueSetting"
+	case IntentEnvironmentValueSet:
+		return "EnvironmentValueSet"
+	case IntentEnvironmentValueRemoving:
+		return "EnvironmentValueRemoving"
+	case IntentEnvironmentValueRemoved:
+		return "EnvironmentValueRemoved"
+	case IntentConditionalStartArming:
+		return "ConditionalStartArming"
+	case IntentConditionalStartMet:
+		return "ConditionalStartMet"
+	case IntentConditionalStartUnmet:
+		return "ConditionalStartUnmet"
+	case IntentConditionalStartCleared:
+		return "ConditionalStartCleared"
 	default:
 		return "Intent(?)"
 	}

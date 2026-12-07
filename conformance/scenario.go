@@ -60,6 +60,7 @@ var Features = []Feature{
 	{"event-gateway-parallel-start", "Parallel event-based gateway that starts the process (every message of one conversation)", nil},
 	{"adhoc-sequential", "Ad-hoc subprocess with sequential ordering (one entry activity at a time)", nil},
 	{"message-start", "Message start event", nil},
+	{"conditional-start", "Conditional start event at the process level (environment values)", nil},
 	{"timer-start", "Timer start event", nil},
 	{"incident", "Job failure raises an incident; resolve resumes it", nil},
 	{"boundary-error", "Interrupting boundary error event", nil},
@@ -154,6 +155,16 @@ var Scenarios = []Scenario{
 	// Start events: the instance is born from a trigger, not CreateInstance.
 	{Name: "message-start", Model: "message-start.bpmn", Features: []string{"message-start"},
 		Start: MessageStart("order-placed", "")},
+	// Conditional start at the process level: the condition reads environment values.
+	// The first value leaves it false, the second makes it true and births the
+	// instance; in the latched scenario a further value that keeps it true starts no
+	// second instance, which the runner's one-root check would catch.
+	{Name: "conditional-start", Model: "conditional-start.bpmn", Features: []string{"conditional-start"},
+		Start:  EnvironmentStart("stock", "50", "12"),
+		Driver: []Step{Complete("reorder")}},
+	{Name: "conditional-start-latched", Model: "conditional-start.bpmn", Features: []string{"conditional-start"},
+		Start:  EnvironmentStart("stock", "12"),
+		Driver: []Step{SetEnvironment("stock", "8"), Complete("reorder")}},
 	{Name: "timer-start", Model: "timer-start.bpmn", Features: []string{"timer-start"},
 		Start: TimerStart(31 * time.Second)},
 

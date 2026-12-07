@@ -12,7 +12,69 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+## [0.33.0] — 2026-12-07
+
+**Every BPMN gateway runs, and activities route by their conditions.** The complex gateway runs
+both of its phases (ADR-0551); an event-based gateway can start the process, also in its parallel
+form that waits for every message of a conversation (ADR-0576, ADR-0577); an ad-hoc subprocess can
+run its activities one after the other (ADR-0578); a process or sub-process without a start event
+starts at its activities without an incoming flow (ADR-0575); and an activity now evaluates the
+conditions and the default on its outgoing flows (ADR-0574). The inclusive join follows the path
+rule of BPMN 2.0.2 Table 13.3. Beside the engine: an agent Worker can authenticate with an OAuth2
+client (ADR-0579), `atlas mcp-chat` lets a model behind an OpenAI-compatible gateway operate Atlas
+(ADR-0580), the Console has ready-made looks (ADR-0581), and a catalogue's page is a row of tabs
+(ADR-0573).
+
+0.33.0 replaces 0.32.1 in place: a log and a state written by 0.32.1 are read unchanged. Four
+things differ for whoever runs it:
+
+- **Deployed definitions can route differently after the upgrade.** An activity whose outgoing
+  flow carries a condition used to give that flow a token whatever the condition said; it now
+  takes only the flows whose condition holds, and stops with an incident when it has none to take.
+  A stored definition whose sub-process has no start event now runs that sub-process's content
+  instead of completing it at once. Check such definitions before upgrading.
+- **Inclusive joins can fire earlier, and a hung one may move on.** A token that could also reach
+  an occupied incoming flow no longer keeps a join waiting; a join waiting for a branch that ended
+  elsewhere fires at the next token that leaves in its instance. An instance that hangs this way
+  with nothing else running does not move by itself.
+- **Rolling back to 0.32.1 is safe only as long as nothing uses what 0.33.0 adds.** A log that
+  holds a complex gateway waiting for reset cannot be replayed by 0.32.1, and 0.32.1 does not
+  know the complex gateway, an event-based gateway that starts the process, a sequential ad-hoc
+  subprocess or a process without a start event. Undeploy such definitions, and let their
+  instances end, before stepping back.
+- **New deploy errors and warnings.** `complex.activation-condition`,
+  `adhoc.sequential-concurrency`, `scope.end-without-start`, `process.no-entry` and
+  `gateway.default-not-outgoing` refuse a deploy; `complex.reset-token`,
+  `complex.binding-shadowed`, `adhoc.position-written`, `activity.missing-default` and
+  `flow.condition-ignored` warn.
+
 ### Added
+- **A process starts when a state of its environment becomes true.** A conditional start event at the
+  level of a process (clause 10.5.2, Table 10.84) now deploys and runs. Its condition reads
+  *environment values*: named values the installation holds about its environment — a stock
+  level, a temperature — which an external system sets with
+  `PUT /api/v1/environment/values/{name}` or the MCP tool `atlas_set_environment_value`, and
+  an operator under **Admin → Engine**. The condition reads them as `environment.NAME` and
+  nothing else, because before the instance exists there are no variables; a condition that
+  reads anything else is refused at deploy (`start.conditional`). Every change of a value
+  evaluates the conditions in the batch of the change, and one that has become true starts
+  an instance there, seeded with the values it read in the variable `environment`. It starts
+  again only after the condition was false in between, across restarts and new versions. A
+  deploy starts nothing; a deactivated definition starts nothing and does not start the
+  episode it slept through when reactivated. The Console lists the values, who set them, and
+  each conditional start with whether its condition is met and the last instance it started;
+  the Modeler edits the condition and completes the names under `environment.`; the handbook
+  has a recipe. A value that is reported again unchanged writes nothing
+  (ADR-0582).
+- **The Console can be shown in ready-made looks.** An administrator chooses one of six
+  looks — Ocean, Forest, Sunset, Berry, Swiss, Capacity — in Console → Organization →
+  Appearance, for everyone on the instance. A look is a whole palette with a light and a
+  dark side and a corner radius; each person still chooses light or dark, and the
+  organisation's brand colour applies over the look's accent. A look sets colour tokens
+  only, so the Modeler, the DMN editor, the form editor and the code editors are drawn
+  through the same bridges as before and keep their layout. `PUT /api/v1/settings/theme`
+  accepts `look` beside `accent` and changes only the fields it is sent
+  (ADR-0581).
 - **`atlas mcp-chat` lets a model behind an OpenAI-compatible gateway operate Atlas.** A
   new subcommand holds a question-and-answer session in which a language model is offered
   the tools of an Atlas server's MCP endpoint, runs the calls it asks for and answers in
@@ -138,6 +200,10 @@ _Changed_ / _Removed_ for each version.
   product search already uses. A position leads to its product; the variant is edited inside it.
 
 ### Fixed
+- **The form editor is readable in the dark appearance.** The section heads, the
+  Download and Embed buttons and the two JSON panes under the form were drawn with light
+  bars and dark text on the dark surface; they now follow the dark palette, in the
+  cockpit skin too.
 - **A compensation handler inside an ad-hoc subprocess no longer starts on entry.** It has no
   incoming flow and was taken for one of the container's entry activities, so it ran once when
   the subprocess was entered and again when its activity was compensated. It is no entry
@@ -19999,7 +20065,8 @@ Not for production use.
 - Recovery replays the log from genesis; log compaction / snapshotting is not
   yet implemented (Milestone 4).
 
-[Unreleased]: https://github.com/pblumer/atlas/compare/v0.32.1...HEAD
+[Unreleased]: https://github.com/pblumer/atlas/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/pblumer/atlas/compare/v0.32.1...v0.33.0
 [0.32.1]: https://github.com/pblumer/atlas/compare/v0.32.0...v0.32.1
 [0.32.0]: https://github.com/pblumer/atlas/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/pblumer/atlas/compare/v0.30.0...v0.31.0

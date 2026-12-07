@@ -37,6 +37,10 @@ func (s Step) MarshalJSON() ([]byte, error) {
 		m["action"] = "throwError"
 		m["element"] = s.element
 		m["code"] = s.message
+	case stepEnvironment:
+		m["action"] = "setEnvironment"
+		m["name"] = s.message
+		m["value"] = json.RawMessage(s.value)
 	default:
 		m["action"] = "unknown"
 	}
@@ -65,6 +69,14 @@ func (s Start) MarshalJSON() ([]byte, error) {
 	case startSignal:
 		m["kind"] = "signal"
 		m["trigger"] = s.trigger
+	case startEnvironment:
+		m["kind"] = "environment"
+		m["name"] = s.message
+		values := make([]json.RawMessage, len(s.values))
+		for i, v := range s.values {
+			values[i] = json.RawMessage(v)
+		}
+		m["values"] = values
 	default:
 		m["kind"] = "unknown"
 	}

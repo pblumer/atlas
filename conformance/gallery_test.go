@@ -211,6 +211,8 @@ func driveHint(sc Scenario) string {
 		return "Timer-Start — feuert nach " + sc.Start.after.String()
 	case startSignal:
 		return "Signal-Start — Pool \"" + sc.Start.trigger + "\" starten; sein Broadcast gebiert die Instanz"
+	case startEnvironment:
+		return "Bedingungs-Start — Umgebungswert \"" + sc.Start.message + "\" nacheinander auf " + strings.Join(sc.Start.values, ", ") + " setzen"
 	}
 	if len(sc.Driver) == 0 {
 		return ""

@@ -671,6 +671,11 @@ record, and it is the one this record's open question exists to trigger.
 
 ### 9. A conditional start event at process level is refused at deploy
 
+> **Amended (2026-12-06).** A process-level conditional start now runs when its condition
+> reads only the environment values the installation holds (`environment.NAME`); the rule
+> `start.conditional` refuses it only when the condition reads anything else:
+> [ADR-0582](0582-environment-values-conditional-start.md).
+
 The `system` trigger was first drawn as a conditional start event — "Mailbox Storage >
 100GB" in front of the process. It compiled without a word: the start became a plain
 start and its condition was dropped (`registerScope`, `compiler/scope_compile.go`), so

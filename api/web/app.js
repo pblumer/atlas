@@ -2,8 +2,9 @@
 // into #view; heavy widgets (the BPMN modeler) are loaded on demand by editor.js.
 
 import {
-  PRESETS, normalizeHex, currentAccent, applyAccent, applyCurrent,
-  setServerAccent, resetServerAccent, syncFromServer,
+  PRESETS, LOOKS, normalizeHex, applyAccent, applyLook, applyCurrent,
+  effectiveAccent, hasCustomAccent, currentLook,
+  setServerAccent, clearServerAccent, setServerLook, resetServerAccent, syncFromServer,
 } from "./theme.js";
 import { watchSystemAppearance, currentAppearance, APPEARANCE_EVENT } from "./appearance.js";
 import {
@@ -2291,6 +2292,14 @@ async function viewConsoleEngine() {
       <h2>${esc(tr("constants.server.title"))}</h2>
       <div id="server-constants"><p class="muted">loading…</p></div>
     </div>`;
+  // The environment values a process-level conditional start reads as
+  // environment.NAME, and the conditional starts with what they last decided
+  // (ADR-0582).
+  view.innerHTML += `
+    <div class="card" id="environment-values-card" style="margin-top:14px">
+      <h2>${esc(tr("envvalues.title"))}</h2>
+      <div id="environment-values"><p class="muted">loading…</p></div>
+    </div>`;
   view.innerHTML += `
     <div class="card" id="build-card" style="margin-top:14px">
       <h2>Build</h2>
@@ -2311,6 +2320,7 @@ async function viewConsoleEngine() {
     mountNodeCard(node);
   } catch (e) { toast(e.message, "err"); }
   renderServerConstants(document.getElementById("server-constants"));
+  renderEnvironmentValues(document.getElementById("environment-values"));
 }
 
 // nodeInfoHTML renders the node descriptor. The id is shown in full and
@@ -3801,25 +3811,49 @@ function wireSSO(groups) {
   });
 }
 
-// appearanceCard renders the "Appearance" panel in Organization: a row of brand
-// presets plus a custom colour picker that re-tints the whole UI to a company
-// colour (theme.js). The choice is org-wide — persisted on the server and applied
-// for every user of the instance; setting it needs the admin role when auth is on.
+// accentSwatchOn reports whether a brand preset reads as the selected one: it is the
+// accent in force, and that accent is the organisation's own choice or the stock
+// one — under a look that brings its own accent, no preset is selected until one is
+// picked over it.
+function accentSwatchOn(color) {
+  return normalizeHex(color) === effectiveAccent() && (hasCustomAccent() || !currentLook());
+}
+
+// appearanceCard renders the "Appearance" panel in Organization: the ready-made
+// looks (a whole palette, light and dark, in one step), a row of brand presets plus
+// a custom colour picker that re-tints the whole UI to a company colour (theme.js).
+// The choices are org-wide — persisted on the server and applied for every user of
+// the instance; setting them needs the admin role when auth is on.
 function appearanceCard() {
-  const active = currentAccent();
+  const active = effectiveAccent();
   const swatch = (p) => {
-    const on = normalizeHex(p.color) === active;
+    const on = accentSwatchOn(p.color);
     return `<button type="button" class="theme-swatch${on ? " active" : ""}" data-color="${esc(p.color)}"
         title="${esc(p.name)}" aria-pressed="${on}">
         <span class="theme-dot" style="background:${esc(p.color)}"></span>${esc(p.name)}</button>`;
   };
+  const look = (l) => {
+    const on = l.id === currentLook();
+    const chips = l.swatch.map((c) => `<span style="background:${esc(c)}"></span>`).join("");
+    return `<button type="button" class="theme-swatch look-swatch${on ? " active" : ""}" data-look="${esc(l.id)}"
+        title="${esc(l.name)}" aria-pressed="${on}">
+        <span class="look-chips" aria-hidden="true">${chips}</span>${esc(l.name)}</button>`;
+  };
+  const stock = { id: "", name: "Atlas", swatch: ["#f3f4f6", "#ffffff", "#0b5cff"] };
   return `
     <div class="card" style="margin-top:18px">
       <div class="between"><h2>Appearance</h2>
-        <button type="button" class="btn ghost sm" id="theme-reset" title="Clear the custom brand colour and restore the default accent">Reset to default</button></div>
+        <button type="button" class="btn ghost sm" id="theme-reset" title="Clear the look and the custom brand colour and restore the built-in console">Reset to default</button></div>
+      <h3 style="margin:10px 0 0">Look</h3>
+      <p class="muted" style="margin:6px 0 12px">Choose a ready-made look: a palette for the whole
+      interface, in its light and its dark appearance. Each person still chooses light or dark for
+      themselves — applied for everyone on this instance.</p>
+      <div class="theme-swatches" id="theme-looks">${[stock, ...LOOKS].map(look).join("")}</div>
+      <div class="between"><h3 style="margin:6px 0 0">Brand colour</h3>
+        <button type="button" class="btn ghost sm" id="theme-accent-clear"${hasCustomAccent() ? "" : " hidden"} title="Drop the custom brand colour and use the accent of the chosen look">Use the look's colour</button></div>
       <p class="muted" style="margin:6px 0 14px">Tint the interface with your organisation's brand
       colour. The accent recolours buttons, links, the active navigation and highlights across every
-      view — applied for everyone on this instance.</p>
+      view, over the accent a look brings — applied for everyone on this instance.</p>
       <div class="theme-swatches" id="theme-presets">${PRESETS.map(swatch).join("")}</div>
       <div class="theme-custom">
         <label class="field inline" style="margin:0">
@@ -3867,15 +3901,23 @@ function wireAppearance() {
 
   // reflectActive re-syncs the controls to the accent now in effect: the picker,
   // the hex text, and which preset (if any) reads as selected.
+  const lookRow = document.getElementById("theme-looks");
+  const accentClear = document.getElementById("theme-accent-clear");
   const reflectActive = () => {
-    const active = currentAccent();
+    const active = effectiveAccent();
     picker.value = active;
     hex.value = active;
     presets.querySelectorAll(".theme-swatch").forEach((b) => {
-      const on = normalizeHex(b.dataset.color) === active;
+      const on = accentSwatchOn(b.dataset.color);
       b.classList.toggle("active", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    if (lookRow) lookRow.querySelectorAll(".look-swatch").forEach((b) => {
+      const on = b.dataset.look === currentLook();
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (accentClear) accentClear.hidden = !hasCustomAccent();
   };
 
   // preview re-tints the UI locally for immediate feedback (e.g. while dragging the
@@ -3909,15 +3951,44 @@ function wireAppearance() {
   // The hex box commits on Enter or blur, reverting the field if it doesn't parse.
   const commitHex = () => {
     if (normalizeHex(hex.value)) { preview(hex.value); commit(hex.value); }
-    else { hex.value = currentAccent(); }
+    else { hex.value = effectiveAccent(); }
   };
   hex.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commitHex(); } });
   hex.addEventListener("blur", commitHex);
+
+  // A look is previewed and persisted like a colour: the root attribute first, the
+  // server next, and whatever the cache holds again if the server refuses.
+  if (lookRow) lookRow.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".look-swatch");
+    if (!btn) return;
+    applyLook(btn.dataset.look);
+    try {
+      await setServerLook(btn.dataset.look);
+      reflectActive();
+      toast("Look updated for everyone", "ok");
+    } catch (err) {
+      applyCurrent();
+      reflectActive();
+      toast(err.message || "Couldn't save the look", "err");
+    }
+  });
+
+  if (accentClear) accentClear.addEventListener("click", async () => {
+    try {
+      await clearServerAccent();
+      applyCurrent();
+      reflectActive();
+      toast("Brand colour cleared for everyone", "ok");
+    } catch (err) {
+      toast(err.message || "Couldn't clear the brand colour", "err");
+    }
+  });
 
   reset.addEventListener("click", async () => {
     try {
       await resetServerAccent();
       applyAccent(null);
+      applyLook("");
       reflectActive();
       toast("Theme reset for everyone", "ok");
     } catch (e) {
@@ -4493,6 +4564,103 @@ function renderServerConstants(host) {
     intro: tr("constants.server.intro"),
     none: tr("constants.server.none"),
     held: tr("constants.server.held"),
+  });
+}
+
+// renderEnvironmentValues fills the Environment values section of Admin → Engine: the
+// values this installation holds about its environment, which a process-level
+// conditional start reads as environment.NAME, and every such start with what it last
+// decided (ADR-0582). Setting a value can start
+// instances, so the server keeps it to operators, as it does publishing a message; the
+// page says so rather than offering a button that comes back 403.
+async function renderEnvironmentValues(host) {
+  if (!host) return;
+  let view;
+  try { view = await api("GET", "/api/v1/environment/values"); }
+  catch (e) { host.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  // An answer of another shape (an older server, a proxy's page) draws as empty
+  // rather than breaking the rest of Admin → Engine.
+  const values = Array.isArray(view && view.values) ? view.values : [];
+  const starts = Array.isArray(view && view.starts) ? view.starts : [];
+  const canEdit = mayUse("operator");
+
+  const valueRows = values.map((v) => `<tr data-env="${esc(v.name)}">
+      <td><b>${esc(v.name)}</b><div class="muted mono" style="font-size:12px">environment.${esc(v.name)}</div></td>
+      <td class="mono">${esc(JSON.stringify(v.value))}</td>
+      <td class="muted">${esc(fmtDateTime(v.setAt))}${v.setBy ? `<div style="font-size:12px">${esc(v.setByName || v.setBy)}</div>` : ""}</td>
+      <td>${canEdit ? `<button type="button" class="icon-btn ev-del" title="${esc(tr("envvalues.removeTitle"))}" aria-label="${esc(tr("envvalues.remove"))}">✕</button>` : ""}</td>
+    </tr>`).join("");
+
+  const state = (st) => {
+    if (st.error) return `<span class="pill err" title="${esc(st.error)}">${esc(tr("envvalues.state.error"))}</span>`;
+    if (!st.decided) return `<span class="pill" title="${esc(tr("envvalues.state.undecidedTitle"))}">${esc(tr("envvalues.state.undecided"))}</span>`;
+    return st.met
+      ? `<span class="pill ok" title="${esc(tr("envvalues.state.metTitle"))}">${esc(tr("envvalues.state.met"))}</span>`
+      : `<span class="pill" title="${esc(tr("envvalues.state.unmetTitle"))}">${esc(tr("envvalues.state.unmet"))}</span>`;
+  };
+  const startRows = starts.map((st) => `<tr>
+      <td><a href="#/operations/p/${encodeURIComponent(st.definitionKey)}">${esc(st.processName || st.processId)}</a>
+        <div class="muted" style="font-size:12px">${esc(st.processId)} · v${esc(st.version)} · ${esc(st.elementId)}${st.active ? "" : ` · ${esc(tr("envvalues.inactive"))}`}</div></td>
+      <td class="mono">${esc(st.condition)}</td>
+      <td>${state(st)}${st.error ? `<div class="err" style="font-size:12px">${esc(st.error)}</div>` : ""}</td>
+      <td>${st.lastInstanceKey ? `<a href="#/operations/i/${encodeURIComponent(st.lastInstanceKey)}">${esc(st.lastInstanceKey)}</a>` : "—"}</td>
+    </tr>`).join("");
+
+  host.innerHTML = `
+    <p class="muted" style="padding:2px 2px 12px">${tr("envvalues.intro")}</p>
+    <h3 style="margin:6px 0">${esc(tr("envvalues.held"))}</h3>
+    ${values.length ? `<div class="card" style="padding:0"><table id="ev-table">
+        <thead><tr><th>${esc(tr("envvalues.th.name"))}</th><th>${esc(tr("envvalues.th.value"))}</th><th>${esc(tr("envvalues.th.set"))}</th><th></th></tr></thead>
+        <tbody>${valueRows}</tbody></table></div>`
+      : `<p class="muted">${esc(tr("envvalues.none"))}</p>`}
+    ${canEdit
+      ? `<form class="row" id="ev-form" style="gap:10px; margin-top:10px; flex-wrap:wrap; align-items:flex-end">
+          <label class="field" style="margin:0"><span>${esc(tr("envvalues.th.name"))}</span>
+            <input type="text" id="ev-name" placeholder="stock" pattern="[A-Za-z][A-Za-z0-9_]{0,63}" maxlength="64" required/></label>
+          <label class="field" style="margin:0"><span>${esc(tr("envvalues.th.value"))}</span>
+            <input type="text" id="ev-value" placeholder="12" required/></label>
+          <button type="submit" class="btn" title="${esc(tr("envvalues.setTitle"))}">${esc(tr("envvalues.set"))}</button>
+          <span class="err" id="ev-err"></span></form>
+        <p class="muted" style="font-size:12px">${tr("envvalues.valueHint")}</p>`
+      : `<p class="muted" style="margin-top:8px">${esc(tr("envvalues.operatorOnly"))}</p>`}
+    <h3 style="margin:16px 0 6px">${esc(tr("envvalues.starts"))}</h3>
+    ${starts.length ? `<div class="card" style="padding:0"><table id="ev-starts">
+        <thead><tr><th>${esc(tr("envvalues.th.process"))}</th><th>${esc(tr("envvalues.th.condition"))}</th><th>${esc(tr("envvalues.th.state"))}</th><th>${esc(tr("envvalues.th.lastInstance"))}</th></tr></thead>
+        <tbody>${startRows}</tbody></table></div>`
+      : `<p class="muted">${esc(tr("envvalues.noStarts"))}</p>`}`;
+  if (!canEdit) return;
+
+  const report = (res) => {
+    const n = (res && res.started && res.started.length) || 0;
+    if (!res || !res.changed) toast(tr("envvalues.unchanged"), "ok");
+    else if (n) toast(trPlural("envvalues.started", n), "ok");
+    else toast(tr("envvalues.saved"), "ok");
+  };
+  host.querySelectorAll(".ev-del").forEach((b) => b.addEventListener("click", async () => {
+    const name = b.closest("tr").dataset.env;
+    b.disabled = true;
+    try {
+      report(await api("DELETE", `/api/v1/environment/values/${encodeURIComponent(name)}`));
+      await renderEnvironmentValues(host);
+    } catch (err) { toast(err.message, "err"); b.disabled = false; }
+  }));
+  host.querySelector("#ev-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = host.querySelector("#ev-name").value.trim();
+    const raw = host.querySelector("#ev-value").value.trim();
+    // Typed as JSON (12, true, "text", {"a": 1}); what is not JSON is taken as text, so
+    // a plain word needs no quotes.
+    let value;
+    try { value = JSON.parse(raw); } catch { value = raw; }
+    const btn = e.submitter || host.querySelector("#ev-form button");
+    btn.disabled = true;
+    try {
+      report(await api("PUT", `/api/v1/environment/values/${encodeURIComponent(name)}`, { value }));
+      await renderEnvironmentValues(host);
+    } catch (err) {
+      host.querySelector("#ev-err").textContent = err.message;
+      btn.disabled = false;
+    }
   });
 }
 

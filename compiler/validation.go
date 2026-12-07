@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/pblumer/atlas/expr/feelers"
@@ -198,15 +199,14 @@ const (
 	// ADR-0423).
 	RuleDecisionVersionTag = "decision.version-tag"
 
-	// RuleConditionalStart marks a process-level start event carrying a conditional
-	// event definition. Atlas runs a conditional event only inside an instance — a
-	// catch, a boundary or an event subprocess (ADR-0137) — because a condition reads
-	// variables, and before an instance exists there are none. The start used to be
-	// compiled as a plain start with its condition dropped, so the model deployed,
-	// never started on its own, and ran unconditionally when started by hand. A
+	// RuleConditionalStart marks a conditional start event at the root of a process
+	// whose condition reads a name other than environment. Such a start runs on the
+	// environment values the installation holds
+	// (ADR-0582); any other name would be
+	// instance data, which the clause rules out (BPMN 2.0.2 Table 10.84) and which a
+	// start has none of, so the condition would read null there and never be met. A
 	// deploy refuses it; a definition already deployed with one is brought back on
-	// reload and keeps the behaviour it had (ADR-0177, ADR-0393,
-	// ADR-0429).
+	// reload, where the name reads null (ADR-0177, ADR-0393).
 	RuleConditionalStart = "start.conditional"
 
 	// RuleEventGatewayKind marks an event-based gateway of a kind atlas does not run:
@@ -1486,18 +1486,37 @@ func checkTimerStartSchedules(cp *CompiledProcess) []Problem {
 	return ps
 }
 
-// checkConditionalStarts refuses a process-level conditional start event
-// (RuleConditionalStart). The compile keeps it as the plain start it has always run
-// as, and records that it carried a condition, so this check can say so at deploy
-// while a reload still brings the definition back unchanged.
+// checkConditionalStarts refuses a conditional start event at the root whose condition
+// reads anything but environment (RuleConditionalStart). The compile keeps the start and
+// records what its condition reads, so this check can say so at deploy while a reload
+// still brings the definition back.
 func checkConditionalStarts(cp *CompiledProcess) []Problem {
 	var ps []Problem
-	for _, id := range cp.conditionalStarts {
+	for _, id := range cp.ConditionalStartEvents() {
+		d := cp.ConditionalStart(cp.nodes[id].Detail)
+		if len(d.Others) == 0 {
+			continue
+		}
 		ps = append(ps, problem(cp, id, SeverityError, RuleConditionalStart,
-			fmt.Sprintf("%s is a conditional start event, which atlas does not run: a condition reads variables, and before an instance exists there are none, so it would deploy as a plain start and never start on its own; put the condition inside a running instance (a conditional intermediate catch, boundary event or event subprocess), or start the process with the message or timer that observes it",
-				describeNode(cp, id))))
+			fmt.Sprintf("%s is a conditional start event whose condition reads %s: before an instance exists there are no variables, so a start condition may read only the environment values the installation holds, as %s.NAME",
+				describeNode(cp, id), quotedNames(d.Others), EnvironmentNamespace)))
 	}
 	return ps
+}
+
+// quotedNames lists names for a finding: "a", "b" and "c".
+func quotedNames(names []string) string {
+	q := make([]string, len(names))
+	for i, n := range names {
+		q[i] = strconv.Quote(n)
+	}
+	switch len(q) {
+	case 0:
+		return ""
+	case 1:
+		return q[0]
+	}
+	return strings.Join(q[:len(q)-1], ", ") + " and " + q[len(q)-1]
 }
 
 // checkEventGatewayKinds refuses an event-based gateway of a kind atlas does not run

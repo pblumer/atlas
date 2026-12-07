@@ -95,8 +95,14 @@ const (
 	// not complete while the gateway waits, and is never a token that can arrive anywhere.
 	TypeComplexGatewayReset
 
+	// TypeConditionalStartEvent is a start event at the root of a process that starts an
+	// instance when its condition over the installation's environment values becomes true
+	// (ADR-0582). The engine evaluates it when an
+	// environment value changes; at runtime it flows straight on like a signal start.
+	TypeConditionalStartEvent
+
 	// numBpmnTypes bounds behavior dispatch tables. Grow as element types land.
-	numBpmnTypes = 45
+	numBpmnTypes = 46
 )
 
 // NumBpmnTypes is the size a behavior dispatch table indexed by BpmnType needs.
@@ -190,6 +196,8 @@ func (t BpmnType) String() string {
 		return "ComplexGateway"
 	case TypeComplexGatewayReset:
 		return "ComplexGatewayReset"
+	case TypeConditionalStartEvent:
+		return "ConditionalStartEvent"
 	case TypeNoneThrowEvent:
 		return "NoneThrowEvent"
 	default:
@@ -1594,6 +1602,25 @@ type ConditionalDetail struct {
 	Condition *expr.Compiled
 }
 
+// EnvironmentNamespace is the one variable a conditional start event's condition may
+// read: the environment values the installation holds, as an object keyed by name
+// (ADR-0582).
+const EnvironmentNamespace = "environment"
+
+// ConditionalStartDetail is a conditional start event's data: the condition, compiled at
+// deploy, and what of the environment it reads. Members are the names it reads by path
+// (environment.bestand), sorted; ReadsAll is true when it also reads environment as a
+// whole. Both are read from the syntax tree at deploy and decide which values the
+// instance it starts is seeded with. Others are the free names other than environment
+// the condition reads: instance data, which a start has none of, and which stage 5
+// refuses (RuleConditionalStart).
+type ConditionalStartDetail struct {
+	Condition *expr.Compiled
+	Members   []string
+	ReadsAll  bool
+	Others    []string
+}
+
 // ComplexGatewayDetail is a complex gateway's activation condition (ADR-0551 part 2): a
 // boolean FEEL expression over activationCount (a context from incoming-flow id to the
 // tokens on that flow), activatedFlows (how many incoming flows have one) and the
@@ -1843,26 +1870,26 @@ type CompiledProcess struct {
 	ioInputs            []IOMapping             // shared: zeebe:ioMapping inputs grouped by activity node
 	ioOutputs           []IOMapping             // shared: zeebe:ioMapping outputs grouped by activity node
 	startEvents         []int32
-	implicitStart       bool                 // startEvents holds entry activities, not start events: the process has no start event
-	startFormId         int32                // interned start-form id (ADR-0028), -1 if none
-	startVars           []StartVariable      // declared start variables (atlas:startForm), nil if none
-	constants           []Constant           // process constants (atlas:constants), nil if none
-	constantSet         map[string]struct{}  // the same names as a set, for the per-write question
-	conditionalStarts   []int32              // process-level start nodes that carried a conditional event definition; read by stage 5 only
-	defaultDeclarations []defaultDeclaration // which gateway declared which flow its default; read by stage 5 only (ADR-0547)
-	eventGatewayKinds   []eventGatewayKind   // event-based gateways of a kind atlas does not run; read by stage 5 only
-	startGateways       []int32              // event-based gateways that start the process; their targets are start events
-	parallelStartGate   bool                 // the starting gateway is of the Parallel kind
-	parallelStarts      []int32              // the message start events behind a Parallel starting gateway
-	invalidWizards      []int32              // subprocess nodes whose atlas:wizard named no kind; read by stage 5 only (ADR-0449)
-	invalidAnsweredBy   []int32              // user task nodes whose atlas:answeredBy named no way; read by stage 5 only
-	answerTasks         map[int32]int32      // mail task node → interned BPMN id of the task answered by its link
-	passwordFor         map[int32]RestExpr   // mail task node → the account whose password link it carries
-	versionTag          int32                // interned atlas:versionTag revision label, -1 if none
-	instanceTtlNanos    int64                // per-definition instance TTL in nanoseconds, 0 = off (ADR-0085)
-	historyTtlNanos     int64                // per-definition history TTL in nanoseconds, 0 = off (ADR-0144)
-	searchableVars      []string             // declared searchable variable names, in the order authored
-	searchableSet       map[string]struct{}  // the same names as a set, for the per-write question
+	implicitStart       bool                     // startEvents holds entry activities, not start events: the process has no start event
+	startFormId         int32                    // interned start-form id (ADR-0028), -1 if none
+	startVars           []StartVariable          // declared start variables (atlas:startForm), nil if none
+	constants           []Constant               // process constants (atlas:constants), nil if none
+	constantSet         map[string]struct{}      // the same names as a set, for the per-write question
+	conditionalStarts   []ConditionalStartDetail // conditional start events at the root (ADR-0582)
+	defaultDeclarations []defaultDeclaration     // which gateway declared which flow its default; read by stage 5 only (ADR-0547)
+	eventGatewayKinds   []eventGatewayKind       // event-based gateways of a kind atlas does not run; read by stage 5 only
+	startGateways       []int32                  // event-based gateways that start the process; their targets are start events
+	parallelStartGate   bool                     // the starting gateway is of the Parallel kind
+	parallelStarts      []int32                  // the message start events behind a Parallel starting gateway
+	invalidWizards      []int32                  // subprocess nodes whose atlas:wizard named no kind; read by stage 5 only (ADR-0449)
+	invalidAnsweredBy   []int32                  // user task nodes whose atlas:answeredBy named no way; read by stage 5 only
+	answerTasks         map[int32]int32          // mail task node → interned BPMN id of the task answered by its link
+	passwordFor         map[int32]RestExpr       // mail task node → the account whose password link it carries
+	versionTag          int32                    // interned atlas:versionTag revision label, -1 if none
+	instanceTtlNanos    int64                    // per-definition instance TTL in nanoseconds, 0 = off (ADR-0085)
+	historyTtlNanos     int64                    // per-definition history TTL in nanoseconds, 0 = off (ADR-0144)
+	searchableVars      []string                 // declared searchable variable names, in the order authored
+	searchableSet       map[string]struct{}      // the same names as a set, for the per-write question
 	// personalVars and personalSet are the variables declared to hold personal data
 	// (ADR-0314), in the order authored and as a set. A declared variable is enciphered
 	// under its subject's data key before it becomes a command, which is why it may not
@@ -2396,6 +2423,29 @@ func (p *CompiledProcess) SignalStartEvents() []SignalStartEvent {
 		n := &p.nodes[id]
 		if n.Type == TypeSignalStartEvent && n.FlowScope == -1 {
 			out = append(out, SignalStartEvent{SignalName: p.signalStarts[n.Detail].SignalName, ElementId: int32(id)})
+		}
+	}
+	return out
+}
+
+// ConditionalStart returns the conditional-start detail at the given table index.
+func (p *CompiledProcess) ConditionalStart(detail int32) *ConditionalStartDetail {
+	return &p.conditionalStarts[detail]
+}
+
+// HasConditionalStarts reports whether the process has a conditional start event at its
+// root, without walking its nodes: the engine asks it of every process on each change
+// of an environment value.
+func (p *CompiledProcess) HasConditionalStarts() bool { return len(p.conditionalStarts) > 0 }
+
+// ConditionalStartEvents returns the element index of each conditional start event at the
+// root of the process, in node order. The engine indexes them at deploy so a change of an
+// environment value evaluates them (ADR-0582).
+func (p *CompiledProcess) ConditionalStartEvents() []int32 {
+	var out []int32
+	for id := range p.nodes {
+		if n := &p.nodes[id]; n.Type == TypeConditionalStartEvent && n.FlowScope == -1 {
+			out = append(out, int32(id))
 		}
 	}
 	return out

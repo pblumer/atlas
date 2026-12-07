@@ -134,6 +134,10 @@ classes, and the class is visible from where the feature lives:
   activities in the order of the document, where the specification leaves the choice to a
   performer, and what would run two of its activities at once is refused with rule
   `adhoc.sequential-concurrency` (ADR-0578).
+  The process-level conditional start is a third: its condition reads the environment
+  values the installation holds, where the specification leaves the mechanism open, and a
+  condition that reads anything else is refused with rule `start.conditional`
+  (ADR-0582).
 - **Compatibility extension** — an adopted vendor extension, in that vendor's namespace.
   The `zeebe:` namespace is the case Atlas carries.
 - **Atlas extension** — Atlas's own, in the `atlas:` namespace.

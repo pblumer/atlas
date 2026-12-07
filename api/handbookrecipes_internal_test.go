@@ -35,11 +35,12 @@ var (
 	recipeBPMNRE   = regexp.MustCompile(`(?s)<details class="rz-xml">.*?<pre><code>(.*?)</code></pre>`)
 	recipeDMNRE    = regexp.MustCompile(`(?s)<pre class="rz-dmn"><code>(.*?)</code></pre>`)
 	recipeButtonRE = regexp.MustCompile(`<button class="rz-btn rz-act[^"]*" type="button"([^>]*)>`)
-	buttonAttrRE   = regexp.MustCompile(`data-(act|el|msg|key|code|alt)(?:="([^"]*)")?|data-vars='([^']*)'`)
+	buttonAttrRE   = regexp.MustCompile(`data-(act|el|msg|key|code|alt|name|value)(?:="([^"]*)")?|data-vars='([^']*)'`)
 )
 
 type recipeStep struct {
 	act, el, msg, key, code, vars string
+	name, value                   string // an environment value to set (data-act="env")
 }
 
 type handbookRecipe struct {
@@ -105,6 +106,10 @@ func handbookRecipeCards(t *testing.T) []handbookRecipe {
 					s.key = v
 				case "code":
 					s.code = v
+				case "name":
+					s.name = v
+				case "value":
+					s.value = v
 				case "alt":
 					alt = true
 				}
@@ -158,6 +163,17 @@ func (rr *recipeRun) json(method, path string, body any) []byte {
 	rr.t.Helper()
 	b, _ := json.Marshal(body)
 	return rr.do(method, path, string(b), "application/json")
+}
+
+// setEnvironment sets an environment value as the recipe's button does: the value
+// is the JSON text the card carries.
+func (rr *recipeRun) setEnvironment(name, value string) {
+	rr.t.Helper()
+	var v any
+	if err := json.Unmarshal([]byte(value), &v); err != nil {
+		rr.t.Fatalf("environment value %q for %s is not JSON: %v", value, name, err)
+	}
+	rr.json(http.MethodPut, "/api/v1/environment/values/"+name, map[string]any{"value": v})
 }
 
 type runInstance struct {
@@ -272,6 +288,16 @@ func replayRecipe(t *testing.T, r handbookRecipe) {
 		// A timer start: the engine starts it; the reader only waits.
 	case strings.HasPrefix(r.start, "message:"):
 		rr.json(http.MethodPost, "/api/v1/messages", map[string]any{"name": strings.TrimPrefix(r.start, "message:")})
+	case strings.HasPrefix(r.start, "env:"):
+		// A conditional start: the button sets the environment value to each listed
+		// value in turn, and the engine starts the instance when the condition turns true.
+		name, list, ok := strings.Cut(strings.TrimPrefix(r.start, "env:"), "=")
+		if !ok {
+			t.Fatalf("data-start %q is not env:NAME=v1;v2", r.start)
+		}
+		for _, v := range strings.Split(list, ";") {
+			rr.setEnvironment(name, v)
+		}
 	default:
 		var made struct {
 			InstanceKey uint64 `json:"instanceKey"`
@@ -300,6 +326,8 @@ func replayRecipe(t *testing.T, r handbookRecipe) {
 				body["correlationKey"] = val
 			}
 			rr.json(http.MethodPost, "/api/v1/messages", body)
+		case "env":
+			rr.setEnvironment(s.name, s.value)
 		case "resolve":
 			var incs []map[string]any
 			rr.waitFor(func() bool { incs = rr.incidents(); return len(incs) > 0 })
