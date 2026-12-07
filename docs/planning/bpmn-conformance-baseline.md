@@ -51,7 +51,7 @@ The following are **candidate registration gaps**, not claims of full variant-le
 
 | Construct / semantic variant | Source | Current behavior | Testing implication |
 | --- | --- | --- | --- |
-| `complexGateway` | `compiler/scope_compile.go` (~line 915), `compiler/parse_test.go` `TestParseUnsupportedElementMessage` | Error: can't execute yet | Negative semantic-compatibility case; no support credit |
+| `complexGateway` | `compiler/scope_compile.go` (~line 915), `compiler/parse_test.go` `TestParseUnsupportedElementMessage` (removed by ADR-0551 part 2; now `conformance/normative_complex_test.go`) | Error: can't execute yet (at this baseline; executable since ADR-0551) | Negative semantic-compatibility case; no support credit |
 | Event gateway with `eventGatewayType="Parallel"` | `compiler/validation.go` (`checkEventGatewayKinds`), `compiler/eventgateway_instantiate_test.go` | Validation error | Register distinct variant |
 | Event gateway with `instantiate="true"` | Same | Validation error | Register distinct variant |
 | Root `conditional` start | `compiler/validation.go` (`checkConditionalStarts`), `compiler/conditional_test.go`, `engine/environment.go` | Runs since 2026-12-06 when the condition reads environment values only (ADR-0582); any other read is a validation error; event subprocess conditional start is different and supported | Separate context rows |

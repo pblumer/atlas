@@ -142,14 +142,19 @@ func galleryScope(t *testing.T, scenarios int) string {
 			unsupported = append(unsupported, html.EscapeString(r.Title))
 		}
 	}
-	approved := "nicht abgenommen"
+	approved := "Nenner nicht abgenommen"
 	if reg.DenominatorApproved {
-		approved = "abgenommen"
+		// The owner's sign-off approves the denominator without reviewing a row.
+		approved = "Nenner vom Eigentümer abgenommen, Zeilen nicht einzeln geprüft"
 	}
-	return fmt.Sprintf("Diese Galerie zeigt die %d registrierten Szenarien, nicht den BPMN-Konformitätsstand von atlas "+
+	text := fmt.Sprintf("Diese Galerie zeigt die %d registrierten Szenarien, nicht den BPMN-Konformitätsstand von atlas "+
 		"und keine OMG-Zertifizierung. Den Stand je Kandidat, mit Einschränkungen, Neustart- und Referenz-Evidenz, "+
-		"zeigt der <a href=\"%s\">Konformitätsbericht</a> (Nenner %s). Von atlas nicht ausgeführt, ob beim Deploy "+
-		"abgelehnt oder ohne Meldung übergangen steht im Bericht: %s.", scenarios, conformanceReportURL, approved, strings.Join(unsupported, "; "))
+		"zeigt der <a href=\"%s\">Konformitätsbericht</a> (%s).", scenarios, conformanceReportURL, approved)
+	if len(unsupported) > 0 {
+		text += " Von atlas nicht ausgeführt, ob beim Deploy abgelehnt oder ohne Meldung übergangen steht im Bericht: " +
+			strings.Join(unsupported, "; ") + "."
+	}
+	return text
 }
 
 // titleOf prefers the process name over the scenario key for display.
