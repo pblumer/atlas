@@ -85,7 +85,7 @@ func TestThemeEndpointRoundTrip(t *testing.T) {
 }
 
 // TestThemeLookRoundTrip drives the ready-made look over HTTP
-// (ADR-draft-ready-made-looks): it is stored beside the accent, each of the two is
+// (ADR-0581): it is stored beside the accent, each of the two is
 // changed without dropping the other, an unknown look is refused, an empty string
 // clears one field and DELETE clears both.
 func TestThemeLookRoundTrip(t *testing.T) {

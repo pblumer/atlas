@@ -21,7 +21,7 @@ _Changed_ / _Removed_ for each version.
   only, so the Modeler, the DMN editor, the form editor and the code editors are drawn
   through the same bridges as before and keep their layout. `PUT /api/v1/settings/theme`
   accepts `look` beside `accent` and changes only the fields it is sent
-  (ADR-draft-ready-made-looks).
+  (ADR-0581).
 - **`atlas mcp-chat` lets a model behind an OpenAI-compatible gateway operate Atlas.** A
   new subcommand holds a question-and-answer session in which a language model is offered
   the tools of an Atlas server's MCP endpoint, runs the calls it asks for and answers in

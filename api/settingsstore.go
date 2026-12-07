@@ -16,7 +16,7 @@ import (
 
 // uiTheme is the org-wide UI theme: the brand accent colour the whole Console is
 // tinted with (ADR-0113) and the ready-made look it is drawn in
-// (ADR-draft-ready-made-looks). It is design-time configuration — an operator
+// (ADR-0581). It is design-time configuration — an operator
 // preference shared across the instance, not engine state — so it lives in a
 // sidecar JSON file, is served to every browser, and is captured by the
 // design-time backup. Only the source accent is stored; the hover/soft shades are

@@ -3,7 +3,7 @@ package api
 import "slices"
 
 // looks are the ready-made looks an organisation can choose for the Console
-// (ADR-draft-ready-made-looks), in the order the Console offers them. A look is a
+// (ADR-0581), in the order the Console offers them. A look is a
 // palette and a corner radius, written as custom properties in web/looks.css and
 // selected by `data-look` on the document root; the server only keeps the name.
 //

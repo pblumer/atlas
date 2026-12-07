@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// The ready-made looks (ADR-draft-ready-made-looks) are held by four tests, and
+// The ready-made looks (ADR-0581) are held by four tests, and
 // each stands for one promise the record makes:
 //
 //   - a look is tokens and nothing else, so it cannot disturb an editor;

@@ -2490,7 +2490,7 @@ func (s *Server) apiRoutes() []apiRoute {
 			summary: "Get the org-wide UI theme: brand accent colour and ready-made look (public; applied before login)", tag: "System", role: roleAny,
 			resp: jsonBody("Theme", schemaObj(map[string]any{"accent": tString(), "look": tString()}))}},
 		{"PUT", "/api/v1/settings/theme", s.handleSetTheme, apiOp{
-			summary: "Set the org-wide UI brand accent colour, the ready-made look, or both; a field left out keeps its value (admin-only when auth is on) (ADR-0113, ADR-draft-ready-made-looks)", tag: "System", role: RoleAdmin,
+			summary: "Set the org-wide UI brand accent colour, the ready-made look, or both; a field left out keeps its value (admin-only when auth is on) (ADR-0113, ADR-0581)", tag: "System", role: RoleAdmin,
 			req:  jsonBody("Theme", schemaObj(map[string]any{"accent": tString(), "look": tString()})),
 			resp: jsonBody("Theme", schemaObj(map[string]any{"accent": tString(), "look": tString()}))}},
 		{"DELETE", "/api/v1/settings/theme", s.handleDeleteTheme, apiOp{

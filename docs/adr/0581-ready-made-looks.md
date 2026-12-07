@@ -1,4 +1,4 @@
-# ADR-DRAFT: Ready-made looks are token-only palettes, chosen for the organisation
+# ADR-0581: Ready-made looks are token-only palettes, chosen for the organisation
 
 - **Status:** Proposed
 - **Implementation:** Partial

@@ -58,7 +58,7 @@ export const PRESETS = [
   { name: "Slate", color: "#334155" },
 ];
 
-// The ready-made looks (ADR-draft-ready-made-looks): a whole palette and the shape
+// The ready-made looks (ADR-0581): a whole palette and the shape
 // of a corner, chosen in one step. Like the accent a look is org-wide — stored on
 // the server, cached here for the first paint — and unlike the accent it is not
 // derived in this module: each look is a pair of token blocks in looks.css, light and

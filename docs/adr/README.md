@@ -668,6 +668,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0578](0578-sequential-adhoc-subprocess.md) | A sequential ad-hoc subprocess starts its entry activities one at a time, in document order | Accepted | Landed |
 | [0579](0579-agent-worker-oauth-client-credentials.md) | An agent Worker may hold an OAuth2 client instead of an API key | Accepted | Landed |
 | [0580](0580-mcp-chat-host.md) | `atlas mcp-chat` — a minimal MCP host for OpenAI-compatible gateways | Accepted | Landed |
+| [0581](0581-ready-made-looks.md) | Ready-made looks are token-only palettes, chosen for the organisation | Proposed | Partial |
 
 ## The two states of a record
 

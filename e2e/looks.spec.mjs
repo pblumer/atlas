@@ -1,6 +1,6 @@
 // End-to-end coverage for the ready-made looks (api/web/looks.css, the LOOKS list and
 // the cache in api/web/theme.js, the bootstrap in api/web/index.html, the Appearance
-// card in api/web/app.js; ADR-draft-ready-made-looks).
+// card in api/web/app.js; ADR-0581).
 //
 // A look is a palette an organisation picks in one step: a pair of token blocks,
 // light and dark, selected by `data-look` on the document root. The Go tests hold
