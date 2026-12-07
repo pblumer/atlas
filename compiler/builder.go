@@ -751,7 +751,7 @@ type Builder struct {
 	startFormId         int32                        // interned start-form id (ADR-0028), -1 if the process has none
 	startVars           []StartVariable              // declared start variables (atlas:startForm), nil = none
 	constants           []Constant                   // process constants (atlas:constants), nil = none
-	conditionalStarts   []int32                      // process-level start nodes that carried a conditional event definition (RuleConditionalStart)
+	conditionalStarts   []ConditionalStartDetail     // conditional start events at the root (ADR-draft-environment-values-conditional-start)
 	defaultDecls        []defaultDeclaration         // which gateway declared which flow its default (RuleGatewayDefaultNotOutgoing)
 	eventGatewayKinds   []eventGatewayKind           // event-based gateways of a kind atlas does not run (RuleEventGatewayKind)
 	startGateways       []int32                      // event-based gateways that start the process (ADR-0576)
@@ -1106,12 +1106,23 @@ func (b *Builder) SetStartFormId(id string) { b.startFormId = b.intern(id) }
 // Like the start form, it is design-time metadata the engine ignores.
 func (b *Builder) SetStartVariables(vs []StartVariable) { b.startVars = vs }
 
-// markConditionalStart records that the process-level start node id carried a
-// conditional event definition. The node stays the plain start it has always
-// compiled to; the mark is what lets stage 5 refuse it at deploy while a reload
-// brings a stored definition back unchanged (RuleConditionalStart, ADR-0177).
-func (b *Builder) markConditionalStart(id int32) {
-	b.conditionalStarts = append(b.conditionalStarts, id)
+// AddConditionalStartEvent adds a start event at the root of the process that starts an
+// instance when its condition over the environment values becomes true
+// (ADR-draft-environment-values-conditional-start). What the condition reads is taken from
+// its syntax tree here, once: the members of environment it reads by path, whether it reads
+// environment as a whole, and any other free name, which stage 5 refuses. Returns its
+// element id.
+func (b *Builder) AddConditionalStartEvent(condition *expr.Compiled) int32 {
+	d := ConditionalStartDetail{Condition: condition}
+	d.Members, d.ReadsAll = expr.MemberReads(condition.Source(), EnvironmentNamespace)
+	for _, name := range condition.Inputs() {
+		if name != EnvironmentNamespace {
+			d.Others = append(d.Others, name)
+		}
+	}
+	detail := int32(len(b.conditionalStarts))
+	b.conditionalStarts = append(b.conditionalStarts, d)
+	return b.addNode(TypeConditionalStartEvent, detail)
 }
 
 // markDefaultDeclaration records that node gateway — a gateway or an activity —
@@ -4195,5 +4206,6 @@ func (b *Builder) validNode(id int32) bool {
 // plain create then activates it like a none start (ADR-0035). A timer start
 // event likewise: a due timer instantiates it, and it then flows on (ADR-0051).
 func isStartEvent(t BpmnType) bool {
-	return t == TypeStartEvent || t == TypeMessageStartEvent || t == TypeTimerStartEvent || t == TypeSignalStartEvent
+	return t == TypeStartEvent || t == TypeMessageStartEvent || t == TypeTimerStartEvent || t == TypeSignalStartEvent ||
+		t == TypeConditionalStartEvent
 }

@@ -1,6 +1,6 @@
 # Registered BPMN scenario coverage (not OMG conformance)
 
-**Scope:** 37 registered features and 9 registered workflow patterns only. This report is not a BPMN 2.0.2 normative completeness or certification claim. See [normative candidate evidence](NORMATIVE_COVERAGE.md).
+**Scope:** 38 registered features and 9 registered workflow patterns only. This report is not a BPMN 2.0.2 normative completeness or certification claim. See [normative candidate evidence](NORMATIVE_COVERAGE.md).
 
 Generated from the register in `scenario.go` by `go test ./conformance -update`. Do not edit by hand.
 
@@ -25,6 +25,7 @@ Generated from the register in `scenario.go` by `go test ./conformance -update`.
 | Parallel event-based gateway that starts the process (every message of one conversation) | — | event-gateway-parallel-start-order-first, event-gateway-parallel-start-payment-first | ✅ |
 | Ad-hoc subprocess with sequential ordering (one entry activity at a time) | — | adhoc-sequential-condition, adhoc-sequential-every-entry | ✅ |
 | Message start event | — | message-start | ✅ |
+| Conditional start event at the process level (environment values) | — | conditional-start, conditional-start-latched | ✅ |
 | Timer start event | — | timer-start | ✅ |
 | Job failure raises an incident; resolve resumes it | — | incident | ✅ |
 | Interrupting boundary error event | — | boundary-error | ✅ |

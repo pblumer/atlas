@@ -13,6 +13,23 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **A process starts when a state of its environment becomes true.** A conditional start event at the
+  level of a process (clause 10.5.2, Table 10.84) now deploys and runs. Its condition reads
+  *environment values*: named values the installation holds about its environment — a stock
+  level, a temperature — which an external system sets with
+  `PUT /api/v1/environment/values/{name}` or the MCP tool `atlas_set_environment_value`, and
+  an operator under **Admin → Engine**. The condition reads them as `environment.NAME` and
+  nothing else, because before the instance exists there are no variables; a condition that
+  reads anything else is refused at deploy (`start.conditional`). Every change of a value
+  evaluates the conditions in the batch of the change, and one that has become true starts
+  an instance there, seeded with the values it read in the variable `environment`. It starts
+  again only after the condition was false in between, across restarts and new versions. A
+  deploy starts nothing; a deactivated definition starts nothing and does not start the
+  episode it slept through when reactivated. The Console lists the values, who set them, and
+  each conditional start with whether its condition is met and the last instance it started;
+  the Modeler edits the condition and completes the names under `environment.`; the handbook
+  has a recipe. A value that is reported again unchanged writes nothing
+  (ADR-draft-environment-values-conditional-start).
 - **The Console can be shown in ready-made looks.** An administrator chooses one of six
   looks — Ocean, Forest, Sunset, Berry, Swiss, Capacity — in Console → Organization →
   Appearance, for everyone on the instance. A look is a whole palette with a light and a

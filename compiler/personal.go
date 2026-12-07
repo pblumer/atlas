@@ -46,6 +46,7 @@ var engineEvaluatedExpressions = map[string]bool{
 	"boundaryEventDets.Schedule.Expr":        true,
 	"businessRuleTasks.InputMappings.Source": true,
 	"conditionals.Condition":                 true,
+	"conditionalStarts.Condition":            true,
 	"complexGateways.Activation":             true,
 	"dataInAssocs.Value":                     true,
 	"dataOutAssocs.Writes.Value":             true,
@@ -277,6 +278,7 @@ var expressionKindByPath = map[string]string{
 	"boundaryEventDets.Schedule.Expr":        "boundary timer schedule",
 	"businessRuleTasks.InputMappings.Source": "decision input mapping",
 	"conditionals.Condition":                 "conditional event condition",
+	"conditionalStarts.Condition":            "conditional start condition",
 	"complexGateways.Activation":             "complex gateway activation condition",
 	"dataInAssocs.Value":                     "data input association",
 	"dataOutAssocs.Writes.Value":             "data output association",
@@ -541,6 +543,9 @@ func (p *CompiledProcess) expressionSites() []expressionSite {
 	}
 	for i := range p.conditionals {
 		add("conditionals.Condition", p.conditionals[i].Condition)
+	}
+	for i := range p.conditionalStarts {
+		add("conditionalStarts.Condition", p.conditionalStarts[i].Condition)
 	}
 	for i := range p.complexGateways {
 		add("complexGateways.Activation", p.complexGateways[i].Activation)

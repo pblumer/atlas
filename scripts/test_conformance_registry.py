@@ -37,10 +37,10 @@ class ConformanceRegistryTests(unittest.TestCase):
         altered["requirements"][1]["id"] = altered["requirements"][0]["id"]
         self.assert_invalid(altered, "duplicate requirement")
 
-    def test_known_unsupported_cannot_become_implemented(self):
+    def test_a_conditional_start_cannot_become_implemented(self):
         altered = deepcopy(self.data)
         next(x for x in altered["requirements"] if x["id"] == "EVT-05")["implementation"] = "implemented"
-        self.assert_invalid(altered, "known gap")
+        self.assert_invalid(altered, "process-level conditional start")
 
     def test_a_sequential_ad_hoc_cannot_become_implemented(self):
         altered = deepcopy(self.data)

@@ -1,0 +1,21 @@
+{
+  "name": "conditional-start",
+  "model": "conditional-start.bpmn",
+  "features": [
+    "conditional-start"
+  ],
+  "start": {
+    "kind": "environment",
+    "name": "stock",
+    "values": [
+      50,
+      12
+    ]
+  },
+  "driver": [
+    {
+      "action": "complete",
+      "element": "reorder"
+    }
+  ]
+}

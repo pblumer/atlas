@@ -1,0 +1,17 @@
+{
+  "completed": true,
+  "activities": [
+    "end",
+    "low",
+    "reorder"
+  ],
+  "path": [
+    "low",
+    "reorder",
+    "end"
+  ],
+  "variables": {
+    "environment": "{\"stock\":12}"
+  },
+  "dataObjects": []
+}

@@ -111,7 +111,7 @@ func TestCON2UnsupportedVariantsHaveExactDiagnostics(t *testing.T) {
 		}
 		return bytes.Replace(eventXML, old, updated, 1)
 	}
-	conditionalXML := []byte(`<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p" isExecutable="true"><startEvent id="s"><conditionalEventDefinition><condition>=true</condition></conditionalEventDefinition></startEvent><endEvent id="end"/><sequenceFlow id="f" sourceRef="s" targetRef="end"/></process></definitions>`)
+	conditionalXML := []byte(`<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p" isExecutable="true"><startEvent id="s"><conditionalEventDefinition><condition>=stock &lt; 20</condition></conditionalEventDefinition></startEvent><endEvent id="end"/><sequenceFlow id="f" sourceRef="s" targetRef="end"/></process></definitions>`)
 	cases := []struct {
 		name, rule, element string
 		xml                 []byte
