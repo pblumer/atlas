@@ -110,8 +110,13 @@ func TestSetThemeRejectsBadBodies(t *testing.T) {
 	}{
 		{"unreadable body", errReader{}},
 		{"malformed JSON", strings.NewReader("{ not json")},
-		{"empty accent", strings.NewReader(`{"accent":""}`)},
+		// An empty accent used to be here. Since looks it is how the brand colour is
+		// cleared while the look stays (TestThemeLookRoundTrip); a body that names
+		// neither field is what is refused in its place.
+		{"neither field", strings.NewReader(`{}`)},
 		{"non-colour accent", strings.NewReader(`{"accent":"periwinkle"}`)},
+		{"unknown look", strings.NewReader(`{"look":"neon"}`)},
+		{"a look beside a non-colour accent", strings.NewReader(`{"look":"ocean","accent":"periwinkle"}`)},
 	} {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodPut, "/api/v1/settings/theme", tc.body)
