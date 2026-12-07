@@ -54,7 +54,7 @@ This table identifies **review surfaces**, not assertion-by-assertion proof. Eve
 | §10.4 | DATA-01–09 | `conformance/models/data-object.bpmn`, ADR-0058/59/60 | I/O specifications, data-store operations, item types and mapping |
 | §10.5.1–10.5.7 | EVT-01–44 | `compiler/conditional_test.go`, `engine/conditional_test.go` | Legal event-definition/position matrix, multiple and parallel-multiple, repeating noninterrupting |
 | §10.6.2–10.6.4 | FLOW-03–06 | `conformance/scenario.go`, ADR-0033 | Structured versus cyclic/unstructured synchronizing merges |
-| §10.6.5 | FLOW-10 | `compiler/parse_test.go:TestParseUnsupportedElementMessage` | **Complex Gateway rejected** |
+| §10.6.5 | FLOW-10 | `compiler/parse_test.go:TestParseUnsupportedElementMessage` (at the baseline commit; removed by ADR-0551 part 2, which made the Complex Gateway executable; current evidence `conformance/normative_complex_test.go`) | **Complex Gateway rejected** (at the baseline) |
 | §10.6.6 | FLOW-07–09 | `compiler/eventgateway_instantiate_test.go` | **Parallel and instantiating variants rejected** |
 | §10.7 | ACT-20, EVT-18/28/39/40 | `conformance/models/compensation.bpmn` | Ordering and scope errors/compensation interplay |
 | §10.8 | COLL-04 | ADR-0121 | Nested lanes; role/assignment is distinct |
@@ -80,7 +80,7 @@ This table identifies **review surfaces**, not assertion-by-assertion proof. Eve
 | Construct / position | Status in checked code | Direct evidence | Missing central/standard proof |
 | --- | --- | --- | --- |
 | XOR/AND/structured OR gateways | Implemented subset; cyclic OR remains limited | S `exclusive-gateway`, `parallel-independent`, `inclusive-gateway`; D ADR-0033 | Cyclic/unstructured joins, repeated tokens |
-| Complex Gateway | **Unsupported** | C `compiler/parse_test.go:TestParseUnsupportedElementMessage`; `compiler/scope_compile.go` | Explicit negative; valid BPMN not supported |
+| Complex Gateway | **Unsupported** at the baseline; executable since ADR-0551 (register row FLOW-10) | C `compiler/parse_test.go:TestParseUnsupportedElementMessage` (removed by ADR-0551 part 2); now `conformance/normative_complex_test.go`; `compiler/scope_compile.go` | Explicit negative at the baseline; valid BPMN not supported then |
 | Event gateway exclusive race | Implemented subset | S `event-gateway-message`, `event-gateway-timer` | Cross-trigger races and losing waits restart |
 | Event gateway Parallel / instantiate=true | **Unsupported variants** | C `compiler/eventgateway_instantiate_test.go:TestParseRefusesAnEventGatewayAtlasDoesNotRun`, `TestReloadKeepsAnEventGatewayAtlasDoesNotRun` | Each variant tracked separately |
 | Root conditional start | **Partial** (since 2026-12-06) | C `compiler/conditional_test.go:TestParseCompilesAConditionalStartOverEnvironmentValues`, `TestParseRefusesAConditionalStartThatReadsInstanceData`; E `engine/environment_test.go`; S `conditional-start`, `conditional-start-latched` | Reads environment values only (ADR-0582); unlike event subprocess conditional start |

@@ -24,12 +24,12 @@ Each authoritative machine-readable row needs `id`, normative `specClause`, `con
 | FLOW-08 | Parallel event-based gateway | N | `compiler/validation.go` |
 | FLOW-09 | Instantiating event-based gateway | N | `compiler/eventgateway_instantiate_test.go` |
 | FLOW-10 | Complex Gateway | N | `compiler/scope_compile.go` |
-| FLOW-11 | Multiple incoming/outgoing flows without gateways | ? | inspect normative token semantics |
-| FLOW-12 | Unstructured cycles and process completion | ? | add divergent token/recovery tests |
-| FLOW-13 | Gateway default-flow and no-match failure | ? | explicit variant oracles |
+| FLOW-11 | Multiple incoming/outgoing flows without gateways | P | `TestCON2UncontrolledFlowWithoutGateways`, ADR-0574; startQuantity/completionQuantity not read |
+| FLOW-12 | Unstructured cycles and process completion | I | `TestCON2UnstructuredCycleRunsUntilItsConditionSendsTheTokenOut` (two entry points); execution budget ADR-0272 |
+| FLOW-13 | Gateway default-flow and no-match failure | I | `exclusive-gateway`; CON2 default and no-route oracles; incident instead of exception (DEV-02) |
 | FLOW-14 | Model validation: reachability/scope/refs | I | `compiler/validation.go`; diagnostic matrix incomplete |
-| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | ? | OMG §13.3.1; distinct from AND/OR gateways; review `engine/behavior.go` |
-| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | ? | OMG §13.2; live and crash/replay proof outstanding |
+| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | I | `TestCON2UncontrolledFlowWithoutGateways`; mixed flows since ADR-0574 |
+| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | I | `conformance/normative_flow_test.go` (waiting branch, running event-subprocess handler; runner replays); MI and boundary under their own rows |
 
 ## Task and activity families
 

@@ -10,8 +10,8 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 
 ## Provisional inventory
 
-- Candidate requirements: **105**; implementation provisionally **46** implemented, **24** partial, **0** unsupported, **35** unknown.
-- Evidence levels: **45** scenario samples, **22** package tests, **38** unverified.
+- Candidate requirements: **105**; implementation provisionally **50** implemented, **25** partial, **0** unsupported, **30** unknown.
+- Evidence levels: **46** scenario samples, **23** package tests, **36** unverified.
 - Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row's classification, limitations and evidence as stated; it is not a pass and does not approve the denominator.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
@@ -43,12 +43,12 @@ of any row: rows stay `provisional` until a listed reviewer reads them against t
 | FLOW-08 | Parallel event-based gateway | 13.4 | process-execution | required | partial | sample-tested | provisional |
 | FLOW-09 | Instantiating event-based gateway | 13.4 | process-execution | required | partial | sample-tested | provisional |
 | FLOW-10 | Complex Gateway | 13.4 | process-execution | required | partial | package-tested | provisional |
-| FLOW-11 | Multiple incoming/outgoing flows without gateways | 13.3.1 | process-execution | required | unknown | package-tested | provisional |
-| FLOW-12 | Unstructured cycles and process completion | 13.2 | process-execution | required | unknown | unverified | provisional |
-| FLOW-13 | Gateway default-flow and no-match failure | 13.4 | process-execution | required | unknown | package-tested | provisional |
+| FLOW-11 | Multiple incoming/outgoing flows without gateways | 13.3.1 | process-execution | required | partial | package-tested | provisional |
+| FLOW-12 | Unstructured cycles and process completion | 13.2 | process-execution | required | implemented | package-tested | provisional |
+| FLOW-13 | Gateway default-flow and no-match failure | 13.4 | process-execution | required | implemented | sample-tested | provisional |
 | FLOW-14 | Model validation: reachability/scope/refs | 13.4 | process-execution | required | implemented | package-tested | provisional |
-| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 13.3.1 | process-execution | required | unknown | package-tested | provisional |
-| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | 13.2 | process-execution | required | unknown | unverified | provisional |
+| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 13.3.1 | process-execution | required | implemented | package-tested | provisional |
+| FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | 13.2 | process-execution | required | implemented | package-tested | provisional |
 | ACT-01 | Generic task and manual task | 13.3 | process-execution | non-operational | implemented | package-tested | provisional |
 | ACT-02 | User Task; start, park, complete | 13.3 | process-execution | required | implemented | sample-tested | provisional |
 | ACT-03 | Service Task; worker job completion | 13.3 | process-execution | required | implemented | sample-tested | provisional |
