@@ -12,7 +12,7 @@ import (
 )
 
 // Repeatable non-interrupting conditional events
-// (ADR-draft-repeatable-conditional-events): a non-interrupting conditional boundary event
+// (ADR-0583): a non-interrupting conditional boundary event
 // or event subprocess stays armed after it fires and fires again each time its condition
 // becomes true once more — never while it merely stays true.
 

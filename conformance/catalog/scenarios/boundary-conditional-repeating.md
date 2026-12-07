@@ -1,6 +1,6 @@
 # boundary-conditional-repeating
 
-Conformance micro-fixture: a non-interrupting conditional boundary that fires once each time its condition becomes true (ADR-draft-repeatable-conditional-events).
+Conformance micro-fixture: a non-interrupting conditional boundary that fires once each time its condition becomes true (ADR-0583).
 
 Start -&gt; userTask "store" -&gt; End "done", with a non-interrupting conditional boundary "too_warm" (temperature &gt; 8) on "store" routing to End "alarmed". The boundary stays armed while "store" runs. Driver: temperature 9 (becomes true: fires), 10 (stays true: no fire), 6 (false: the latch clears), 12 (true again: fires a second time), then the task completes. The path shows "alarmed" twice; a boundary that fires once per arm shows it once, one that fires on every write while true shows it three times.
 

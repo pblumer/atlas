@@ -867,7 +867,7 @@ Making processes wait, react, and time out.
   identically (I6); a process with no conditional pays nothing on a variable write. Interrupting forms
   and the intermediate catch fire once; non-interrupting forms stay armed and fire once each time their
   condition becomes true after it was false in between, with a latch on the armed element instance
-  ([ADR-draft-repeatable-conditional-events](docs/adr/draft-repeatable-conditional-events.md), 2026-12-07). Recovery-tested; authored in the Modeler (a
+  ([ADR-0583](docs/adr/0583-repeatable-conditional-events.md), 2026-12-07). Recovery-tested; authored in the Modeler (a
   FEEL condition field on the catch/boundary/event-subprocess start). The last unimplemented BPMN
   intermediate-event trigger, and the first that reacts to variable state.
 - ✅ **Ad-hoc subprocesses** ([ADR-0138](docs/adr/0138-adhoc-subprocesses.md)): the last major
@@ -1121,7 +1121,7 @@ Making processes wait, react, and time out.
   🔲 LCV4, composing one step by step in the Modeler.
 
 **Still open in this milestone:**
-- ✅ **Repeatable non-interrupting conditional events** ([ADR-draft-repeatable-conditional-events](docs/adr/draft-repeatable-conditional-events.md)):
+- ✅ **Repeatable non-interrupting conditional events** ([ADR-0583](docs/adr/0583-repeatable-conditional-events.md)):
   a non-interrupting conditional boundary or event subprocess fires once per false→true of its
   condition while its host or scope runs; a latch on the armed element instance carries what the
   condition was across a restart.

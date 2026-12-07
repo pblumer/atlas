@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Conformance micro-fixture: a non-interrupting conditional boundary that fires once
-  each time its condition becomes true (ADR-draft-repeatable-conditional-events).
+  each time its condition becomes true (ADR-0583).
 
   Start -> userTask "store" -> End "done", with a non-interrupting conditional
   boundary "too_warm" (temperature > 8) on "store" routing to End "alarmed". The

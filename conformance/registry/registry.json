@@ -1348,7 +1348,7 @@
       "scenarioIds": [
         "boundary-conditional-repeating"
       ],
-      "limitations": "Interrupting: the first write of an instance variable that makes the condition true interrupts the host and takes the boundary's flow (ADR-0137). Non-interrupting: the boundary stays armed while its host runs and fires once each time its condition becomes true, after it was false in between; a latch on the armed element instance (`ConditionMet`, written as a `ConditionLatched` event) records what the condition was when last evaluated, so a restart neither fires twice nor misses the next false→true (ADR-draft-repeatable-conditional-events). The false-then-true rule is stated by the standard for the top-level conditional start (Table 10.84) and applied here by analogy. A condition is evaluated when the host is armed and on every write of an instance variable, never on a clock tick: a condition that reads `now()` fires at the next write after it became true.",
+      "limitations": "Interrupting: the first write of an instance variable that makes the condition true interrupts the host and takes the boundary's flow (ADR-0137). Non-interrupting: the boundary stays armed while its host runs and fires once each time its condition becomes true, after it was false in between; a latch on the armed element instance (`ConditionMet`, written as a `ConditionLatched` event) records what the condition was when last evaluated, so a restart neither fires twice nor misses the next false→true (ADR-0583). The false-then-true rule is stated by the standard for the top-level conditional start (Table 10.84) and applied here by analogy. A condition is evaluated when the host is armed and on every write of an instance variable, never on a clock tick: a condition that reads `now()` fires at the next write after it became true.",
       "reviewState": "provisional"
     },
     {
@@ -1448,7 +1448,7 @@
       "scenarioIds": [
         "event-subprocess-conditional-repeating"
       ],
-      "limitations": "The non-interrupting conditional start of an event subprocess stays armed while its scope runs and starts one handler run each time its condition becomes true, after it was false in between, with the same latch as the boundary (ADR-draft-repeatable-conditional-events); runs may overlap (ADR-0508). The false-then-true rule is stated by the standard for the top-level conditional start (Table 10.84) and applied here by analogy. A condition is evaluated when the scope is armed and on every write of an instance variable, never on a clock tick: a condition that reads `now()` fires at the next write after it became true.",
+      "limitations": "The non-interrupting conditional start of an event subprocess stays armed while its scope runs and starts one handler run each time its condition becomes true, after it was false in between, with the same latch as the boundary (ADR-0583); runs may overlap (ADR-0508). The false-then-true rule is stated by the standard for the top-level conditional start (Table 10.84) and applied here by analogy. A condition is evaluated when the scope is armed and on every write of an instance variable, never on a clock tick: a condition that reads `now()` fires at the next write after it became true.",
       "reviewState": "provisional"
     },
     {

@@ -54,7 +54,7 @@ type ElementInstanceValue struct {
 	// ConditionMet is the latch of an armed non-interrupting conditional boundary event or
 	// event-subprocess trigger: 1 while its condition was true when last evaluated, 0
 	// otherwise. It fires again only after its condition was false in between
-	// (ADR-draft-repeatable-conditional-events). Written by IntentConditionLatched.
+	// (ADR-0583). Written by IntentConditionLatched.
 	// Encoded only when set, so every other element instance's record is the size it
 	// was; a record without it decodes to 0.
 	ConditionMet uint8

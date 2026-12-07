@@ -190,7 +190,7 @@ func applyToState(tx *stateTx, h model.RecordHeader, v *inflightValue) error {
 			// An armed non-interrupting conditional recorded what its condition was:
 			// the value carries the latch, nothing else about the element changes, and
 			// it is neither a visit nor a step
-			// (ADR-draft-repeatable-conditional-events).
+			// (ADR-0583).
 			return tx.PutElementInstance(h.Key, &v.element)
 		case model.IntentCompleted, model.IntentTerminated:
 			// Completion and termination are distinct token facts, not one "left the

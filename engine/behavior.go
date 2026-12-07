@@ -4994,7 +4994,7 @@ func (boundaryEventBehavior) OnCompleting(c *ProcessingContext, key uint64, ei *
 	// A non-interrupting conditional boundary stays armed the same way: it opens nothing,
 	// and its latch (ConditionMet, set by the re-check that fired it) keeps it from firing
 	// again until its condition was false in between
-	// (ADR-draft-repeatable-conditional-events).
+	// (ADR-0583).
 	if !d.Interrupting && d.Kind == compiler.BoundaryConditional {
 		takeOutgoingFlows(c, ei)
 		return
@@ -5242,7 +5242,7 @@ func (eventSubProcessStartBehavior) OnCompleting(c *ProcessingContext, key uint6
 	// non-interrupting conditional boundary does, and its latch (ConditionMet) keeps it
 	// from firing again until its condition was false in between. Completing it and
 	// arming a fresh one would lose the latch, and the fresh one would fire at once while
-	// the condition still holds (ADR-draft-repeatable-conditional-events).
+	// the condition still holds (ADR-0583).
 	if !d.Interrupting && d.Kind == compiler.BoundaryConditional {
 		activateEventSubHandler(c, ei, parentScope)
 		return

@@ -1,6 +1,6 @@
 # event-subprocess-conditional-repeating
 
-Conformance micro-fixture: a non-interrupting conditional event subprocess that runs once each time its condition becomes true (ADR-draft-repeatable-conditional-events).
+Conformance micro-fixture: a non-interrupting conditional event subprocess that runs once each time its condition becomes true (ADR-0583).
 
 Start -&gt; userTask "monitor" -&gt; End "done", with an event subprocess "alarm" whose non-interrupting conditional start "too_warm" (temperature &gt; 8) leads to End "alarmed". The trigger stays armed while the process runs. Driver: temperature 9 (becomes true: a run), 10 (stays true: no run), 6 (false: the latch clears), 12 (true again: a second run), then the main work completes. The path shows two runs of the event subprocess.
 
