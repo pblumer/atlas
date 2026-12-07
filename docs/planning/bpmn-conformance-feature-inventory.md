@@ -47,7 +47,7 @@ Each authoritative machine-readable row needs `id`, normative `specClause`, `con
 | ACT-10 | Transaction: normal commit, cancel, compensation | P | `transaction-cancel` narrow variant |
 | ACT-11 | Ad-hoc Subprocess, parallel ordering | I | `compiler/adhoc_test.go` |
 | ACT-12 | Ad-hoc Subprocess, sequential ordering | N | `compiler/adhoc_test.go` |
-| ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | ? | ADR-0138; add variant tests |
+| ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | I | `engine/adhoc_completion_once_test.go`, `engine/adhoc_test.go`; completes once and starts no inner successor (ADR-0138, amendment of 2026-12-07) |
 | ACT-14 | Call Activity, binding, child error/termination | P | `call-activity`; edge cases not in suite |
 | ACT-15 | Standard loop: before/after/max/zero repeats | P | `standard-loop` covers one variant |
 | ACT-16 | Parallel Multi-Instance; cardinality/empty input | P | `multi-instance` narrow variant |

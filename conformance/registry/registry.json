@@ -671,15 +671,27 @@
       "conformanceClass": "process-execution",
       "clause": "13.3",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "implemented",
+      "verification": "package-tested",
       "sourceRefs": [
+        "compiler/parse.go",
         "compiler/scope_compile.go",
+        "engine/adhoc.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "compiler/adhoc_test.go:TestParseAdHocCompletionConditionAndCancel",
+        "engine/adhoc_test.go:TestAdHocCompletionConditionCancelsRemaining",
+        "engine/adhoc_test.go:TestAdHocCompletionConditionFalseKeepsRunning",
+        "engine/adhoc_test.go:TestAdHocCompletionConditionWithoutCancel",
+        "engine/adhoc_completion_once_test.go:TestAdHocConditionTrueOnItsOnlyActivityCompletesOnce",
+        "engine/adhoc_completion_once_test.go:TestAdHocConditionTrueOnTheLastOfTwoCompletesOnce",
+        "engine/adhoc_completion_once_test.go:TestAdHocConditionTrueStartsNoInnerSuccessor",
+        "engine/adhoc_completion_once_test.go:TestAdHocConditionTrueWithoutCancelStartsNoInnerSuccessor",
+        "engine/adhoc_completion_once_test.go:TestAdHocConditionTrueOnItsOnlyActivityWithSuccessorCompletesOnce"
+      ],
       "scenarioIds": [],
-      "limitations": "ADR-0138; add variant tests",
+      "limitations": "The completion condition is evaluated after each completion of an inner activity (clause 13.3.5); a condition that errors counts as false. When it holds, no further inner activity starts (a completed activity's inner successor is dropped), running activities are cancelled unless cancelRemainingInstances is false (Table 10.22), and the container completes once (ADR-0138, amendment of 2026-12-07). Open: with cancelRemainingInstances false, a later completion that makes the condition false again lets that activity's successor run; whether the first true should latch is not decided. No conformance scenario yet.",
       "reviewState": "provisional"
     },
     {

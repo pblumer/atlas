@@ -32,7 +32,7 @@ Each class is its own denominator. Rows outside `process-execution` and `process
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `bpel-execution` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
 | `choreography-modeling` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
-| `process-execution` | 91 | 52 | 25 | 5 | 9 | 47 | 26 | 18 |
+| `process-execution` | 91 | 53 | 25 | 5 | 8 | 47 | 27 | 17 |
 | `process-import` | 8 | 3 | 2 | 0 | 3 | 0 | 0 | 8 |
 | `process-modeling` | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 4 |
 
@@ -43,7 +43,7 @@ The axes are separate; a row can sit on several. None of them is a specification
 | Evidence | Rows |
 | --- | --- |
 | Registered scenario sample (golden trace and replay projection) | 47 |
-| At least one linked test function (package or CON2/CON3 oracle) | 46 |
+| At least one linked test function (package or CON2/CON3 oracle) | 47 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 9 |
 | Row reviewed against the specification by a listed reviewer | 0 |
@@ -112,13 +112,12 @@ Code exists; no test in this repository shows the variant running. Not a pass.
 | COLL-02 | Black-box participants | 9.3 | `ROADMAP.md` |
 | COLL-04 | Lane/childLaneSet and flowNodeRef | 9.3 | ADR-0121 Layer A |
 
-## Unknown (18)
+## Unknown (17)
 
 Not yet classified by source audit. Unknown is never counted as supported.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
-| ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | 13.3 | ADR-0138; add variant tests |
 | ACT-18 | MI completionCondition and ordered outputCollection | 13.3 | map existing engine tests |
 | ACT-19 | Activity I/O mappings and variable scope | 13.3 | ADR-0068; not centrally registered |
 | ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | OMG §13.3; recovery checkpoints |
