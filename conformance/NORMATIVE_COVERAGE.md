@@ -10,8 +10,8 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 
 ## Provisional inventory
 
-- Candidate requirements: **105**; implementation provisionally **56** implemented, **30** partial, **6** unsupported, **13** unknown.
-- Evidence levels: **49** scenario samples, **28** package tests, **28** unverified.
+- Candidate requirements: **105**; implementation provisionally **56** implemented, **37** partial, **6** unsupported, **6** unknown.
+- Evidence levels: **51** scenario samples, **33** package tests, **21** unverified.
 - Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row's classification, limitations and evidence as stated; it is not a pass and does not approve the denominator.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
@@ -118,26 +118,26 @@ of any row: rows stay `provisional` until a listed reviewer reads them against t
 | DATA-01 | DataObject/Reference/DataState | 10.4 | process-execution | required | implemented | sample-tested | provisional |
 | DATA-02 | Collection DataObject | 10.4 | process-execution | required | implemented | sample-tested | provisional |
 | DATA-03 | Field-level DataObject writes | 10.4 | process-execution | required | implemented | sample-tested | provisional |
-| DATA-04 | DataInput/DataOutput and Associations | 10.4 | process-execution | required | unknown | unverified | provisional |
-| DATA-05 | Assignment/transformation and item definition | 10.4 | process-execution | required | unknown | unverified | provisional |
+| DATA-04 | DataInput/DataOutput and Associations | 10.4 | process-execution | required | partial | sample-tested | provisional |
+| DATA-05 | Assignment/transformation and item definition | 10.4 | process-execution | required | partial | sample-tested | provisional |
 | DATA-06 | DataStore/DataStoreReference metadata | 10.4 | process-execution | required | partial | unverified | provisional |
 | DATA-07 | DataStore runtime reads/writes | 10.4 | process-execution | required | partial | unverified | provisional |
-| DATA-08 | Property, variables and scope propagation | 10.4 | process-execution | required | unknown | unverified | provisional |
+| DATA-08 | Property, variables and scope propagation | 10.4 | process-execution | required | partial | package-tested | provisional |
 | DATA-09 | Group, TextAnnotation, Association | 10.4 | process-modeling | out-of-scope | unknown | unverified | provisional |
 | COLL-01 | Collaboration with multiple pools/participants | 9.3 | process-import | required | implemented | unverified | provisional |
 | COLL-02 | Black-box participants | 9.3 | process-import | required | implemented | unverified | provisional |
 | COLL-03 | Message flow and runtime message relationships | 9.3 | process-import | required | partial | unverified | provisional |
 | COLL-04 | Lane/childLaneSet and flowNodeRef | 9.3 | process-import | required | implemented | unverified | provisional |
 | COLL-05 | Collaboration import, atomic multi-process deployment | 2.3.2 | process-import | required | partial | unverified | provisional |
-| COLL-06 | Resource/role and interface/operation metadata | 9.3 | process-import | required | unknown | unverified | provisional |
-| MODEL-01 | BPMN XML/XSD import and validation | 2.3.2 | process-import | required | unknown | unverified | provisional |
+| COLL-06 | Resource/role and interface/operation metadata | 9.3 | process-import | required | partial | package-tested | provisional |
+| MODEL-01 | BPMN XML/XSD import and validation | 2.3.2 | process-import | required | partial | package-tested | provisional |
 | MODEL-02 | BPMNDI/layout/visual round trip | 2.2 | process-modeling | out-of-scope | unknown | unverified | provisional |
-| MODEL-03 | XML export/foreign namespaces and extensions | 2.3.2 | process-import | required | unknown | unverified | provisional |
+| MODEL-03 | XML export/foreign namespaces and extensions | 2.3.2 | process-import | required | partial | package-tested | provisional |
 | MODEL-04 | Documentation/artifacts | 2.2 | process-modeling | out-of-scope | unknown | unverified | provisional |
 | MODEL-05 | Choreography Task/Sub-Choreography | 2.2 | choreography-modeling | out-of-scope | unknown | unverified | provisional |
 | MODEL-06 | Conversation Node/Link | 2.2 | process-modeling | out-of-scope | unknown | unverified | provisional |
 | MODEL-07 | BPEL Process Execution mapping | 2.2 | bpel-execution | out-of-scope | unknown | unverified | provisional |
-| MODEL-08 | Activity/process lifecycle and token semantics (OMG §13) | 13.1 | process-execution | required | unknown | unverified | provisional |
+| MODEL-08 | Activity/process lifecycle and token semantics (OMG §13) | 13.1 | process-execution | required | partial | package-tested | provisional |
 
 ## Reviewed rows
 
