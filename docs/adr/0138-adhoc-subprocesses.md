@@ -5,6 +5,12 @@
 - **Date:** 2026-08-18
 - **Deciders:** Atlas engine team
 
+> **Amended (2026-12-07).** The completion checkpoint of the parallel ordering completed the
+> container twice when the condition became true on the last activity running, and let the
+> completed activity's inner successor run. It now completes the container exactly once and
+> starts no further inner activity, as the sequential ordering already did; see the amendment
+> at the end of this record.
+
 > **Implementation status.** Accepted and implemented, with the **parallel** ordering (the BPMN
 > default). **Sequential ordering is refused at deploy** rather than silently run as parallel —
 > that driver is a documented follow-up. An **ad-hoc subprocess** (`<adHocSubProcess>`) is a container
@@ -240,6 +246,57 @@ checkpoint.
 - Good: no new type; reuses gateways.
 - Bad: not faithful — loses zero-or-more, any-order, and cancel-the-rest; the completion condition has
   no home; the Modeler's ad-hoc shape does not round-trip.
+
+
+## Amendment (2026-12-07): the checkpoint completes the container once and starts no inner successor
+
+Two defects in the parallel ordering's completion checkpoint were found while classifying
+register row ACT-13 ("Ad-hoc completionCondition/cancelRemainingInstances").
+
+1. **Completed twice.** When the condition became true with the completion of the *last*
+   activity still running, that completion drained the scope, and the drain funnel
+   (`completeScope`) completed the container. The checkpoint, which runs after the drain, then
+   called `completeScope` again on the now-empty scope and scheduled a second `Completing`.
+   The container's outgoing flow was taken twice: two tokens reached the next element. The
+   decision above assumed the drain at that point "was a no-op (its siblings were still
+   active)"; that holds only while another activity is running.
+2. **Further inner activity executed.** When the activity whose completion made the
+   condition true had an outgoing sequence flow inside the container, its successor was
+   activated and ran, and the container completed only after it. Clause 13.3.5 says: "If
+   true, the Ad-Hoc Sub-Process completes without executing further inner Activities." With
+   `cancelRemainingInstances="true"` and the successor as the only thing left, the checkpoint
+   waited for it; with `"false"` it was left to the drain as well.
+
+What the checkpoint does now, for the parallel ordering, when the condition holds:
+
+- If the scope drained with this completion (no active child, no token on its way in), the
+  drain funnel has already completed the container. The checkpoint does nothing.
+- A token on its way into the scope over a sequence flow is the completed activity's inner
+  successor. Its activation, still in the queue, is dropped (`dropFlowsInto`, the mechanism
+  the sequential ordering and ADR-0578 use). This happens whatever
+  `cancelRemainingInstances` says: by Table 10.22 that attribute decides "whether running
+  instances are canceled", not whether new ones start.
+- `cancelRemainingInstances="true"`: the running activities are terminated with their jobs,
+  the container's event-subprocess triggers are disarmed, and the container is driven to
+  `Completing` once.
+- `cancelRemainingInstances="false"`: if activities are still running, they finish, and the
+  last of them drains the scope, which completes the container. If none is running, the
+  container completes at once.
+
+This is the sequential branch's shape (ADR-0578) applied to the parallel ordering. No record
+format changes and no new event is written: the checkpoint is still a live-only command-path
+read, and what it decides is persisted as the `Terminated` and `Completing` chain as before
+(I6). The dropped activation is removed from the persisted continuation queue (ADR-0271), so a
+restart after the batch does not revive it.
+
+Tests: `engine/adhoc_completion_once_test.go`. The five tests fail on the previous engine
+(two tokens after the container, or the successor visited) and pass now.
+
+Open question for the owner: with `cancelRemainingInstances="false"` the condition is
+evaluated again at every later completion, as clause 13.3.5 says ("After each completion of
+an inner Activity"). If a later completion makes it false again, that activity's successor
+runs. Whether "completes without executing further inner Activities" should latch the first
+true would need durable state on the container; it is not decided here.
 
 ## Links
 

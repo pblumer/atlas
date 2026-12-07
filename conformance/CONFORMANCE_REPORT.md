@@ -32,7 +32,7 @@ Each class is its own denominator. Rows outside `process-execution` and `process
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `bpel-execution` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
 | `choreography-modeling` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
-| `process-execution` | 91 | 43 | 22 | 0 | 26 | 45 | 22 | 24 |
+| `process-execution` | 91 | 44 | 22 | 0 | 25 | 45 | 23 | 23 |
 | `process-import` | 8 | 3 | 2 | 0 | 3 | 0 | 0 | 8 |
 | `process-modeling` | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 4 |
 
@@ -43,7 +43,7 @@ The axes are separate; a row can sit on several. None of them is a specification
 | Evidence | Rows |
 | --- | --- |
 | Registered scenario sample (golden trace and replay projection) | 45 |
-| At least one linked test function (package or CON2/CON3 oracle) | 39 |
+| At least one linked test function (package or CON2/CON3 oracle) | 40 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 8 |
 | Row reviewed against the specification by a listed reviewer | 0 |
@@ -103,7 +103,7 @@ Code exists; no test in this repository shows the variant running. Not a pass.
 | COLL-02 | Black-box participants | 9.3 | `ROADMAP.md` |
 | COLL-04 | Lane/childLaneSet and flowNodeRef | 9.3 | ADR-0121 Layer A |
 
-## Unknown (35)
+## Unknown (34)
 
 Not yet classified by source audit. Unknown is never counted as supported.
 
@@ -114,7 +114,6 @@ Not yet classified by source audit. Unknown is never counted as supported.
 | FLOW-13 | Gateway default-flow and no-match failure | 13.4 | CON2 oracle covers exclusive gateway default flow and the no-route incident (ADR-0273); since 2026-12-04 CON2 oracles cover the inclusive gateway's default flow and its no-route incident as well. Implementation status left for reviewer. |
 | FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 13.3.1 | CON2 oracle: activity with two incoming flows and no gateway runs once per token, no synchronization. Since 2026-12-04 (ADR-0574) the mix of flows with and without a condition leaving an activity is a parallel split beside an inclusive one, as clause 13.3.1 says (engine tests; survey cases `activity-mixed-true`, `activity-mixed-false`); before that the condition was not read. Implementation status left for reviewer. |
 | FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | 13.2 | OMG §13.2; live and crash/replay proof outstanding |
-| ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | 13.3 | ADR-0138; add variant tests |
 | ACT-18 | MI completionCondition and ordered outputCollection | 13.3 | map existing engine tests |
 | ACT-19 | Activity I/O mappings and variable scope | 13.3 | ADR-0068; not centrally registered |
 | ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | OMG §13.3; recovery checkpoints |
