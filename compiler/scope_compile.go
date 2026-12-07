@@ -112,6 +112,14 @@ func registerScope(
 	resolveEscalation func(ownerId, escalationRef string) (string, error),
 	c *xmlFlowContent,
 ) error {
+	// An event-based gateway that starts the process (instantiate="true", no incoming
+	// flow, at the process root) makes each catch event it leads to an entry point: the
+	// event that occurs creates the instance, and nothing waits for the others. That is
+	// what several alternative start events do, so the targets are registered as the
+	// start events of their kind further down (ADR-0576). Of the Parallel kind it makes
+	// them the messages of one conversation, all of which the instance waits for
+	// (ADR-0577).
+	startGateways, startTargets, parallelStart := startGatewayTargets(b, c)
 	for _, s := range c.StartEvents {
 		if s.Message != nil {
 			name, keyExpr, err := resolveMessage(s.Id, s.Message.MessageRef)
@@ -487,11 +495,23 @@ func registerScope(
 		// as, and is marked so stage 5 refuses it at deploy (RuleEventGatewayKind).
 		instantiate := strings.EqualFold(strings.TrimSpace(g.Instantiate), "true")
 		parallel := strings.EqualFold(strings.TrimSpace(g.EventGatewayType), "Parallel")
-		if instantiate || parallel {
+		switch {
+		case startGateways[g.Id]:
+			b.markStartGateway(id, parallel)
+		case instantiate || parallel:
 			b.markEventGatewayKind(id, instantiate, parallel)
 		}
 	}
 	for _, ev := range c.IntermediateCatchEvents {
+		if gw, ok := startTargets[ev.Id]; ok {
+			registered, err := registerStartGatewayTarget(b, reg, resolveMessage, resolveSignal, gw, parallelStart, &ev)
+			if err != nil {
+				return err
+			}
+			if registered {
+				continue
+			}
+		}
 		switch {
 		case ev.Timer != nil:
 			schedule, err := parseTimerSchedule(b.gate(), ev.Timer)
@@ -678,18 +698,11 @@ func registerScope(
 	// condition and its ordering / cancel-remaining flags, then recurse into its flow content.
 	for i := range c.AdHocSubProcesses {
 		ah := &c.AdHocSubProcesses[i]
-		// Sequential ordering runs one contained activity at a time. The engine implements
-		// the parallel form (ADR-0138); rather than silently running a Sequential ad-hoc as
-		// parallel — which would run every activity at once, not what the model says — it is
-		// refused at deploy until the sequential driver lands.
-		if ah.Ordering == "Sequential" {
-			return elementErrorf(ah.Id, "compiler: ad-hoc subprocess %q uses ordering=\"Sequential\", which atlas can't execute yet "+
-				"(only the default parallel ordering, where every entry activity is activated at once, is supported)", ah.Id)
-		}
 		d := AdHocDetail{
 			// BPMN defaults: cancel the remaining activities when the completion condition
 			// holds, and run the entry activities in parallel.
 			CancelRemaining:  ah.CancelRemainingInstances != "false",
+			Sequential:       ah.Ordering == "Sequential",
 			AgentWorker:      -1,
 			AgentModel:       -1,
 			ResultCollection: -1,
@@ -704,6 +717,14 @@ func registerScope(
 				return elementErrorf(ah.Id, "compiler: agent-driven ad-hoc subprocess %q names no connector "+
 					"(<atlas:agentConnector connector=\"…\"> must name a configured agent Worker; "+
 					"its credential is resolved from the vault, never carried in the model)", ah.Id)
+			}
+			if ah.Ordering == "Sequential" {
+				// Which activity runs is the model's choice, round by round, and a
+				// round may ask for several. An order of entry has nothing to order
+				// there (ADR-0578).
+				return elementErrorf(ah.Id, "compiler: agent-driven ad-hoc subprocess %q sets ordering=\"Sequential\", "+
+					"which an agent-driven container can't honour — its agent picks the activities of a round, "+
+					"and a round may run several at once", ah.Id)
 			}
 			if ah.CancelRemainingInstances == "false" {
 				// The round boundary is the scope drain: "let the rest finish" has no
@@ -955,6 +976,117 @@ func registerScope(
 	return nil
 }
 
+// startGatewayTargets finds the event-based gateway of one scope that starts the
+// process and the elements its outgoing flows lead to. A gateway starts the process
+// when it is marked instantiate="true", sits at the process root and no sequence flow
+// leads to it — the form BPMN gives an instantiating gateway (clause 10.6.6). One that
+// is marked and misses any of these stays the in-instance choice it has always compiled
+// to and is refused in stage 5 (RuleEventGatewayKind), so a definition stored with one
+// reloads unchanged.
+//
+// parallel reports the gateway's kind. Without eventGatewayType="Parallel" the events
+// are alternatives: the one that occurs creates the instance and nothing waits for the
+// others (ADR-0576). With it every event has to occur: the first creates the instance
+// and the others are waited for inside it (ADR-0577).
+//
+// gateways is keyed by the gateway's BPMN id; targets maps a target's BPMN id to the
+// id of the gateway that leads to it.
+func startGatewayTargets(b *Builder, c *xmlFlowContent) (gateways map[string]bool, targets map[string]string, parallel bool) {
+	if b.CurrentScope() != -1 {
+		return nil, nil, false
+	}
+	for _, g := range c.EventBasedGateways {
+		if !strings.EqualFold(strings.TrimSpace(g.Instantiate), "true") {
+			continue
+		}
+		if gateways == nil {
+			gateways = map[string]bool{}
+		}
+		gateways[g.Id] = true
+	}
+	if gateways == nil {
+		return nil, nil, false
+	}
+	for _, f := range c.Flows {
+		delete(gateways, f.TargetRef)
+	}
+	// BPMN lets several such gateways start one process only as groups that wait for
+	// one event each and find the instance by correlation (clause 10.5.6). Running them
+	// as independent entry points would be a different process, so none of them is
+	// taken as a start; stage 5 says why.
+	if len(gateways) != 1 {
+		return nil, nil, false
+	}
+	for _, g := range c.EventBasedGateways {
+		if gateways[g.Id] {
+			parallel = strings.EqualFold(strings.TrimSpace(g.EventGatewayType), "Parallel")
+		}
+	}
+	targets = map[string]string{}
+	for _, f := range c.Flows {
+		if gateways[f.SourceRef] {
+			targets[f.TargetRef] = f.SourceRef
+		}
+	}
+	return gateways, targets, parallel
+}
+
+// registerStartGatewayTarget registers a message, timer or signal catch event that an
+// instantiating event-based gateway leads to as the start event of its kind, and
+// reports whether it did. Every other catch event is left to the ordinary registration
+// and refused as a target in stage 5 (RuleEventGatewayTarget).
+//
+// A timer follows the rules of a timer start event rather than those of a catch: there
+// is no instance to read variables from, so a FEEL schedule must be constant, and a
+// cycle is accepted because a start may recur.
+//
+// Behind a Parallel gateway a message is the start of one conversation: it starts an
+// instance only when none is live for its correlation key, and it is recorded as a
+// member of the group the instance waits for
+// (ADR-0577). A timer or a signal is
+// registered as it would be behind the exclusive form and refused in stage 5
+// (RuleEventGatewayTarget): clause 13.4.4 allows only messages there.
+func registerStartGatewayTarget(
+	b *Builder,
+	reg *registrar,
+	resolveMessage func(ownerId, messageRef string) (string, *expr.Compiled, error),
+	resolveSignal func(ownerId, signalRef string) (string, error),
+	gateway string,
+	parallel bool,
+	ev *xmlIntermediateCatchEvent,
+) (bool, error) {
+	switch {
+	case ev.Timer != nil:
+		schedule, err := parseTimerSchedule(b.gate(), ev.Timer)
+		if err != nil {
+			return false, elementErrorf(ev.Id, "compiler: intermediate catch event %q timer: %w", ev.Id, err)
+		}
+		if schedule.IsFeel() && len(schedule.Expr.Inputs()) > 0 {
+			return false, elementErrorf(ev.Id, "compiler: intermediate catch event %q starts the process through the event-based gateway %q, so its FEEL timer schedule must be constant (reference no variables) — there is no instance to evaluate against before the process starts (ADR-0056)", ev.Id, gateway)
+		}
+		reg.node(ev.Id, b.AddTimerStartEvent(schedule))
+	case ev.Message != nil:
+		name, keyExpr, err := resolveMessage(ev.Id, ev.Message.MessageRef)
+		if err != nil {
+			return false, err
+		}
+		id := b.AddMessageStartEvent(name, keyExpr, parallel)
+		if parallel {
+			b.markParallelStart(id)
+		}
+		reg.node(ev.Id, id)
+	case ev.Signal != nil:
+		name, err := resolveSignal(ev.Id, ev.Signal.SignalRef)
+		if err != nil {
+			return false, err
+		}
+		reg.node(ev.Id, b.AddSignalStartEvent(name))
+	default:
+		return false, nil
+	}
+	return true, nil
+}
+
 // resolveCompensation wires compensation links after every node is registered (ADR-0103).
 // A compensation boundary event is joined to its handler activity by a BPMN <association>
 // (one endpoint the boundary, the other the handler); a compensation throw/end may name a
@@ -1086,38 +1218,64 @@ func connectScope(b *Builder, ids map[string]int32, c *xmlFlowContent) error {
 	}
 	// Mark each exclusive/inclusive gateway's default flow (taken when no condition
 	// holds).
-	markDefault := func(kind, gid, def string) error {
+	markDefault := func(kind, declarer, def string) error {
 		if def == "" {
 			return nil
 		}
 		fid, ok := flowIdx[def]
 		if !ok {
-			return elementErrorf(gid, "compiler: %s gateway %q default references unknown flow %q", kind, gid, def)
+			return elementErrorf(declarer, "compiler: %s %q default references unknown flow %q", kind, declarer, def)
 		}
-		// Mark the named flow a default exactly as before, whatever its source — a
-		// stored definition must reload and route as it always has — and record who
-		// declared it, so stage 5 refuses a default that is not this gateway's own
-		// outgoing flow at deploy (ADR-0547).
-		b.SetFlowDefault(fid)
-		if gw, ok := ids[gid]; ok {
-			b.markDefaultDeclaration(gw, fid)
+		node, known := ids[declarer]
+		// Record who declared it, so stage 5 refuses a default that is not the
+		// declarer's own outgoing flow at deploy (ADR-0547).
+		if known {
+			b.markDefaultDeclaration(node, fid)
+		}
+		source := b.flows[fid].Source
+		switch {
+		case known && source == node:
+			b.SetFlowDefault(fid)
+		case b.isActivityNode(source) || (known && b.isActivityNode(node)):
+			// A default that names another node's flow is refused at deploy. On a
+			// reload it must change nothing, and here it never did: an activity did not
+			// read a default mark before it could route
+			// (ADR-0574), so a gateway naming an activity's
+			// flow had no effect, and an activity's default attribute had none at all.
+			// Marking the flow now would start to re-route a stored definition.
+		default:
+			// A gateway naming another gateway's flow made it that gateway's default
+			// and mis-routed it. A stored definition must reload and route as it always
+			// has, so the mark stays (ADR-0547).
+			b.SetFlowDefault(fid)
 		}
 		return nil
 	}
 	for _, g := range c.ExclusiveGateways {
-		if err := markDefault("exclusive", g.Id, g.Default); err != nil {
+		if err := markDefault("exclusive gateway", g.Id, g.Default); err != nil {
 			return err
 		}
 	}
 	for _, g := range c.InclusiveGateways {
-		if err := markDefault("inclusive", g.Id, g.Default); err != nil {
+		if err := markDefault("inclusive gateway", g.Id, g.Default); err != nil {
 			return err
 		}
 	}
 	for _, g := range c.ComplexGateways {
-		if err := markDefault("complex", g.Id, g.Default); err != nil {
+		if err := markDefault("complex gateway", g.Id, g.Default); err != nil {
 			return err
 		}
+	}
+	// An activity may name a default flow too (BPMN 2.0.2 clause 8.4.13): it is taken
+	// when the activity completes and no other of its flows is.
+	var derr error
+	activityDefaults(c, func(id, def string) {
+		if derr == nil {
+			derr = markDefault("activity", id, def)
+		}
+	})
+	if derr != nil {
+		return derr
 	}
 	// Resolve link events within this scope (ADR-0133): a link throw is a goto to the link
 	// catch of the same name, which compiles to a synthetic sequence flow throw→catch. Index

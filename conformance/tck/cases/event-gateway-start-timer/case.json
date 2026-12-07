@@ -1,0 +1,12 @@
+{
+  "name": "event-gateway-start-timer",
+  "model": "event-gateway-start.bpmn",
+  "features": [
+    "event-gateway-start"
+  ],
+  "start": {
+    "afterMs": 31000,
+    "kind": "timer"
+  },
+  "driver": null
+}

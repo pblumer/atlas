@@ -56,6 +56,9 @@ var Features = []Feature{
 	{"boundary-timer-interrupting", "Interrupting boundary timer event", nil},
 	{"boundary-message-noninterrupting", "Non-interrupting boundary message event", nil},
 	{"event-based-gateway", "Event-based gateway (deferred choice)", []string{"WCP-16"}},
+	{"event-gateway-start", "Event-based gateway that starts the process (instantiate)", nil},
+	{"event-gateway-parallel-start", "Parallel event-based gateway that starts the process (every message of one conversation)", nil},
+	{"adhoc-sequential", "Ad-hoc subprocess with sequential ordering (one entry activity at a time)", nil},
 	{"message-start", "Message start event", nil},
 	{"timer-start", "Timer start event", nil},
 	{"incident", "Job failure raises an incident; resolve resumes it", nil},
@@ -123,6 +126,30 @@ var Scenarios = []Scenario{
 		Driver: []Step{Publish("go", "")}},
 	{Name: "event-gateway-timer", Model: "event-based-gateway.bpmn", Features: []string{"event-based-gateway"},
 		Driver: []Step{Wait(31 * time.Second)}},
+
+	// Event-based gateway at the process start (instantiate="true"): one model, two
+	// births — the event that occurs creates the instance at that event.
+	{Name: "event-gateway-start-message", Model: "event-gateway-start.bpmn", Features: []string{"event-gateway-start"},
+		Start: MessageStart("request-arrived", "")},
+	{Name: "event-gateway-start-timer", Model: "event-gateway-start.bpmn", Features: []string{"event-gateway-start"},
+		Start: TimerStart(31 * time.Second)},
+
+	// Parallel event-based gateway at the process start: one model, two orders of
+	// arrival — the first message creates the instance, the other is delivered into it.
+	{Name: "event-gateway-parallel-start-order-first", Model: "event-gateway-parallel-start.bpmn", Features: []string{"event-gateway-parallel-start"},
+		Start:  MessageStart("order-received", "A-1", Str("orderId", "A-1")),
+		Driver: []Step{Publish("payment-received", "A-1", Str("orderId", "A-1"))}},
+	{Name: "event-gateway-parallel-start-payment-first", Model: "event-gateway-parallel-start.bpmn", Features: []string{"event-gateway-parallel-start"},
+		Start:  MessageStart("payment-received", "A-1", Str("orderId", "A-1")),
+		Driver: []Step{Publish("order-received", "A-1", Str("orderId", "A-1"))}},
+
+	// Sequential ad-hoc subprocess: one model, two endings — every entry activity has
+	// its turn in document order, or the completion condition ends the sequence as an
+	// activity completes into a sequence flow.
+	{Name: "adhoc-sequential-every-entry", Model: "adhoc-sequential.bpmn", Features: []string{"adhoc-sequential"},
+		Driver: []Step{Complete("research"), Complete("write"), Complete("edit"), Complete("refs")}},
+	{Name: "adhoc-sequential-condition", Model: "adhoc-sequential.bpmn", Features: []string{"adhoc-sequential"},
+		Driver: []Step{Complete("research"), Complete("write", Str("done", "yes"))}},
 
 	// Start events: the instance is born from a trigger, not CreateInstance.
 	{Name: "message-start", Model: "message-start.bpmn", Features: []string{"message-start"},

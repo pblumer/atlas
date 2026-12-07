@@ -25,7 +25,7 @@ The skeleton that proves the three pillars fit together end to end.
 
 The control-flow basics most real models use.
 
-- 🚧 **BPMN 2.x Conformance (CON) programme — CON2–CON4 test implementation active, acceptance pending**: [programme plan](docs/planning/bpmn-conformance-program.md), [source baseline](docs/planning/bpmn-conformance-baseline.md), [normative inventory seed](docs/planning/bpmn-conformance-feature-inventory.md), [implementation runbook](docs/planning/bpmn-conformance-implementation-runbook.md), and [operational manifest](docs/programs/bpmn-conformance/program.json). CON0 audits OMG BPMN 2.0.2 against the implemented compiler/engine and tests; CON1–CON5 deliver truthful cataloguing, executable/negative/recovery/differential evidence and reporting; CON6 addresses separately approved engine gaps. **Current <!-- con:features -->34<!-- /con --> registered features / <!-- con:patterns -->9<!-- /con --> patterns and "Gaps: None" are registry-local figures, not proof of complete OMG coverage.** The provisional [machine-readable normative candidate register](conformance/registry/registry.json) and [generated separate coverage report](conformance/NORMATIVE_COVERAGE.md) hold <!-- con:candidates -->105<!-- /con --> candidate rows, a 13×8 event legality matrix and <!-- con:wcp -->43<!-- /con --> independent WCP identifiers, **without an approved denominator or any OMG conformance claim**. CON0 normative scope/denominator sign-off and explicit CON1 programme acceptance are still outstanding. The [CON2 exact execution/negative diagnostics](conformance/normative_oracles_test.go), [CON3 midflight replay and continuation](conformance/recovery_midflight_test.go) and [CON4 independent <!-- con:differential -->5<!-- /con -->-model differential](conformance/differential/differential_test.go) were merged as **subset** candidates in PR #1622, with a mandatory non-skipping reference-engine CI job; a second increment adds [event, end-event and flow execution oracles](conformance/normative_events_oracles_test.go) and grows the restart table to thirteen mid-flight checkpoints. Broader normative semantics, full-state family proof, cross-engine translations and every slice acceptance are still open.
+- 🚧 **BPMN 2.x Conformance (CON) programme — CON2–CON4 test implementation active, acceptance pending**: [programme plan](docs/planning/bpmn-conformance-program.md), [source baseline](docs/planning/bpmn-conformance-baseline.md), [normative inventory seed](docs/planning/bpmn-conformance-feature-inventory.md), [implementation runbook](docs/planning/bpmn-conformance-implementation-runbook.md), and [operational manifest](docs/programs/bpmn-conformance/program.json). CON0 audits OMG BPMN 2.0.2 against the implemented compiler/engine and tests; CON1–CON5 deliver truthful cataloguing, executable/negative/recovery/differential evidence and reporting; CON6 addresses separately approved engine gaps. **Current <!-- con:features -->37<!-- /con --> registered features / <!-- con:patterns -->9<!-- /con --> patterns and "Gaps: None" are registry-local figures, not proof of complete OMG coverage.** The provisional [machine-readable normative candidate register](conformance/registry/registry.json) and [generated separate coverage report](conformance/NORMATIVE_COVERAGE.md) hold <!-- con:candidates -->105<!-- /con --> candidate rows, a 13×8 event legality matrix and <!-- con:wcp -->43<!-- /con --> independent WCP identifiers, **without an approved denominator or any OMG conformance claim**. CON0 normative scope/denominator sign-off and explicit CON1 programme acceptance are still outstanding. The [CON2 exact execution/negative diagnostics](conformance/normative_oracles_test.go), [CON3 midflight replay and continuation](conformance/recovery_midflight_test.go) and [CON4 independent <!-- con:differential -->5<!-- /con -->-model differential](conformance/differential/differential_test.go) were merged as **subset** candidates in PR #1622, with a mandatory non-skipping reference-engine CI job; a second increment adds [event, end-event and flow execution oracles](conformance/normative_events_oracles_test.go) and grows the restart table to thirteen mid-flight checkpoints. Broader normative semantics, full-state family proof, cross-engine translations and every slice acceptance are still open.
 
 - ✅ `expr`: FEEL compile-once/eval-many with `inputs` analysis — reused from
   `github.com/pblumer/feel` behind an `expr` boundary ([ADR-0015](docs/adr/0015-reuse-feel-engine.md)).
@@ -883,8 +883,14 @@ Making processes wait, react, and time out.
   boundary events on it, interrupts, and recovery come for free (all recovery-tested). This is what
   BPMN offers for **flexible / case-management** work: "do any of these, in whatever order, until
   we're done." Authored in the Modeler (completion condition + cancel-remaining). **Sequential
-  ordering is refused at deploy** rather than silently run as parallel — a documented follow-up,
-  since a "which entries have started" cursor needs durable state.
+  ordering** (`ordering="Sequential"`) starts the entry activities one at a time, in the order
+  the file states them, the next when the one before it and what its flows led to has ended; the
+  position is a variable of the container's scope (`adHocPosition`), so it needs no new state.
+  The Modeler numbers the turns and lets a position be changed, and the instance view shows
+  which are done, running, pending or skipped. What would run two activities at once inside
+  such a container is refused at deploy (`adhoc.sequential-concurrency`). The order is the
+  engine's choice where BPMN leaves it to a performer
+  (ADR-0578).
 - ✅ **Agent-driven ad-hoc subprocesses** ([ADR-0253](docs/adr/0253-agent-tool-calls-drive-adhoc-activation.md),
   [ADR-0254](docs/adr/0254-agent-rounds-on-a-worker.md)): the same container with a second entry
   semantics. With an `<atlas:agentConnector>` on it, entry activates **nothing** — each round, a model
@@ -948,11 +954,18 @@ Making processes wait, react, and time out.
   losers (their subscriptions/timers self-retire). The compiler validates every target is a
   catch event; recovery rebuilds the armed race and its group from the log, so the first fire
   after a restart still wins — no new recovery path. Authored in the Modeler (bpmn-js draws
-  it natively) ([ADR-0110](docs/adr/0110-event-based-gateways.md)). Only this exclusive kind
-  runs: a gateway marked `instantiate="true"` or `eventGatewayType="Parallel"` is refused at
-  deploy (stage-5 rule `event-gateway.kind`, #804) instead of running as the exclusive choice,
-  and the Modeler flags it while it is drawn; a definition already deployed with one still
-  loads. The parallel semantics themselves are not built.
+  it natively) ([ADR-0110](docs/adr/0110-event-based-gateways.md)). A gateway without an
+  incoming flow marked `instantiate="true"` starts the process: the catch events behind it are
+  compiled as the start events of their kind, so the event that occurs creates the instance at
+  that event (ADR-0576). Such a gateway marked
+  `eventGatewayType="Parallel"` waits for every message behind it: the first message of a
+  conversation creates the instance, in the batch that processes it, and the others are
+  delivered into that instance, found by the correlation key each reads from its payload
+  (ADR-0577). A gateway marked
+  `eventGatewayType="Parallel"` that does not start the process, or marked `instantiate="true"`
+  in any other form, is refused at deploy (stage-5 rule `event-gateway.kind`, #804) instead of
+  running as the exclusive choice, and the Modeler flags it while it is drawn; a definition
+  already deployed with one still loads.
 - ✅ **Terminate end events** ([ADR-0116](docs/adr/0116-terminate-end-events.md)): an
   `<endEvent><terminateEventDefinition/>` — the "abort" end — ends its **enclosing flow scope** at
   once, terminating every other live token in the scope (cancelling their jobs). At the process
@@ -1055,6 +1068,16 @@ Making processes wait, react, and time out.
   client is written by hand, speaks the 2026-07-28 revision first and falls back to the older
   handshake. 🔲 Not built: reading a server's tool list at design time, the client-credentials
   grant, documents as results, a server started as a local process.
+- ✅ **An agent Worker authenticates with an OAuth2 client**
+  ([ADR-0579](docs/adr/0579-agent-worker-oauth-client-credentials.md)):
+  `ATLAS_AGENT_<NAME>_TOKEN_URL`, `_CLIENT_ID`, `_CLIENT_SECRET` (or a JSON vault secret in the
+  Console) in place of an API key, exchanged by the client-credentials grant and renewed before
+  expiry — what KOBY's AI Gateway behind Keycloak requires. 🔲 Not built: a forced refresh on a 401
+  before the stated expiry.
+- ✅ **`atlas mcp-chat`** ([ADR-0580](docs/adr/0580-mcp-chat-host.md)): a minimal
+  MCP host in the binary — a model behind an OpenAI-compatible gateway, configured as an agent
+  Worker, is offered Atlas's MCP tools; read tools by default, writes confirmed on the terminal.
+  🔲 Not built: `readOnlyHint` annotations on Atlas's own tools.
 
 - ✅ **Message buffer** ([ADR-0370](docs/adr/0370-durable-message-buffer.md)): a message
   published with `timeToLiveMs` that correlates nothing is kept, durably, and delivered

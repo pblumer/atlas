@@ -39,8 +39,18 @@ class ConformanceRegistryTests(unittest.TestCase):
 
     def test_known_unsupported_cannot_become_implemented(self):
         altered = deepcopy(self.data)
-        next(x for x in altered["requirements"] if x["id"] == "FLOW-08")["implementation"] = "implemented"
+        next(x for x in altered["requirements"] if x["id"] == "EVT-05")["implementation"] = "implemented"
         self.assert_invalid(altered, "known gap")
+
+    def test_a_sequential_ad_hoc_cannot_become_implemented(self):
+        altered = deepcopy(self.data)
+        next(x for x in altered["requirements"] if x["id"] == "ACT-12")["implementation"] = "implemented"
+        self.assert_invalid(altered, "sequential ad-hoc subprocess")
+
+    def test_a_form_that_runs_in_part_cannot_become_implemented(self):
+        altered = deepcopy(self.data)
+        next(x for x in altered["requirements"] if x["id"] == "FLOW-08")["implementation"] = "implemented"
+        self.assert_invalid(altered, "parallel event-based gateway")
 
     def test_refuse_unapproved_compliance_claim(self):
         altered = deepcopy(self.data)
@@ -97,6 +107,87 @@ class ConformanceRegistryTests(unittest.TestCase):
         altered = deepcopy(self.data)
         next(x for x in altered["requirements"] if x["id"] == "MODEL-07")["applicability"] = "required"
         self.assert_invalid(altered, "separate conformance class counted in execution")
+
+    # Row review: a reviewed row is one a listed reviewer accepted exactly as it stands.
+
+    def reviewed(self, ident="FLOW-05"):
+        altered = deepcopy(self.data)
+        registry.apply_review(altered, [ident], altered["reviewers"][0],
+                              "formal/2013-12-09, Table 13.3 (p. 436)", "2026-12-04")
+        return altered, next(x for x in altered["requirements"] if x["id"] == ident)
+
+    def test_a_reviewed_row_is_valid_and_rendered(self):
+        altered, item = self.reviewed()
+        registry.validate(altered)
+        self.assertEqual(item["reviewState"], "reviewed")
+        self.assertIn("| FLOW-05 | " + altered["reviewers"][0] + " | 2026-12-04 |", registry.render(altered))
+
+    def test_review_does_not_approve_the_denominator(self):
+        altered, _ = self.reviewed()
+        self.assertFalse(altered["denominatorApproved"])
+        self.assertEqual(altered["reviewState"], "provisional")
+
+    def test_reviewed_without_record_fails(self):
+        altered = deepcopy(self.data)
+        next(x for x in altered["requirements"] if x["id"] == "FLOW-05")["reviewState"] = "reviewed"
+        self.assert_invalid(altered, "reviewed without a review record")
+
+    def test_record_on_provisional_row_fails(self):
+        altered, item = self.reviewed()
+        item["reviewState"] = "provisional"
+        self.assert_invalid(altered, "review recorded on a provisional row")
+
+    def test_unlisted_reviewer_fails(self):
+        altered, item = self.reviewed()
+        item["review"]["by"] = "somebody-else"
+        self.assert_invalid(altered, "not a listed reviewer")
+
+    def test_review_needs_a_source_and_a_date(self):
+        altered, item = self.reviewed()
+        item["review"]["against"] = " "
+        self.assert_invalid(altered, "read against")
+        altered, item = self.reviewed()
+        item["review"]["on"] = "4 December"
+        self.assert_invalid(altered, "YYYY-MM-DD")
+
+    def test_row_changed_after_review_fails(self):
+        for field, value in (("limitations", "something else"), ("implementation", "implemented"),
+                             ("testRefs", [])):
+            altered, item = self.reviewed()
+            item[field] = value
+            self.assert_invalid(altered, "changed since its review")
+
+    def test_deviation_changed_after_review_fails(self):
+        altered, _ = self.reviewed("FLOW-13")
+        next(d for d in altered["deviations"] if d["requirement"] == "FLOW-13")["statement"] = "reworded"
+        self.assert_invalid(altered, "FLOW-13: changed since its review")
+
+    def test_review_of_another_row_is_untouched_by_a_change(self):
+        altered, _ = self.reviewed("FLOW-05")
+        next(x for x in altered["requirements"] if x["id"] == "FLOW-06")["limitations"] = "reworded"
+        registry.validate(altered)
+
+    def test_withdrawing_a_review_restores_the_row(self):
+        altered, _ = self.reviewed()
+        registry.withdraw_review(altered, ["FLOW-05"])
+        self.assertEqual(altered, self.data)
+
+    def test_unknown_row_cannot_be_reviewed(self):
+        with self.assertRaisesRegex(registry.RegistryError, "no such requirement"):
+            registry.apply_review(deepcopy(self.data), ["FLOW-99"], "pblumer", "x", "2026-12-04")
+
+    def test_reviewers_must_be_listed(self):
+        altered = deepcopy(self.data)
+        del altered["reviewers"]
+        self.assert_invalid(altered, "reviewers must be a list")
+
+    def test_event_and_pattern_rows_stay_provisional(self):
+        altered = deepcopy(self.data)
+        altered["eventPositions"][0]["reviewState"] = "reviewed"
+        self.assert_invalid(altered, "approved without review")
+        altered = deepcopy(self.data)
+        altered["wcp"][0]["reviewState"] = "reviewed"
+        self.assert_invalid(altered, "registration is not proof")
 
 
 if __name__ == "__main__":

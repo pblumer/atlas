@@ -68,6 +68,22 @@ func TestClientCredentialsGrant(t *testing.T) {
 	}
 }
 
+// Keycloak grants a client its default scopes when the request names none, and an
+// agent Worker against KOBY's gateway names none. An unset scope must then be left out
+// of the form, not sent as an empty value a strict endpoint may refuse.
+func TestClientCredentialsLeavesAnUnsetScopeOut(t *testing.T) {
+	ts := newTokenServer(t, 300)
+	c := ts.cfg("agent")
+	c.ClientID, c.ClientSecret = "app-1", "s3cr3t"
+
+	if _, _, err := ClientCredentials(c).Fetch(context.Background()); err != nil {
+		t.Fatalf("Fetch: %v", err)
+	}
+	if _, ok := ts.lastForm["scope"]; ok {
+		t.Errorf("an unset scope should not be sent, form = %v", ts.lastForm)
+	}
+}
+
 func TestRefreshTokenGrant(t *testing.T) {
 	ts := newTokenServer(t, 3600)
 	c := ts.cfg("mail")

@@ -1,0 +1,5 @@
+state: completed
+path: on_payment -> on_order -> both -> both -> release -> end
+vars:
+  orderId=A-1
+  released=

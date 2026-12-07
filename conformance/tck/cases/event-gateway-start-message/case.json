@@ -1,0 +1,13 @@
+{
+  "name": "event-gateway-start-message",
+  "model": "event-gateway-start.bpmn",
+  "features": [
+    "event-gateway-start"
+  ],
+  "start": {
+    "correlation": "",
+    "kind": "message",
+    "name": "request-arrived"
+  },
+  "driver": null
+}

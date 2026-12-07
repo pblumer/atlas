@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Conformance micro-fixture: a Parallel event-based gateway that starts the process.
+
+  The gateway "await" has no incoming flow and is marked instantiate="true"
+  eventGatewayType="Parallel" (BPMN 2.0.2 clauses 10.6.6 and 13.4.4). It leads to
+  two message catches, "order-received" and "payment-received", which read the
+  conversation's key from their payload (orderId). Both have to arrive: the first
+  creates the instance and passes its event, the instance waits for the other, and
+  the other is delivered into it rather than creating a second instance. One model,
+  two scenarios, one per order of arrival; both end at "end" after the two tokens
+  met in "both". There is no CreateInstance call in either.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+             id="defs_event_gateway_parallel_start" targetNamespace="http://atlas/conformance">
+  <message id="Msg_order" name="order-received">
+    <extensionElements>
+      <zeebe:subscription correlationKey="= orderId"/>
+    </extensionElements>
+  </message>
+  <message id="Msg_payment" name="payment-received">
+    <extensionElements>
+      <zeebe:subscription correlationKey="= orderId"/>
+    </extensionElements>
+  </message>
+  <process id="event-gateway-parallel-start" name="Parallel event-based gateway start" isExecutable="true">
+    <eventBasedGateway id="await" instantiate="true" eventGatewayType="Parallel"/>
+    <intermediateCatchEvent id="on_order" name="Order received">
+      <messageEventDefinition messageRef="Msg_order"/>
+    </intermediateCatchEvent>
+    <intermediateCatchEvent id="on_payment" name="Payment received">
+      <messageEventDefinition messageRef="Msg_payment"/>
+    </intermediateCatchEvent>
+    <parallelGateway id="both"/>
+    <scriptTask id="release" name="Release order">
+      <extensionElements>
+        <zeebe:script expression="= true" resultVariable="released"/>
+      </extensionElements>
+    </scriptTask>
+    <endEvent id="end" name="Released"/>
+    <sequenceFlow id="f1" sourceRef="await" targetRef="on_order"/>
+    <sequenceFlow id="f2" sourceRef="await" targetRef="on_payment"/>
+    <sequenceFlow id="f3" sourceRef="on_order" targetRef="both"/>
+    <sequenceFlow id="f4" sourceRef="on_payment" targetRef="both"/>
+    <sequenceFlow id="f5" sourceRef="both" targetRef="release"/>
+    <sequenceFlow id="f6" sourceRef="release" targetRef="end"/>
+  </process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="event-gateway-parallel-start">
+      <bpmndi:BPMNShape id="di_await" bpmnElement="await"><dc:Bounds x="160" y="215" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_on_order" bpmnElement="on_order"><dc:Bounds x="290" y="142" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_on_payment" bpmnElement="on_payment"><dc:Bounds x="290" y="302" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_both" bpmnElement="both"><dc:Bounds x="400" y="215" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_release" bpmnElement="release"><dc:Bounds x="520" y="200" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_end" bpmnElement="end"><dc:Bounds x="690" y="222" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="di_f1" bpmnElement="f1"><di:waypoint x="185" y="215"/><di:waypoint x="185" y="160"/><di:waypoint x="290" y="160"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f2" bpmnElement="f2"><di:waypoint x="185" y="265"/><di:waypoint x="185" y="320"/><di:waypoint x="290" y="320"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f3" bpmnElement="f3"><di:waypoint x="326" y="160"/><di:waypoint x="425" y="160"/><di:waypoint x="425" y="215"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f4" bpmnElement="f4"><di:waypoint x="326" y="320"/><di:waypoint x="425" y="320"/><di:waypoint x="425" y="265"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f5" bpmnElement="f5"><di:waypoint x="450" y="240"/><di:waypoint x="520" y="240"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f6" bpmnElement="f6"><di:waypoint x="620" y="240"/><di:waypoint x="690" y="240"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

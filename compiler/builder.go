@@ -1,6 +1,7 @@
 package compiler
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -741,6 +742,7 @@ type Builder struct {
 	elementIds          []int32                      // interned source BPMN id per node, -1 if unset
 	flowIds             []int32                      // interned source BPMN id per flow, -1 if unset (a link goto, or a flow built in code)
 	agentParams         map[string][]agentParamSpec  // element id → declared tool parameters
+	documentOrder       map[string]int               // element id → position in the document (SetDocumentOrder)
 	agentOutputs        map[string][]agentOutputSpec // element id → declared answer fields
 	elementDocs         []int32                      // interned <bpmn:documentation> per node, -1 if undocumented (ADR-0025)
 	repairForms         []int32                      // interned repair form id per node, -1 if none (ADR-0169)
@@ -752,6 +754,9 @@ type Builder struct {
 	conditionalStarts   []int32                      // process-level start nodes that carried a conditional event definition (RuleConditionalStart)
 	defaultDecls        []defaultDeclaration         // which gateway declared which flow its default (RuleGatewayDefaultNotOutgoing)
 	eventGatewayKinds   []eventGatewayKind           // event-based gateways of a kind atlas does not run (RuleEventGatewayKind)
+	startGateways       []int32                      // event-based gateways that start the process (ADR-0576)
+	parallelStartGate   bool                         // the starting gateway is of the Parallel kind
+	parallelStarts      []int32                      // the message start events behind a Parallel starting gateway
 	invalidWizards      []int32                      // subprocess nodes whose atlas:wizard named no kind (RuleWizardValue, ADR-0449)
 	invalidAnsweredBy   []int32                      // user task nodes whose atlas:answeredBy named no way (RuleAnswerValue)
 	answerTasks         map[int32]int32              // mail task node → interned BPMN id of the task it carries the link of
@@ -828,6 +833,12 @@ var agentParamTypes = []string{"string", "number", "boolean", "object", "array"}
 // Build binds an agent-driven ad-hoc's tool index and ignored otherwise.
 func (b *Builder) SetAgentParams(m map[string][]agentParamSpec) { b.agentParams = m }
 
+// SetDocumentOrder gives the builder the position of each element in the model's
+// document, by BPMN id (elementOrder). Build reads it to put a sequential ad-hoc
+// subprocess's entry activities in the order the model states them. Without it they
+// keep the builder's node order.
+func (b *Builder) SetDocumentOrder(m map[string]int) { b.documentOrder = m }
+
 // compileAgentParams validates and interns one tool activity's declared parameters, in
 // document order. Every fault here is a deploy error: a tool whose schema is wrong is one
 // the model will call wrongly, and a call built on a broken promise fails at run time in a
@@ -841,6 +852,20 @@ func (b *Builder) bpmnIdOf(nodeID int32) string {
 		return ""
 	}
 	return b.strings[b.elementIds[nodeID]]
+}
+
+// sortByDocumentOrder sorts node ids by where their elements appear in the document
+// (SetDocumentOrder). Stable, and an element the document order does not know sorts
+// behind those it does, in node order: a process built without a document keeps the
+// order it was built in.
+func (b *Builder) sortByDocumentOrder(ids []int32) {
+	pos := func(id int32) int {
+		if p, ok := b.documentOrder[b.bpmnIdOf(id)]; ok {
+			return p
+		}
+		return int(^uint(0) >> 1)
+	}
+	slices.SortStableFunc(ids, func(x, y int32) int { return cmp.Compare(pos(x), pos(y)) })
 }
 
 func (b *Builder) compileAgentParams(ownerBpmnID string) ([]AgentParam, error) {
@@ -1089,13 +1114,37 @@ func (b *Builder) markConditionalStart(id int32) {
 	b.conditionalStarts = append(b.conditionalStarts, id)
 }
 
-// markDefaultDeclaration records that gateway node gateway declared flow as its
-// default. The flow is marked a default by [Builder.SetFlowDefault] exactly as before;
-// the record is read by stage 5 only, to refuse a default that is not the gateway's own
-// outgoing flow while a reload brings a stored definition back unchanged
-// (RuleGatewayDefaultNotOutgoing, ADR-0547).
+// markDefaultDeclaration records that node gateway — a gateway or an activity —
+// declared flow as its default. The record is read by stage 5 only, to refuse a default
+// that is not the declarer's own outgoing flow while a reload brings a stored definition
+// back unchanged (RuleGatewayDefaultNotOutgoing, ADR-0547).
 func (b *Builder) markDefaultDeclaration(gateway, flow int32) {
 	b.defaultDecls = append(b.defaultDecls, defaultDeclaration{Gateway: gateway, Flow: flow})
+}
+
+// isActivityNode reports whether node id is an activity. Out-of-range ids are not.
+// appendImplicitEntries appends the entry points of a scope that has no start event:
+// its activities without an incoming sequence flow, in node order (scope is the
+// sub-process node, -1 for the process root). It must run after IncomingCount is set.
+//
+// Only activities. A compensation handler is off the normal flow and an event
+// sub-process starts on its trigger; the text excepts both (clause 10.5.2). A boundary
+// event belongs to its host. A gateway without an incoming flow stays the deploy error
+// it is (gateway.no-incoming), and an event without one is not an entry: the text is
+// not of one mind on either, and neither is needed to start a scope.
+func (b *Builder) appendImplicitEntries(dst []int32, scope int32) []int32 {
+	for i := range b.nodes {
+		s := &b.nodes[i]
+		if s.FlowScope == scope && s.IncomingCount == 0 && isActivity(s.Type) &&
+			s.EventSub < 0 && !s.CompensationHandler {
+			dst = append(dst, s.ElementId)
+		}
+	}
+	return dst
+}
+
+func (b *Builder) isActivityNode(id int32) bool {
+	return b.validNode(id) && isActivity(b.nodes[id].Type)
 }
 
 // markEventGatewayKind records that the event-based gateway node id was marked as a
@@ -1105,6 +1154,27 @@ func (b *Builder) markDefaultDeclaration(gateway, flow int32) {
 // (RuleEventGatewayKind, ADR-0177, #804).
 func (b *Builder) markEventGatewayKind(id int32, instantiate, parallel bool) {
 	b.eventGatewayKinds = append(b.eventGatewayKinds, eventGatewayKind{Node: id, Instantiate: instantiate, Parallel: parallel})
+}
+
+// markStartGateway records that the event-based gateway node id starts the process:
+// the catch events it leads to were registered as start events, and the gateway itself
+// is never entered by a token. Stage 5 reads the mark to exempt it from the rules a
+// gateway inside the flow is held to and to check what it leads to
+// (ADR-0576).
+//
+// parallel says the gateway is of the Parallel kind: every event behind it has to
+// occur, the first one creating the instance
+// (ADR-0577).
+func (b *Builder) markStartGateway(id int32, parallel bool) {
+	b.startGateways = append(b.startGateways, id)
+	b.parallelStartGate = b.parallelStartGate || parallel
+}
+
+// markParallelStart records the message start event id as one of the events behind a
+// Parallel starting gateway: the group an instance created by one of them waits for
+// (ADR-0577).
+func (b *Builder) markParallelStart(id int32) {
+	b.parallelStarts = append(b.parallelStarts, id)
 }
 
 // SetExecutable records the process's bpmn:isExecutable flag. A non-executable
@@ -3733,7 +3803,8 @@ func (b *Builder) SetFlowCondition(flowID int32, c *expr.Compiled) {
 	}
 }
 
-// SetFlowDefault marks a flow as its gateway's default (taken when no condition matches).
+// SetFlowDefault marks a flow as the default of its source, a gateway or an activity
+// (taken when no other flow is).
 func (b *Builder) SetFlowDefault(flowID int32) {
 	if flowID >= 0 && int(flowID) < len(b.flows) {
 		b.flows[flowID].Default = true
@@ -3760,6 +3831,16 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 			}
 		}
 		n.OutgoingCount = int32(len(outgoing)) - n.OutgoingStart
+		// An activity routes on completion only if one of its flows asks for it; every
+		// other activity keeps the unconditional path (CompiledNode.ConditionalOut).
+		if isActivity(n.Type) {
+			for _, fid := range outgoing[n.OutgoingStart:] {
+				if f := &b.flows[fid]; f.Condition != nil || f.Default {
+					n.ConditionalOut = true
+					break
+				}
+			}
+		}
 	}
 
 	// Group boundary-event node ids by their host activity into one shared array,
@@ -3803,18 +3884,33 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 					scopeStarts = append(scopeStarts, s.ElementId)
 				}
 			}
+			// A sub-process without a start event starts at its activities that have no
+			// incoming flow (BPMN 2.0.2 clause 13.3.4). It used to get no entry at all
+			// and complete at once, its content never run
+			// (ADR-0575).
+			if int32(len(scopeStarts)) == n.ScopeStartStart {
+				scopeStarts = b.appendImplicitEntries(scopeStarts, n.ElementId)
+			}
 		case TypeAdHocSubProcess:
 			// An ad-hoc subprocess has no start event: its scope's entry points are its
 			// *entry activities* — the contained flow nodes nothing sequences into, which
 			// the runtime activates on entry (ADR-0138). A node targeted by a flow inside
 			// the ad-hoc is reached by that flow instead, a boundary event arms on its host,
 			// and an event-subprocess handler is armed as a trigger — none are entries.
+			// Nor is a compensation handler: it runs when its activity is compensated
+			// (ADR-0103), and used to be started on entry as well, so it ran twice.
 			for j := range b.nodes {
 				s := &b.nodes[j]
 				if s.FlowScope == n.ElementId && s.IncomingCount == 0 &&
-					s.Type != TypeBoundaryEvent && s.EventSub < 0 {
+					s.Type != TypeBoundaryEvent && s.EventSub < 0 && !s.CompensationHandler {
 					scopeStarts = append(scopeStarts, s.ElementId)
 				}
+			}
+			// A sequential ad-hoc starts them one after the other, in the order the
+			// document states them (ADR-0578). Node order is
+			// by element type, which says nothing an author wrote.
+			if b.adHocs[n.Detail].Sequential {
+				b.sortByDocumentOrder(scopeStarts[n.ScopeStartStart:])
 			}
 		}
 		n.ScopeStartCount = int32(len(scopeStarts)) - n.ScopeStartStart
@@ -3944,6 +4040,16 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 			startEvents = append(startEvents, b.nodes[i].ElementId)
 		}
 	}
+	// A process without a start event has an implicit one, which has no trigger: the
+	// instance starts at every activity that has no incoming flow (BPMN 2.0.2 clause
+	// 10.5.2). The entry points are stored where the start events would be, so every
+	// reader of them — the create, reachability, a call activity — finds the entries
+	// without knowing which kind they are (ADR-0575).
+	implicitStart := false
+	if len(startEvents) == 0 {
+		startEvents = b.appendImplicitEntries(startEvents, -1)
+		implicitStart = len(startEvents) > 0
+	}
 
 	// Does this process contain any conditional event? The runtime only schedules a
 	// variable-change re-check for instances of a process that has one (ADR-0137), so a
@@ -4021,6 +4127,7 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 		ioInputs:            ioIn,
 		ioOutputs:           ioOut,
 		startEvents:         startEvents,
+		implicitStart:       implicitStart,
 		elementIds:          b.elementIds,
 		flowIds:             b.flowIds,
 		elementDocs:         b.elementDocs,
@@ -4034,6 +4141,9 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 		conditionalStarts:   b.conditionalStarts,
 		defaultDeclarations: b.defaultDecls,
 		eventGatewayKinds:   b.eventGatewayKinds,
+		startGateways:       b.startGateways,
+		parallelStartGate:   b.parallelStartGate,
+		parallelStarts:      b.parallelStarts,
 		invalidWizards:      b.invalidWizards,
 		invalidAnsweredBy:   b.invalidAnsweredBy,
 		answerTasks:         b.answerTasks,
@@ -4078,18 +4188,6 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 
 func (b *Builder) validNode(id int32) bool {
 	return id >= 0 && int(id) < len(b.nodes)
-}
-
-// hasStartEvent reports whether the process has a root-scope start event — its
-// entry point. A start event nested in a subprocess does not count: it is that
-// scope's entry, not the process's (ADR-0074).
-func (b *Builder) hasStartEvent() bool {
-	for i := range b.nodes {
-		if isStartEvent(b.nodes[i].Type) && b.nodes[i].FlowScope == -1 {
-			return true
-		}
-	}
-	return false
 }
 
 // isStartEvent reports whether a node type is a process entry point. A message

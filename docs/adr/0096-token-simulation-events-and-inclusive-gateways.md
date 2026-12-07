@@ -85,6 +85,15 @@ token. Reachability is a memoised graph walk, recomputed only on re-import. This
 standard OR-join teaching model and the reason a subset split converges cleanly instead of
 deadlocking.
 
+> **Refined by ADR-0572 (2026-12-04).** The converging inclusive gateway no longer waits for
+> quiescence. It follows the engine's rule, OMG BPMN 2.0.2 Table 13.3: a still-active token keeps
+> the join waiting only if it can reach an incoming flow without a token and none that already has
+> one, over paths that do not pass the join. A firing consumes one token per occupied flow, and the
+> rule is re-tested before each firing, so a token that arrives later on a flow the join already
+> fired without starts a firing of its own. A boundary event on an activity that holds a token
+> counts as a token of its own, on the boundary event, as the engine arms it as an element
+> instance next to its host. The split, auto-decide and the rest of this record are unchanged.
+
 **Auto-decide.** An off-by-default toggle. While playing, it resolves choices (the modelled
 default flow if present, otherwise every branch for an inclusive gateway or the first branch
 otherwise) and fires parked catch events on their own, so Play runs a model end-to-end

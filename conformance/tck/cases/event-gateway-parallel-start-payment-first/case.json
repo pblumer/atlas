@@ -1,0 +1,25 @@
+{
+  "name": "event-gateway-parallel-start-payment-first",
+  "model": "event-gateway-parallel-start.bpmn",
+  "features": [
+    "event-gateway-parallel-start"
+  ],
+  "start": {
+    "correlation": "A-1",
+    "kind": "message",
+    "name": "payment-received",
+    "vars": {
+      "orderId": "A-1"
+    }
+  },
+  "driver": [
+    {
+      "action": "publish",
+      "correlation": "A-1",
+      "message": "order-received",
+      "vars": {
+        "orderId": "A-1"
+      }
+    }
+  ]
+}

@@ -182,7 +182,7 @@ func connectorAuth(taskID, kind, authType, username, apiKeyName, secret string) 
 // (<zeebe:taskDefinition type="..." retries="..."/>), the de-facto standard for
 // executable BPMN.
 func Parse(key uint64, version int32, r io.Reader) (*CompiledProcess, error) {
-	defs, docs, agentParams, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, err := decodeDefinitions(r)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +190,7 @@ func Parse(key uint64, version int32, r io.Reader) (*CompiledProcess, error) {
 		return nil, fmt.Errorf("compiler: no <process> element in definitions")
 	}
 	g := strictFEEL // a deploy: a call that can only be null is refused (ADR-0388)
-	return compileProcess(key, version, defs.Processes[0], buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, g)
+	return compileProcess(key, version, defs.Processes[0], buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, order, g)
 }
 
 // Deployable is one executable process compiled from a model, plus the display
@@ -206,13 +206,13 @@ type Deployable struct {
 // ParseAll compiles every executable process in a model — the collaboration case,
 // where a <collaboration> has several <participant> pools, each referencing a
 // <process>. A process is executable (and thus returned) iff it has a start
-// event; a participant whose process is a black box (no start event, or none) is
-// skipped rather than erroring, since a message-flow counterpart pool is often
-// left unmodeled. The i-th executable process (document order) is keyed baseKey+i,
+// event or declares isExecutable="true" (declaresSomethingToRun); a participant
+// whose process is a black box is skipped rather than erroring, since a
+// message-flow counterpart pool is often left unmodeled. The i-th executable process (document order) is keyed baseKey+i,
 // so a caller assigning keys sequentially advances its counter by len(result). It
 // errors only if the model has no executable process at all.
 func ParseAll(baseKey uint64, version int32, r io.Reader) ([]Deployable, error) {
-	defs, docs, agentParams, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, err := decodeDefinitions(r)
 	if err != nil {
 		return nil, err
 	}
@@ -228,19 +228,35 @@ func ParseAll(baseKey uint64, version int32, r io.Reader) ([]Deployable, error) 
 
 	var out []Deployable
 	for _, proc := range defs.Processes {
-		if len(proc.StartEvents) == 0 {
+		if !declaresSomethingToRun(&proc) {
 			continue // black-box pool: nothing to run
 		}
-		cp, err := compileProcess(baseKey+uint64(len(out)), version, proc, resolve, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, g)
+		cp, err := compileProcess(baseKey+uint64(len(out)), version, proc, resolve, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, order, g)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, Deployable{Process: cp, PoolName: poolName[proc.Id], ProcessName: proc.Name})
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("compiler: no executable <process> (a process needs a start event)")
+		return nil, fmt.Errorf("compiler: %s", noExecutableProcess)
 	}
 	return out, nil
+}
+
+// noExecutableProcess is what a model gets that holds no process atlas would run.
+const noExecutableProcess = `no executable <process> (a process needs a start event, or isExecutable="true" and an activity without an incoming sequence flow)`
+
+// declaresSomethingToRun reports whether a <process> is one a deploy compiles, as
+// opposed to a pool drawn only to show the other side of a conversation.
+//
+// A start event has always been the sign. BPMN also lets a process do without one —
+// it then starts at its activities without an incoming flow (clause 10.5.2) — but a
+// sketched pool looks exactly like that: a few tasks, no events. So a process without
+// a start event is run only when it says so itself, with isExecutable="true". The
+// attribute left out is a statement for a process that has a start event (atlas reads
+// it as true) and none for one that has not (ADR-0575).
+func declaresSomethingToRun(proc *xmlProcess) bool {
+	return len(proc.StartEvents) > 0 || proc.IsExecutable == "true"
 }
 
 // ParseNamed compiles the single process with the given BPMN process id — a
@@ -282,7 +298,7 @@ func ReloadNamed(key uint64, version int32, r io.Reader, processId string) (*Com
 // the deploy-time validation gate applies: it does on the deploy path, and it does
 // not on the reload path, where the definition was gated once already.
 func parseNamed(key uint64, version int32, r io.Reader, processId string, gated bool) (*CompiledProcess, []Problem, error) {
-	defs, docs, agentParams, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, err := decodeDefinitions(r)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -299,7 +315,7 @@ func parseNamed(key uint64, version int32, r io.Reader, processId string, gated 
 		if proc.Id != processId {
 			continue
 		}
-		cp, err := compileProcess(key, version, proc, buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, g)
+		cp, err := compileProcess(key, version, proc, buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, order, g)
 		if err == nil {
 			// A tolerant gate may have kept something today's compiler refuses; that is
 			// drift to report, not a reason to withhold the definition.
@@ -327,16 +343,46 @@ const nsBPMN = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 // (elementDocumentation) and its <atlas:agentParam> declarations (elementAgentParams). The model
 // is read into memory first because those are further passes over the same bytes; deploy-time
 // only, and every caller already holds the whole model in memory anyway.
-func decodeDefinitions(r io.Reader) (xmlDefinitions, map[string]string, map[string][]xmlAgentParam, error) {
+//
+// It also returns the order in which the elements appear in the document
+// (elementOrder), which the typed structs lose: they collect each element type into
+// its own slice.
+func decodeDefinitions(r io.Reader) (xmlDefinitions, map[string]string, map[string][]xmlAgentParam, map[string]int, error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
-		return xmlDefinitions{}, nil, nil, fmt.Errorf("compiler: read BPMN: %w", err)
+		return xmlDefinitions{}, nil, nil, nil, fmt.Errorf("compiler: read BPMN: %w", err)
 	}
 	var defs xmlDefinitions
 	if err := xml.Unmarshal(data, &defs); err != nil {
-		return xmlDefinitions{}, nil, nil, fmt.Errorf("compiler: parse BPMN: %w", err)
+		return xmlDefinitions{}, nil, nil, nil, fmt.Errorf("compiler: parse BPMN: %w", err)
 	}
-	return defs, elementDocumentation(data), elementAgentParams(data), nil
+	return defs, elementDocumentation(data), elementAgentParams(data), elementOrder(data), nil
+}
+
+// elementOrder numbers the elements that carry an id in the order their start tags
+// appear in the document, from 0. A sequential ad-hoc subprocess starts its entry
+// activities in this order (ADR-0578): it is the one order
+// a model states without an extension, and the one the Modeler shows and edits.
+//
+// Best-effort like elementDocumentation: the strict decode has already refused
+// malformed XML, so a token error ends the walk with what was numbered so far. An id
+// that appears twice keeps its first position.
+func elementOrder(data []byte) map[string]int {
+	order := map[string]int{}
+	dec := xml.NewDecoder(bytes.NewReader(data))
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return order
+		}
+		if t, ok := tok.(xml.StartElement); ok {
+			if id := attrValue(t, "id"); id != "" {
+				if _, seen := order[id]; !seen {
+					order[id] = len(order)
+				}
+			}
+		}
+	}
 }
 
 // elementDocumentation indexes each element's <bpmn:documentation> text by the id of the
@@ -597,8 +643,9 @@ func buildEscalationResolver(defs xmlDefinitions) func(ownerId, escalationRef st
 // resolveError (shared across a collaboration's processes). docs is the model-wide
 // element-id → <bpmn:documentation> index (elementDocumentation), likewise shared: it is
 // keyed by BPMN element id, and this process only ever looks up its own.
-func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage func(ownerId, messageRef string) (string, *expr.Compiled, error), resolveSignal func(ownerId, signalRef string) (string, error), resolveError func(ownerId, errorRef string) (string, error), resolveEscalation func(ownerId, escalationRef string) (string, error), resolveOperation func(ownerId, operationRef string) (string, error), resolveItemType func(string) string, resolveDataStore func(ref, ownName string) string, docs map[string]string, agentParams map[string][]xmlAgentParam, g *feelGate) (*CompiledProcess, error) {
+func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage func(ownerId, messageRef string) (string, *expr.Compiled, error), resolveSignal func(ownerId, signalRef string) (string, error), resolveError func(ownerId, errorRef string) (string, error), resolveEscalation func(ownerId, escalationRef string) (string, error), resolveOperation func(ownerId, operationRef string) (string, error), resolveItemType func(string) string, resolveDataStore func(ref, ownName string) string, docs map[string]string, agentParams map[string][]xmlAgentParam, order map[string]int, g *feelGate) (*CompiledProcess, error) {
 	b := NewBuilder(key, proc.Id, version)
+	b.SetDocumentOrder(order)
 	b.setFeelGate(g)
 	b.SetDocumentation(docs[proc.Id]) // the process's own prose; "" interns to -1 (ADR-0025)
 	// The tool-parameter declarations, translated out of the parse layer's types so the
@@ -778,8 +825,12 @@ func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage f
 		return nil, walkErr
 	}
 
-	if !b.hasStartEvent() {
-		return nil, fmt.Errorf("compiler: process %q has no start event", proc.Id)
+	// A process without a start event starts at its activities without an incoming
+	// flow, but only when it says it is one to run (declaresSomethingToRun). ParseAll
+	// has skipped the others already; this is the same answer for the doors that name
+	// a process (ADR-0575).
+	if !declaresSomethingToRun(&proc) {
+		return nil, fmt.Errorf("compiler: process %q has no start event; a process without one is run only when it declares isExecutable=\"true\"", proc.Id)
 	}
 
 	if err := connectScope(b, ids, &proc.xmlFlowContent); err != nil {
@@ -1635,6 +1686,54 @@ func forEachDataAssociated(c *xmlFlowContent, fn func(ownerId string, out []xmlD
 }
 
 // xmlLaneSet is a <laneSet> — a set of sibling lanes partitioning a process or subprocess scope.
+// activityDefaults calls fn with the id and the default attribute of every activity
+// directly in this scope that names a default flow. Like forEachDataAssociated it lists
+// the activity element types by hand, because each is its own struct; unlike it, it does
+// not descend, because a default is resolved against the flows of its own scope.
+func activityDefaults(c *xmlFlowContent, fn func(id, def string)) {
+	each := func(id, def string) {
+		if def != "" {
+			fn(id, def)
+		}
+	}
+	for _, t := range c.ServiceTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.SendTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.ScriptTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.BusinessRuleTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.UserTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.Tasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.ManualTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.ReceiveTasks {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.CallActivities {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.SubProcesses {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.Transactions {
+		each(t.Id, t.Default)
+	}
+	for _, t := range c.AdHocSubProcesses {
+		each(t.Id, t.Default)
+	}
+}
+
 type xmlLaneSet struct {
 	Lanes []xmlLane `xml:"lane"`
 }
@@ -1721,7 +1820,9 @@ func resolveLanes(b *Builder, ids map[string]int32, fc *xmlFlowContent) error {
 // sub-elements as a service task — I/O mappings, multi-instance, and data associations — so
 // it is a first-class activity.
 type xmlReceiveTask struct {
-	Id            string                     `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default       string                     `xml:"default,attr"`
 	MessageRef    string                     `xml:"messageRef,attr"`
 	IOMapping     xmlZeebeIOMapping          `xml:"extensionElements>ioMapping"`
 	MultiInstance *xmlMultiInstance          `xml:"multiInstanceLoopCharacteristics"`
@@ -1734,7 +1835,9 @@ type xmlReceiveTask struct {
 // <zeebe:calledElement processId=…>) as a child instance and passes variables via
 // its <zeebe:ioMapping> and the propagation flags (ADR-0076).
 type xmlCallActivity struct {
-	Id            string            `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default       string            `xml:"default,attr"`
 	Name          string            `xml:"name,attr"`
 	CalledElement xmlZeebeCalledEl  `xml:"extensionElements>calledElement"`
 	IOMapping     xmlZeebeIOMapping `xml:"extensionElements>ioMapping"`
@@ -1789,7 +1892,9 @@ type xmlZeebeLoopChars struct {
 // sequence flows compile into the flat node array, linked back to it only by their
 // FlowScope (ADR-0074). It recurses — a subprocess may contain subprocesses.
 type xmlSubProcess struct {
-	Id        string            `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default   string            `xml:"default,attr"`
 	Name      string            `xml:"name,attr"`
 	IOMapping xmlZeebeIOMapping `xml:"extensionElements>ioMapping"`
 	// TriggeredByEvent marks an event subprocess (ADR-0082): it is not entered by a
@@ -1822,7 +1927,9 @@ type xmlSubProcess struct {
 //   - CompletionCondition is an optional boolean FEEL expression re-evaluated after each
 //     contained activity completes; absent means the ad-hoc completes when its scope drains.
 type xmlAdHocSubProcess struct {
-	Id                       string `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default                  string `xml:"default,attr"`
 	Name                     string `xml:"name,attr"`
 	Ordering                 string `xml:"ordering,attr"`
 	CancelRemainingInstances string `xml:"cancelRemainingInstances,attr"`
@@ -2315,7 +2422,9 @@ type xmlEventBasedGateway struct {
 // as data associations. It is a separate shape from xmlNode precisely so those markers
 // stay off the gateways that share xmlNode: a looping gateway is not a thing.
 type xmlPlainTask struct {
-	Id            string                     `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default       string                     `xml:"default,attr"`
 	DataOut       []xmlDataOutputAssociation `xml:"dataOutputAssociation"`
 	DataIn        []xmlDataInputAssociation  `xml:"dataInputAssociation"`
 	MultiInstance *xmlMultiInstance          `xml:"multiInstanceLoopCharacteristics"`
@@ -2325,7 +2434,9 @@ type xmlPlainTask struct {
 // A user task parks a token for human completion (ADR-0028). It optionally
 // carries a zeebe:assignmentDefinition for assignee/candidateGroups.
 type xmlUserTask struct {
-	Id            string                     `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default       string                     `xml:"default,attr"`
 	Name          string                     `xml:"name,attr"`
 	Assignment    xmlAssignmentDefinition    `xml:"extensionElements>assignmentDefinition"`
 	Form          xmlFormDefinition          `xml:"extensionElements>formDefinition"`
@@ -2369,6 +2480,8 @@ type xmlAssignmentDefinition struct {
 
 type xmlServiceTask struct {
 	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default string `xml:"default,attr"`
 	// MessageRef is read only for a send task (ADR-0112): a <sendTask messageRef> is the
 	// message-kind send — a correlating throw in task form. A service task never carries one
 	// (it dispatches on its taskDefinition/connector), so the field is inert there.
@@ -3589,8 +3702,10 @@ type xmlMockupConnector struct {
 // distinct local name keeps it from colliding with <zeebe:script> in the XML
 // decoder, which matches by local name (ADR-0047).
 type xmlScriptTask struct {
-	Id     string         `xml:"id,attr"`
-	Script xmlZeebeScript `xml:"extensionElements>script"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default string         `xml:"default,attr"`
+	Script  xmlZeebeScript `xml:"extensionElements>script"`
 	// JobScript, when present, marks this a polyglot job script (PowerShell, …),
 	// run via the job path rather than inline as FEEL. The pointer is nil when the
 	// <atlas:jobScript> extension is absent.
@@ -3636,7 +3751,9 @@ type xmlAtlasScript struct {
 //
 // The decision's result is written back into the resultVariable process variable.
 type xmlBusinessRuleTask struct {
-	Id             string            `xml:"id,attr"`
+	Id string `xml:"id,attr"`
+	// Default names the activity's default sequence flow (activityDefaults).
+	Default        string            `xml:"default,attr"`
 	CalledDecision xmlCalledDecision `xml:"extensionElements>calledDecision"`
 	// Form binds a repair form to this task, as on a service task (ADR-0169).
 	Form          xmlFormDefinition    `xml:"extensionElements>formDefinition"`

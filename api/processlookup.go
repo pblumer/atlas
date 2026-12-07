@@ -125,6 +125,10 @@ func (l processLookup) EntryPoints(processID string) (messages []string, hasNone
 		for _, ms := range d.cp.MessageStartEvents() {
 			messages = append(messages, ms.MessageName)
 		}
+		// A process without a start event has an implicit one, and that one has no
+		// trigger: it is started by hand like a none start
+		// (ADR-0575).
+		hasNone = d.cp.ImplicitStart()
 		for _, id := range d.cp.StartEvents() {
 			if d.cp.Node(id).Type == compiler.TypeStartEvent {
 				hasNone = true

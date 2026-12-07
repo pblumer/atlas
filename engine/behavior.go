@@ -332,22 +332,99 @@ func activateInstance(c *ProcessingContext, piKey uint64, seed instanceSeed) {
 		c.AppendDataObjectEvent(model.IntentDataObjectCreated, obj)
 	}
 
+	// Behind a Parallel starting gateway every event has to occur. The one that created
+	// this instance has, and is seeded like any start event; each of the others is a
+	// wait the instance opens now, in the batch that creates it, so that a message
+	// following the first one at once finds it
+	// (ADR-0577).
+	parallelTrigger := parallelStartTrigger(cp, &seed)
 	for _, startID := range startElementsFor(cp, seed.StartElements) {
+		if cp.ParallelStart(startID) {
+			as := compiler.TypeMessageCatchEvent
+			if startID == parallelTrigger {
+				as = cp.Node(startID).Type
+			}
+			activateParallelStart(c, piKey, defKey, startID, as)
+			continue
+		}
 		node := cp.Node(startID)
 		key := c.NewKey()
+		// An entry of a process without a start event is an activity, and a
+		// multi-instance one starts as its body, as taking a flow into it would
+		// (ADR-0575). A start event has no role.
 		c.AppendElementCommand(key, model.IntentActivating, model.ElementInstanceValue{
 			ProcessInstanceKey: piKey,
 			ProcessDefKey:      defKey,
 			ElementId:          startID,
 			FlowScopeKey:       piKey, // root elements are scoped by the instance
 			BpmnElementType:    uint8(node.Type),
+			MultiInstance:      miRoleOf(node),
 			TokenID:            key,
 			SourceFlowId:       -1,
 		})
 	}
+	if parallelTrigger >= 0 {
+		for _, id := range cp.ParallelStartEvents() {
+			if id != parallelTrigger {
+				activateParallelStart(c, piKey, defKey, id, compiler.TypeMessageCatchEvent)
+			}
+		}
+	}
 	// Arm the root-scope event subprocesses: each opens its trigger (message/timer) and
 	// waits, ready to run its handler while the instance runs (ADR-0082).
 	armEventSubprocesses(c, piKey, defKey, piKey, cp.RootEventSubprocesses())
+}
+
+// parallelStartTrigger is the event of a Parallel starting gateway that created the
+// instance being seeded, or -1 when none did
+// (ADR-0577). A creation names it as the
+// one element it starts at. A fork names elements too, but they are where the
+// instance it continues was waiting, so none of them is a trigger: an event of the
+// gateway among them is one that had not occurred yet, and it goes on waiting.
+func parallelStartTrigger(cp *compiler.CompiledProcess, seed *instanceSeed) int32 {
+	if len(cp.ParallelStartEvents()) == 0 || seed.Instance.PredecessorInstanceKey != 0 ||
+		len(seed.StartElements) != 1 || !cp.ParallelStart(seed.StartElements[0]) {
+		return -1
+	}
+	return seed.StartElements[0]
+}
+
+// activateParallelStart activates one event of a Parallel starting gateway in a new
+// instance (BPMN 2.0.2 clause 13.4.4: "After the first trigger instantiates the
+// Process, the remaining Message triggers will be a part of the Process instance that
+// is already active"; ADR-0577).
+//
+// The element is compiled as a message start event, because it may be the one that
+// creates an instance. as says what it is in this one: the start event it is compiled
+// as, for the event that created the instance, which then flows straight on; or a
+// message catch event, for each of the others, which waits. The element instance's type
+// is what the engine dispatches on, as it is for an armed event-subprocess trigger.
+//
+// It is activated in this batch rather than by a follow-up command, as a re-armed
+// trigger is (rearmFiredTrigger). A wait's subscription has to exist before the next
+// message of the conversation is looked at, and that message may be the next command
+// of this very batch: one that came before the subscription would find the conversation
+// taken and nobody waiting, and be lost. The event that created the instance is
+// activated the same way so that it stands before the waits in the instance's history,
+// as it does in time.
+func activateParallelStart(c *ProcessingContext, piKey, defKey uint64, id int32, as compiler.BpmnType) {
+	key := c.NewKey()
+	v := model.ElementInstanceValue{
+		ProcessInstanceKey: piKey,
+		ProcessDefKey:      defKey,
+		ElementId:          id,
+		FlowScopeKey:       piKey,
+		BpmnElementType:    uint8(as),
+		TokenID:            key,
+		SourceFlowId:       -1,
+	}
+	c.AppendElementEvent(key, model.IntentActivated, v)
+	// What the element's own activation writes is the element's (ADR-0219), as it is
+	// when an element command runs it.
+	prev := c.producer
+	c.producer = key
+	runElementBehavior(c, key, &v)
+	c.producer = prev
 }
 
 // suppliesVariable reports whether a start's variables name this one. A scan rather than
@@ -387,6 +464,11 @@ func startElementsFor(cp *compiler.CompiledProcess, triggered []int32) []int32 {
 		return triggered
 	}
 	starts := cp.StartEvents()
+	if cp.ImplicitStart() {
+		// No start event: the implicit one has no trigger and begins at every entry
+		// activity (ADR-0575).
+		return starts
+	}
 	// The overwhelmingly common shape is one none start, and every none start is one an
 	// untriggered create means: answer it with the process's own slice and allocate
 	// nothing (invariant I1). Only a process that mixes kinds pays for the filter, and
@@ -846,8 +928,23 @@ func handleElementCompleting(c *ProcessingContext) {
 	// (ADR-0253).
 	collectAgentToolResult(c, c.cmd.Key, ei)
 	c.p.behavior(ei.BpmnElementType).OnCompleting(c, c.cmd.Key, ei)
-	if c.process(ei.ProcessDefKey).Node(ei.ElementId).BoundaryCount > 0 {
-		disarmBoundaryEvents(c, c.cmd.Key, ei.ProcessInstanceKey)
+	afterElementCompleted(c, c.cmd.Key, ei)
+}
+
+// afterElementCompleted is what follows an element's completion behavior: its boundary
+// events are disarmed and an enclosing ad-hoc gets its completion checkpoint. Both
+// belong to an element that has completed, so an activity that parked because it could
+// not route (activityRouteOrPark) gets neither: it is still there, its boundary events
+// stay armed — an interrupting one remains a way out — and the ad-hoc around it has
+// not seen it finish. They follow when the incident is resolved and the activity does
+// complete, which is why resumeParkedElement calls this too.
+func afterElementCompleted(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {
+	node := c.process(ei.ProcessDefKey).Node(ei.ElementId)
+	if node.ConditionalOut && c.GetElementInstance(key) != nil {
+		return
+	}
+	if node.BoundaryCount > 0 {
+		disarmBoundaryEvents(c, key, ei.ProcessInstanceKey)
 	}
 	// A contained activity of an ad-hoc subprocess completing is that ad-hoc's completion
 	// checkpoint: re-evaluate its FEEL completion condition and, if it now holds, cancel the
@@ -1403,6 +1500,17 @@ func resumeParkedElement(c *ProcessingContext, elKey uint64, reason model.Incide
 		// the count and the sums run on, and the next multiple parks it again.
 		createAgentRoundJob(c, elKey, ei)
 		return
+	case model.IncidentNoFlowTaken:
+		// An activity that finished and could not route (activityRouteOrPark). The
+		// retry is the decision and what follows a completion, not the completion
+		// behavior: that ran, and running it again would apply output mappings over a
+		// scope that is gone. It decides against the variables as they are now, so it
+		// takes its flows exactly once or parks again on a fresh incident. The value is
+		// copied because completing deletes the element this pointer reads.
+		parked := *ei
+		completeAndTakeFlows(c, elKey, &parked)
+		afterElementCompleted(c, elKey, &parked)
+		return
 	}
 	// A parked runaway loop carries a job-less incident too (ADR-0133, amended), on the
 	// loop body rather than on a timer element: resolving it resumes the loop.
@@ -1902,9 +2010,33 @@ func completeAndTakeFlows(c *ProcessingContext, key uint64, ei *model.ElementIns
 		}
 		cancelEventGatewaySiblings(c, ei.ProcessInstanceKey, ei.EventGatewayKey, key)
 	}
+	cp := c.process(ei.ProcessDefKey)
+	// An activity with a conditional or a default outgoing flow decides which flows get
+	// a token, and it decides before it completes: one that cannot decide must still be
+	// there, holding its token, for an operator to see and resume (activityRouteOrPark).
+	// Every other element takes all its flows, as it always has, and pays one flag
+	// read for the rule (I1, I5).
+	var route []int32
+	routed := cp.Node(ei.ElementId).ConditionalOut
+	if routed {
+		flows, ok := activityRouteOrPark(c, key, ei)
+		if !ok {
+			return
+		}
+		route = flows
+	}
 	c.AppendElementEvent(key, model.IntentCompleted, *ei)
 	recordCompensable(c, key, ei)
-	cp := c.process(ei.ProcessDefKey)
+	if routed {
+		// Whether a branch is a fork follows the model, not the decision: an activity
+		// with several outgoing flows minted a token per branch before it could route,
+		// and one flow taken out of several still does.
+		fork := len(cp.Outgoing(ei.ElementId)) > 1
+		for _, flowID := range route {
+			activateElement(c, ei, flowID, fork)
+		}
+		return
+	}
 	if len(cp.Outgoing(ei.ElementId)) == 0 {
 		// A node that completes with no outgoing flow is a dead end — the token has left
 		// the scope like an implicit end, so check the scope for completion. Today this is
@@ -1949,6 +2081,11 @@ func completeScope(c *ProcessingContext, scope uint64) {
 		// path goes through, which is why the round boundary lives here rather than in
 		// each of them.
 		if startNextAgentRound(c, scope, ei) {
+			return
+		}
+		// A sequential ad-hoc's drained scope is the end of one entry activity's turn:
+		// the next one starts, if there is one (ADR-0578).
+		if startNextAdHocEntry(c, scope, ei) {
 			return
 		}
 		// A subprocess scope: disarm its event-subprocess triggers (they are uncounted, so
@@ -2197,6 +2334,21 @@ func takeOutgoingFlows(c *ProcessingContext, ei *model.ElementInstanceValue) {
 // with an incident itself and returns ok=false; the caller must then do nothing at
 // all.
 func inclusiveRouteOrPark(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) (flows []int32, fork, ok bool) {
+	flows, fork, why := inclusiveRoute(c, ei)
+	if why != "" {
+		parkUnroutableGateway(c, key, ei, why)
+		return nil, false, false
+	}
+	return flows, fork, true
+}
+
+// inclusiveRoute is the decision of an inclusive split, shared by the inclusive
+// gateway and by an activity whose outgoing flows carry conditions (BPMN 2.0.2 clause
+// 13.3.1 gives the two the same rule): every flow whose condition holds, every flow
+// without a condition, or the default flow if none of them. why is empty when it
+// decided; otherwise it says why it could not — noRouteMessage, or the condition
+// that failed to evaluate — and the caller parks its element in its own way.
+func inclusiveRoute(c *ProcessingContext, ei *model.ElementInstanceValue) (flows []int32, fork bool, why string) {
 	cp := c.process(ei.ProcessDefKey)
 	// The buffer is processor-owned and reused, so an OR split allocates nothing per
 	// decision (I1). Nothing between here and the caller taking the flows routes
@@ -2213,12 +2365,11 @@ func inclusiveRouteOrPark(c *ProcessingContext, key uint64, ei *model.ElementIns
 			taken = append(taken, flowID)
 			continue
 		}
-		// Over the gateway's scope chain, matching the exclusive gateway (ADR-0086).
+		// Over the element's scope chain, matching the exclusive gateway (ADR-0086).
 		v, err := f.Condition.Eval(bindInputsChain(c, f.Condition.Inputs(), ei.FlowScopeKey))
 		if err != nil {
 			c.p.routeBuf = taken
-			parkUnroutableGateway(c, key, ei, conditionFailure(cp, flowID, err))
-			return nil, false, false
+			return nil, false, conditionFailure(cp, flowID, err)
 		}
 		if expr.IsTrue(v) {
 			taken = append(taken, flowID)
@@ -2226,16 +2377,52 @@ func inclusiveRouteOrPark(c *ProcessingContext, key uint64, ei *model.ElementIns
 	}
 	c.p.routeBuf = taken
 	if len(taken) > 0 {
-		return taken, true, true
+		return taken, true, ""
 	}
 	if defaultFlow >= 0 {
 		// The default is one token continuing, not a branch of a fork.
 		taken = append(taken, defaultFlow)
 		c.p.routeBuf = taken
-		return taken, false, true
+		return taken, false, ""
 	}
-	parkUnroutableGateway(c, key, ei, noRouteMessage)
-	return nil, false, false
+	return nil, false, noRouteMessage
+}
+
+// activityNoRouteMessage is the incident an operator sees when an activity finished
+// and none of its outgoing flows could be taken. Like noRouteMessage it names the
+// modeling error, because it is the diagram that has to change.
+const activityNoRouteMessage = "the activity finished, but no outgoing sequence flow was taken: no condition held and it has neither a default flow nor a flow without a condition"
+
+// activityRouteOrPark decides which outgoing flows a completing activity takes
+// (ADR-0574): the rule of the inclusive split,
+// which BPMN 2.0.2 clause 13.3.1 gives an activity whose flows carry conditions, with
+// the flows that carry none always taken beside it and the default flow of clause
+// 8.4.13 taken when no other is.
+//
+// It decides, it does not act. When it cannot decide — no flow can be taken, or a
+// condition could not be evaluated, which is not the same as false (ADR-0273) — it
+// leaves the activity exactly where it is and raises an incident: no Completed event,
+// so nothing downstream runs and the scope does not drain around a token that went
+// nowhere. The incident carries IncidentNoFlowTaken, because the retry is this
+// decision and nothing before it: the activity's work, its output mappings and its
+// local scope are done and gone (resumeParkedElement).
+func activityRouteOrPark(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) ([]int32, bool) {
+	flows, _, why := inclusiveRoute(c, ei)
+	if why == "" {
+		return flows, true
+	}
+	if why == noRouteMessage {
+		why = activityNoRouteMessage
+	}
+	c.AppendIncidentEvent(model.IntentIncidentCreated, model.IncidentValue{
+		ProcessInstanceKey: ei.ProcessInstanceKey,
+		ElementInstanceKey: key,
+		ElementId:          ei.ElementId,
+		RaisedAt:           c.Now(),
+		Message:            why,
+		Reason:             model.IncidentNoFlowTaken,
+	})
+	return nil, false
 }
 
 // builtinProcessInstanceKey is a reserved FEEL identifier that resolves to the
@@ -2788,12 +2975,26 @@ type messageCatchEventBehavior struct{}
 
 func (messageCatchEventBehavior) OnActivated(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {
 	cp := c.process(ei.ProcessDefKey)
-	detail := cp.MessageCatch(cp.Node(ei.ElementId).Detail)
+	detail := cp.MessageWait(ei.ElementId)
+	var correlationKey string
+	if cp.ParallelStart(ei.ElementId) {
+		// An event of a Parallel starting gateway waits for a message of the
+		// conversation its instance belongs to, and the instance records that
+		// conversation's key: the one the message that created it carried. The event's
+		// own expression reads the key from its message's payload, which is not here
+		// yet, so it is not evaluated over the instance's variables
+		// (ADR-0577).
+		if pi := c.GetProcessInstance(ei.ProcessInstanceKey); pi != nil {
+			correlationKey = pi.CorrelationKey
+		}
+	} else {
+		correlationKey = evalCorrelationKey(c, detail.CorrelationKey, key)
+	}
 	openMessageSubscription(c, key, ei, model.MessageSubscriptionValue{
 		ProcessInstanceKey: ei.ProcessInstanceKey,
 		ElementInstanceKey: key,
 		MessageName:        detail.MessageName,
-		CorrelationKey:     evalCorrelationKey(c, detail.CorrelationKey, key),
+		CorrelationKey:     correlationKey,
 		ProcessDefKey:      ei.ProcessDefKey,
 		ElementId:          ei.ElementId,
 	})
@@ -2905,8 +3106,18 @@ func evalCorrelationKey(c *ProcessingContext, e *expr.Compiled, startScope uint6
 // A nil expression (no correlation key declared) or an evaluation error yields
 // "", so the started instance simply records no key.
 func evalStartCorrelationKey(e *expr.Compiled, vars []model.VariableValue) string {
-	if e == nil {
+	v, ok := evalOverPayload(e, vars)
+	if !ok {
 		return ""
+	}
+	return v.String()
+}
+
+// evalOverPayload evaluates a start event's expression over a message's payload, and
+// reports false for no expression or one that fails.
+func evalOverPayload(e *expr.Compiled, vars []model.VariableValue) (expr.Value, bool) {
+	if e == nil {
+		return nil, false
 	}
 	inputs := e.Inputs()
 	binding := make(map[string]expr.Value, len(inputs))
@@ -2920,6 +3131,25 @@ func evalStartCorrelationKey(e *expr.Compiled, vars []model.VariableValue) strin
 	}
 	v, err := e.Eval(binding)
 	if err != nil {
+		return nil, false
+	}
+	return v, true
+}
+
+// startKeyFor is the correlation key a message start event reads from a payload. For an
+// event behind a Parallel starting gateway it is the key of the conversation, and a
+// payload that gives the expression no value names none: null is "", where an ordinary
+// message start records the null it read as the text "null"
+// (ADR-0577).
+func startKeyFor(ref *messageStartRef, vars []model.VariableValue) string {
+	if !ref.parallel {
+		return evalStartCorrelationKey(ref.correlationKey, vars)
+	}
+	v, ok := evalOverPayload(ref.correlationKey, vars)
+	if !ok {
+		return ""
+	}
+	if kind, _, _ := expr.Classify(v); kind == expr.KindNull {
 		return ""
 	}
 	return v.String()
@@ -3074,6 +3304,16 @@ func correlateMessage(c *ProcessingContext, name, correlationKey string, vars []
 		matches = append(matches, subscriptionMatch{elKey: elKey, sub: *v})
 		return nil
 	}))
+	// The conversations of a Parallel starting gateway this message is already an event
+	// of: those whose wait the scan above found, and below those it joins or opens.
+	// Read before the delivery, which completes the waiting elements.
+	var entered []conversation
+	for _, ref := range c.p.messageStarts[name] {
+		if ref.parallel {
+			entered = conversationsAmong(c, matches, correlationKey)
+			break
+		}
+	}
 	reached := deliverToSubscriptions(c, matches, name, correlationKey, vars, from.piKey, true)
 	started := 0
 	delivered = reached > 0
@@ -3085,26 +3325,82 @@ func correlateMessage(c *ProcessingContext, name, correlationKey string, vars []
 	// both correlate a waiting instance and start new ones, all recovered from the
 	// events the created instances emit.
 	for _, ref := range c.p.messageStarts[name] {
-		// A deactivated definition does not start on a correlating message (ADR-0119):
-		// skip it entirely, so no instance and no message-flow record are created for it.
-		if !c.p.ProcessActive(ref.defKey) {
-			continue
-		}
-		startKey := evalStartCorrelationKey(ref.correlationKey, vars)
-		// A singleton message start (ADR-0094) instantiates only if no instance of this
-		// definition is already live for this correlation key. An empty key identifies
-		// no entity, so it is never singleton (it always starts).
-		if ref.singletonStart && startKey != "" {
-			taken, err := c.singletonStartTaken(ref.defKey, startKey)
+		if ref.parallel {
+			// An event behind a Parallel starting gateway is one message of a
+			// conversation, and the key is what tells one conversation from another
+			// (ADR-0577). A message whose payload gives the key
+			// no value belongs to none that could be found again, so it starts nothing.
+			startKey := startKeyFor(&ref, vars)
+			if startKey == "" {
+				continue
+			}
+			conv := conversation{process: c.process(ref.defKey).ProcessId(), key: startKey}
+			// One message is one event: where it has reached a wait of this
+			// conversation, or opened it through another event of the same name, it is
+			// spent.
+			if conv.in(entered) {
+				continue
+			}
+			// The conversation may have its instance, in this version of the process or
+			// in an earlier one, and this message is then part of it. The subscriptions
+			// above were found by the key the publisher named; the instance waits under
+			// the key its first message carried, which is the one this event reads from
+			// the payload. Where the two differ — a publish that names no key, as one to
+			// a message start may — the wait is looked up by the payload's. That is a
+			// delivery and not a start, so a deactivated definition does not stand in
+			// its way.
+			if startKey != correlationKey {
+				if n := deliverToConversation(c, conv, name, correlationKey, vars, from.piKey); n > 0 {
+					reached += n
+					delivered = true
+					entered = append(entered, conv)
+					continue
+				}
+			}
+			if !c.p.ProcessActive(ref.defKey) {
+				continue
+			}
+			live, err := c.conversationLive(ref.defKey, startKey)
 			if err != nil {
 				c.p.fail(err)
 				return delivered
 			}
-			if taken {
-				continue // a live instance for this key already exists (or is being started this batch)
+			if live {
+				continue // the event has already occurred in this conversation
 			}
+			// Created in this batch, with its waits: see activateParallelStart.
+			entered = append(entered, conv)
+			prev := c.producer
+			c.producer = 0 // the payload is the instance's start variables, written by no element
+			activateInstance(c, c.NewKey(), instanceSeed{
+				Instance:      model.ProcessInstanceValue{ProcessDefKey: ref.defKey, CorrelationKey: startKey},
+				Vars:          vars,
+				StartElements: []int32{ref.elementId},
+			})
+			c.producer = prev
+		} else {
+			// A deactivated definition does not start on a correlating message
+			// (ADR-0119): skip it entirely, so no instance and no message-flow record
+			// are created for it.
+			if !c.p.ProcessActive(ref.defKey) {
+				continue
+			}
+			startKey := evalStartCorrelationKey(ref.correlationKey, vars)
+			// A singleton message start (ADR-0094) instantiates only if no instance of
+			// this definition is already live for this correlation key. An empty key
+			// identifies no entity, so it is never singleton (it always starts).
+			if ref.singletonStart && startKey != "" {
+				taken, err := c.singletonStartTaken(ref.defKey, startKey)
+				if err != nil {
+					c.p.fail(err)
+					return delivered
+				}
+				if taken {
+					continue // a live instance for this key already exists (or is being started this batch)
+				}
+			}
+			c.AppendCreateInstanceCommand(ref.defKey, vars, startKey, ref.elementId)
 		}
-		c.AppendCreateInstanceCommand(ref.defKey, vars, startKey, ref.elementId)
 		delivered = true
 		started++
 		// Retain the delivery into the message-start event too, so the replay shows
@@ -3120,6 +3416,106 @@ func correlateMessage(c *ProcessingContext, name, correlationKey string, vars []
 	}
 	c.appendDispatch(model.DispatchMessage, from, name, correlationKey, reached, started)
 	return delivered
+}
+
+// conversation names one run of a Parallel starting gateway's group of events: the
+// process, by its BPMN id and so across its versions, and the key the first message
+// carried (ADR-0577).
+type conversation struct {
+	process string
+	key     string
+}
+
+func (v conversation) in(list []conversation) bool {
+	for _, o := range list {
+		if o == v {
+			return true
+		}
+	}
+	return false
+}
+
+// conversationOfWait reports the conversation an element instance waits in, if it is a
+// live wait at an event behind a Parallel starting gateway. The waiting element says
+// whose wait it is, not the subscription: a migration rebinds the element instance to
+// the version it moved to and leaves the subscription's label as it was written.
+func conversationOfWait(c *ProcessingContext, elKey uint64, key string) (conversation, bool) {
+	ei := c.GetElementInstance(elKey)
+	if ei == nil {
+		return conversation{}, false
+	}
+	cp := c.process(ei.ProcessDefKey)
+	if cp == nil || !cp.ParallelStart(ei.ElementId) {
+		return conversation{}, false
+	}
+	return conversation{process: cp.ProcessId(), key: key}, true
+}
+
+// conversationsAmong lists the conversations whose waits are among matches, the
+// subscriptions found under key.
+func conversationsAmong(c *ProcessingContext, matches []subscriptionMatch, key string) []conversation {
+	var list []conversation
+	for _, m := range matches {
+		if conv, ok := conversationOfWait(c, m.elKey, key); ok && !conv.in(list) {
+			list = append(list, conv)
+		}
+	}
+	return list
+}
+
+// deliverToConversation delivers a message to the instance of a Parallel starting
+// gateway's conversation that waits for it, found by the key the event reads from the
+// payload rather than by the one the publisher named
+// (ADR-0577). The instance may be of any version of the
+// process: a conversation that began before a redeployment goes on in the version it
+// began in. It reports how many waits it reached: none when the event has already
+// occurred in that conversation, or when there is none.
+func deliverToConversation(c *ProcessingContext, conv conversation, name, publishedKey string, vars []model.VariableValue, senderPIKey uint64) int {
+	var matches []subscriptionMatch
+	c.p.fail(c.tx.CorrelatableSubscriptions(name, conv.key, func(elKey uint64, v *model.MessageSubscriptionValue) error {
+		matches = append(matches, subscriptionMatch{elKey: elKey, sub: *v})
+		return nil
+	}))
+	kept := matches[:0]
+	for _, m := range matches {
+		if at, ok := conversationOfWait(c, m.elKey, conv.key); ok && at == conv {
+			kept = append(kept, m)
+		}
+	}
+	return deliverToSubscriptions(c, kept, name, publishedKey, vars, senderPIKey, true)
+}
+
+// startKeyTaken is the singleton check of a keyed message start: for an event behind a
+// Parallel starting gateway across the versions of its process, otherwise for the
+// definition (ADR-0094).
+func (c *ProcessingContext) startKeyTaken(ref *messageStartRef, key string) (bool, error) {
+	if ref.parallel {
+		return c.conversationLive(ref.defKey, key)
+	}
+	return c.singletonStartTaken(ref.defKey, key)
+}
+
+// conversationLive reports whether a conversation of defKey's process is live under
+// key — in this version, which also takes the key for the rest of the batch
+// (singletonStartTaken), or in another version of the process, where an instance that
+// began before a redeployment may still run. The count per version is the durable one
+// of ADR-0094; an instance created earlier in this batch is in it already, because a
+// Parallel start creates its instance in the batch.
+func (c *ProcessingContext) conversationLive(defKey uint64, key string) (bool, error) {
+	pid := c.process(defKey).ProcessId()
+	for other, cp := range c.p.processes {
+		if other == defKey || cp.ProcessId() != pid {
+			continue
+		}
+		n, err := c.tx.ActiveStartKeyCount(other, key)
+		if err != nil {
+			return false, err
+		}
+		if n > 0 {
+			return true, nil
+		}
+	}
+	return c.singletonStartTaken(defKey, key)
 }
 
 // signalCatchEventBehavior: an intermediate signal catch event. On activation it
@@ -4646,10 +5042,13 @@ type subProcessBehavior struct{}
 
 func (subProcessBehavior) OnActivated(c *ProcessingContext, key uint64, ei *model.ElementInstanceValue) {
 	cp := c.process(ei.ProcessDefKey)
+	// The scope's entry points: its start events, or, without one, its activities
+	// that have no incoming flow (ADR-0575).
 	starts := cp.ScopeStartEvents(ei.ElementId)
 	if len(starts) == 0 {
-		// A subprocess with no start event has an already-empty scope; complete it
-		// immediately rather than parking a token forever.
+		// Nothing to start — an empty sub-process, or one whose every activity has an
+		// incoming flow. The scope is already empty; complete it immediately rather
+		// than parking a token forever.
 		c.AppendElementCommand(key, model.IntentCompleting, *ei)
 		return
 	}
@@ -4667,6 +5066,7 @@ func (subProcessBehavior) OnActivated(c *ProcessingContext, key uint64, ei *mode
 			ElementId:          startID,
 			FlowScopeKey:       key, // inner elements are scoped by this subprocess instance
 			BpmnElementType:    uint8(node.Type),
+			MultiInstance:      miRoleOf(node), // an entry activity may be multi-instance; a start event has no role
 			TokenID:            k,
 			SourceFlowId:       -1,
 		})
@@ -4832,6 +5232,9 @@ func (eventSubProcessStartBehavior) OnCompleting(c *ProcessingContext, key uint6
 		// Terminate the parent scope's other work — the main flow and, since event-sub
 		// triggers live in the same scope, the sibling triggers — before the handler runs.
 		terminateScope(c, ei.ProcessInstanceKey, parentScope)
+		// A sequential ad-hoc the handler interrupts does not go on to its next entry
+		// when the handler ends.
+		closeAdHocSequence(c, parentScope)
 	}
 	bindTriggerPayload(c, key, activateEventSubHandler(c, ei, parentScope))
 	// A non-interrupting message or signal trigger re-arms a fresh subscription so a

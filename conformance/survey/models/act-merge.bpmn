@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Neutral survey model: see ../README.md. The engine dialects are generated from
+     this file by scripts/engine_survey.py; do not add engine extensions here. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_actMerge" targetNamespace="http://atlas/conformance/survey">
+  <process id="actMerge" isExecutable="true">
+    <startEvent id="s"/>
+    <parallelGateway id="fork"/>
+    <task id="a"/>
+    <userTask id="w"/>
+    <task id="m"/>
+    <endEvent id="end"/>
+    <sequenceFlow id="f0" sourceRef="s" targetRef="fork"/>
+    <sequenceFlow id="toA" sourceRef="fork" targetRef="a"/>
+    <sequenceFlow id="toW" sourceRef="fork" targetRef="w"/>
+    <sequenceFlow id="inA" sourceRef="a" targetRef="m"/>
+    <sequenceFlow id="inW" sourceRef="w" targetRef="m"/>
+    <sequenceFlow id="f9" sourceRef="m" targetRef="end"/>
+  </process>
+</definitions>

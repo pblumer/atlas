@@ -6,7 +6,8 @@
 // along sequence flows, forking and joining at gateways, pausing at choices so the user
 // picks the path, and parking at message/timer/signal events so the user fires them and
 // watches what happens. ADR-0096 extends the original walkthrough with event triggers, the
-// inclusive-gateway subset split / quiescence OR-join, and an auto-decide mode.
+// inclusive-gateway subset split / OR-join, and an auto-decide mode. The OR-join follows the
+// engine's rule, BPMN 2.0.2 Table 13.3's per-flow path rule (ADR-0572).
 //
 // It ships as a bpmn-js additional module (like the rest of the vendored modeler, this
 // stays buildless and self-contained — no npm, no CDN; see ADR-0012/0013). The module
@@ -91,9 +92,10 @@ function needsChoice(el) {
 
 // A parallel converging gateway joins by counting: one token on *every* incoming flow.
 const isParallelJoin = (el) => isParallel(el) && inFlows(el).length > 1;
-// An inclusive converging gateway joins by quiescence: it fires once no still-active token
-// can reach it, merging whatever arrived. This is the standard OR-join teaching model and
-// the reason the inclusive split may safely activate only a subset of its branches.
+// An inclusive converging gateway fires once no token can still reach an incoming flow that
+// has none without also being able to reach one that has (Table 13.3, ADR-0572), consuming
+// one token per occupied flow — the engine's rule. It is why the inclusive split may safely
+// activate only a subset of its branches.
 const isInclusiveJoin = (el) => isInclusive(el) && inFlows(el).length > 1;
 
 // defaultFlowId returns the id of a gateway's default sequence flow, if it has one, so a
@@ -191,13 +193,13 @@ export function TokenSimulation(eventBus, elementRegistry, canvas, overlays) {
   // "rests" between moves; the badge overlay shows the count.
   this._resting = new Map();
   // joinWait: for a converging gateway, how many tokens have arrived per incoming flow.
-  // A parallel join fires once every flow has one; an inclusive join fires on quiescence.
+  // A parallel join fires once every flow has one; an inclusive join by Table 13.3.
   this._joinWait = new Map();
-  // inflight: tokens currently animating toward a target element, keyed by target id. The
-  // OR-join quiescence check must count these as "still coming".
+  // inflight: tokens currently animating toward a target element, keyed by target id.
   this._inflight = new Map();
-  // flights: the tokens behind _inflight, one record { target, dead } each, so tearing down a
-  // scope can abort exactly the dots heading into it and leave every other dot flying.
+  // flights: the tokens behind _inflight, one record { target, flow, dead } each, so tearing
+  // down a scope can abort exactly the dots heading into it and leave every other dot flying,
+  // and so the OR-join knows which incoming flow a token on its way in will arrive on.
   this._flights = new Set();
   // deciding: gateways currently offering a choice, keyed by gateway id →
   // { flows:Set, armed:Set, inclusive:bool }. Multiple gateways can be pending at once.
@@ -209,9 +211,9 @@ export function TokenSimulation(eventBus, elementRegistry, canvas, overlays) {
   // scopes: embedded subprocesses the flow has entered, id → { count }. A held token rests
   // on the subprocess shape (the badge shows the scope is running) and is excluded from the
   // normal move/pump; the scope completes — releasing the held token onward — once no token
-  // remains inside it (quiescence, the same idea as the OR-join).
+  // remains inside it (quiescence).
   this._scopes = new Map();
-  this._reach = new Map(); // memoised "can `from` reach `to`?" over sequence flows
+  this._flowReach = new Map(); // memoised "can `from` reach this join's incoming flow?"
   this._completed = 0; // tokens that reached an end event / ran off the graph
 
   this._overlayIds = []; // token/join/fire badges we own, so we clear only ours
@@ -248,7 +250,7 @@ export function TokenSimulation(eventBus, elementRegistry, canvas, overlays) {
 
   // A fresh diagram import invalidates all token state and the cached indexes.
   eventBus.on("import.done", () => {
-    this._reach.clear();
+    this._flowReach.clear();
     if (this._active) {
       this._indexDiagram();
       this.reset();
@@ -381,11 +383,19 @@ TokenSimulation.prototype.reset = function () {
 TokenSimulation.prototype.stats = function () {
   let live = 0;
   for (const n of this._resting.values()) live += n;
+  // Tokens travelling along a flow and tokens held by a join that has not fired: with
+  // both known, a caller can tell a settled state from one that is still moving.
+  let flying = 0;
+  for (const fl of this._flights) if (!fl.dead) flying++;
+  let parked = 0;
+  for (const w of this._joinWait.values()) for (const c of w.values()) parked += c;
   return {
     active: this._active,
     playing: this._playing,
     auto: this._auto,
     live,
+    flying,
+    parked,
     completed: this._completed,
     deciding: this._deciding.size > 0,
     waiting: this._hasPendingTrigger(),
@@ -663,8 +673,8 @@ TokenSimulation.prototype._takeSingle = function (gw, flow) {
 };
 
 // _fireInclusive forks the gateway's token onto the armed subset of branches (one or more)
-// — the inclusive split. The paired OR-join later fires on quiescence, so activating only
-// some branches still converges cleanly.
+// — the inclusive split. The paired OR-join waits only for tokens that can still reach it,
+// so activating only some branches still converges cleanly.
 TokenSimulation.prototype._fireInclusive = function (gw, flowIds) {
   if ((this._resting.get(gw.id) || 0) <= 0 || flowIds.length === 0) return;
   this._rest(gw.id, -1);
@@ -734,7 +744,7 @@ TokenSimulation.prototype._travel = function (flow) {
   const target = flow.target;
   if (!target || !flow.waypoints || flow.waypoints.length < 2) return;
   const epoch = this._epoch;
-  const flight = { target: target.id, dead: false };
+  const flight = { target: target.id, flow: flow.id, dead: false };
   this._flights.add(flight);
   this._addMarker(flow.id, "atlas-sim-flow");
   this._inflight.set(target.id, (this._inflight.get(target.id) || 0) + 1);
@@ -767,7 +777,7 @@ TokenSimulation.prototype._arrive = function (target, viaFlow) {
     } else {
       this._render();
       this._notify();
-      this._settleJoins(); // a newly parked branch may quiesce a downstream OR-join
+      this._settleJoins(); // a newly parked branch may release a downstream OR-join
     }
     return;
   }
@@ -811,71 +821,108 @@ TokenSimulation.prototype._arrive = function (target, viaFlow) {
   this._land(target);
 };
 
-// _settleJoins fires every inclusive OR-join that has become quiescent: it has at least one
-// arrived token and no still-active token can reach it, so nothing more is coming. The
-// arrived tokens merge into a single token that continues. Firing a join re-lands a token,
-// which re-enters this pass — so re-read _joinWait each step and skip anything already
-// consumed, to never fire a join twice.
+// _settleJoins fires every inclusive OR-join that is ready by Table 13.3 (ADR-0572). A firing
+// consumes one token per occupied incoming flow and lands one token on the gateway; a join
+// holding more is tested again, as the engine does, because a firing can empty a flow and
+// make a token that did not block before block now. Firing re-lands a token, which re-enters
+// this pass — so re-read _joinWait each step: every firing consumes a token, so it ends.
 TokenSimulation.prototype._settleJoins = function () {
-  for (const gwId of Array.from(this._joinWait.keys())) {
-    const wait = this._joinWait.get(gwId);
-    if (!wait) continue; // already fired by a re-entrant settle
-    const el = this._registry.get(gwId);
-    if (!el || !isInclusiveJoin(el)) continue;
-    if (!this._orJoinReady(el, wait)) continue;
-    this._joinWait.delete(gwId);
-    this._rest(gwId, 1); // the merged token now sits on the gateway
-    this._land(el);
+  let fired = true;
+  while (fired) {
+    fired = false;
+    for (const gwId of Array.from(this._joinWait.keys())) {
+      const wait = this._joinWait.get(gwId);
+      if (!wait) continue; // already fired empty by a re-entrant settle
+      const el = this._registry.get(gwId);
+      if (!el || !isInclusiveJoin(el)) continue;
+      if (!this._orJoinReady(el, wait)) continue;
+      for (const [fid, c] of Array.from(wait)) {
+        if (c > 1) wait.set(fid, c - 1);
+        else wait.delete(fid);
+      }
+      if (wait.size === 0) this._joinWait.delete(gwId);
+      this._rest(gwId, 1); // the joined token now sits on the gateway
+      this._land(el);
+      fired = true;
+    }
   }
 };
 
-// _orJoinReady is the quiescence test: fire once ≥1 token has arrived and no still-active
-// token could still reach the join over the sequence-flow graph. "Active" means a resting
-// token, an in-flight token, or a token parked in another gateway's join-wait — any of
-// which could later travel into this join.
+// _orJoinReady is OMG BPMN 2.0.2 Table 13.3, the engine's rule (ADR-0572): the join fires
+// once ≥1 incoming flow has a token and no other token blocks it. A token blocks when it can
+// reach an incoming flow without a token and none with one; a token that could also arrive
+// on an occupied flow belongs to a later firing. A token is a resting token, a token in
+// flight, or a token parked in another gateway's join-wait. One flying into this join blocks
+// only if it arrives on a flow without a token.
+//
+// A boundary event on an activity that holds a token counts as a token of its own, on the
+// boundary event: in the engine it is armed as an element instance next to its host. So a
+// boundary event that leads to an empty flow and to no occupied one keeps the join waiting,
+// whatever its host can reach.
 TokenSimulation.prototype._orJoinReady = function (join, wait) {
-  let arrived = 0;
-  for (const c of wait.values()) arrived += c;
-  if (arrived < 1) return false;
+  const incoming = inFlows(join);
+  const occupied = new Set(incoming.filter((f) => (wait.get(f.id) || 0) > 0).map((f) => f.id));
+  if (occupied.size === 0) return false;
+  if (occupied.size === incoming.length) return true; // nothing left to wait for
+  const blocks = (id) => {
+    if (id === join.id) return false;
+    let reachesEmpty = false;
+    for (const f of incoming) {
+      if (!this._reachesFlow(id, f, join.id)) continue;
+      if (occupied.has(f.id)) return false;
+      reachesEmpty = true;
+    }
+    return reachesEmpty;
+  };
   for (const [id, n] of this._resting) {
-    if (n > 0 && id !== join.id && this._canReach(id, join.id)) return false;
-  }
-  for (const [id, n] of this._inflight) {
     if (n <= 0) continue;
-    if (id === join.id) return false; // a token is still on its way in
-    if (this._canReach(id, join.id)) return false;
+    if (blocks(id)) return false;
+    for (const b of this._boundaries.get(id) || []) {
+      if (blocks(b.id)) return false;
+    }
+  }
+  for (const fl of this._flights) {
+    if (fl.dead) continue;
+    if (fl.target === join.id) {
+      if (!occupied.has(fl.flow)) return false; // on its way in on an empty flow
+      continue;
+    }
+    if (blocks(fl.target)) return false;
   }
   for (const [gwId, w] of this._joinWait) {
     if (gwId === join.id) continue; // the arrivals we are testing
     let held = 0;
     for (const c of w.values()) held += c;
-    if (held > 0 && this._canReach(gwId, join.id)) return false;
+    if (held > 0 && blocks(gwId)) return false;
   }
   return true;
 };
 
-// _canReach reports whether `fromId` can reach `toId` following outgoing sequence flows.
-// Memoised per pair; the cache is cleared on import (the graph is otherwise static).
-TokenSimulation.prototype._canReach = function (fromId, toId) {
-  const key = fromId + "→" + toId;
-  const cached = this._reach.get(key);
+// _reachesFlow reports whether a token on `fromId` can reach the incoming flow `flow` of the
+// join `joinId` on a path that does not visit the join (Table 13.3): it is on the flow's
+// source, or can reach the source without passing through the join. Memoised per pair.
+TokenSimulation.prototype._reachesFlow = function (fromId, flow, joinId) {
+  if (fromId === joinId || !flow.source) return false;
+  const key = fromId + "→" + flow.id;
+  const cached = this._flowReach.get(key);
   if (cached !== undefined) return cached;
+  const goal = flow.source.id;
   const seen = new Set();
   const stack = [fromId];
   let found = false;
   while (stack.length) {
     const cur = stack.pop();
-    if (cur === toId) {
+    if (cur === goal) {
       found = true;
       break;
     }
-    if (seen.has(cur)) continue;
+    if (cur === joinId || seen.has(cur)) continue; // a path through the join does not count
     seen.add(cur);
     const el = this._registry.get(cur);
     if (!el) continue;
     for (const f of outFlows(el)) if (f.target) stack.push(f.target.id);
   }
-  this._reach.set(key, found);
+  this._flowReach.set(key, found);
   return found;
 };
 

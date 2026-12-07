@@ -51,9 +51,35 @@ const (
 	RuleGatewayNoIncoming      = "gateway.no-incoming"
 	RuleGatewayMultipleDefault = "gateway.multiple-default"
 	RuleGatewayMissingDefault  = "gateway.missing-default"
-	RuleBoundaryIncomingFlow   = "boundary.incoming-flow"
-	RuleBoundaryInvalidHost    = "boundary.invalid-host"
-	RuleFlowCrossScope         = "flow.cross-scope"
+	// RuleActivityMissingDefault marks an activity all of whose outgoing flows carry a
+	// condition and which names no default flow: if no condition holds when it
+	// completes, it has no flow to take and stops with an incident
+	// (ADR-0574). A warning for the reason
+	// RuleGatewayMissingDefault is one: whether a condition holds is data. With a single
+	// outgoing flow it is also a shape BPMN forbids (clause 8.4.13: a conditional flow
+	// from an activity needs at least one other outgoing flow), and the message says so.
+	RuleActivityMissingDefault = "activity.missing-default"
+	// RuleFlowConditionIgnored marks a sequence flow that carries a condition and leaves
+	// an element that does not evaluate one: an event, a parallel gateway or an
+	// event-based gateway. atlas takes the flow whenever its source completes. BPMN
+	// forbids the condition on the two gateways (clause 8.4.13) and lets it gate the
+	// flow of an event; atlas does neither yet, and says so instead of leaving the
+	// author to find out (ADR-0574). A warning.
+	RuleFlowConditionIgnored = "flow.condition-ignored"
+	// RuleEndWithoutStart marks an end event in a process or sub-process that has no
+	// start event. BPMN allows a level without a start event — it then starts at its
+	// activities without an incoming flow — and forbids an end event on such a level
+	// ("If there is an End Event, then there MUST be at least one Start Event", clause
+	// 10.5.2). An error at deploy; a stored definition still reloads (ADR-0177,
+	// ADR-0393; ADR-0575).
+	RuleEndWithoutStart = "scope.end-without-start"
+	// RuleProcessNoEntry marks a process that has no start event and no activity
+	// without an incoming sequence flow: an instance of it would hold no token and
+	// never end (ADR-0575). An error.
+	RuleProcessNoEntry       = "process.no-entry"
+	RuleBoundaryIncomingFlow = "boundary.incoming-flow"
+	RuleBoundaryInvalidHost  = "boundary.invalid-host"
+	RuleFlowCrossScope       = "flow.cross-scope"
 	// RuleStartIncomingFlow marks a start event that is the target of a sequence flow.
 	// BPMN gives a start event no incoming flow; atlas used to deploy one and run the
 	// flow back into it (ADR-0547). An error at deploy; a stored definition still
@@ -77,6 +103,24 @@ const (
 	// activation or on reset but not both, using waitingForStart in its condition. A
 	// warning, because the double token can be intended (ADR-0551).
 	RuleComplexResetToken = "complex.reset-token"
+	// RuleAdHocSequential marks an element inside a sequential ad-hoc subprocess that
+	// would run two of its activities side by side: a gateway that forks, an activity
+	// or event with several outgoing flows, a non-interrupting boundary event or a
+	// non-interrupting event subprocess. ordering="Sequential" says only one activity
+	// is performed at a time (BPMN 2.0.2 Table 10.22), and atlas keeps that by starting
+	// the next entry activity when the scope has nothing running; it does not hold a
+	// token back that a fork inside the scope sets off. So the model that asks for both
+	// is refused rather than run with two activities at once
+	// (ADR-0578).
+	RuleAdHocSequential = "adhoc.sequential-concurrency"
+	// RuleAdHocPositionWritten marks a variable the model writes under the name
+	// AdHocPositionVariable in a process with a sequential ad-hoc subprocess. The
+	// container keeps the position of the entry activity whose turn it is under that
+	// name, in its own scope, and reads it back when the scope has drained. A write to
+	// it from inside the container moves the sequence or ends it. A warning: the rule
+	// sees the writes a model declares (mappings, result variables), not the variables
+	// a worker hands back with a job (ADR-0578).
+	RuleAdHocPositionWritten = "adhoc.position-written"
 	// RuleComplexBindingShadowed marks a variable written under a name a complex
 	// gateway binds in its own expressions: activationCount and activatedFlows in the
 	// activation condition, waitingForStart in its outgoing conditions. The gateway's
@@ -166,13 +210,16 @@ const (
 	RuleConditionalStart = "start.conditional"
 
 	// RuleEventGatewayKind marks an event-based gateway of a kind atlas does not run:
-	// instantiate="true", which makes the gateway start the instance, or
-	// eventGatewayType="Parallel", which makes it wait for every event rather than the
-	// first. atlas runs the exclusive deferred choice inside a running instance
-	// (ADR-0110) and used to run these as that, so the model deployed and did something
-	// other than its diagram says. A deploy refuses it; a definition already deployed
-	// with one is brought back on reload and keeps the behaviour it had (ADR-0177,
-	// ADR-0393, #804).
+	// eventGatewayType="Parallel" on a gateway that does not start the process or leads
+	// to fewer than two events, or instantiate="true" in a form that cannot start the
+	// process — with an incoming flow, inside a sub-process, or as one of several. atlas runs the
+	// exclusive deferred choice inside a running instance (ADR-0110) and, for one
+	// gateway without an incoming flow at the process level, at the process's start
+	// (ADR-0576), where it also runs the Parallel kind
+	// (ADR-0577). It used to run every marked gateway as
+	// the in-instance choice, so the model deployed and did something other than its
+	// diagram says. A deploy refuses it; a definition already deployed with one is
+	// brought back on reload and keeps the behaviour it had (ADR-0177, ADR-0393, #804).
 	RuleEventGatewayKind = "event-gateway.kind"
 
 	// The wizard rules (ADR-0449). A wizard is an embedded subprocess marked
@@ -332,7 +379,11 @@ func Validate(cp *CompiledProcess) []Problem {
 	ps = append(ps, checkGateways(cp)...)
 	ps = append(ps, checkEventFlowEnds(cp)...)
 	ps = append(ps, checkDefaultDeclarations(cp)...)
+	ps = append(ps, checkConditionalFlowSources(cp)...)
+	ps = append(ps, checkImplicitStart(cp)...)
 	ps = append(ps, checkComplexGateways(cp)...)
+	ps = append(ps, checkSequentialAdHocs(cp)...)
+	ps = append(ps, checkAdHocPositionWritten(cp)...)
 	ps = append(ps, checkScopes(cp)...)
 	ps = append(ps, checkErrorHandling(cp)...)
 	ps = append(ps, checkTransactions(cp)...)
@@ -652,7 +703,7 @@ func HasErrors(ps []Problem) bool {
 // Problem, not an error — but the signature keeps an error so a future source
 // that does I/O can report a read failure distinctly from a modeling one.
 func ValidateModel(r io.Reader) ([]Problem, error) {
-	defs, docs, agentParams, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, err := decodeDefinitions(r)
 	if err != nil {
 		return []Problem{{Severity: SeverityError, Rule: RuleParse, Message: err.Error()}}, nil
 	}
@@ -668,13 +719,13 @@ func ValidateModel(r io.Reader) ([]Problem, error) {
 	var ps []Problem
 	executable := 0
 	for _, proc := range defs.Processes {
-		if len(proc.StartEvents) == 0 {
+		if !declaresSomethingToRun(&proc) {
 			continue // black-box pool: nothing to run, so nothing to validate (ParseAll skips it too)
 		}
 		// The key is irrelevant to a dry run — the compiled process is inspected and
 		// discarded, never registered — so a per-pool ordinal keeps it deterministic
 		// without touching the server's key counter.
-		cp, cerr := compileProcess(uint64(executable), 1, proc, resolveMsg, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, g)
+		cp, cerr := compileProcess(uint64(executable), 1, proc, resolveMsg, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, order, g)
 		executable++
 		if cerr != nil {
 			// A graph-level failure carries its element-anchored Problems; hand them
@@ -701,7 +752,7 @@ func ValidateModel(r io.Reader) ([]Problem, error) {
 		ps = append(ps, Problem{
 			Severity: SeverityError,
 			Rule:     RuleParse,
-			Message:  "no executable <process> (a process needs a start event)",
+			Message:  noExecutableProcess,
 		})
 	}
 	return ps, nil
@@ -768,6 +819,11 @@ func checkReachability(cp *CompiledProcess) []Problem {
 	for _, s := range cp.startEvents {
 		push(s)
 	}
+	// An event-based gateway that starts the process has no incoming flow by
+	// definition; it is the head of the events it chooses between, not dead code.
+	for _, g := range cp.startGateways {
+		push(g)
+	}
 	// An event subprocess is reached via its start event's trigger, not by a token
 	// flowing in, so seed each event-subprocess container as a reachability root — the
 	// subprocess case below then reaches its inner nodes (ADR-0082).
@@ -795,12 +851,12 @@ func checkReachability(cp *CompiledProcess) []Problem {
 		}
 		// A token entering a subprocess enters its scope through the subprocess's
 		// own start event(s), so a reached subprocess makes its inner starts reached
-		// and the walk continues from there (ADR-0074).
+		// and the walk continues from there (ADR-0074). One without a start event is
+		// entered at its activities without an incoming flow; ScopeStartEvents holds
+		// whichever it is (ADR-0575).
 		if cp.nodes[n].Type == TypeSubProcess {
-			for id := range cp.nodes {
-				if isStartEvent(cp.nodes[id].Type) && cp.nodes[id].FlowScope == n {
-					push(int32(id))
-				}
+			for _, id := range cp.ScopeStartEvents(n) {
+				push(id)
 			}
 		}
 		// An ad-hoc subprocess has no start event: entering it activates its entry
@@ -845,7 +901,9 @@ func checkGateways(cp *CompiledProcess) []Problem {
 			ps = append(ps, problem(cp, int32(id), SeverityError, RuleGatewayNoOutgoing,
 				fmt.Sprintf("%s has no outgoing sequence flow", describeNode(cp, int32(id)))))
 		}
-		if n.IncomingCount == 0 {
+		// The one gateway BPMN gives no incoming flow is the event-based gateway that
+		// starts the process (clause 10.5.6).
+		if n.IncomingCount == 0 && !cp.StartGateway(int32(id)) {
 			ps = append(ps, problem(cp, int32(id), SeverityError, RuleGatewayNoIncoming,
 				fmt.Sprintf("%s has no incoming sequence flow", describeNode(cp, int32(id)))))
 		}
@@ -866,10 +924,29 @@ func checkGateways(cp *CompiledProcess) []Problem {
 // still reloads, unchanged, with the problem reported (ADR-0177).
 func checkEventFlowEnds(cp *CompiledProcess) []Problem {
 	var ps []Problem
+	// A catch event behind an event-based gateway that starts the process is a start
+	// event with one incoming flow: the gateway's. No token travels it — it says which
+	// events the gateway chooses between. Any further flow into the event is refused
+	// like one into any start event (clause 10.6.6: the targets of an event gateway
+	// have no additional incoming flow).
+	var fromStartGateway map[int32]int32
+	for _, g := range cp.startGateways {
+		for _, fid := range cp.Outgoing(g) {
+			if fromStartGateway == nil {
+				fromStartGateway = map[int32]int32{}
+			}
+			fromStartGateway[cp.Flow(fid).Target]++
+		}
+	}
 	for i := range cp.nodes {
 		id := int32(i)
 		n := &cp.nodes[i]
 		switch {
+		case isStartEvent(n.Type) && fromStartGateway[id] > 0:
+			if n.IncomingCount > fromStartGateway[id] {
+				ps = append(ps, problem(cp, id, SeverityError, RuleStartIncomingFlow,
+					fmt.Sprintf("%s starts the process through an event-based gateway and is also the target of another sequence flow; the event creates the instance and cannot be waited at again — put a second catch event on that path instead", describeNode(cp, id))))
+			}
 		case isStartEvent(n.Type) && n.IncomingCount > 0:
 			ps = append(ps, problem(cp, id, SeverityError, RuleStartIncomingFlow,
 				fmt.Sprintf("%s is the target of a sequence flow; a start event has no incoming flow — route the flow to the element after the start event instead", describeNode(cp, id))))
@@ -893,9 +970,112 @@ func checkDefaultDeclarations(cp *CompiledProcess) []Problem {
 		if source == d.Gateway {
 			continue
 		}
+		kind := "gateway"
+		if isActivity(cp.nodes[d.Gateway].Type) {
+			kind = "activity"
+		}
 		ps = append(ps, problem(cp, d.Gateway, SeverityError, RuleGatewayDefaultNotOutgoing,
-			fmt.Sprintf("%s names sequence flow %q as its default, but that flow leaves %s, not this gateway; a default must be one of the gateway's own outgoing flows",
-				describeNode(cp, d.Gateway), cp.FlowBpmnId(d.Flow), describeNode(cp, source))))
+			fmt.Sprintf("%s names sequence flow %q as its default, but that flow leaves %s, not this %s; a default must be one of the %s's own outgoing flows",
+				describeNode(cp, d.Gateway), cp.FlowBpmnId(d.Flow), describeNode(cp, source), kind, kind)))
+	}
+	return ps
+}
+
+// checkConditionalFlowSources reads every conditional sequence flow by what it leaves
+// (ADR-0574). An activity evaluates its
+// conditions when it completes, so one with nothing to fall back on is warned about
+// like a gateway (RuleActivityMissingDefault). An event, a parallel gateway and an
+// event-based gateway do not evaluate them, and the author is told that the condition
+// has no effect (RuleFlowConditionIgnored). Warnings only: nothing here stops a deploy.
+// checkImplicitStart holds a level without a start event to what BPMN 2.0.2 clause
+// 10.5.2 says of one (ADR-0575): it has no end event either, and the
+// process has something to start at. A level is the process root or an embedded
+// sub-process; an ad-hoc sub-process has no start event by definition and is not
+// one, and an event sub-process always has its triggering start event.
+func checkImplicitStart(cp *CompiledProcess) []Problem {
+	var ps []Problem
+	if len(cp.startEvents) == 0 {
+		ps = append(ps, Problem{Severity: SeverityError, Rule: RuleProcessNoEntry,
+			Message: fmt.Sprintf("process %q has no start event and no activity without an incoming sequence flow, so an instance would have nothing to start at — add a start event", cp.ProcessId())})
+	}
+	hasStart := func(scope int32) bool {
+		for i := range cp.nodes {
+			if cp.nodes[i].FlowScope == scope && isStartEvent(cp.nodes[i].Type) {
+				return true
+			}
+		}
+		return false
+	}
+	// The root, then every embedded sub-process. The answer per level is computed once
+	// and only for a level that has an end event to complain about.
+	started := map[int32]bool{}
+	for id := range cp.nodes {
+		n := &cp.nodes[id]
+		if !isEndEventType(n.Type) {
+			continue
+		}
+		scope := n.FlowScope
+		if scope >= 0 && (int(scope) >= len(cp.nodes) || cp.nodes[scope].Type != TypeSubProcess) {
+			continue
+		}
+		ok, seen := started[scope]
+		if !seen {
+			ok = hasStart(scope)
+			started[scope] = ok
+		}
+		if ok {
+			continue
+		}
+		where := "the process"
+		if scope >= 0 {
+			where = describeNode(cp, scope)
+		}
+		ps = append(ps, problem(cp, int32(id), SeverityError, RuleEndWithoutStart,
+			fmt.Sprintf("%s is an end event, but %s has no start event; BPMN allows a level without a start event only if it has no end event either — add a start event, or remove the end event and let the path end at its last activity",
+				describeNode(cp, int32(id)), where)))
+	}
+	return ps
+}
+
+func checkConditionalFlowSources(cp *CompiledProcess) []Problem {
+	var ps []Problem
+	for i := range cp.nodes {
+		id := int32(i)
+		t := cp.nodes[i].Type
+		switch {
+		case isActivity(t):
+			var defaults, conditional, unconditional int
+			for _, fid := range cp.Outgoing(id) {
+				f := cp.Flow(fid)
+				switch {
+				case f.Default:
+					defaults++
+				case f.Condition != nil:
+					conditional++
+				default:
+					unconditional++
+				}
+			}
+			if defaults > 0 || unconditional > 0 || conditional == 0 {
+				continue
+			}
+			msg := fmt.Sprintf("%s has only conditional flows and no default flow; if no condition holds when it completes it stops with an incident", describeNode(cp, id))
+			if conditional == 1 {
+				msg = fmt.Sprintf("%s has one outgoing flow and it carries a condition; BPMN requires at least one other outgoing flow beside a conditional one, and if the condition does not hold the activity stops with an incident", describeNode(cp, id))
+			}
+			ps = append(ps, problem(cp, id, SeverityWarning, RuleActivityMissingDefault, msg))
+		case t == TypeExclusiveGateway || t == TypeInclusiveGateway || t == TypeComplexGateway:
+			// These evaluate their conditions (checkGateways covers them).
+		default:
+			for _, fid := range cp.Outgoing(id) {
+				if cp.Flow(fid).Condition == nil {
+					continue
+				}
+				ps = append(ps, problem(cp, id, SeverityWarning, RuleFlowConditionIgnored,
+					fmt.Sprintf("the outgoing flow %q of %s carries a condition that has no effect: atlas takes the flow whenever %s completes. Put the condition on a flow that leaves an activity or an exclusive, inclusive or complex gateway",
+						cp.FlowBpmnId(fid), describeNode(cp, id), describeNode(cp, id))))
+			}
+		}
 	}
 	return ps
 }
@@ -929,6 +1109,86 @@ func checkComplexGateways(cp *CompiledProcess) []Problem {
 		}
 	}
 	ps = append(ps, checkComplexBindingShadowed(cp)...)
+	return ps
+}
+
+// checkSequentialAdHocs refuses, inside a sequential ad-hoc subprocess, what would run
+// two of its activities at once (RuleAdHocSequential). Only the container's own scope
+// is looked at: what a contained subprocess does inside itself is one activity being
+// performed, and a multi-instance activity is one activity too.
+func checkSequentialAdHocs(cp *CompiledProcess) []Problem {
+	var ps []Problem
+	for i := range cp.nodes {
+		adhoc := int32(i)
+		if cp.nodes[i].Type != TypeAdHocSubProcess || !cp.AdHoc(cp.nodes[i].Detail).Sequential {
+			continue
+		}
+		in := fmt.Sprintf("in the sequential ad-hoc subprocess %q, where one activity runs at a time", cp.ElementBpmnId(adhoc))
+		for j := range cp.nodes {
+			id := int32(j)
+			n := &cp.nodes[j]
+			if n.FlowScope != adhoc {
+				continue
+			}
+			switch {
+			case n.EventSub >= 0:
+				if !cp.EventSubProcess(n.EventSub).Interrupting {
+					ps = append(ps, problem(cp, id, SeverityError, RuleAdHocSequential,
+						fmt.Sprintf("the event subprocess %q is non-interrupting, so it would run beside an activity %s; make it interrupting or set the ordering to parallel", cp.ElementBpmnId(id), in)))
+				}
+			case n.Type == TypeBoundaryEvent:
+				// A compensation boundary event never fires on its own: it names the
+				// handler a compensation throw runs, and leads to nothing.
+				if d := cp.BoundaryEvent(n.Detail); !d.Interrupting && d.Kind != BoundaryCompensation {
+					ps = append(ps, problem(cp, id, SeverityError, RuleAdHocSequential,
+						fmt.Sprintf("the boundary event %q is non-interrupting, so what it leads to would run beside its activity %s; make it interrupting or set the ordering to parallel", cp.ElementBpmnId(id), in)))
+				}
+			case n.Type == TypeParallelGateway || n.Type == TypeInclusiveGateway || n.Type == TypeComplexGateway:
+				if len(cp.Outgoing(id)) > 1 {
+					ps = append(ps, problem(cp, id, SeverityError, RuleAdHocSequential,
+						fmt.Sprintf("%s forks into %d flows %s; use an exclusive gateway, or set the ordering to parallel", describeNode(cp, id), len(cp.Outgoing(id)), in)))
+				}
+			case !isGateway(n.Type):
+				if len(cp.Outgoing(id)) > 1 {
+					ps = append(ps, problem(cp, id, SeverityError, RuleAdHocSequential,
+						fmt.Sprintf("%s has %d outgoing flows %s; lead them through an exclusive gateway, or set the ordering to parallel", describeNode(cp, id), len(cp.Outgoing(id)), in)))
+				}
+			}
+		}
+	}
+	return ps
+}
+
+// AdHocPositionVariable is the variable a sequential ad-hoc subprocess keeps in its own
+// scope: the position, from 1, of the entry activity whose turn it is
+// (ADR-0578). The engine writes and reads it; the name is
+// declared here so that stage 5 can warn about a model that writes it too.
+const AdHocPositionVariable = "adHocPosition"
+
+// checkAdHocPositionWritten reports a variable the model writes under
+// AdHocPositionVariable in a process with a sequential ad-hoc subprocess
+// (RuleAdHocPositionWritten).
+func checkAdHocPositionWritten(cp *CompiledProcess) []Problem {
+	sequential := false
+	for i := range cp.nodes {
+		if cp.nodes[i].Type == TypeAdHocSubProcess && cp.AdHoc(cp.nodes[i].Detail).Sequential {
+			sequential = true
+			break
+		}
+	}
+	if !sequential {
+		return nil
+	}
+	var ps []Problem
+	forEachVariableWrite(cp, func(elementID int32, what, name string) {
+		if name != AdHocPositionVariable {
+			return
+		}
+		ps = append(ps, problem(cp, elementID, SeverityWarning, RuleAdHocPositionWritten, fmt.Sprintf(
+			"writes %s to %q, the name under which a sequential ad-hoc subprocess keeps the position of the entry activity whose turn it is; "+
+				"written inside such a subprocess it moves the sequence or ends it. Give the variable another name.",
+			what, name)))
+	})
 	return ps
 }
 
@@ -975,6 +1235,39 @@ func isEndEventType(t BpmnType) bool {
 // runtime would arm nothing on that branch and the token would deadlock.
 func checkEventGatewayTargets(cp *CompiledProcess, id int32) []Problem {
 	var ps []Problem
+	if cp.ParallelStartGateway(id) {
+		// "When used at the Process start as a Parallel Event Gateway, only message-based
+		// triggers are allowed", and the messages "MUST be part of a Conversation with
+		// the same correlation information" (clause 13.4.4). The correlation key is how
+		// a later message finds the instance the first one created, so an event without
+		// one could never be reached.
+		for _, fid := range cp.Outgoing(id) {
+			target := cp.Flow(fid).Target
+			switch {
+			case cp.nodes[target].Type != TypeMessageStartEvent:
+				ps = append(ps, problem(cp, id, SeverityError, RuleEventGatewayTarget,
+					fmt.Sprintf("%s is a parallel gateway that starts the process and targets %s, which is not a message intermediate catch event — every event of such a gateway is a message of one conversation, so that the later ones find the instance the first one created", describeNode(cp, id), describeNode(cp, target))))
+			case cp.messageStarts[cp.nodes[target].Detail].CorrelationKey == nil:
+				ps = append(ps, problem(cp, id, SeverityError, RuleEventGatewayTarget,
+					fmt.Sprintf("%s is a parallel gateway that starts the process and targets %s, whose message has no correlation key — the key is what tells one conversation from another, and without it a later message could not find the instance the first one created. Give the message a correlation key that reads the conversation's id from its payload", describeNode(cp, id), describeNode(cp, target))))
+			}
+		}
+		return ps
+	}
+	if cp.StartGateway(id) {
+		// The message, timer and signal catch events such a gateway leads to were
+		// registered as start events; anything else it leads to cannot start a process.
+		for _, fid := range cp.Outgoing(id) {
+			target := cp.Flow(fid).Target
+			switch cp.nodes[target].Type {
+			case TypeMessageStartEvent, TypeTimerStartEvent, TypeSignalStartEvent:
+			default:
+				ps = append(ps, problem(cp, id, SeverityError, RuleEventGatewayTarget,
+					fmt.Sprintf("%s starts the process and targets %s, which is not a message/timer/signal intermediate catch event — atlas starts a process on a message, a timer or a signal", describeNode(cp, id), describeNode(cp, target))))
+			}
+		}
+		return ps
+	}
 	for _, fid := range cp.Outgoing(id) {
 		target := cp.Flow(fid).Target
 		if !isCatchEvent(cp.nodes[target].Type) {
@@ -1211,19 +1504,42 @@ func checkConditionalStarts(cp *CompiledProcess) []Problem {
 // (RuleEventGatewayKind). The compile keeps it as the exclusive choice it has always
 // run as, and records what it was marked as, so this check can say so at deploy while
 // a reload still brings the definition back unchanged.
+//
+// A gateway marked instantiate="true" that the compile took as the process's start is
+// not in the list (ADR-0576). One that is here and is not
+// Parallel missed a condition of that form, and the message names which.
 func checkEventGatewayKinds(cp *CompiledProcess) []Problem {
 	var ps []Problem
 	for _, k := range cp.eventGatewayKinds {
-		var marked []string
-		if k.Instantiate {
-			marked = append(marked, `instantiate="true", which would start the instance`)
+		n := &cp.nodes[k.Node]
+		switch {
+		case k.Parallel && !k.Instantiate:
+			ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
+				fmt.Sprintf(`%s is marked eventGatewayType="Parallel" without instantiate="true"; BPMN gives the Parallel type only to a gateway that starts the process (clause 10.6.6), and inside the flow atlas runs an event-based gateway as the exclusive choice, where the first event wins and the others are withdrawn. Remove the eventGatewayType attribute — to wait for every event inside the flow, use a parallel gateway with a catch event on each branch`,
+					describeNode(cp, k.Node))))
+		case n.FlowScope != -1:
+			ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
+				fmt.Sprintf(`%s is marked instantiate="true" inside a sub-process; only a process is instantiated, so the gateway can start one only at the process level. Remove the attribute, or move the gateway out of the sub-process`,
+					describeNode(cp, k.Node))))
+		case n.IncomingCount > 0:
+			ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
+				fmt.Sprintf(`%s is marked instantiate="true" and has an incoming sequence flow; a gateway that starts the process has none, and one inside the flow does not start anything. Remove the attribute or the incoming flow`,
+					describeNode(cp, k.Node))))
+		default:
+			ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
+				fmt.Sprintf(`%s is one of several event-based gateways marked instantiate="true"; BPMN then waits for one event of each gateway and finds the instance by correlation, and atlas runs one starting gateway per process. Keep one such gateway and let it lead to every event that may start the process`,
+					describeNode(cp, k.Node))))
 		}
-		if k.Parallel {
-			marked = append(marked, `eventGatewayType="Parallel", which would wait for every event`)
+	}
+	// A Parallel starting gateway waits for every event it leads to. With one event
+	// there is nothing to wait for beside the one that created the instance, and a
+	// create by hand would have no way to say which conversation it opens.
+	for _, g := range cp.startGateways {
+		if cp.ParallelStartGateway(g) && len(cp.Outgoing(g)) < 2 {
+			ps = append(ps, problem(cp, g, SeverityError, RuleEventGatewayKind,
+				fmt.Sprintf(`%s is marked eventGatewayType="Parallel" and leads to fewer than two events; a parallel gateway waits for every event it leads to, so it needs at least two. Remove the eventGatewayType attribute, or let the gateway lead to each message of the conversation`,
+					describeNode(cp, g))))
 		}
-		ps = append(ps, problem(cp, k.Node, SeverityError, RuleEventGatewayKind,
-			fmt.Sprintf("%s is marked %s; atlas runs an event-based gateway only as the exclusive deferred choice inside a running instance, where the first event wins and the others are withdrawn. Remove the attribute, or to start the process on any of several events use message, timer or signal start events",
-				describeNode(cp, k.Node), strings.Join(marked, " and "))))
 	}
 	return ps
 }

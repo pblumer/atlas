@@ -1,0 +1,768 @@
+{
+  "engine": "zeebe",
+  "product": "Zeebe (zeebe-process-test-engine)",
+  "version": "8.9.31",
+  "runtime": "Java 21.0.12.1",
+  "measuredOn": "2026-12-04",
+  "cases": {
+    "incl-split-every-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "bc80f75edd8c58ca"
+    },
+    "incl-split-only-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "2e22ab53d9979558"
+    },
+    "incl-split-default": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "a720a9b473acd2aa"
+    },
+    "incl-split-default-cond-false": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "284bf5486f18cc91"
+    },
+    "incl-split-default-cond-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 0,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "c261fb311e6f0b13"
+    },
+    "incl-split-uncond": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "449b68c87f18a4af"
+    },
+    "incl-split-no-route": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 0
+          },
+          "ended": false,
+          "incidents": 1
+        }
+      },
+      "stepFailures": [],
+      "digest": "3336b7cbb96508f8"
+    },
+    "incl-join-unreachable": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "573ac82efb81434e"
+    },
+    "incl-join-pathrule-occupied": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "d1842f26b9195aee"
+    },
+    "incl-join-pathrule-empty": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "bca34a10e591c9e0"
+    },
+    "incl-join-cycle": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "44f1b42922f2510d"
+    },
+    "incl-join-boundary-not-taken": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "b8373c6a8ab7c4c5"
+    },
+    "incl-join-boundary-taken": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "f3a0c5e3ca466744"
+    },
+    "start-instance": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "started": {
+          "counts": {
+            "w": 1,
+            "end": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "w": 1,
+            "end": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "a79b5fe2d15aca2e"
+    },
+    "start-several-flows": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "444b9cb205a28efc"
+    },
+    "activity-without-incoming": {
+      "deploy": "refused",
+      "start": null,
+      "observations": {},
+      "stepFailures": [],
+      "deployMessage": "Command 'CREATE' rejected with code 'INVALID_ARGUMENT': Expected to deploy new resources, but encountered the following errors: 'activity-without-incoming.bpmn': - Element: noStartEvent - ERROR: Must have at least one start event / INVALID_ARGUMENT: Command 'CREATE' rejected with code 'INVALID_ARGUMENT': Expected to deploy new resources, but encountered the following errors: 'activity-without-incoming.bpmn': - Element: noStartEvent - ERROR: Must have at least one start event",
+      "digest": "7bad07c5cae30899"
+    },
+    "task-completes": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1,
+            "end": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "a072adf683294790"
+    },
+    "xor-later-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 1,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "ffe73c56e29a6bb6"
+    },
+    "xor-first-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 1,
+            "d": 0
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "a44ab4addadf7158"
+    },
+    "xor-default": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "7b63c59b514eadba"
+    },
+    "xor-no-route": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 0
+          },
+          "ended": false,
+          "incidents": 1
+        }
+      },
+      "stepFailures": [],
+      "digest": "4da8271decc6d0d5"
+    },
+    "xor-uncond": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 0,
+            "b": 0,
+            "d": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "eb2a7950f31c0b49"
+    },
+    "xor-merge": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "m": 2,
+            "end": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "f03ef55689b769ce"
+    },
+    "par-join-waits": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "9ac2997e6cc59cf5"
+    },
+    "par-split": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "split": {
+          "counts": {
+            "a": 1,
+            "b": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "a": 1,
+            "b": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "91c61e5b554422e1"
+    },
+    "par-join-excess": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "191d3961d419078a"
+    },
+    "incl-join-waits": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "42a22960d2664b1f"
+    },
+    "incl-join-two-on-one-flow": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1
+          },
+          "ended": false,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "05461ade24ccbeca"
+    },
+    "activity-merge": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "m": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "m": 2
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "a25f18d8f0662a68"
+    },
+    "activity-split": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "c47b0406a0ddac59"
+    },
+    "activity-cond-both-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "3530dddf6f75cf6e"
+    },
+    "activity-cond-one-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "c6ead20431a28684"
+    },
+    "activity-cond-none-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "89522a17a8befc18"
+    },
+    "activity-mixed-true": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "aeafc4f6317c0a16"
+    },
+    "activity-mixed-false": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "b": 1,
+            "c": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "9db13aa423651a41"
+    },
+    "completion-token-left": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "after": 0
+          },
+          "ended": false,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "6d3e9a8577640952"
+    },
+    "completion-last-token": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "endA": 1,
+            "endW": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "endA": 1,
+            "endW": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "382b8a7f48ff4f79"
+    },
+    "completion-node-without-outgoing": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "end": {
+          "counts": {
+            "a": 1,
+            "end": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "bd2a4539b76ff560"
+    },
+    "boundary-interrupting": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0,
+            "late": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "fired": {
+          "counts": {
+            "after": 0,
+            "late": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "e42ea29a7510e603"
+    },
+    "boundary-non-interrupting": {
+      "deploy": "ok",
+      "start": "ok",
+      "observations": {
+        "waiting": {
+          "counts": {
+            "after": 0,
+            "late": 0
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "fired": {
+          "counts": {
+            "after": 0,
+            "late": 1
+          },
+          "ended": false,
+          "incidents": 0
+        },
+        "end": {
+          "counts": {
+            "after": 1,
+            "late": 1
+          },
+          "ended": true,
+          "incidents": 0
+        }
+      },
+      "stepFailures": [],
+      "digest": "ec8163b0db97071b"
+    }
+  }
+}

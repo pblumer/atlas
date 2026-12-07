@@ -1240,6 +1240,8 @@ export async function mountEditor(root, { api, toast, key, draftId, projectId, p
   refreshBadges(); // reflect the initial tab for the diagram just imported
   const refreshPoolCaptions = makePoolProcessCaptions(modeler);
   refreshPoolCaptions(); // name the process each pool runs, on the diagram just imported
+  const refreshAdHocOrder = makeAdHocOrderBadges(modeler);
+  refreshAdHocOrder(); // number the turns of each sequential ad-hoc subprocess
   const refreshDataStates = makeDataStateLabels(modeler);
   refreshDataStates(); // show each data object's [state] on the diagram just imported
   // The Playground is a mode rather than a level of detail: it takes over the bar
@@ -1323,17 +1325,63 @@ function unsupportedReason(bo) {
   return conditionalStartReason(bo) || eventGatewayReason(bo);
 }
 
-// eventGatewayReason flags the two kinds of event-based gateway atlas does not run. It
-// runs the exclusive deferred choice inside a running instance (ADR-0110); a gateway that
-// starts the instance (instantiate) or waits for every event (a Parallel
-// eventGatewayType) the compiler refuses at deploy (event-gateway.kind, #804), and the
-// badge says so while the author is still drawing. The moddle reads instantiate as a
-// boolean; a model written by hand may still carry it as text.
+// markedStartGateway reports whether an event-based gateway is of the form that may
+// start the process: marked instantiate, no incoming flow, at the process level. The
+// moddle reads instantiate as a boolean; a model written by hand may still carry it as
+// text.
+function markedStartGateway(bo) {
+  return !!bo && bo.$type === "bpmn:EventBasedGateway"
+    && String(bo.instantiate).toLowerCase() === "true"
+    && !(bo.incoming || []).length
+    && !!bo.$parent && bo.$parent.$type === "bpmn:Process";
+}
+
+// parallelGateway reports whether an event-based gateway carries the Parallel type.
+function parallelGateway(bo) {
+  return !!bo && String(bo.eventGatewayType || "").toLowerCase() === "parallel";
+}
+
+// waitsForEveryMessage reports whether an event-based gateway starts the process and is
+// of the Parallel kind: the first message of a conversation creates the instance, and
+// the instance waits for the gateway's other messages
+// (ADR-0577).
+function waitsForEveryMessage(bo) {
+  return startsProcess(bo) && parallelGateway(bo);
+}
+
+// startsProcess reports whether an event-based gateway starts the process as the
+// compiler reads it (ADR-0576): it has the form above and is the only such gateway of
+// its process. BPMN lets several of them start one process only as groups that find
+// the instance by correlation, which atlas does not do, so with two neither starts.
+function startsProcess(bo) {
+  if (!markedStartGateway(bo)) return false;
+  return !(bo.$parent.flowElements || []).some((e) => e !== bo && markedStartGateway(e));
+}
+
+// startGatewayOf returns the gateway that makes a catch event a start of the process —
+// the event's only incoming flow comes from a gateway that starts the process — or null.
+function startGatewayOf(bo) {
+  if (!bo || bo.$type !== "bpmn:IntermediateCatchEvent") return null;
+  const inc = bo.incoming || [];
+  if (inc.length !== 1) return null;
+  const src = inc[0].sourceRef;
+  return startsProcess(src) ? src : null;
+}
+
+// eventGatewayReason flags the kinds of event-based gateway atlas does not run. It runs
+// the exclusive choice inside a running instance (ADR-0110) and, for one gateway without
+// an incoming flow at the process level, at the process's start (ADR-0576), where it
+// also runs the Parallel kind, which waits for every message
+// (ADR-0577). A Parallel eventGatewayType
+// on a gateway that does not start the process, or one marked instantiate that is not of
+// the starting form, the compiler refuses at deploy (event-gateway.kind, #804), and the
+// badge says so while the author is still drawing.
 function eventGatewayReason(bo) {
   if (bo.$type !== "bpmn:EventBasedGateway") return null;
   const instantiate = String(bo.instantiate).toLowerCase() === "true";
   const parallel = String(bo.eventGatewayType || "").toLowerCase() === "parallel";
   if (!instantiate && !parallel) return null;
+  if (startsProcess(bo)) return null;
   return tr("bpmn.unsup.eventGateway");
 }
 
@@ -2252,6 +2300,156 @@ function makeImplementBadges(root, modeler, api, openForm, openDecision) {
 
   // Keep badges in step with edits (language switched, task added/removed) while the
   // Implement tab is showing; refresh() short-circuits when another tab is active.
+  modeler.on("element.changed", refresh);
+  modeler.on("elements.changed", refresh);
+  modeler.on("import.done", refresh);
+  return refresh;
+}
+
+// --- The order of a sequential ad-hoc subprocess (ADR-0578) ---
+//
+// An ad-hoc subprocess with ordering="Sequential" starts its entry activities one after
+// the other, in the order the document states them. That order is not what the diagram
+// shows: a file lists its elements in the order they were drawn, wherever they sit. So
+// the Modeler writes the turn onto each entry activity as a number, and the panel lets
+// the author change it, which moves the element in the document.
+
+// isSequentialAdHoc reports whether bo is an ad-hoc subprocess that runs one entry
+// activity at a time. An agent-driven container is not one, whatever its ordering
+// attribute says: the compiler refuses the pair, and its entry activities are tools.
+function isSequentialAdHoc(bo) {
+  return !!bo && bo.$type === "bpmn:AdHocSubProcess" && bo.ordering === "Sequential" && !agentConnectorOf(bo);
+}
+
+// adHocEntries lists an ad-hoc subprocess's entry activities in document order: the
+// contained flow nodes no sequence flow leads to. A boundary event arms on its host, an
+// event subprocess is a trigger and a compensation handler runs when its activity is
+// compensated, so none of them is an entry. This is the set, and the order, the
+// compiler takes (Builder.Build, TypeAdHocSubProcess).
+function adHocEntries(adhoc) {
+  const els = (adhoc && adhoc.flowElements) || [];
+  const reached = new Set();
+  for (const e of els) if (e.$type === "bpmn:SequenceFlow" && e.targetRef) reached.add(e.targetRef);
+  return els.filter((e) => typeof e.$instanceOf === "function" && e.$instanceOf("bpmn:FlowNode")
+    && e.$type !== "bpmn:BoundaryEvent" && !e.triggeredByEvent && !e.isForCompensation && !reached.has(e));
+}
+
+// adHocTurnOf says which turn an element has in a sequential ad-hoc subprocess it sits
+// directly inside: { container, entries, at } with at counted from 0, or null when it
+// has none (another ordering, another parent, or a sequence flow leads to it).
+function adHocTurnOf(bo) {
+  const container = bo && bo.$parent;
+  if (!isSequentialAdHoc(container)) return null;
+  const entries = adHocEntries(container);
+  const at = entries.indexOf(bo);
+  return at < 0 ? null : { container, entries, at };
+}
+
+// moveAdHocEntry gives an entry activity the turn `to` (from 0) by moving it in the
+// document. Only the entry activities change places among the places they hold; every
+// other element stays where it was written. One undoable step.
+function moveAdHocEntry(modeler, bo, to) {
+  const turn = adHocTurnOf(bo);
+  if (!turn || to === turn.at || to < 0 || to >= turn.entries.length) return false;
+  const order = turn.entries.filter((e) => e !== bo);
+  order.splice(to, 0, bo);
+  const isEntry = new Set(turn.entries);
+  let next = 0;
+  const flowElements = turn.container.flowElements.map((e) => (isEntry.has(e) ? order[next++] : e));
+  const shape = modeler.get("elementRegistry").get(turn.container.id);
+  if (!shape) return false;
+  modeler.get("modeling").updateModdleProperties(shape, turn.container, { flowElements });
+  return true;
+}
+
+// adHocTurnHTML is the Position field of an entry activity in a sequential ad-hoc
+// subprocess. Empty for every other element.
+function adHocTurnHTML(bo) {
+  const turn = adHocTurnOf(bo);
+  if (!turn) return "";
+  const n = turn.entries.length;
+  return `<label class="field"><span>${esc(tr("pnl.main.adhoc.turn"))}</span>
+      <select id="f-adhocturn">${turn.entries.map((_, i) =>
+        `<option value="${i}" ${i === turn.at ? "selected" : ""}>${esc(tr("pnl.main.adhoc.turnOf", { n: i + 1, count: n }))}</option>`).join("")}</select></label>
+    <p class="muted" style="font-size:12px">${tr("pnl.main.adhoc.turnHint", { container: esc(turn.container.name || turn.container.id || "") })}</p>`;
+}
+
+// adHocTurnStates says how far one instance has come in a sequential ad-hoc subprocess,
+// from the instance's timeline steps: one state per entry activity, in order. It looks
+// at the latest run of the container and at the entry activities started since. The
+// turns come in order, so the last one started is the one running, those before it are
+// done, and those after it are pending while the container runs and skipped once it has
+// ended (a completion condition held, or it was interrupted). An instance that has not
+// reached the container gives no state.
+function adHocTurnStates(steps, container) {
+  const entries = adHocEntries(container);
+  let run = null;
+  for (const s of steps || []) {
+    if (s.elementId === container.id && (!run || Number(s.position) > Number(run.position))) run = s;
+  }
+  if (!run) return entries.map(() => "");
+  const turnOf = new Map(entries.map((e, i) => [e.id, i]));
+  let last = -1;
+  for (const s of steps) {
+    const i = turnOf.get(s.elementId);
+    if (i !== undefined && Number(s.position) > Number(run.position) && i > last) last = i;
+  }
+  const live = !run.endAt;
+  return entries.map((_, i) => (i < last ? "done" : i === last ? (live ? "running" : "done") : (live ? "pending" : "skipped")));
+}
+
+// adHocOrderSpot sits the number on the middle of the shape's left edge, most of it
+// outside, so it stays clear of a name that fills the shape. That is where a sequence flow would arrive, and an entry activity is one no flow
+// leads to, so the place is free by what the number means. The corners are taken: a
+// task draws its type marker top-left, and the runtime views put the token, the counts
+// and the incident mark on the others.
+const ADHOC_ORDER_SIZE = 18;
+function adHocOrderSpot(shape) {
+  return { top: ((shape && shape.height) || 0) / 2 - ADHOC_ORDER_SIZE / 2, left: 4 - ADHOC_ORDER_SIZE };
+}
+
+// drawAdHocOrderBadges numbers the entry activities of every sequential ad-hoc
+// subprocess and returns the overlay ids it added. `state`, when given, says how far a
+// running instance has come (the instance view): it is called with the container and
+// the turn from 0 and answers "done", "running" or "pending".
+function drawAdHocOrderBadges(host, state) {
+  const ids = [];
+  let overlays, registry;
+  try { overlays = host.get("overlays"); registry = host.get("elementRegistry"); }
+  catch { return ids; } // torn down mid-flight
+  const seen = new Set(); // a collapsed subprocess is in the registry as shape and as plane
+  registry.forEach((el) => {
+    const bo = el.businessObject;
+    if (el.labelTarget || !isSequentialAdHoc(bo) || seen.has(bo)) return;
+    seen.add(bo);
+    const entries = adHocEntries(bo);
+    entries.forEach((entry, i) => {
+      const st = state ? state(bo, i, entries.length) : "";
+      const title = st ? tr("bpmn.mark.adHocTurn." + st, { n: i + 1, count: entries.length })
+        : tr("bpmn.mark.adHocTurn", { n: i + 1, count: entries.length });
+      try {
+        ids.push(overlays.add(entry.id, "adhoc-order", {
+          position: adHocOrderSpot(registry.get(entry.id)),
+          html: `<span class="adhoc-order${st ? " " + st : ""}" data-turn="${i + 1}"${st ? ` data-state="${st}"` : ""} title="${esc(title)}">${i + 1}</span>`,
+        }));
+      } catch { /* shape without graphics (e.g. mid-import) — skip */ }
+    });
+  });
+  return ids;
+}
+
+// makeAdHocOrderBadges keeps the numbers in step with edits (an activity added, a flow
+// drawn to one, the ordering changed, a position moved). Like the pool captions they
+// are not tab-gated: the order is what the diagram means, at any level of detail.
+function makeAdHocOrderBadges(modeler) {
+  let ids = [];
+  const clear = () => {
+    let overlays;
+    try { overlays = modeler.get("overlays"); } catch { ids = []; return; }
+    for (const id of ids) { try { overlays.remove(id); } catch { /* gone */ } }
+    ids = [];
+  };
+  const refresh = () => { clear(); ids = drawAdHocOrderBadges(modeler); };
   modeler.on("element.changed", refresh);
   modeler.on("elements.changed", refresh);
   modeler.on("import.done", refresh);
@@ -11022,7 +11220,15 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
     // A complex gateway routes twice, on activation and on reset; its flows read
     // waitingForStart to tell the two apart (ADR-0551).
     const isComplexFlow = isGatewayFlow && src.$type === "bpmn:ComplexGateway";
-    const isDefaultFlow = isGatewayFlow && src.default === bo;
+    const isInclusiveFlow = isGatewayFlow && src.$type === "bpmn:InclusiveGateway";
+    // A flow that leaves an activity can carry a condition and be the activity's
+    // default too; the activity then routes like an inclusive split when it completes
+    // (ADR-0574). The field is offered where a condition can mean something: the
+    // activity has another outgoing flow (BPMN requires one beside a conditional
+    // flow), or the flow already carries a condition that must stay editable.
+    const isActivityFlow = isSeqFlow && !!src && /(Task|SubProcess|Transaction|CallActivity)$/.test(src.$type || "");
+    const activityFlowRoutes = isActivityFlow && (((src.outgoing || []).length > 1) || !!bo.conditionExpression);
+    const isDefaultFlow = (isGatewayFlow || isActivityFlow) && src.default === bo;
 
     // General: the descriptive view shared by both tabs. For a sequence flow the
     // name IS the diagram label (e.g. the branch outcome "Großauftrag").
@@ -11032,6 +11238,11 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
       <label class="field"><span>${esc(tr("pnl.main.gen.id"))}</span><input type="text" id="f-id" value="${esc(bo.id || "")}" spellcheck="false"/></label>
       ${documentationField(bo, "f-doc", isUserTask ? tr("pnl.main.gen.docUserTask") : isSeqFlow ? tr("pnl.main.gen.docFlow") : tr("pnl.main.gen.docStep"))}
       <p class="muted" style="font-size:12px">${tr("pnl.main.gen.docHint")}${isUserTask ? " " + tr("pnl.main.gen.docHintUserTask") : ""}</p>`;
+
+    // Its turn, when it is an entry activity of a sequential ad-hoc subprocess
+    // (ADR-0578). On both tabs: the order is what the
+    // diagram means, and the number on the shape is drawn on both.
+    html += adHocTurnHTML(bo);
 
     // A data object is the data a process carries — first-class in Atlas, not just
     // decoration (ADR-0053). Its name is the engine's variable-like identity and its
@@ -11366,26 +11577,37 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
         html += ioMappingsHTML(bo);
         html += multiInstanceHTML(bo); // ADR-0077: run this subprocess once per collection element
       } else if (bo.$type === "bpmn:AdHocSubProcess") {
-        // An ad-hoc subprocess is a scope whose contained activities run on demand, in any
-        // order, rather than being sequenced from a start event (ADR-0143). What it needs
-        // configuring is how it *finishes*: an optional boolean FEEL completion condition
-        // re-evaluated after each contained activity completes, and whether a holding
-        // condition cancels the still-running activities. Ordering is parallel — every entry
-        // activity starts at once; sequential is refused at deploy, so it is not offered.
+        // An ad-hoc subprocess is a scope whose contained activities run on demand rather
+        // than being sequenced from a start event (ADR-0143). What it needs configuring is
+        // what starts them and how it *finishes*: an optional boolean FEEL completion
+        // condition re-evaluated after each contained activity completes, and whether a
+        // holding condition cancels the still-running activities.
         //
-        // …unless an agent drives it (ADR-0253), in which case entry activates *nothing*
-        // and a model picks what runs next, round by round. That is a second entry
-        // semantics on one element, so the first thing this panel does is say which one is
-        // in force — the trade-off the record accepted and asked the Modeler to carry.
+        // There are three ways its activities start, and the first thing this panel does
+        // is say which one is in force: every entry activity at once (ordering Parallel,
+        // the default), one after the other in the order of the document (ordering
+        // Sequential, ADR-0578), or none on entry, with a
+        // model picking what runs next, round by round (ADR-0253). The last is a second
+        // entry semantics on one element — the trade-off the record accepted and asked
+        // the Modeler to carry.
         const cancelRemaining = bo.cancelRemainingInstances !== false;
         const ac = agentConnectorOf(bo);
+        const sequential = isSequentialAdHoc(bo);
         html += `<h3 data-group="Ad-hoc subprocess">${esc(tr("bpmn.group.adHoc"))}</h3>
           <label class="field"><span>${esc(tr("pnl.main.adhoc.starts"))}${ac ? placementBadgeHTML("agent") : ""}</span>
             <select id="f-adhocmode">
-              <option value="all" ${ac ? "" : "selected"}>${esc(tr("pnl.main.adhoc.all"))}</option>
+              <option value="all" ${ac || sequential ? "" : "selected"}>${esc(tr("pnl.main.adhoc.all"))}</option>
+              <option value="sequential" ${sequential ? "selected" : ""}>${esc(tr("pnl.main.adhoc.sequential"))}</option>
               <option value="agent" ${ac ? "selected" : ""}>${esc(tr("pnl.main.adhoc.agent"))}</option>
             </select></label>`;
-        if (!ac) {
+        if (sequential) {
+          // The order, spelled out: the numbers on the shapes say it too, but a
+          // collapsed subprocess shows none, and a list reads faster than a diagram.
+          const entries = adHocEntries(bo);
+          html += `<p class="muted" style="font-size:12px">${tr("pnl.main.adhoc.sequentialHint")}</p>
+            ${entries.length ? `<ol class="adhoc-order-list" id="adhoc-order-list">${entries.map((e) =>
+              `<li data-entry="${esc(e.id || "")}">${esc(e.name || e.id || "")}</li>`).join("")}</ol>` : ""}`;
+        } else if (!ac) {
           html += `<p class="muted" style="font-size:12px">${tr("pnl.main.adhoc.allHint")}</p>`;
         } else {
           html += `<p class="muted" style="font-size:12px">${tr("pnl.main.adhoc.agentHint")}</p>
@@ -11422,12 +11644,19 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
           <label class="field"><span>${esc(tr("pnl.main.expression"))}</span>
             <textarea id="f-adhoccond" rows="2" placeholder="approvals >= 2">${esc((bo.completionCondition && bo.completionCondition.body || "").replace(/^=\s*/, ""))}</textarea></label>
           <p class="muted" style="font-size:12px">${tr("pnl.main.adhoc.condHint")}</p>`;
-        html += `<label class="field"><span>${esc(tr("pnl.main.adhoc.whenCompletes"))}</span>
+        // One activity runs at a time in the sequential ordering, so a condition that
+        // holds finds nothing else running to cancel or to let finish: BPMN gives
+        // cancelRemainingInstances a meaning for the parallel ordering only.
+        if (sequential) {
+          html += `<p class="muted" style="font-size:12px">${tr("pnl.main.adhoc.sequentialCondHint")}</p>`;
+        } else {
+          html += `<label class="field"><span>${esc(tr("pnl.main.adhoc.whenCompletes"))}</span>
             <select id="f-adhoccancel">
               <option value="true" ${cancelRemaining ? "selected" : ""}>${esc(tr("pnl.main.adhoc.cancelRunning"))}</option>
               <option value="false" ${cancelRemaining ? "" : "selected"}>${esc(tr("pnl.main.adhoc.letFinish"))}</option>
             </select></label>
           <p class="muted" style="font-size:12px">${tr("pnl.main.adhoc.cancelHint")}</p>`;
+        }
         html += ioMappingsHTML(bo);
       } else if (bo.$type === "bpmn:CallActivity") {
         // A call activity invokes a *separate* deployed process as a child instance
@@ -11471,25 +11700,35 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
           <p class="muted" style="font-size:12px">${tr("pnl.main.complex.activationHint")}</p>`;
       } else if (isDefaultFlow) {
         html += `<h3 data-group="Condition (FEEL)">${esc(tr("bpmn.group.conditionFeel"))}</h3>
-          <p class="muted" style="font-size:12px">${tr("pnl.main.flow.defaultHint")}</p>`;
-      } else if (isGatewayFlow) {
+          <p class="muted" style="font-size:12px">${tr(isActivityFlow ? "pnl.main.flow.activityDefaultHint" : "pnl.main.flow.defaultHint")}</p>`;
+      } else if (isGatewayFlow || activityFlowRoutes) {
         const condText = ((bo.conditionExpression && bo.conditionExpression.body) || "").replace(/^=\s*/, "");
+        const condHint = isActivityFlow ? "pnl.main.flow.activityCondHint"
+          : isComplexFlow ? "pnl.main.flow.complexCondHint"
+          : isInclusiveFlow ? "pnl.main.flow.inclusiveCondHint"
+          : "pnl.main.flow.condHint";
         html += `<h3 data-group="Condition (FEEL)">${esc(tr("bpmn.group.conditionFeel"))}</h3>
           <label class="field"><span>${esc(tr("pnl.main.expression"))}</span>
             <textarea id="f-cond" rows="2" placeholder="${isComplexFlow ? "waitingForStart" : "amount > 100"}">${esc(condText)}</textarea></label>
-          <p class="muted" style="font-size:12px">${tr(isComplexFlow ? "pnl.main.flow.complexCondHint" : "pnl.main.flow.condHint")}</p>`;
+          <p class="muted" style="font-size:12px">${tr(condHint)}</p>`;
       } else if (bo.$type === "bpmn:IntermediateCatchEvent") {
         const timer = timerDefOf(bo);
         const msg = messageDefOf(bo);
         const sig = signalDefOf(bo);
         const link = linkDefOf(bo);
         const cond = conditionalDefOf(bo);
-        if (timer) {
+        // Behind an event-based gateway that starts the process the event is one of the
+        // process's start events (ADR-0576): a timer follows the start rules, and a
+        // message is matched by name, as at a message start event.
+        const starts = !!startGatewayOf(bo);
+        if (timer && starts) {
+          html += timerFieldsHTML(timer, ["duration", "date", "cycle"], tr("pnl.main.ice.startTimer"), { constant: true });
+        } else if (timer) {
           html += timerFieldsHTML(timer, ["duration", "date"], tr("pnl.main.ice.timer"));
         } else if (msg) {
-          html += messageFieldsHTML(modeler, msg, tr("pnl.main.ice.msg"));
+          html += messageFieldsHTML(modeler, msg, tr(waitsForEveryMessage(startGatewayOf(bo)) ? "pnl.main.ice.parallelMsg" : starts ? "pnl.main.ice.startMsg" : "pnl.main.ice.msg"));
         } else if (sig) {
-          html += signalFieldsHTML(modeler, sig, tr("pnl.main.ice.sig"), true);
+          html += signalFieldsHTML(modeler, sig, tr(starts ? "pnl.main.ice.startSig" : "pnl.main.ice.sig"), true);
         } else if (link) {
           html += linkFieldsHTML(link, tr("pnl.main.ice.link"));
         } else if (cond) {
@@ -11631,9 +11870,26 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
             <p class="muted" style="font-size:12px">${tr("pnl.main.start.plain")}</p>`;
         }
       } else if (bo.$type === "bpmn:EventBasedGateway") {
-        // A deferred choice: no configuration of its own — the branches are the
-        // catch events it points at (ADR-0110).
-        html += `<p class="muted" style="font-size:12px">${tr("pnl.main.ebg.hint")}</p>`;
+        // A deferred choice: the branches are the catch events it points at (ADR-0110).
+        // Its one setting is whether it starts the process (ADR-0576) — on offer where
+        // BPMN allows it, a gateway without an incoming flow at the process level, and
+        // shown wherever the model already carries the mark, so it can be taken off.
+        const marked = String(bo.instantiate).toLowerCase() === "true";
+        const mayStart = !(bo.incoming || []).length && !!bo.$parent && bo.$parent.$type === "bpmn:Process";
+        if (marked || mayStart) {
+          html += `<h3 data-group="Process start">${esc(tr("bpmn.group.processStart"))}</h3>
+            <label class="field checkbox"><input type="checkbox" id="f-ebg-instantiate" ${marked ? "checked" : ""}/> <span>${esc(tr("pnl.main.ebg.instantiate"))}</span></label>
+            <p class="muted" style="font-size:12px">${tr("pnl.main.ebg.instantiateHint")}</p>`;
+        }
+        // Whether a starting gateway waits for every message (BPMN: eventGatewayType
+        // Parallel; ADR-0577). On offer on a gateway that
+        // starts the process, and shown wherever the model already carries the type, so
+        // it can be taken off.
+        if (startsProcess(bo) || parallelGateway(bo)) {
+          html += `<label class="field checkbox"><input type="checkbox" id="f-ebg-parallel" ${parallelGateway(bo) ? "checked" : ""}/> <span>${esc(tr("pnl.main.ebg.parallel"))}</span></label>
+            <p class="muted" style="font-size:12px">${tr("pnl.main.ebg.parallelHint")}</p>`;
+        }
+        html += `<p class="muted" style="font-size:12px">${tr(waitsForEveryMessage(bo) ? "pnl.main.ebg.parallelStartHint" : startsProcess(bo) ? "pnl.main.ebg.startHint" : "pnl.main.ebg.hint")}</p>`;
       } else if (bo.$type === "bpmn:EndEvent") {
         const msg = messageDefOf(bo);
         const sig = signalDefOf(bo);
@@ -11655,8 +11911,10 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
           html += `<p class="muted" style="font-size:12px">${tr("pnl.main.end.plain")}</p>`;
         }
       }
-    } else if (isGatewayFlow && !isDefaultFlow) {
-      // Design tab: point to where the executable rule lives.
+    } else if (!isDefaultFlow && (isGatewayFlow || (isActivityFlow && bo.conditionExpression && bo.conditionExpression.body))) {
+      // Design tab: point to where the executable rule lives. A gateway branch is told
+      // either way; a flow leaving an activity only when it carries a condition, or
+      // every plain flow in the diagram would ask for one.
       const has = bo.conditionExpression && bo.conditionExpression.body;
       html += `<p class="muted" style="font-size:12px">${has
         ? tr("pnl.main.flow.designHas")
@@ -12822,6 +13080,29 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
     // change, so editing one field never drops the others (ADR-0076). Propagation
     // flags are written as booleans (moddle omits a value equal to its default);
     // the compiler reads an absent flag as true, matching Zeebe.
+    // The event-based gateway's one setting: whether it starts the process (ADR-0576).
+    // The attribute is removed rather than written as false, which is its default.
+    const febgInst = body.querySelector("#f-ebg-instantiate");
+    if (febgInst) {
+      febgInst.addEventListener("change", () => {
+        savePreservingPanel(() => {
+          modeler.get("modeling").updateProperties(element, { instantiate: febgInst.checked ? true : undefined });
+        });
+        show(element); // re-render: the gateway's text says which of the two it now is
+      });
+    }
+    // Whether the starting gateway waits for every message
+    // (ADR-0577). Exclusive is the default
+    // and is not written.
+    const febgPar = body.querySelector("#f-ebg-parallel");
+    if (febgPar) {
+      febgPar.addEventListener("change", () => {
+        savePreservingPanel(() => {
+          modeler.get("modeling").updateProperties(element, { eventGatewayType: febgPar.checked ? "Parallel" : undefined });
+        });
+        show(element);
+      });
+    }
     const fcallpid = body.querySelector("#f-call-processid");
     if (fcallpid) {
       const fcallbind = body.querySelector("#f-call-binding");
@@ -13341,6 +13622,25 @@ function wireProperties(root, modeler, api, projectId, toast, identity) {
           } else {
             removeExt(modeler, element, "atlas:AgentConnector");
           }
+          // The ordering attribute is written only for the sequential ordering, so a
+          // default ad-hoc stays attribute-free. An agent-driven container cannot be
+          // sequential (the compiler refuses the pair), and "let them finish" means
+          // nothing where one activity runs at a time.
+          const sequential = fadhocmode.value === "sequential";
+          const props = { ordering: sequential ? "Sequential" : undefined };
+          if (sequential) props.cancelRemainingInstances = undefined;
+          try { modeling.updateProperties(element, props); } catch { /* stale */ }
+        });
+        show(element);
+      });
+    }
+    // The turn of an entry activity in a sequential ad-hoc subprocess: choosing another
+    // moves the element in the document, which is where the engine reads the order.
+    const fadhocturn = body.querySelector("#f-adhocturn");
+    if (fadhocturn) {
+      fadhocturn.addEventListener("change", () => {
+        savePreservingPanel(() => {
+          try { moveAdHocEntry(modeler, element.businessObject, Number(fadhocturn.value)); } catch { /* stale */ }
         });
         show(element);
       });
@@ -14925,6 +15225,7 @@ export async function mountLive(root, { api, apiRaw, toast, key, instance, mayUs
   const registry = viewer.get("elementRegistry");
   drawImplBadges(viewer); // show type icons at once, before the first poll lands
   drawDataStateLabels(viewer); // [state] captions: model content, so every view shows them
+  drawAdHocOrderBadges(viewer); // the turns of a sequential ad-hoc subprocess: model content too
   watchShopBadges(viewer, api); // a receive task is the shop's once the listing says so
   const countEl = root.querySelector("#inst-count");
   const tokenEl = root.querySelector("#token-count");
@@ -15735,6 +16036,7 @@ export async function mountLive(root, { api, apiRaw, toast, key, instance, mayUs
     overlays.clear();
     drawImplBadges(viewer); // type icons are static; overlays.clear() reaped them
     drawDataStateLabels(viewer); // and so are the [state] captions the same clear() took
+    drawAdHocOrderBadges(viewer); // the turns of a sequential ad-hoc subprocess: model content too
     for (const [id, marker] of marked) canvas.removeMarker(id, marker);
     marked = [];
     // The element the listing is filtered to is outlined on the diagram, so the chip
@@ -16562,6 +16864,7 @@ export async function mountCollaboration(root, { api, toast, key }) {
   const registry = viewer.get("elementRegistry");
   drawImplBadges(viewer); // static type icons; this view never clears overlays
   drawDataStateLabels(viewer); // [state] captions, static for the same reason
+  drawAdHocOrderBadges(viewer); // the turns of a sequential ad-hoc subprocess: model content too
   watchShopBadges(viewer, api); // a receive task is the shop's once the listing says so
   // A pool's call activity drills in like everywhere else (ADR-0076). This view has no
   // single instance to mean — it replays the exchange between pools, not one caller —
@@ -16790,6 +17093,7 @@ export async function collaborationCanvas(container) {
       await viewer.importXML(String(xml));
       try { drawImplBadges(viewer); } catch { /* best-effort type icons */ }
       try { drawDataStateLabels(viewer); } catch { /* best-effort [state] captions */ }
+      try { drawAdHocOrderBadges(viewer); } catch { /* best-effort turn numbers */ }
     },
     dot(layer, waypoints, dur, cancelled) { return runDotAnimation(layer, waypoints, dur, cancelled); },
     destroy() { try { viewer.destroy(); } catch { /* already gone */ } },
@@ -16809,6 +17113,7 @@ export async function mountDiagramPreview(container, xml) {
   }
   try { drawImplBadges(viewer); } catch { /* best-effort type icons */ }
   try { drawDataStateLabels(viewer); } catch { /* best-effort [state] captions */ }
+  try { drawAdHocOrderBadges(viewer); } catch { /* best-effort turn numbers */ }
   return { destroy() { try { viewer.destroy(); } catch { /* already gone */ } } };
 }
 
@@ -16923,6 +17228,7 @@ export async function mountTaskProcess(container, { api, instanceKey, activeElem
     const registry = v.get("elementRegistry");
     try { drawImplBadges(v); } catch { /* best-effort type icons */ }
     try { drawDataStateLabels(v); } catch { /* best-effort [state] captions */ }
+    try { drawAdHocOrderBadges(v); } catch { /* best-effort turn numbers */ }
     watchShopBadges(v, api); // a receive task is the shop's once the listing says so
 
     const frames = tl.frames || [];
@@ -17512,6 +17818,22 @@ export async function mountInstanceReplay(root, { api, toast, key, mayUse }) {
     const bare = String(t || "").replace(/^bpmn:/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
     return bare ? bare.charAt(0).toUpperCase() + bare.slice(1).toLowerCase() : "";
   }
+
+  // drawAdHocTurns numbers the entry activities of a sequential ad-hoc subprocess and
+  // says, by the instance's own history, how far it has come: which have had their
+  // turn, which one runs, which are still to start, and which never started because
+  // the subprocess ended first (ADR-0578). It reads where
+  // the instance is now, as the count badges do, not where the playhead stands.
+  let adHocTurnIds = [];
+  function drawAdHocTurns() {
+    for (const id of adHocTurnIds) { try { overlays.remove(id); } catch { /* gone */ } }
+    const states = new Map(); // container → the state of each of its turns
+    adHocTurnIds = drawAdHocOrderBadges(viewer, (container, i) => {
+      if (!states.has(container)) states.set(container, adHocTurnStates(steps, container));
+      return states.get(container)[i] || "";
+    });
+  }
+  drawAdHocTurns(); // the plain numbers at once; the states come with the first poll
 
   // drawBadges overlays each executed element with its cumulative execution count
   // (ADR-0022 visit history), like Operate's numbered badges. Data comes from the
@@ -19609,6 +19931,7 @@ export async function mountInstanceReplay(root, { api, toast, key, mayUse }) {
       scrub.max = String(frames.length);
       renderHistory();
       drawCallActivityLinks();
+      drawAdHocTurns();
       if (!playing && wasAtEnd) setPlayhead(frames.length); // follow new frames live
       else { scrub.value = String(playhead); updateClock(); renderOverlay(); highlightHistory(); }
       renderInspector();

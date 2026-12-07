@@ -232,7 +232,15 @@ type CompiledNode struct {
 	// compensation throw waiting for it (ADR-0508).
 	// It too sits in the padding after Transaction, so the node does not grow.
 	CompensationHandler bool
-	Lane                int32 // index into lanes, -1 if this node is in no lane; organizational metadata with no execution effect (ADR-0121)
+	// ConditionalOut marks an activity with an outgoing sequence flow that carries a
+	// condition or is the activity's default flow: when it completes it decides which
+	// flows get a token instead of taking all of them
+	// (ADR-0574). Computed once at compile time, so an
+	// activity without such a flow completes exactly as before and pays nothing for the
+	// rule (I1, I5). It fills the last byte of the padding after Transaction, so the
+	// node does not grow.
+	ConditionalOut bool
+	Lane           int32 // index into lanes, -1 if this node is in no lane; organizational metadata with no execution effect (ADR-0121)
 }
 
 // WizardKind says whether, and for whom, an embedded subprocess is a wizard: one
@@ -269,8 +277,10 @@ type LaneDetail struct {
 }
 
 // CompiledFlow is a sequence flow between two nodes. Condition is the compiled
-// FEEL guard an exclusive gateway evaluates to decide whether to take this flow
-// (nil = unconditional); Default marks the flow taken when no condition matches.
+// FEEL guard its source evaluates to decide whether to take this flow (nil =
+// unconditional); Default marks the flow taken when no other is. The source that
+// reads them is an exclusive, inclusive or complex gateway, or an activity
+// (CompiledNode.ConditionalOut).
 type CompiledFlow struct {
 	Id        int32
 	Source    int32 // ElementId
@@ -1625,6 +1635,10 @@ type FlowReach struct {
 type AdHocDetail struct {
 	CompletionCondition *expr.Compiled
 	CancelRemaining     bool
+	// Sequential is ordering="Sequential": the entry activities start one after the
+	// other, in document order, each when the scope has nothing running
+	// (ADR-0578). AdHocEntries is in that order.
+	Sequential bool
 
 	AgentDriven bool
 	AgentWorker int32 // interned agent Worker name → index, -1 when not agent-driven
@@ -1829,6 +1843,7 @@ type CompiledProcess struct {
 	ioInputs            []IOMapping             // shared: zeebe:ioMapping inputs grouped by activity node
 	ioOutputs           []IOMapping             // shared: zeebe:ioMapping outputs grouped by activity node
 	startEvents         []int32
+	implicitStart       bool                 // startEvents holds entry activities, not start events: the process has no start event
 	startFormId         int32                // interned start-form id (ADR-0028), -1 if none
 	startVars           []StartVariable      // declared start variables (atlas:startForm), nil if none
 	constants           []Constant           // process constants (atlas:constants), nil if none
@@ -1836,6 +1851,9 @@ type CompiledProcess struct {
 	conditionalStarts   []int32              // process-level start nodes that carried a conditional event definition; read by stage 5 only
 	defaultDeclarations []defaultDeclaration // which gateway declared which flow its default; read by stage 5 only (ADR-0547)
 	eventGatewayKinds   []eventGatewayKind   // event-based gateways of a kind atlas does not run; read by stage 5 only
+	startGateways       []int32              // event-based gateways that start the process; their targets are start events
+	parallelStartGate   bool                 // the starting gateway is of the Parallel kind
+	parallelStarts      []int32              // the message start events behind a Parallel starting gateway
 	invalidWizards      []int32              // subprocess nodes whose atlas:wizard named no kind; read by stage 5 only (ADR-0449)
 	invalidAnsweredBy   []int32              // user task nodes whose atlas:answeredBy named no way; read by stage 5 only
 	answerTasks         map[int32]int32      // mail task node → interned BPMN id of the task answered by its link
@@ -1933,10 +1951,11 @@ func (p *CompiledProcess) BoundaryEvents(id int32) []int32 {
 	return p.boundaryEvents[n.BoundaryStart : n.BoundaryStart+n.BoundaryCount]
 }
 
-// ScopeStartEvents returns the element ids of the start events nested directly in
-// the subprocess node id — the scope's entry points the subprocess behavior seeds
-// on activation — as a slice into the shared topology array (no allocation). Empty
-// for a non-subprocess node or a subprocess with no start event (ADR-0074).
+// ScopeStartEvents returns the entry points of the subprocess node id, which the
+// subprocess behavior seeds on activation: the start events nested directly in it
+// (ADR-0074) or, when it has none, its activities without an incoming sequence flow
+// (ADR-0575). A slice into the shared topology array (no allocation).
+// Empty for a non-subprocess node and for a subprocess with nothing to start.
 func (p *CompiledProcess) ScopeStartEvents(id int32) []int32 {
 	n := &p.nodes[id]
 	return p.scopeStarts[n.ScopeStartStart : n.ScopeStartStart+n.ScopeStartCount]
@@ -2295,6 +2314,11 @@ type MessageStartEvent struct {
 	ElementId      int32
 	CorrelationKey *expr.Compiled
 	SingletonStart bool // one live instance per correlation key (ADR-0094)
+	// Parallel marks an event behind a Parallel starting gateway: it starts an
+	// instance only for a correlation key that has none, an empty key included, and
+	// the instance waits for the gateway's other events
+	// (ADR-0577).
+	Parallel bool
 }
 
 // MessageStartEvents returns each message-start event with its element index and
@@ -2312,6 +2336,7 @@ func (p *CompiledProcess) MessageStartEvents() []MessageStartEvent {
 				ElementId:      int32(id),
 				CorrelationKey: p.messageStarts[n.Detail].CorrelationKey,
 				SingletonStart: p.messageStarts[n.Detail].SingletonStart,
+				Parallel:       p.ParallelStart(int32(id)),
 			})
 		}
 	}
@@ -3013,8 +3038,72 @@ func (p *CompiledProcess) ConnectorTaskOf(id int32) (*ConnectorTaskDetail, error
 	return &p.connectorTasks[detail], nil
 }
 
-// StartEvents returns the process's entry-point element ids.
+// StartEvents returns the process's entry-point element ids: its root start events,
+// or, for a process without one, the activities its implicit start event begins at
+// (ImplicitStart).
 func (p *CompiledProcess) StartEvents() []int32 { return p.startEvents }
+
+// StartGateway reports whether the event-based gateway id starts the process: it is
+// marked instantiate="true", has no incoming flow, and the catch events it leads to are
+// the process's start events of their kind. No token ever enters such a gateway — the
+// event that occurs creates the instance at that event
+// (ADR-0576).
+func (p *CompiledProcess) StartGateway(id int32) bool {
+	for _, g := range p.startGateways {
+		if g == id {
+			return true
+		}
+	}
+	return false
+}
+
+// ParallelStartGateway reports whether the event-based gateway id starts the process
+// and is of the Parallel kind: every message behind it has to occur, the first one
+// creating the instance (BPMN 2.0.2 clauses 10.6.6 and 13.4.4;
+// ADR-0577).
+func (p *CompiledProcess) ParallelStartGateway(id int32) bool {
+	return p.parallelStartGate && p.StartGateway(id)
+}
+
+// ParallelStartEvents returns the message start events behind a Parallel starting
+// gateway, or nil when the process has none. They are one group: the message that
+// creates an instance is one of them, and the instance waits for each of the others.
+// The slice is the process's own; callers must not modify it.
+func (p *CompiledProcess) ParallelStartEvents() []int32 { return p.parallelStarts }
+
+// ParallelStart reports whether the element id is one of ParallelStartEvents.
+func (p *CompiledProcess) ParallelStart(id int32) bool {
+	for _, s := range p.parallelStarts {
+		if s == id {
+			return true
+		}
+	}
+	return false
+}
+
+// MessageWait returns the message an element waits for when it waits as a message
+// catch does, or nil when the element is of no kind that can. An intermediate message
+// catch event always waits. A message start event behind a Parallel starting gateway
+// waits in an instance that another event of the gateway created; it is compiled as a
+// start event, so its message is in the start table rather than the catch table
+// (ADR-0577).
+func (p *CompiledProcess) MessageWait(id int32) *MessageDetail {
+	n := &p.nodes[id]
+	switch n.Type {
+	case TypeMessageCatchEvent:
+		return &p.messageCatches[n.Detail]
+	case TypeMessageStartEvent:
+		return &p.messageStarts[n.Detail]
+	}
+	return nil
+}
+
+// ImplicitStart reports whether the process has no start event and starts at its
+// activities without an incoming sequence flow instead (BPMN 2.0.2 clause 10.5.2;
+// ADR-0575). StartEvents then returns those activities. The implicit
+// start event has no trigger, so such a process is started by hand or by a call
+// activity and by nothing else.
+func (p *CompiledProcess) ImplicitStart() bool { return p.implicitStart }
 
 // UntriggeredStartAmbiguous reports whether a create that nobody triggered — the
 // API, a call activity — has no answer to where the instance begins: the process
@@ -3027,7 +3116,9 @@ func (p *CompiledProcess) StartEvents() []int32 { return p.startEvents }
 // the create instead. It reads the slice the create reads anyway and allocates
 // nothing (invariant I1).
 func (p *CompiledProcess) UntriggeredStartAmbiguous() bool {
-	if len(p.startEvents) < 2 {
+	// Several entry activities are not several triggers: the one implicit start event
+	// begins at all of them, and that is what the text gives a create by hand.
+	if len(p.startEvents) < 2 || p.implicitStart {
 		return false
 	}
 	for _, id := range p.startEvents {

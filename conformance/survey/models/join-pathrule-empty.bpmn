@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Neutral survey model: see ../README.md. The engine dialects are generated from
+     this file by scripts/engine_survey.py; do not add engine extensions here. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_joinPathruleEmpty" targetNamespace="http://atlas/conformance/survey">
+  <process id="joinPathruleEmpty" isExecutable="true">
+    <startEvent id="s"/>
+    <inclusiveGateway id="split"/>
+    <task id="a"/>
+    <task id="b"/>
+    <userTask id="x"/>
+    <exclusiveGateway id="route" default="toA"/>
+    <inclusiveGateway id="join"/>
+    <task id="after"/>
+    <endEvent id="end"/>
+    <sequenceFlow id="f0" sourceRef="s" targetRef="split"/>
+    <sequenceFlow id="toAFromSplit" sourceRef="split" targetRef="a"><conditionExpression>true</conditionExpression></sequenceFlow>
+    <sequenceFlow id="toX" sourceRef="split" targetRef="x"><conditionExpression>true</conditionExpression></sequenceFlow>
+    <sequenceFlow id="toB" sourceRef="split" targetRef="b"><conditionExpression>false</conditionExpression></sequenceFlow>
+    <sequenceFlow id="fx" sourceRef="x" targetRef="route"/>
+    <sequenceFlow id="toA" sourceRef="route" targetRef="a"/>
+    <sequenceFlow id="routeB" sourceRef="route" targetRef="b"><conditionExpression>true</conditionExpression></sequenceFlow>
+    <sequenceFlow id="inA" sourceRef="a" targetRef="join"/>
+    <sequenceFlow id="inB" sourceRef="b" targetRef="join"/>
+    <sequenceFlow id="out" sourceRef="join" targetRef="after"/>
+    <sequenceFlow id="f9" sourceRef="after" targetRef="end"/>
+  </process>
+</definitions>

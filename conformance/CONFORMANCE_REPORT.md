@@ -10,7 +10,7 @@ Every figure below is read from the [candidate register](registry/registry.json)
 
 - Standard: OMG BPMN 2.0.2; target class: `process-execution`.
 - Register review state: `provisional` (reviewed 2026-11-08); denominator approved: **no**.
-- Rows independently reviewed against the specification: **0**.
+- Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row as it stands; it is not a pass and does not approve the denominator.
 
 | Slice | Status | Title |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Each class is its own denominator. Rows outside `process-execution` and `process
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `bpel-execution` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
 | `choreography-modeling` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
-| `process-execution` | 91 | 41 | 20 | 4 | 26 | 39 | 28 | 24 |
+| `process-execution` | 91 | 41 | 23 | 1 | 26 | 42 | 25 | 24 |
 | `process-import` | 8 | 3 | 2 | 0 | 3 | 0 | 0 | 8 |
 | `process-modeling` | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 4 |
 
@@ -42,35 +42,41 @@ The axes are separate; a row can sit on several. None of them is a specification
 
 | Evidence | Rows |
 | --- | --- |
-| Registered scenario sample (golden trace and replay projection) | 39 |
-| At least one linked test function (package or CON2/CON3 oracle) | 38 |
+| Registered scenario sample (golden trace and replay projection) | 42 |
+| At least one linked test function (package or CON2/CON3 oracle) | 39 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 8 |
-| Specification-reviewed expected outcome | 0 |
+| Row reviewed against the specification by a listed reviewer | 0 |
 
-## Unsupported (4)
+## Reviewed rows
+
+A reviewer listed in the register has read the row against the cited text and accepts its classification, limitations and evidence as stated. The register keeps a fingerprint of the row, so a row that changes afterwards has to be reviewed again.
+
+None yet.
+
+## Unsupported (1)
 
 Refused at deploy with a diagnostic. A refusal is evidence of a truthful diagnostic, never of support.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
-| FLOW-08 | Parallel event-based gateway | 13.4 | Refused at deploy with rule `event-gateway.kind` on the gateway (`eventGatewayType="Parallel"`); a stored definition reloads as the exclusive choice it compiled to (ADR-0177). No parallel event-gateway semantics run. CON6 candidate. |
-| FLOW-09 | Instantiating event-based gateway | 13.4 | Refused at deploy with rule `event-gateway.kind` on the gateway (`instantiate="true"`); no instantiating event gateway runs. CON6 candidate. |
-| ACT-12 | Ad-hoc Subprocess, sequential ordering | 13.3.5 | An ad-hoc subprocess with `ordering="Sequential"` is refused at compile (ADR-0138); only parallel ordering runs. CON6 candidate. |
 | EVT-05 | Process-root Conditional Start | 13.2 | A process-level conditional start is refused with rule `start.conditional`; conditions run only inside an instance (intermediate catch, boundary, event subprocess, ADR-0137). CON6 candidate. |
 
-## Partially supported (22)
+## Partially supported (25)
 
 Some variants run; the limitations say which do not.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
-| FLOW-05 | Inclusive choice/synchronizing merge | 13.4 | `inclusive-gateway`; ADR-0033 limits cycles. Since ADR-0551 part 1 a parked join is re-checked when a token leaves its instance (Table 13.3 states activation as a condition on the tokens), so a branch that ends elsewhere or is interrupted no longer hangs it; a hang that predates the upgrade with nothing else live is not released automatically. Since ADR-0572 the join fires by the Table 13.3 path rule: a token blocks only if it can reach an incoming flow without a token and none with one (CON2 oracles in both variants, CON3 restart). |
-| FLOW-06 | Cyclic or unstructured inclusive join | 13.4 | Since ADR-0572 the join uses Table 13.3's per-flow rule, which is defined on cycles: paths through the join do not count (compiler and CON2 cyclic oracle). Stated limit: two joins that each wait only for the other stop the instance, as the literal formula leaves them (CON2 test). |
+| FLOW-05 | Inclusive choice/synchronizing merge | 13.4 | `inclusive-gateway`; ADR-0033 limits cycles. Since ADR-0551 part 1 a parked join is re-checked when a token leaves its instance (Table 13.3 states activation as a condition on the tokens), so a branch that ends elsewhere or is interrupted no longer hangs it; a hang that predates the upgrade with nothing else live is not released automatically. Since ADR-0572 the join fires by the Table 13.3 path rule: a token blocks only if it can reach an incoming flow without a token and none with one (CON2 oracles in both variants, CON3 restart). CON4 (2026-12-04): the reference bpmn-engine 26.0.6 does not use the path rule; it waits until no activity upstream of the join is running and joins all tokens in one firing. It agrees with atlas on `inclusive-gateway` and on a control model, and differs where a waiting token can also reach an occupied flow. The differential test pins both sides; the reference is no independent oracle for Table 13.3 there. Wording check (2026-12-04, ADR-0572): Table 13.3 (p. 436) read verbatim in formal/2013-12-09; the rule and the consumption of one token per flow are as atlas applies them. Counting a live element instance as a token is an interpretation: the text speaks of tokens on sequence flows. The paths are formed by sequence flow, so the text gives no path through a boundary event; atlas nevertheless waits for a boundary event armed on a waiting activity, because the armed event is a live element instance on its own node (third interpretation, kept by the owner's decision of 2026-12-04, CON2 oracles; corrected 2026-12-04, earlier wording said the opposite). The table's sentences on the outgoing flows are covered by CON2 split oracles: every true condition gets a token, the default if and only if none is true, a condition on the default is ignored (Table 10.124), a flow without a condition keeps the default out (§8.4.13). Without a route atlas raises an incident where the table says exception (DEV-02). Measured once on 2026-12-04 (ADR-0572): Camunda 7.24.0, Zeebe 8.9.31, Flowable 8.0.0 and jBPM 7.74.1 do not use the path rule either; all five other engines differ from atlas. Flowable gives bpmn-engine's counts in every model, Camunda 7 and jBPM differ from those in the cyclic model only. The rule of each of the four was also read in its source. On the boundary model bpmn-engine, Camunda 7, Flowable and jBPM fire while the task waits; Zeebe waits like atlas and does not end when the task completes. |
+| FLOW-06 | Cyclic or unstructured inclusive join | 13.4 | Since ADR-0572 the join uses Table 13.3's per-flow rule, which is defined on cycles: paths through the join do not count (compiler and CON2 cyclic oracle). Stated limit: two joins that each wait only for the other stop the instance, as the literal formula leaves them (CON2 test). CON4 (2026-12-04): on the cyclic model the reference bpmn-engine 26.0.6 fires the join only after the loop's task has ended; atlas fires at once. Both end with one firing. Measured once on 2026-12-04 (ADR-0572): on the cyclic model Zeebe 8.9.31 fires at once like atlas; Flowable 8.0.0 fires once after the waiting token has ended, like bpmn-engine; Camunda 7.24.0 and jBPM 7.74.1 leave the join's token parked and the instance does not end. |
+| FLOW-08 | Parallel event-based gateway | 13.4 | Runs for one gateway at the process level without an incoming flow, marked `instantiate="true"` and `eventGatewayType="Parallel"`, leading to two or more message catch events that each carry a correlation key: the first message of a conversation creates the instance, the instance waits for the others, and they are delivered into it (clauses 10.6.6 and 13.4.4; ADR-0577). A message whose payload gives the key no value starts nothing. Refused at deploy: the Parallel type on a gateway that does not start the process, a timer, signal, conditional event or receive task as target, a message without a correlation key, fewer than two events, several starting gateways (rule `event-gateway.kind` or `event-gateway.invalid-target`). |
+| FLOW-09 | Instantiating event-based gateway | 13.4 | Runs for one gateway at the process level without an incoming flow, leading to message, timer or signal catch events: the event that occurs creates the instance at that event (ADR-0576). Refused at deploy: several such gateways in one process (clause 10.5.6 then needs correlation across the groups), a receive task or a conditional event as target, a marked gateway that has an incoming flow or sits in a sub-process (rule `event-gateway.kind` or `event-gateway.invalid-target`). The Parallel form is FLOW-08. |
 | FLOW-10 | Complex Gateway | 13.4 | Runs both phases of Table 13.5 since ADR-0551 part 2: activation over `activationCount`/`activatedFlows`, reset by the inclusive-join rule over per-flow reach sets, outgoing flows evaluated with `waitingForStart`. Follows Table 13.5 where §10.6.5 contradicts it (a reset may produce tokens). A gateway without an activation condition is refused (`complex.activation-condition`), stricter than the optional attribute. The token simulation does not model it. WCP-9/28/30/31 have own oracles, not independent pattern verification. |
 | ACT-04 | Script Task; FEEL execution and script errors | 13.3 | `script-task`; dialect distinction required |
 | ACT-09 | Event Subprocess: interrupting / non-interrupting | 13.3 | concurrent non-interrupting scenario only |
 | ACT-10 | Transaction: normal commit, cancel, compensation | 13.3 | `transaction-cancel` narrow variant |
+| ACT-12 | Ad-hoc Subprocess, sequential ordering | 13.3.5 | Runs with the engine choosing: the entry activities start one at a time in the order the document states them, the next when the scope has nothing running, and the completion condition is weighed after each activity (clause 13.3.5, Table 10.22; ADR-0578). The text leaves the choice of the next activity to a performer; atlas has no such choice, and an activity runs once per entry into the container. An intermediate event without an incoming flow has a turn of its own instead of being triggered beside the running activity. Refused at deploy: what would run two activities of the container at once (a forking parallel, inclusive or complex gateway, an activity or event with several outgoing flows, a non-interrupting boundary event or event subprocess; rule `adhoc.sequential-concurrency`), and an agent-driven container with sequential ordering. |
 | ACT-14 | Call Activity, binding, child error/termination | 13.3 | `call-activity`; edge cases not in suite |
 | ACT-15 | Standard loop: before/after/max/zero repeats | 13.3 | `standard-loop` covers one variant |
 | ACT-16 | Parallel Multi-Instance; cardinality/empty input | 13.3 | `multi-instance` narrow variant |
@@ -106,10 +112,10 @@ Not yet classified by source audit. Unknown is never counted as supported.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
-| FLOW-11 | Multiple incoming/outgoing flows without gateways | 13.3.1 | CON2 oracle covers an unconditional implicit split from an activity only; conditional flows leaving an activity are not covered. Implementation status left for reviewer. |
+| FLOW-11 | Multiple incoming/outgoing flows without gateways | 13.3.1 | CON2 oracle covers an unconditional implicit split from an activity. Since 2026-12-04 (ADR-0574) an activity evaluates the conditions on its outgoing flows when it completes: flows without a condition always, conditional flows when true, the activity's default flow when no other is taken (engine tests; survey cases `activity-cond-both-true`, `activity-cond-one-true`, `activity-mixed-true`, `activity-mixed-false`). Before that every flow got a token. An activity left without a flow to take raises an incident where the text's inclusive split throws (DEV-02). A condition on a flow leaving an event is not evaluated (warning `flow.condition-ignored`). Implementation status left for reviewer. |
 | FLOW-12 | Unstructured cycles and process completion | 13.2 | add divergent token/recovery tests |
-| FLOW-13 | Gateway default-flow and no-match failure | 13.4 | CON2 oracle covers exclusive gateway default flow and the no-route incident (ADR-0273); inclusive-gateway default/no-match not covered. Implementation status left for reviewer. |
-| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 13.3.1 | CON2 oracle: activity with two incoming flows and no gateway runs once per token, no synchronization. Implementation status left for reviewer. |
+| FLOW-13 | Gateway default-flow and no-match failure | 13.4 | CON2 oracle covers exclusive gateway default flow and the no-route incident (ADR-0273); since 2026-12-04 CON2 oracles cover the inclusive gateway's default flow and its no-route incident as well. Implementation status left for reviewer. |
+| FLOW-15 | Uncontrolled flow: one activity arrival per token, multiple outgoing flow, mixed conditional/unconditional | 13.3.1 | CON2 oracle: activity with two incoming flows and no gateway runs once per token, no synchronization. Since 2026-12-04 (ADR-0574) the mix of flows with and without a condition leaving an activity is a parallel split beside an inclusive one, as clause 13.3.1 says (engine tests; survey cases `activity-mixed-true`, `activity-mixed-false`); before that the condition was not read. Implementation status left for reviewer. |
 | FLOW-16 | Process completion: no tokens and no active activities, including boundary/event subprocess/MI | 13.2 | OMG §13.2; live and crash/replay proof outstanding |
 | ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | 13.3 | ADR-0138; add variant tests |
 | ACT-18 | MI completionCondition and ordered outputCollection | 13.3 | map existing engine tests |
@@ -149,9 +155,10 @@ Behaviour atlas chose deliberately where the specification says otherwise or lea
 | ID | Candidate | Deviation | Decided in |
 | --- | --- | --- | --- |
 | DEV-01 | EVT-38 | A terminate end event at the process root ends every other token and then completes the instance: its state is completed, not a separate terminated state. | [0116](../docs/adr/0116-terminate-end-events.md) |
-| DEV-02 | FLOW-13 | An exclusive gateway whose conditions are all false and which has no default raises an incident and keeps its token parked, where the specification speaks of an exception; resolving the incident retries the decision. | [0273](../docs/adr/0273-gateway-routing-incident.md) |
+| DEV-02 | FLOW-13 | An exclusive or inclusive gateway whose conditions are all false and which has no default raises an incident and keeps its token parked, where the specification speaks of an exception; resolving the incident retries the decision. The same holds for an activity whose outgoing flows leave it none to take when it completes: it does not complete and raises an incident. | [0273](../docs/adr/0273-gateway-routing-incident.md), [0574](../docs/adr/0574-activity-conditional-flows.md) |
 | DEV-03 | EVT-35 | An error no handler catches raises an incident on the throwing element and parks it, instead of ending the process abnormally. | [0089](../docs/adr/0089-error-events.md) |
 | DEV-04 | FLOW-14 | A definition stored before ADR-0547 that contains a refused sequence-flow shape still loads and routes as it was compiled, including a gateway default that names another gateway's flow; only its next deploy is refused. | [0547](../docs/adr/0547-refuse-forbidden-sequence-flow-shapes.md), [0177](../docs/adr/0177-reload-skips-the-deploy-gate.md) |
+| DEV-05 | FLOW-01 | An activity without an incoming sequence flow is instantiated with its process or sub-process only when that level has no start event. Beside a start event it is not started and is reported as unreachable, although two sentences of the specification (clause 10.3, p. 151, and clause 10.5.2, p. 238) read literally do not make the absence of a start event a condition; two others (p. 245 and clause 13.3.4, p. 430) do. | [0575](../docs/adr/0575-implicit-start.md) |
 
 ## Event positions and control-flow patterns
 
@@ -160,9 +167,9 @@ Behaviour atlas chose deliberately where the specification says otherwise or lea
 
 ## Test assets
 
-- Registered suite: **34** features, **9** patterns, **34** positive scenarios, **4** negative models.
-- Portable TCK: **34** positive cases, **4** negative models.
-- Independent reference engine: **5** translated cases (`exclusive-gateway`, `inclusive-gateway`, `linear-independent`, `parallel-independent`, `sequence`); the other **29** TCK cases are checked by atlas alone.
+- Registered suite: **37** features, **9** patterns, **40** positive scenarios, **4** negative models.
+- Portable TCK: **40** positive cases, **4** negative models.
+- Independent reference engine: **5** translated cases (`exclusive-gateway`, `inclusive-gateway`, `linear-independent`, `parallel-independent`, `sequence`); the other **35** TCK cases are checked by atlas alone.
 - Mid-flight restart checkpoints: **13** (`service-task@0` job, `message-catch@0` message, `timer-catch@0` timer, `incident@1` incident, `event-gateway-message@0` race, `boundary-message-noninterrupting@0` job, `multi-instance-sequential@1` job, `compensation@1` job, `transaction-cancel@1` job, `event-subprocess-concurrent-runs@2` message, `event-subprocess-concurrent-runs@3` message, `transaction-cancel-event-subprocess@2` job, `compensation-event-subprocess@2` job).
 
 ## Regenerate

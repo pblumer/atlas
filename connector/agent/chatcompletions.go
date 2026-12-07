@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pblumer/atlas/connector/oauth2"
 	"github.com/pblumer/atlas/model"
 )
 
@@ -39,14 +40,19 @@ const (
 // default that turns out not to exist would surface as a 404 on the first round of a
 // running process rather than as a configuration error at startup.
 type ChatCompletionsModel struct {
-	Endpoint       string        // "" uses DefaultChatCompletionsEndpoint
-	APIKey         string        // resolved from the vault by the caller
-	Model          string        // required; there is no sensible default
-	MaxTokens      int           // 0 sends no cap at all
-	AnswerVariable string        // "" uses DefaultAnswerVariable
-	Auth           string        // "" uses AuthBearer
-	Timeout        time.Duration // 0 uses 2 minutes
-	Client         *http.Client  // nil uses a client with Timeout
+	Endpoint       string // "" uses DefaultChatCompletionsEndpoint
+	APIKey         string // resolved from the vault by the caller
+	Model          string // required; there is no sensible default
+	MaxTokens      int    // 0 sends no cap at all
+	AnswerVariable string // "" uses DefaultAnswerVariable
+	Auth           string // "" uses AuthBearer
+	// Tokens, when set, supplies a fresh bearer token for every call in place of
+	// APIKey: an OAuth2 client-credentials grant against a gateway whose tokens
+	// expire (ADR-0579). It is shared by the
+	// copies ForModel makes, so one cache serves every model the gateway offers.
+	Tokens  oauth2.TokenSource
+	Timeout time.Duration // 0 uses 2 minutes
+	Client  *http.Client  // nil uses a client with Timeout
 }
 
 // Decide asks the model for one round. Like [HTTPModel.Decide] every round is a fresh
@@ -65,7 +71,7 @@ func (m *ChatCompletionsModel) Decide(ctx context.Context, req Request) (Decisio
 	}
 	body := m.request(req)
 	payload, err := postJSON(ctx, m.Client, callTimeout(m.Timeout, req), endpoint, func(h http.Header) error {
-		return applyAuth(h, auth, m.APIKey)
+		return presentCredential(ctx, h, auth, m.APIKey, m.Tokens)
 	}, body)
 	if err != nil {
 		return Decision{}, err

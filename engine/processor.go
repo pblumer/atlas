@@ -196,6 +196,14 @@ type Processor struct {
 	// otherwise run in a later batch and rebuild what the teardown just removed. The
 	// map is reused across batches like startsThisBatch.
 	terminatedThisBatch map[uint64]struct{}
+	// closedScopesThisBatch collects the scopes that ended during this batch while a
+	// token was still on its way into them over a sequence flow: a sequential ad-hoc
+	// subprocess whose completion condition held as an activity with an outgoing flow
+	// completed (ADR-0578). advanceQueue drops those
+	// activations, as it drops the work of a terminated instance, so the element the
+	// flow leads to does not start inside a container that has completed. Reused across
+	// batches like terminatedThisBatch.
+	closedScopesThisBatch map[uint64]struct{}
 	// gatewayRaceTaken holds the event-based gateways (by element-instance key) one of
 	// whose catches took a buffered message in this run (ADR-0370, ADR-0110). Its
 	// siblings arm in later commands of the same run, before the winner completes and
@@ -267,7 +275,7 @@ func (p *Processor) Deploy(cp *compiler.CompiledProcess) {
 	p.supersedeStarts(cp.Key)
 	for _, ms := range cp.MessageStartEvents() {
 		p.messageStarts[ms.MessageName] = append(p.messageStarts[ms.MessageName],
-			messageStartRef{defKey: cp.Key, elementId: ms.ElementId, correlationKey: ms.CorrelationKey, singletonStart: ms.SingletonStart})
+			messageStartRef{defKey: cp.Key, elementId: ms.ElementId, correlationKey: ms.CorrelationKey, singletonStart: ms.SingletonStart, parallel: ms.Parallel})
 	}
 	// Index signal start events too, so a broadcast signal instantiates them (ADR-0088).
 	for _, ss := range cp.SignalStartEvents() {
@@ -472,6 +480,11 @@ type messageStartRef struct {
 	// already started with the same correlation key (ADR-0094); false = ADR-0035's
 	// start-per-message default.
 	singletonStart bool
+	// parallel marks an event behind a Parallel starting gateway: one conversation,
+	// told apart by the correlation key, has one instance, created in the batch of the
+	// message that opens it and waiting for the gateway's other messages
+	// (ADR-0577).
+	parallel bool
 }
 
 // signalStartRef is a deployed signal start event: which definition to instantiate and
@@ -1149,6 +1162,9 @@ func (p *Processor) processBatch() error {
 	for k := range p.terminatedThisBatch {
 		delete(p.terminatedThisBatch, k)
 	}
+	for k := range p.closedScopesThisBatch {
+		delete(p.closedScopesThisBatch, k)
+	}
 
 	p.flowIn.beginBatch(p.queue)
 
@@ -1346,11 +1362,17 @@ func (p *Processor) buildNextQueue(n int) {
 	p.queueScratch = append(p.queueScratch[:0], p.queue[n:]...)
 	p.queueScratch = append(p.queueScratch, p.followups...)
 	p.flowIn.planInstall(p.queue, p.followups, n)
-	if len(p.terminatedThisBatch) > 0 {
+	if len(p.terminatedThisBatch) > 0 || len(p.closedScopesThisBatch) > 0 {
 		kept := p.queueScratch[:0]
 		for i := range p.queueScratch {
 			if pi := commandInstanceKey(&p.queueScratch[i]); pi != 0 {
 				if _, gone := p.terminatedThisBatch[pi]; gone {
+					p.flowIn.dropped(&p.queueScratch[i])
+					continue
+				}
+			}
+			if scope, ok := flowActivationScope(&p.queueScratch[i]); ok {
+				if _, closed := p.closedScopesThisBatch[scope]; closed {
 					p.flowIn.dropped(&p.queueScratch[i])
 					continue
 				}

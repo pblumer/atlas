@@ -13,6 +13,73 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **`atlas mcp-chat` lets a model behind an OpenAI-compatible gateway operate Atlas.** A
+  new subcommand holds a question-and-answer session in which a language model is offered
+  the tools of an Atlas server's MCP endpoint, runs the calls it asks for and answers in
+  words. The model is configured with an agent Worker's own `ATLAS_AGENT_<NAME>_*`
+  variables, so KOBY's AI Gateway and any other Chat-Completions endpoint work, including
+  with an OAuth2 client. Only read tools are offered unless `--tools` names more, and a call
+  that may write is confirmed on the terminal unless `--yes` is given
+  (ADR-0580, `docs/integrations/koby-ai-gateway.md`).
+- **An agent Worker can authenticate with an OAuth2 client instead of an API key.** A
+  gateway that issues short-lived access tokens for a client id and secret, such as KOBY's
+  AI Gateway behind Keycloak, is configured with `ATLAS_AGENT_<NAME>_TOKEN_URL`,
+  `_CLIENT_ID`, `_CLIENT_SECRET` and optional `_SCOPE`, or in the Console with a vault
+  secret holding `{"tokenUrl","clientId","clientSecret"}`. Tokens are fetched when needed
+  and renewed before they expire, for agent containers, ai tasks and form generation alike
+  (ADR-0579).
+- **A sequential ad-hoc subprocess runs its activities one after the other.** An ad-hoc
+  subprocess with BPMN `ordering="Sequential"` (clause 13.3.5, Table 10.22) now deploys and
+  runs: its entry activities, the ones no sequence flow leads to, start one at a time in the
+  order the file states them, each when the one before it and everything its sequence flows
+  led on to has ended. The completion condition is weighed after each activity; once it is
+  true nothing further starts, neither the entries whose turn had not come nor what a flow
+  would have started next. The container keeps the position of the current entry in the
+  variable `adHocPosition` of its own scope. The modeler offers **one after the other** beside
+  all at once and an agent decides, writes each turn onto its activity as a number, and has a
+  **Position in the order** field on an entry activity that moves it in the file. The instance
+  view shows the same numbers with their state: done, running, pending, or skipped. Refused at
+  deploy, because they would run two activities of the container at once
+  (`adhoc.sequential-concurrency`): a forking parallel, inclusive or complex gateway, an
+  activity or event with several outgoing flows, and a non-interrupting boundary event or
+  event subprocess; and an agent-driven container with the sequential ordering. A model that
+  writes a variable named `adHocPosition` beside a sequential container is warned about
+  (`adhoc.position-written`). The order is the engine's choice where the text leaves it to a
+  performer (ADR-0578).
+- **A parallel event-based gateway starts the process and waits for every message.** A gateway
+  that starts the process may now be of the Parallel kind (BPMN `eventGatewayType="Parallel"`,
+  clauses 10.6.6 and 13.4.4): the first message of a conversation creates the instance and
+  passes its event, the instance waits at the gateway's other message events, and each further
+  message of the same conversation is delivered there instead of creating another instance, in
+  whichever order they arrive. A conversation is told from another by the correlation key each
+  message reads from its payload, so every message behind the gateway needs one; a message that
+  gives the key no value starts nothing. The instance and its waits are written in the batch of
+  the first message, so a message that follows at once finds them. A conversation that began
+  before a redeployment goes on in the version it began in and receives its messages there;
+  none with its key begins in the new version while it lives. The modeler's panel has the
+  setting **Wait for every message** on a gateway that starts the process. Refused at deploy:
+  the Parallel type on a gateway that does not start the process, anything but message events
+  behind it, a message without a correlation key, and fewer than two events. A create by hand
+  is refused for a process that only such a gateway starts (ADR-0577).
+- **An event-based gateway can start the process.** A gateway without an incoming flow, marked
+  as starting the process (BPMN `instantiate="true"`, clause 10.6.6), now deploys and runs: each
+  message, timer or signal catch event it leads to is a start of the process. The event that
+  occurs creates an instance that begins at that event; nothing in the instance waits for the
+  other events, and a later occurrence creates a further instance. The modeler's panel has the
+  setting **Starts the process** on such a gateway and says on the events behind it what they
+  have become; a timer there follows the rules of a timer start event and may be a cycle. A
+  process has one such gateway, at the process level. Still refused at deploy: a marked gateway
+  with an incoming flow or inside a sub-process, several marked gateways,
+  and a receive task or conditional event behind the gateway. An instance's path starts at the
+  event, so the gateway itself shows no visit (ADR-0576).
+- **A flow leaving an activity takes its condition in the modeler.** The properties panel offers
+  the **Condition (FEEL)** field for a sequence flow that leaves a task, a sub-process or a call
+  activity, and says how the engine reads it: every outgoing flow whose condition holds gets a
+  token when the activity completes, and so does every flow without one. The field appears once the
+  activity has more than one outgoing flow, or when the flow already carries a condition, so a
+  plain flow between two tasks stays as it was. An activity's default flow says what it is and
+  takes no condition; the wrench menu on the flow sets it, as for a gateway. The Design tab points
+  to the Implement tab for such a flow when it carries a condition (ADR-0574).
 - **A single product exports from its row.** Each row of a catalogue's product table has an
   `export` action that downloads that one product as `product-<id>.json`, the document
   `GET /api/v1/catalog-products/document?ids=<id>` answers and the import takes, without ticking it
@@ -53,7 +120,10 @@ _Changed_ / _Removed_ for each version.
   synchronisation, a parallel join or a complex gateway that counts flows expresses it. Two joins
   that each wait only for the other still stop the instance, as the rule leaves them. The inclusive
   join and the complex gateway's reset now share one rule and one implementation. The Design
-  view's token simulation still joins by the old rule (ADR-0572).
+  view's token simulation joins by the same rule: a step-through of a model where a token could
+  still reach an occupied flow now shows the join firing without it. A boundary event on an
+  activity that holds a token counts as a token of its own, in the engine and in the simulation:
+  a join waits for a boundary event that leads to a flow without a token and to none with one.
 - **A catalogue's page is a row of tabs.** The four steps — Products, Descriptions, Assemble,
   Publish — are tabs in that order, each saying its number and what it holds, and the catalogue's
   settings and maintenance are one more tab at the end of the row, with its topics as a second row
@@ -68,6 +138,39 @@ _Changed_ / _Removed_ for each version.
   product search already uses. A position leads to its product; the variant is edited inside it.
 
 ### Fixed
+- **A compensation handler inside an ad-hoc subprocess no longer starts on entry.** It has no
+  incoming flow and was taken for one of the container's entry activities, so it ran once when
+  the subprocess was entered and again when its activity was compensated. It is no entry
+  activity now and runs when its activity is compensated (ADR-0578).
+- **A process or sub-process without a start event starts at its activities without an incoming
+  flow.** A sub-process that had no start event used to complete the moment a token reached it,
+  without running anything in it; a process without one was refused. Now such a level starts at
+  every activity that is the target of no sequence flow, each with its own token (BPMN 2.0.2
+  clauses 10.5.2 and 13.3.4). A process without a start event is run only when it declares
+  `isExecutable="true"`; without that it stays what it was, a pool that is only drawn. It has no
+  trigger: it is started by hand or by a call activity. Two new deploy errors:
+  `scope.end-without-start` (an end event on a level without a start event, which BPMN forbids) and
+  `process.no-entry` (no start event and no activity to start at). **A stored definition whose
+  sub-process has no start event runs that sub-process's content from the upgrade on.** A gateway
+  without an incoming flow stays a deploy error, and an activity nothing leads to beside a start
+  event stays unreachable (ADR-0575).
+- **An activity evaluates the conditions on its outgoing sequence flows.** A flow that leaves a task,
+  a sub-process or a call activity and carries a condition used to get a token whatever the
+  condition said, and an activity's `default` attribute was not read. Now a completing activity
+  takes every flow without a condition, every flow whose condition is true, and its default flow
+  only when it takes no other (BPMN 2.0.2 clauses 13.3.1 and 8.4.13). An activity that is left with
+  no flow to take, or whose condition cannot be evaluated, does not complete: it stops with an
+  incident, like a gateway, and resolving the incident decides again without repeating the
+  activity's work. **Deployed definitions that have such a condition route differently after the
+  upgrade.** Two new warnings: `activity.missing-default` (only conditional flows and no default)
+  and `flow.condition-ignored` (a condition on a flow leaving an event, a parallel gateway or an
+  event-based gateway, which atlas still does not evaluate). An activity's default that names
+  another element's flow is refused at deploy (`gateway.default-not-outgoing`). Found by the engine
+  survey of the conformance programme (ADR-0574).
+- **The modeler's hint for an inclusive gateway's branch states the inclusive rule.** The condition
+  field of a flow leaving an inclusive gateway carried the exclusive gateway's text ("the first
+  branch whose condition holds is taken"). It now says that every branch whose condition holds is
+  taken. The engine did the right thing before; the text was wrong.
 - **An inclusive join no longer waits for a branch that ended elsewhere.** A join fires when no
   token can still reach it (BPMN 2.0.2 Table 13.3). Atlas checked that only when a token arrived
   at the join, so a join whose remaining branch ended at another end event, was interrupted by a

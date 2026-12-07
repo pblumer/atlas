@@ -241,3 +241,55 @@ func TestAHostConfiguredAgentModelSurvivesAStoreRender(t *testing.T) {
 		}
 	}
 }
+
+// A vault secret holding an OAuth2 client rather than a key
+// (ADR-0579) is handed over as the client's four
+// variables and no API key — the shape of KOBY's AI Gateway behind Keycloak.
+func TestASupervisedAgentWorkerIsHandedAnOAuthClient(t *testing.T) {
+	srv, _ := newValidateServer(t)
+	bundle := `{"tokenUrl":"https://auth.koby.example/realms/r/protocol/openid-connect/token",` +
+		`"clientId":"atlas","clientSecret":"s3cr3t","scope":"openid"}`
+	if _, err := srv.vault.Set("koby-client", bundle); err != nil {
+		t.Fatalf("vault.Set: %v", err)
+	}
+	_ = srv.connectors.Save(connector{
+		ID: "1", Name: "koby", Kind: connectorKindAgent, Enabled: true, CreatedAt: 1,
+		CredentialsRef: "koby-client", Provider: agentProtocolChatCompletions, Model: "deepseek-v4",
+		Endpoint: "https://models.koby.example/ai-model/deepseek/v1/chat/completions",
+	})
+
+	env := envOf(t, srv.agentWorkerEnv())
+	for k, want := range map[string]string{
+		"ATLAS_AGENT_KOBY_TOKEN_URL":     "https://auth.koby.example/realms/r/protocol/openid-connect/token",
+		"ATLAS_AGENT_KOBY_CLIENT_ID":     "atlas",
+		"ATLAS_AGENT_KOBY_CLIENT_SECRET": "s3cr3t",
+		"ATLAS_AGENT_KOBY_SCOPE":         "openid",
+	} {
+		if got := env[k]; got != want {
+			t.Errorf("%s = %q, want %q", k, got, want)
+		}
+	}
+	if _, ok := env["ATLAS_AGENT_KOBY_API_KEY"]; ok {
+		t.Errorf("environment = %v, want no API_KEY beside the client: the bundle is not a key", env)
+	}
+}
+
+// A secret that looks like a bundle and is not one is left out entirely. Handing it
+// over as a key would send the client secret to the model endpoint as a bearer token.
+func TestABrokenOAuthBundleIsNotHandedOverAsAKey(t *testing.T) {
+	srv, _ := newValidateServer(t)
+	if _, err := srv.vault.Set("broken", `{"clientId":"atlas","clientSecret":"s3cr3t"}`); err != nil {
+		t.Fatalf("vault.Set: %v", err)
+	}
+	_ = srv.connectors.Save(connector{
+		ID: "1", Name: "koby", Kind: connectorKindAgent, Enabled: true, CreatedAt: 1,
+		CredentialsRef: "broken", Provider: agentProtocolChatCompletions, Model: "m",
+		Endpoint: "https://models.koby.example/v1/chat/completions",
+	})
+
+	for _, kv := range srv.agentWorkerEnv() {
+		if strings.Contains(kv, "s3cr3t") || strings.HasPrefix(kv, "ATLAS_AGENT_KOBY_") {
+			t.Errorf("handed over %q; a broken bundle must not reach the worker", kv)
+		}
+	}
+}

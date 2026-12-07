@@ -1,0 +1,805 @@
+{
+  "schemaVersion": 1,
+  "assessedOn": "2026-12-04",
+  "note": "Which register rows the engine survey can reach. 'today': a case of the row can be written in the present neutral subset ('rest' names what the remainder of the row needs). 'extension': no case can be written today; 'needs' names every capability a first case needs. 'no': the method cannot measure the row. This is an estimate made by reading the register rows. No capability was tried on any engine. That an engine cannot express an element does not change a row's reach: the engine's cell then reads 'refused'.",
+  "capabilities": {
+    "expect-refusal": {
+      "touches": "script",
+      "title": "An expectation that the engine refuses the model.",
+      "work": "Only the script changes: a case can expect `refused`."
+    },
+    "raw-import": {
+      "touches": "harness",
+      "title": "A model handed to every engine as it is, to see whether it is accepted.",
+      "work": "No dialect; every harness gains a deploy-only case. Shows acceptance, not behaviour."
+    },
+    "variables": {
+      "touches": "harness",
+      "title": "Conditions over variables; variables set at start or on completing a task and read at an observation.",
+      "work": "An expression per dialect and reading and writing variables in every harness."
+    },
+    "subprocess": {
+      "touches": "dialect",
+      "title": "Embedded sub-process.",
+      "work": "Nesting in the neutral subset and in every dialect; standard XML."
+    },
+    "terminate-end": {
+      "touches": "dialect",
+      "title": "Terminate end event.",
+      "work": "Standard XML."
+    },
+    "link-events": {
+      "touches": "dialect",
+      "title": "Link throw and catch events.",
+      "work": "Standard XML."
+    },
+    "none-throw": {
+      "touches": "dialect",
+      "title": "Intermediate none throw event.",
+      "work": "Standard XML."
+    },
+    "error-events": {
+      "touches": "dialect",
+      "title": "Error end, boundary and start events with an error definition.",
+      "work": "Standard XML; the error is thrown by an error end event, so no step is needed."
+    },
+    "escalation-events": {
+      "touches": "dialect",
+      "title": "Escalation throw, end, boundary and start events.",
+      "work": "Standard XML."
+    },
+    "event-gateway": {
+      "touches": "dialect",
+      "title": "Event-based gateway.",
+      "work": "Standard XML; the events behind it need their own capability."
+    },
+    "event-subprocess": {
+      "touches": "dialect",
+      "title": "Event sub-process.",
+      "work": "Standard XML; its start event needs its own capability."
+    },
+    "compensation": {
+      "touches": "dialect",
+      "title": "Compensation boundary, handler, throw and end.",
+      "work": "Standard XML."
+    },
+    "transaction": {
+      "touches": "dialect",
+      "title": "Transaction sub-process, cancel end and cancel boundary.",
+      "work": "Standard XML."
+    },
+    "multiple-events": {
+      "touches": "dialect",
+      "title": "Multiple and parallel multiple events.",
+      "work": "Standard XML; the event definitions inside need their own capability."
+    },
+    "collaboration": {
+      "touches": "dialect",
+      "title": "Several pools, black-box participants and message flows.",
+      "work": "More than one process in a neutral model and in every dialect."
+    },
+    "timer-events": {
+      "touches": "harness",
+      "title": "Timer start, intermediate timer catch, timer dates and cycles.",
+      "work": "Every harness has to move its clock for more than one boundary timer; two engines run timers in real time."
+    },
+    "message-events": {
+      "touches": "harness",
+      "title": "Message start, catch, throw, end and boundary events.",
+      "work": "Correlation is written differently for each engine, and every harness gains a step that publishes a message."
+    },
+    "signal-events": {
+      "touches": "harness",
+      "title": "Signal start, catch, throw, end and boundary events.",
+      "work": "Every harness gains a step that broadcasts a signal."
+    },
+    "conditional-events": {
+      "touches": "harness",
+      "title": "Conditional start, catch and boundary events.",
+      "work": "Needs `variables`; the condition is an expression per dialect."
+    },
+    "call-activity": {
+      "touches": "harness",
+      "title": "Call activity.",
+      "work": "Several models per case; every harness deploys more than one and counts in the called instance."
+    },
+    "loops": {
+      "touches": "harness",
+      "title": "Standard loop.",
+      "work": "Needs `variables` for the loop condition."
+    },
+    "multi-instance": {
+      "touches": "harness",
+      "title": "Parallel and sequential multi-instance.",
+      "work": "The cardinality or collection is written differently for each engine."
+    },
+    "complex-gateway": {
+      "touches": "harness",
+      "title": "Complex gateway.",
+      "work": "The activation condition is an expression per dialect."
+    },
+    "ad-hoc": {
+      "touches": "harness",
+      "title": "Ad-hoc sub-process.",
+      "work": "Every harness gains a step that starts an inner activity, through whatever the engine offers for it."
+    },
+    "task-types": {
+      "touches": "harness",
+      "title": "Abstract, user, service, send, receive, manual and script task as themselves.",
+      "work": "Today a waiting task is a user task in four dialects and a service task in two, and a self-running task is a plain task in three and a script task in three. Each type needs its own wiring in every harness."
+    },
+    "data": {
+      "touches": "harness",
+      "title": "Data objects, data inputs and outputs, associations and data stores.",
+      "work": "Every harness has to read data, through whatever the engine offers for it."
+    }
+  },
+  "reasons": {
+    "not-execution": "Nothing happens on import or at run time that a harness could observe.",
+    "engine-defined": "What happens is defined by each engine's own extension, not by the BPMN text.",
+    "cross-cutting": "The row has no behaviour of its own; it is covered through the other rows."
+  },
+  "rows": {
+    "FLOW-01": {
+      "reach": "today"
+    },
+    "FLOW-02": {
+      "reach": "today",
+      "rest": [
+        "variables"
+      ],
+      "note": "Conditions are the literals true and false today."
+    },
+    "FLOW-03": {
+      "reach": "today"
+    },
+    "FLOW-04": {
+      "reach": "today"
+    },
+    "FLOW-05": {
+      "reach": "today"
+    },
+    "FLOW-06": {
+      "reach": "today"
+    },
+    "FLOW-07": {
+      "reach": "extension",
+      "needs": [
+        "event-gateway",
+        "timer-events",
+        "message-events"
+      ]
+    },
+    "FLOW-08": {
+      "reach": "extension",
+      "needs": [
+        "event-gateway",
+        "timer-events",
+        "message-events"
+      ]
+    },
+    "FLOW-09": {
+      "reach": "extension",
+      "needs": [
+        "event-gateway",
+        "message-events"
+      ]
+    },
+    "FLOW-10": {
+      "reach": "extension",
+      "needs": [
+        "complex-gateway",
+        "variables"
+      ]
+    },
+    "FLOW-11": {
+      "reach": "today"
+    },
+    "FLOW-12": {
+      "reach": "today",
+      "rest": [
+        "variables"
+      ],
+      "note": "A cycle that is entered but not repeated can be written today; a loop that repeats needs a variable."
+    },
+    "FLOW-13": {
+      "reach": "today"
+    },
+    "FLOW-14": {
+      "reach": "extension",
+      "needs": [
+        "expect-refusal"
+      ],
+      "note": "A flow into a start event or out of an end event can be written today; a reference to nothing needs `raw-import`."
+    },
+    "FLOW-15": {
+      "reach": "today"
+    },
+    "FLOW-16": {
+      "reach": "today",
+      "rest": [
+        "event-subprocess",
+        "multi-instance"
+      ]
+    },
+    "ACT-01": {
+      "reach": "extension",
+      "needs": [
+        "task-types"
+      ],
+      "note": "The survey's self-running task is a script task in three dialects, so no case shows a generic task on every engine (found when the clause sentences were listed, 2026-12-04)."
+    },
+    "ACT-02": {
+      "reach": "extension",
+      "needs": [
+        "task-types"
+      ]
+    },
+    "ACT-03": {
+      "reach": "extension",
+      "needs": [
+        "task-types"
+      ]
+    },
+    "ACT-04": {
+      "reach": "extension",
+      "needs": [
+        "task-types",
+        "variables"
+      ],
+      "note": "The script language is each engine's own; only that a script runs, and what a failing script does, can be compared."
+    },
+    "ACT-05": {
+      "reach": "no",
+      "reason": "engine-defined",
+      "note": "The binding of a decision to the task is an extension in every engine that has one."
+    },
+    "ACT-06": {
+      "reach": "extension",
+      "needs": [
+        "task-types",
+        "message-events"
+      ]
+    },
+    "ACT-07": {
+      "reach": "extension",
+      "needs": [
+        "task-types",
+        "message-events"
+      ]
+    },
+    "ACT-08": {
+      "reach": "extension",
+      "needs": [
+        "subprocess"
+      ]
+    },
+    "ACT-09": {
+      "reach": "extension",
+      "needs": [
+        "event-subprocess",
+        "message-events"
+      ],
+      "note": "Timer, signal and error variants need their capabilities too."
+    },
+    "ACT-10": {
+      "reach": "extension",
+      "needs": [
+        "transaction",
+        "compensation"
+      ]
+    },
+    "ACT-11": {
+      "reach": "extension",
+      "needs": [
+        "ad-hoc"
+      ]
+    },
+    "ACT-12": {
+      "reach": "extension",
+      "needs": [
+        "ad-hoc"
+      ]
+    },
+    "ACT-13": {
+      "reach": "extension",
+      "needs": [
+        "ad-hoc",
+        "variables"
+      ]
+    },
+    "ACT-14": {
+      "reach": "extension",
+      "needs": [
+        "call-activity"
+      ],
+      "note": "A child that ends in an error needs `error-events` too."
+    },
+    "ACT-15": {
+      "reach": "extension",
+      "needs": [
+        "loops",
+        "variables"
+      ]
+    },
+    "ACT-16": {
+      "reach": "extension",
+      "needs": [
+        "multi-instance"
+      ]
+    },
+    "ACT-17": {
+      "reach": "extension",
+      "needs": [
+        "multi-instance"
+      ]
+    },
+    "ACT-18": {
+      "reach": "extension",
+      "needs": [
+        "multi-instance",
+        "variables"
+      ]
+    },
+    "ACT-19": {
+      "reach": "extension",
+      "needs": [
+        "data",
+        "variables"
+      ]
+    },
+    "ACT-20": {
+      "reach": "extension",
+      "needs": [
+        "compensation",
+        "subprocess"
+      ]
+    },
+    "ACT-21": {
+      "reach": "today",
+      "rest": [
+        "subprocess",
+        "terminate-end"
+      ],
+      "note": "The interruption of a waiting task by a boundary timer today. The lifecycle states of an activity are not visible in counts."
+    },
+    "ACT-22": {
+      "reach": "extension",
+      "needs": [
+        "task-types",
+        "message-events"
+      ]
+    },
+    "EVT-01": {
+      "reach": "today"
+    },
+    "EVT-02": {
+      "reach": "extension",
+      "needs": [
+        "message-events"
+      ]
+    },
+    "EVT-03": {
+      "reach": "extension",
+      "needs": [
+        "timer-events"
+      ]
+    },
+    "EVT-04": {
+      "reach": "extension",
+      "needs": [
+        "signal-events"
+      ]
+    },
+    "EVT-05": {
+      "reach": "extension",
+      "needs": [
+        "conditional-events",
+        "variables"
+      ]
+    },
+    "EVT-06": {
+      "reach": "extension",
+      "needs": [
+        "event-subprocess",
+        "error-events"
+      ],
+      "note": "Escalation and conditional variants need their capabilities too."
+    },
+    "EVT-07": {
+      "reach": "extension",
+      "needs": [
+        "multiple-events",
+        "message-events",
+        "signal-events"
+      ]
+    },
+    "EVT-08": {
+      "reach": "extension",
+      "needs": [
+        "message-events"
+      ]
+    },
+    "EVT-09": {
+      "reach": "extension",
+      "needs": [
+        "timer-events"
+      ]
+    },
+    "EVT-10": {
+      "reach": "extension",
+      "needs": [
+        "signal-events"
+      ]
+    },
+    "EVT-11": {
+      "reach": "extension",
+      "needs": [
+        "conditional-events",
+        "variables"
+      ]
+    },
+    "EVT-12": {
+      "reach": "extension",
+      "needs": [
+        "link-events"
+      ]
+    },
+    "EVT-13": {
+      "reach": "extension",
+      "needs": [
+        "multiple-events",
+        "message-events",
+        "signal-events"
+      ]
+    },
+    "EVT-14": {
+      "reach": "extension",
+      "needs": [
+        "none-throw"
+      ]
+    },
+    "EVT-15": {
+      "reach": "extension",
+      "needs": [
+        "message-events"
+      ]
+    },
+    "EVT-16": {
+      "reach": "extension",
+      "needs": [
+        "signal-events"
+      ]
+    },
+    "EVT-17": {
+      "reach": "extension",
+      "needs": [
+        "escalation-events",
+        "subprocess"
+      ]
+    },
+    "EVT-18": {
+      "reach": "extension",
+      "needs": [
+        "compensation"
+      ]
+    },
+    "EVT-19": {
+      "reach": "extension",
+      "needs": [
+        "link-events"
+      ]
+    },
+    "EVT-20": {
+      "reach": "extension",
+      "needs": [
+        "multiple-events",
+        "message-events",
+        "signal-events"
+      ]
+    },
+    "EVT-21": {
+      "reach": "today"
+    },
+    "EVT-22": {
+      "reach": "today",
+      "rest": [
+        "timer-events"
+      ],
+      "note": "A non-interrupting boundary timer that fires once today; a recurring one needs timer cycles."
+    },
+    "EVT-23": {
+      "reach": "extension",
+      "needs": [
+        "message-events"
+      ]
+    },
+    "EVT-24": {
+      "reach": "extension",
+      "needs": [
+        "signal-events"
+      ]
+    },
+    "EVT-25": {
+      "reach": "extension",
+      "needs": [
+        "error-events",
+        "subprocess"
+      ]
+    },
+    "EVT-26": {
+      "reach": "extension",
+      "needs": [
+        "escalation-events",
+        "subprocess"
+      ]
+    },
+    "EVT-27": {
+      "reach": "extension",
+      "needs": [
+        "conditional-events",
+        "variables"
+      ]
+    },
+    "EVT-28": {
+      "reach": "extension",
+      "needs": [
+        "compensation"
+      ]
+    },
+    "EVT-29": {
+      "reach": "extension",
+      "needs": [
+        "transaction"
+      ]
+    },
+    "EVT-30": {
+      "reach": "extension",
+      "needs": [
+        "multiple-events",
+        "message-events",
+        "signal-events"
+      ]
+    },
+    "EVT-31": {
+      "reach": "extension",
+      "needs": [
+        "event-subprocess",
+        "message-events"
+      ],
+      "note": "Timer and signal variants need their capabilities too."
+    },
+    "EVT-32": {
+      "reach": "extension",
+      "needs": [
+        "event-subprocess",
+        "conditional-events",
+        "variables"
+      ]
+    },
+    "EVT-33": {
+      "reach": "today"
+    },
+    "EVT-34": {
+      "reach": "extension",
+      "needs": [
+        "message-events"
+      ]
+    },
+    "EVT-35": {
+      "reach": "extension",
+      "needs": [
+        "error-events",
+        "subprocess"
+      ]
+    },
+    "EVT-36": {
+      "reach": "extension",
+      "needs": [
+        "escalation-events",
+        "subprocess"
+      ]
+    },
+    "EVT-37": {
+      "reach": "extension",
+      "needs": [
+        "signal-events"
+      ]
+    },
+    "EVT-38": {
+      "reach": "extension",
+      "needs": [
+        "terminate-end"
+      ]
+    },
+    "EVT-39": {
+      "reach": "extension",
+      "needs": [
+        "transaction"
+      ]
+    },
+    "EVT-40": {
+      "reach": "extension",
+      "needs": [
+        "compensation"
+      ]
+    },
+    "EVT-41": {
+      "reach": "extension",
+      "needs": [
+        "multiple-events",
+        "message-events",
+        "signal-events"
+      ]
+    },
+    "EVT-42": {
+      "reach": "extension",
+      "needs": [
+        "error-events",
+        "subprocess"
+      ],
+      "note": "Propagation out of a call activity needs `call-activity`, escalation needs `escalation-events`."
+    },
+    "EVT-43": {
+      "reach": "extension",
+      "needs": [
+        "message-events"
+      ],
+      "note": "Whether the text decides buffering and deduplication was not checked."
+    },
+    "EVT-44": {
+      "reach": "extension",
+      "needs": [
+        "event-gateway",
+        "timer-events",
+        "message-events"
+      ],
+      "note": "The waits that lose a race. The half of the row about a restart cannot be measured this way: the harnesses hold the engines in memory."
+    },
+    "DATA-01": {
+      "reach": "extension",
+      "needs": [
+        "data"
+      ]
+    },
+    "DATA-02": {
+      "reach": "extension",
+      "needs": [
+        "data"
+      ]
+    },
+    "DATA-03": {
+      "reach": "extension",
+      "needs": [
+        "data"
+      ],
+      "note": "Whether the text decides writes to a field was not checked."
+    },
+    "DATA-04": {
+      "reach": "extension",
+      "needs": [
+        "data"
+      ]
+    },
+    "DATA-05": {
+      "reach": "extension",
+      "needs": [
+        "data",
+        "variables"
+      ]
+    },
+    "DATA-06": {
+      "reach": "extension",
+      "needs": [
+        "raw-import"
+      ],
+      "note": "Acceptance only."
+    },
+    "DATA-07": {
+      "reach": "extension",
+      "needs": [
+        "data"
+      ]
+    },
+    "DATA-08": {
+      "reach": "extension",
+      "needs": [
+        "variables",
+        "subprocess"
+      ]
+    },
+    "DATA-09": {
+      "reach": "extension",
+      "needs": [
+        "raw-import"
+      ],
+      "note": "Acceptance only."
+    },
+    "COLL-01": {
+      "reach": "extension",
+      "needs": [
+        "collaboration"
+      ]
+    },
+    "COLL-02": {
+      "reach": "extension",
+      "needs": [
+        "collaboration"
+      ]
+    },
+    "COLL-03": {
+      "reach": "extension",
+      "needs": [
+        "collaboration",
+        "message-events"
+      ]
+    },
+    "COLL-04": {
+      "reach": "extension",
+      "needs": [
+        "raw-import"
+      ],
+      "note": "Acceptance only; a lane has no behaviour."
+    },
+    "COLL-05": {
+      "reach": "extension",
+      "needs": [
+        "collaboration",
+        "expect-refusal"
+      ],
+      "note": "Also needs a way to ask an engine which processes it holds."
+    },
+    "COLL-06": {
+      "reach": "extension",
+      "needs": [
+        "raw-import"
+      ],
+      "note": "Acceptance only."
+    },
+    "MODEL-01": {
+      "reach": "extension",
+      "needs": [
+        "raw-import",
+        "expect-refusal"
+      ]
+    },
+    "MODEL-02": {
+      "reach": "no",
+      "reason": "not-execution",
+      "note": "Layout round trip is a modelling tool's work; an engine at most keeps the diagram."
+    },
+    "MODEL-03": {
+      "reach": "extension",
+      "needs": [
+        "raw-import"
+      ],
+      "note": "The import half. The export half cannot be measured this way: most of the engines export nothing."
+    },
+    "MODEL-04": {
+      "reach": "extension",
+      "needs": [
+        "raw-import"
+      ],
+      "note": "Acceptance only."
+    },
+    "MODEL-05": {
+      "reach": "no",
+      "reason": "not-execution",
+      "note": "Another conformance class; there is nothing to run."
+    },
+    "MODEL-06": {
+      "reach": "no",
+      "reason": "not-execution",
+      "note": "Another conformance class; there is nothing to run."
+    },
+    "MODEL-07": {
+      "reach": "no",
+      "reason": "not-execution",
+      "note": "Another conformance class."
+    },
+    "MODEL-08": {
+      "reach": "no",
+      "reason": "cross-cutting"
+    }
+  }
+}

@@ -243,6 +243,80 @@ func TestCON2InclusiveJoinFiresAgainWhenTheTokenTakesTheEmptyFlow(t *testing.T) 
 	con2Expect(t, "FLOW-05 path rule (x to b)", done, map[string]int{"a": 1, "b": 1, "after": 2})
 }
 
+// con2BoundaryJoinModel: the split takes a (a script, at the join's flow inA at once) and
+// x (a waiting service task), not b. x carries an interrupting boundary timer bx that
+// leads to b, which feeds the empty flow inB. x's own flow goes to xTo: an end event
+// when xTo is "xEnd", or a, which feeds the occupied flow inA.
+func con2BoundaryJoinModel(xTo string) []byte {
+	S, F, W := con2Script, con2Flow, con2Wait
+	return con2Defs("", `<startEvent id="s"/><inclusiveGateway id="split"/>`+S("a")+S("b")+W("x")+
+		`<boundaryEvent id="bx" attachedToRef="x"><timerEventDefinition><timeDuration>PT30S</timeDuration>`+
+		`</timerEventDefinition></boundaryEvent>`+
+		`<inclusiveGateway id="join"/>`+S("after")+`<endEvent id="end"/><endEvent id="xEnd"/>`+
+		F("f0", "s", "split")+F("toA", "split", "a")+F("toX", "split", "x")+
+		`<sequenceFlow id="toB" sourceRef="split" targetRef="b"><conditionExpression>= false</conditionExpression></sequenceFlow>`+
+		F("fx", "x", xTo)+F("fbx", "bx", "b")+
+		F("inA", "a", "join")+F("inB", "b", "join")+F("out", "join", "after")+F("f9", "after", "end"))
+}
+
+// TestCON2InclusiveJoinWaitsForAnArmedBoundaryEvent pins how atlas reads Table 13.3 where
+// a boundary event is involved (FLOW-05, ADR-0572). The table speaks of tokens on
+// sequence flows and of paths "formed by sequence flow"; a boundary event's attachment
+// to its host is not one. Atlas counts every live element instance as a token, and a
+// boundary event armed on a waiting host is one: it sits on the boundary event's node,
+// from which sequence flows lead on. Here bx reaches the empty flow inB and no occupied
+// one, so the join waits although x itself reaches no incoming flow.
+//
+// The two ways it ends: x completes, bx is disarmed, and the join fires for a alone; or
+// the timer fires, its token arrives on inB, and the join fires once for both flows.
+// The task behind the join counts the firings; the path also lists the join for each
+// arrival parked on it and bx for being armed.
+func TestCON2InclusiveJoinWaitsForAnArmedBoundaryEvent(t *testing.T) {
+	xml := con2BoundaryJoinModel("xEnd")
+	waiting := con2Run(t, xml)
+	if waiting.State != model.PIActive {
+		t.Fatalf("state %v, want active while x waits; path=%v", waiting.State, waiting.Path)
+	}
+	con2Expect(t, "FLOW-05 boundary", waiting, map[string]int{"a": 1, "after": 0})
+
+	completed := con2Run(t, xml, Complete("x"))
+	if completed.State != model.PICompleted {
+		t.Fatalf("state %v, want completed after x; path=%v", completed.State, completed.Path)
+	}
+	con2Expect(t, "FLOW-05 boundary (x completes)", completed, map[string]int{
+		"x": 1, "xEnd": 1, "b": 0, "after": 1,
+	})
+
+	fired := con2Run(t, xml, Wait(31*time.Second))
+	if fired.State != model.PICompleted {
+		t.Fatalf("state %v, want completed after the timer; path=%v", fired.State, fired.Path)
+	}
+	con2Expect(t, "FLOW-05 boundary (timer fires)", fired, map[string]int{
+		"b": 1, "xEnd": 0, "after": 1,
+	})
+}
+
+// TestCON2ArmedBoundaryEventIsATokenOfItsOwn: the same model with x's own flow leading
+// to a, so x reaches the occupied flow inA and does not block. The armed boundary event
+// still does: it is tested as a token on bx, which reaches only the empty flow inB. So
+// the join waits here, where it would fire at once if the boundary event were read as
+// one more way out of x. When x completes, its token arrives on inA, which then holds
+// two, and the join fires twice.
+func TestCON2ArmedBoundaryEventIsATokenOfItsOwn(t *testing.T) {
+	xml := con2BoundaryJoinModel("a")
+	waiting := con2Run(t, xml)
+	if waiting.State != model.PIActive {
+		t.Fatalf("state %v, want active while x waits; path=%v", waiting.State, waiting.Path)
+	}
+	con2Expect(t, "FLOW-05 boundary as a token", waiting, map[string]int{"a": 1, "after": 0})
+
+	done := con2Run(t, xml, Complete("x"))
+	if done.State != model.PICompleted {
+		t.Fatalf("state %v, want completed after x; path=%v", done.State, done.Path)
+	}
+	con2Expect(t, "FLOW-05 boundary as a token", done, map[string]int{"a": 2, "b": 0, "after": 2})
+}
+
 // TestCON2InclusiveJoinOnACycleIsNotHeldByALoopTokenThatReturnsToAnOccupiedFlow is the
 // cyclic oracle for FLOW-06 (ADR-0572). The split takes p (a script, at the join's flow
 // inP at once) and body (a waiting service task), not q. body lies on a loop: body →

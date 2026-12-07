@@ -9,7 +9,7 @@ The suite keeps two questions apart:
 
 - **Registered scenario coverage** — which features **this suite lists**, and
   which listed features have a scenario? See [`scenario.go`](scenario.go) and
-  [`COVERAGE.md`](COVERAGE.md). This is a closed, narrow <!-- con:features -->34<!-- /con -->-feature/<!-- con:patterns -->9<!-- /con -->-WCP
+  [`COVERAGE.md`](COVERAGE.md). This is a closed, narrow <!-- con:features -->37<!-- /con -->-feature/<!-- con:patterns -->9<!-- /con -->-WCP
   denominator, not a complete OMG BPMN execution inventory.
 - **Normative candidate inventory** — [registry/registry.json](registry/registry.json)
   lists candidates, implementation/evidence states, <!-- con:legal-event-cells -->63<!-- /con --> legal event-position
@@ -132,6 +132,11 @@ Add one by dropping a `neg-*.bpmn` under `models/` and registering it in
 - **CON4**: `differential/` executes <!-- con:differential -->5<!-- /con --> translated control-flow models with the
   pinned independent `bpmn-engine`; on CI the reference is **required** rather
   than optionally skipped. See `differential/README.md` for the translation scope.
+  The engine survey in [`survey/`](survey/) is a separate thing: run by hand, it holds atlas,
+  bpmn-engine, Camunda 7, Zeebe, Flowable and jBPM against the text on the same models and
+  writes [`survey/ENGINE_COMPARISON.md`](survey/ENGINE_COMPARISON.md). The sentences of the
+  specification its rows rest on, the situations they tell apart and which of those a case shows are
+  in [`survey/CLAUSE_SENTENCES.md`](survey/CLAUSE_SENTENCES.md). It gates nothing.
 
 None of these pieces changes the provisional normative denominator or declares
 OMG certification. Completion of each slice still requires the corresponding

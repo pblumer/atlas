@@ -76,6 +76,12 @@ jobs:
           # CON5: the public report and every documented count are derived, never typed.
           python3 scripts/conformance_report.py --check
           python3 -m unittest discover -s scripts -p 'test_conformance_report.py'
+          # The engine survey is run by hand; this only checks that its cases and its list of
+          # clause sentences are sound and that its reports match what is stored. It starts no
+          # engine and has no copy of the specification.
+          python3 scripts/engine_survey.py --check
+          python3 -m unittest discover -s scripts -p 'test_engine_survey.py'
+          python3 -m unittest discover -s scripts -p 'test_survey_clauses.py'
 
   check:
     name: build · vet · fmt · race
@@ -147,7 +153,11 @@ jobs:
         run: go build ./...
 
       - name: Vet
-        run: go vet ./...
+        run: |
+          go vet ./...
+          # atlas's harness for the engine survey is built only under its tag and is run
+          # by hand; vet it here so that it cannot rot unnoticed between two surveys.
+          go vet -tags survey ./conformance/
 
       - name: Format check
         run: |
@@ -193,7 +203,30 @@ jobs:
           # Deliberately not in `make race`: a contributor's kernel may have no Landlock
           # at all, and there the skip is the correct answer rather than a failure.
           ATLAS_SANDBOX_E2E: required
+          # The acceptance test appends what it measured to this file; the next step
+          # prints it. See there.
+          ATLAS_ACCEPTANCE_REPORT: ${{ runner.temp }}/acceptance-measurements.txt
         run: go test -race -timeout=45m ./...
+
+      # `go test` shows a test's log only for a package that failed, so the numbers of
+      # a passing acceptance run (api/mihistory: read latencies and sizes at 50,000
+      # iterations, the writer's latency with and without readers) were seen by nobody:
+      # not how close a green run came to a bound, not whether the writer check needed
+      # a second measurement, not a writer that gets slower from one month to the next.
+      # The test appends them to the file named above; this prints the file into the
+      # log and the job summary, after a failure too. It reports and never fails.
+      - name: Acceptance measurements
+        if: always()
+        shell: bash
+        env:
+          REPORT: ${{ runner.temp }}/acceptance-measurements.txt
+        run: |
+          if [ -s "$REPORT" ]; then
+            cat "$REPORT"
+            { echo '### Acceptance measurements'; echo; echo '```text'; cat "$REPORT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "no acceptance measurements were written (the test did not run, or did not reach its end)"
+          fi
 
       # Smoke-run the benchmark harness (programme B): one iteration each, just to
       # prove it compiles and executes. No performance threshold is enforced on PR
@@ -367,7 +400,27 @@ jobs:
           check-latest: true
 
       - name: Test api and the Worker Types
+        env:
+          # As in the race step of the build job: the acceptance test appends what it
+          # measured, the next step prints it.
+          ATLAS_ACCEPTANCE_REPORT: ${{ runner.temp }}/acceptance-measurements.txt
         run: go test -timeout=45m ./api/... ./connector/...
+
+      # This is the job in which the acceptance test once failed on the machine's own
+      # slowness (2.18 s for a command without any reader, 2026-12-05), so its numbers
+      # are the ones worth reading. bash, so the step is the same text as on Linux.
+      - name: Acceptance measurements
+        if: always()
+        shell: bash
+        env:
+          REPORT: ${{ runner.temp }}/acceptance-measurements.txt
+        run: |
+          if [ -s "$REPORT" ]; then
+            cat "$REPORT"
+            { echo '### Acceptance measurements'; echo; echo '```text'; cat "$REPORT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "no acceptance measurements were written (the test did not run, or did not reach its end)"
+          fi
 
   # Everything a docs-only change can actually break, and nothing else.
   #

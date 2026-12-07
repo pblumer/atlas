@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Reference translation of ../../../models/adhoc-sequential.bpmn (same element ids
+     and flows). The completion condition is left out: the comparison is of the run in
+     which every entry activity has its turn, and the two engines cut a run short at
+     different points when the condition holds (see ../../adhoc_sequential_test.go). -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_adhoc_sequential" targetNamespace="http://atlas/conformance/ref">
+  <process id="adhoc-sequential" isExecutable="true">
+    <startEvent id="start"/>
+    <adHocSubProcess id="chapter" ordering="Sequential">
+      <userTask id="research"/>
+      <userTask id="write"/>
+      <userTask id="edit"/>
+      <userTask id="refs"/>
+      <sequenceFlow id="w1" sourceRef="write" targetRef="edit"/>
+    </adHocSubProcess>
+    <endEvent id="end"/>
+    <sequenceFlow id="f1" sourceRef="start" targetRef="chapter"/>
+    <sequenceFlow id="f2" sourceRef="chapter" targetRef="end"/>
+  </process>
+</definitions>

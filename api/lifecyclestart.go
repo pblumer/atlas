@@ -113,6 +113,9 @@ func triggerRefusal(res engine.TriggerResult, process, message string) string {
 			" (a singleton start); wait for it to finish"
 	case engine.TriggerInactive:
 		return "process " + process + " is deactivated"
+	case engine.TriggerNoCorrelationKey:
+		return "process " + process + " waits for " + message + " behind a parallel event-based gateway, " +
+			"and the variables sent give its correlation key no value; send the variable the key reads"
 	case engine.TriggerNoSuchStart:
 		return "process " + process + " has no message start event " + message +
 			" in its newest deployed version"

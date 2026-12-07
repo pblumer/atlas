@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Conformance micro-fixture: an event-based gateway that starts the process.
+
+  The gateway "choose" has no incoming flow and is marked instantiate="true"
+  (BPMN 2.0.2 clause 10.6.6). It leads to a message catch ("request-arrived",
+  keyless) and a timer catch (PT30S). Whichever event occurs creates the instance
+  at that event; nothing in the instance waits for the other. One model, two
+  scenarios: the message-born run reaches "end_request", the timer-born run
+  reaches "end_schedule". There is no CreateInstance call in either.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+             id="defs_event_gateway_start" targetNamespace="http://atlas/conformance">
+  <message id="Msg_request" name="request-arrived"/>
+  <process id="event-gateway-start" name="Event-based gateway start" isExecutable="true">
+    <eventBasedGateway id="choose" instantiate="true"/>
+    <intermediateCatchEvent id="by_request" name="Request arrived">
+      <messageEventDefinition messageRef="Msg_request"/>
+    </intermediateCatchEvent>
+    <intermediateCatchEvent id="by_schedule" name="Schedule due">
+      <timerEventDefinition>
+        <timeDuration>PT30S</timeDuration>
+      </timerEventDefinition>
+    </intermediateCatchEvent>
+    <scriptTask id="note_request" name="Note request">
+      <extensionElements>
+        <zeebe:script expression="= &quot;request&quot;" resultVariable="startedBy"/>
+      </extensionElements>
+    </scriptTask>
+    <scriptTask id="note_schedule" name="Note schedule">
+      <extensionElements>
+        <zeebe:script expression="= &quot;schedule&quot;" resultVariable="startedBy"/>
+      </extensionElements>
+    </scriptTask>
+    <endEvent id="end_request" name="Request handled"/>
+    <endEvent id="end_schedule" name="Schedule handled"/>
+    <sequenceFlow id="f1" sourceRef="choose" targetRef="by_request"/>
+    <sequenceFlow id="f2" sourceRef="choose" targetRef="by_schedule"/>
+    <sequenceFlow id="f3" sourceRef="by_request" targetRef="note_request"/>
+    <sequenceFlow id="f4" sourceRef="by_schedule" targetRef="note_schedule"/>
+    <sequenceFlow id="f5" sourceRef="note_request" targetRef="end_request"/>
+    <sequenceFlow id="f6" sourceRef="note_schedule" targetRef="end_schedule"/>
+  </process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="event-gateway-start">
+      <bpmndi:BPMNShape id="di_choose" bpmnElement="choose"><dc:Bounds x="160" y="175" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_by_request" bpmnElement="by_request"><dc:Bounds x="290" y="182" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_note_request" bpmnElement="note_request"><dc:Bounds x="400" y="160" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_end_request" bpmnElement="end_request"><dc:Bounds x="570" y="182" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_by_schedule" bpmnElement="by_schedule"><dc:Bounds x="290" y="302" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_note_schedule" bpmnElement="note_schedule"><dc:Bounds x="400" y="280" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_end_schedule" bpmnElement="end_schedule"><dc:Bounds x="570" y="302" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="di_f1" bpmnElement="f1"><di:waypoint x="210" y="200"/><di:waypoint x="290" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f2" bpmnElement="f2"><di:waypoint x="185" y="225"/><di:waypoint x="185" y="320"/><di:waypoint x="290" y="320"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f3" bpmnElement="f3"><di:waypoint x="326" y="200"/><di:waypoint x="400" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f4" bpmnElement="f4"><di:waypoint x="326" y="320"/><di:waypoint x="400" y="320"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f5" bpmnElement="f5"><di:waypoint x="500" y="200"/><di:waypoint x="570" y="200"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f6" bpmnElement="f6"><di:waypoint x="500" y="320"/><di:waypoint x="570" y="320"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

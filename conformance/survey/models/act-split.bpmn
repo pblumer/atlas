@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Neutral survey model: see ../README.md. The engine dialects are generated from
+     this file by scripts/engine_survey.py; do not add engine extensions here. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_actSplit" targetNamespace="http://atlas/conformance/survey">
+  <process id="actSplit" isExecutable="true">
+    <startEvent id="s"/>
+    <task id="a"/>
+    <task id="b"/>
+    <task id="c"/>
+    <endEvent id="endB"/>
+    <endEvent id="endC"/>
+    <sequenceFlow id="f0" sourceRef="s" targetRef="a"/>
+    <sequenceFlow id="toB" sourceRef="a" targetRef="b"/>
+    <sequenceFlow id="toC" sourceRef="a" targetRef="c"/>
+    <sequenceFlow id="fb" sourceRef="b" targetRef="endB"/>
+    <sequenceFlow id="fc" sourceRef="c" targetRef="endC"/>
+  </process>
+</definitions>

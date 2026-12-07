@@ -4,7 +4,7 @@ Auto-generated index of the conformance scenarios. Each page carries the model's
 description, its diagram, how the instance is driven, and the outcome Atlas must
 produce. Regenerate with `go test ./conformance -update`; do not edit by hand.
 
-## Positive scenarios (34)
+## Positive scenarios (40)
 
 | Scenario | Features | Patterns |
 |---|---|---|
@@ -21,6 +21,12 @@ produce. Regenerate with `go test ./conformance -update`; do not edit by hand.
 | [boundary-message-noninterrupting](boundary-message-noninterrupting.md) | `boundary-message-noninterrupting` | — |
 | [event-gateway-message](event-gateway-message.md) | `event-based-gateway` | WCP-16 |
 | [event-gateway-timer](event-gateway-timer.md) | `event-based-gateway` | WCP-16 |
+| [event-gateway-start-message](event-gateway-start-message.md) | `event-gateway-start` | — |
+| [event-gateway-start-timer](event-gateway-start-timer.md) | `event-gateway-start` | — |
+| [event-gateway-parallel-start-order-first](event-gateway-parallel-start-order-first.md) | `event-gateway-parallel-start` | — |
+| [event-gateway-parallel-start-payment-first](event-gateway-parallel-start-payment-first.md) | `event-gateway-parallel-start` | — |
+| [adhoc-sequential-every-entry](adhoc-sequential-every-entry.md) | `adhoc-sequential` | — |
+| [adhoc-sequential-condition](adhoc-sequential-condition.md) | `adhoc-sequential` | — |
 | [message-start](message-start.md) | `message-start` | — |
 | [timer-start](timer-start.md) | `timer-start` | — |
 | [incident](incident.md) | `incident` | — |

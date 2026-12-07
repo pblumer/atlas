@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Atlas start-gateway modeler e2e harness</title>
+    <!-- Drives the *real* api/web/editor.js mountEditor against a mock `api`, to verify
+         the event-based gateway that starts the process (BPMN 2.0.2 clause 10.6.6,
+         ADR-0576): the panel's one setting on the gateway,
+         what the catch events behind it say once they are start events, and the badge
+         for the forms a deploy refuses.
+
+         The model: GW has no incoming flow and leads to a message catch (M) and a timer
+         catch (T); it carries no mark yet. Beside it a none start (S) leads into a
+         second gateway (GW2), which has an incoming flow, and on to a catch (M2). GW3 is
+         a third gateway without an incoming flow, for the several-gateways case. -->
+    <link rel="stylesheet" href="/app.css" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #fff; }
+      :root { --topbar-h: 0px; }
+    </style>
+  </head>
+  <body>
+    <div id="view" style="height:100vh"></div>
+    <script type="module">
+      import { mountEditor } from "/editor.js";
+
+      const view = document.getElementById("view");
+      const noop = () => {};
+
+      const XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_sg" targetNamespace="http://atlas/bpmn">
+  <bpmn:message id="Msg_mail" name="mail"/>
+  <bpmn:message id="Msg_fax" name="fax"/>
+  <bpmn:process id="eingang" name="Eingang" isExecutable="true">
+    <bpmn:eventBasedGateway id="GW"><bpmn:outgoing>g_m</bpmn:outgoing><bpmn:outgoing>g_t</bpmn:outgoing></bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="M" name="Mail"><bpmn:incoming>g_m</bpmn:incoming><bpmn:outgoing>m_h</bpmn:outgoing><bpmn:messageEventDefinition id="M_def" messageRef="Msg_mail"/></bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="T" name="Stündlich"><bpmn:incoming>g_t</bpmn:incoming><bpmn:outgoing>t_h</bpmn:outgoing><bpmn:timerEventDefinition id="T_def"><bpmn:timeDuration>PT1H</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="H" name="Bearbeiten"><bpmn:incoming>m_h</bpmn:incoming><bpmn:incoming>t_h</bpmn:incoming><bpmn:outgoing>h_e</bpmn:outgoing></bpmn:userTask>
+    <bpmn:endEvent id="E"><bpmn:incoming>h_e</bpmn:incoming><bpmn:incoming>m2_e</bpmn:incoming><bpmn:incoming>m3_e</bpmn:incoming></bpmn:endEvent>
+    <bpmn:startEvent id="S"><bpmn:outgoing>s_g2</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:eventBasedGateway id="GW2"><bpmn:incoming>s_g2</bpmn:incoming><bpmn:outgoing>g2_m2</bpmn:outgoing></bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="M2" name="Fax"><bpmn:incoming>g2_m2</bpmn:incoming><bpmn:outgoing>m2_e</bpmn:outgoing><bpmn:messageEventDefinition id="M2_def" messageRef="Msg_fax"/></bpmn:intermediateCatchEvent>
+    <bpmn:eventBasedGateway id="GW3"><bpmn:outgoing>g3_m3</bpmn:outgoing></bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="M3" name="Fax 2"><bpmn:incoming>g3_m3</bpmn:incoming><bpmn:outgoing>m3_e</bpmn:outgoing><bpmn:messageEventDefinition id="M3_def" messageRef="Msg_fax"/></bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="g_m" sourceRef="GW" targetRef="M"/>
+    <bpmn:sequenceFlow id="g_t" sourceRef="GW" targetRef="T"/>
+    <bpmn:sequenceFlow id="m_h" sourceRef="M" targetRef="H"/>
+    <bpmn:sequenceFlow id="t_h" sourceRef="T" targetRef="H"/>
+    <bpmn:sequenceFlow id="h_e" sourceRef="H" targetRef="E"/>
+    <bpmn:sequenceFlow id="s_g2" sourceRef="S" targetRef="GW2"/>
+    <bpmn:sequenceFlow id="g2_m2" sourceRef="GW2" targetRef="M2"/>
+    <bpmn:sequenceFlow id="m2_e" sourceRef="M2" targetRef="E"/>
+    <bpmn:sequenceFlow id="g3_m3" sourceRef="GW3" targetRef="M3"/>
+    <bpmn:sequenceFlow id="m3_e" sourceRef="M3" targetRef="E"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Dg"><bpmndi:BPMNPlane id="Pl" bpmnElement="eingang">
+    <bpmndi:BPMNShape id="GW_s" bpmnElement="GW"><dc:Bounds x="160" y="95" width="50" height="50"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="M_s" bpmnElement="M"><dc:Bounds x="290" y="102" width="36" height="36"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="T_s" bpmnElement="T"><dc:Bounds x="290" y="202" width="36" height="36"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="H_s" bpmnElement="H"><dc:Bounds x="410" y="80" width="100" height="80"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="E_s" bpmnElement="E"><dc:Bounds x="700" y="102" width="36" height="36"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="S_s" bpmnElement="S"><dc:Bounds x="167" y="322" width="36" height="36"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="GW2_s" bpmnElement="GW2"><dc:Bounds x="280" y="315" width="50" height="50"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="M2_s" bpmnElement="M2"><dc:Bounds x="410" y="322" width="36" height="36"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="GW3_s" bpmnElement="GW3"><dc:Bounds x="280" y="435" width="50" height="50"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="M3_s" bpmnElement="M3"><dc:Bounds x="410" y="442" width="36" height="36"/></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="g_m_e" bpmnElement="g_m"><di:waypoint x="210" y="120"/><di:waypoint x="290" y="120"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="g_t_e" bpmnElement="g_t"><di:waypoint x="185" y="145"/><di:waypoint x="185" y="220"/><di:waypoint x="290" y="220"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="m_h_e" bpmnElement="m_h"><di:waypoint x="326" y="120"/><di:waypoint x="410" y="120"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="t_h_e" bpmnElement="t_h"><di:waypoint x="326" y="220"/><di:waypoint x="460" y="220"/><di:waypoint x="460" y="160"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="h_e_e" bpmnElement="h_e"><di:waypoint x="510" y="120"/><di:waypoint x="700" y="120"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="s_g2_e" bpmnElement="s_g2"><di:waypoint x="203" y="340"/><di:waypoint x="280" y="340"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="g2_m2_e" bpmnElement="g2_m2"><di:waypoint x="330" y="340"/><di:waypoint x="410" y="340"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="m2_e_e" bpmnElement="m2_e"><di:waypoint x="446" y="340"/><di:waypoint x="718" y="340"/><di:waypoint x="718" y="138"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="g3_m3_e" bpmnElement="g3_m3"><di:waypoint x="330" y="460"/><di:waypoint x="410" y="460"/></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="m3_e_e" bpmnElement="m3_e"><di:waypoint x="446" y="460"/><di:waypoint x="726" y="460"/><di:waypoint x="726" y="136"/></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+      const api = async (method, url) => {
+        if (method === "GET" && /\/processes\/[\w-]+\/xml$/.test(url)) return XML;
+        if (method === "GET" && /\/processes$/.test(url)) return [];
+        if (method === "GET" && /\/drafts$/.test(url)) return [];
+        if (method === "GET" && /\/decisions/.test(url)) return [];
+        if (method === "GET" && /\/forms/.test(url)) return [];
+        if (method === "POST" && /\/validate$/.test(url)) return { version: "test", problems: [] };
+        return {};
+      };
+
+      window.__mount = () => mountEditor(view, { api, toast: noop, key: 42 });
+      window.__select = (id) =>
+        window.__atlasModeler.get("selection").select(window.__atlasModeler.get("elementRegistry").get(id));
+      // __mark sets or clears the instantiate attribute the way another tool's file would
+      // carry it, for the forms the panel itself does not offer.
+      window.__mark = (id, on) => {
+        const m = window.__atlasModeler;
+        m.get("modeling").updateProperties(m.get("elementRegistry").get(id), { instantiate: on ? true : undefined });
+      };
+      // __type sets or clears the eventGatewayType attribute the same way.
+      window.__type = (id, type) => {
+        const m = window.__atlasModeler;
+        m.get("modeling").updateProperties(m.get("elementRegistry").get(id), { eventGatewayType: type || undefined });
+      };
+      // The exported XML is what the deploy sends, so the tests assert against it.
+      window.__xml = async () => (await window.__atlasModeler.saveXML({ format: true })).xml;
+      window.__ready = true;
+    </script>
+  </body>
+</html>

@@ -338,7 +338,9 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
 - **`gateways.spec.mjs`** (ADR-0096): the **exclusive** gateway pauses for a choice and routes
   down the picked branch (and **auto-decide** runs it hands-free); the **parallel** gateway
   forks both branches and the join merges to one completion; the **inclusive** gateway
-  activates a chosen subset and the **quiescence OR-join** still converges to one completion.
+  activates a chosen subset and the OR-join converges to one completion; the **OR-join by the
+  path rule** (ADR-0572) fires for a token that can also reach an occupied flow, and waits for a
+  **boundary event** that leads only to its empty flow.
 - **`multi-instance.spec.mjs`** (ADR-0097 / ADR-0100): a modelled **loop cardinality** drives
   the instance count and ticks down; a **data-driven** activity falls back to the
   toolbar-configurable default.
@@ -416,6 +418,42 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   entirely, and the edit is undoable; the process (nothing selected), a pool *and* the process
   it executes, a black-box pool and the collaboration each take their own. Assertions are on
   the exported XML, because passthrough is the whole contract.
+- **`activity-flow-modeler.spec.mjs`** ([ADR-0574](../docs/adr/0574-activity-conditional-flows.md)):
+  the **condition and the default of a sequence flow that leaves an activity**. Such a flow
+  offers the Condition (FEEL) field once its activity has more than one outgoing flow, and a
+  typed condition lands as a `<bpmn:conditionExpression>` on that flow, with the label mirroring
+  it and the canvas drawing the conditional marker; a condition the model carries is shown and
+  can be cleared; an activity's only plain flow, and a flow leaving an event, offer nothing; a
+  lone flow that already carries a condition can be read and cleared; the default flow says
+  what it is and takes no condition, and the replace menu's "Default flow" moves the default
+  with the panel following; a second outgoing flow brings the field to the first. The gateway
+  texts are pinned beside it (exclusive: the first branch; inclusive: every branch), and the
+  Design tab points to Implement only for an activity flow that carries a condition.
+- **`adhoc-sequential.spec.mjs`** (ADR-0578): the **order of a
+  sequential ad-hoc subprocess**. In the Modeler: a parallel ad-hoc subprocess carries no
+  numbers; choosing *one after the other* writes `ordering="Sequential"`, numbers the entry
+  activities in the order of the file (which the harness makes differ from the order in the
+  diagram), lists them in the panel and no longer offers "cancel the rest or let it finish";
+  switching back removes attribute and numbers. An entry activity's *Position* moves it in
+  the exported XML among the places the entries hold, the other elements stay where they
+  were written, and each move is one undo step. An activity a flow leads to has no position,
+  and drawing a flow to an entry takes its number away. In the instance view the same
+  numbers carry a state read from the instance's timeline: done, running and pending while
+  the subprocess runs, skipped for a turn that never started because the subprocess ended
+  first, and no state for an instance that has not reached it.
+- **`start-gateway-modeler.spec.mjs`** (ADR-0576): the
+  **event-based gateway that starts the process**. A gateway without an incoming flow at the
+  process level offers the setting *Starts the process*, one inside the flow does not; ticking
+  it writes `instantiate="true"`, unticking removes the attribute, and the gateway's text says
+  which of the two it is. The events behind a starting gateway read as starts: the message
+  text says every message of the name creates an instance, and the timer offers the cycle a
+  catch does not. The "atlas does not run this" badge is absent from the accepted form and
+  present on a marked gateway with an incoming flow (where the panel lets the mark be taken
+  off) and on each of two starting gateways. A gateway that starts the process also offers
+  *Wait for every message* (ADR-0577):
+  ticking it writes `eventGatewayType="Parallel"`, the gateway and the message behind it say
+  what they have become, unticking removes the attribute, and the Parallel type on a gateway
+  inside the flow is badged and can be taken off there.
 - **`markdown.spec.mjs`** ([ADR-0250](../docs/adr/0250-documentation-is-markdown.md)):
   the **documentation Markdown renderer** (`api/web/markdown.js`). Two claims, both of
   which need a browser. That prose written before the renderer existed still reads the way

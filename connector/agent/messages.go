@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pblumer/atlas/connector/oauth2"
 	"github.com/pblumer/atlas/model"
 )
 
@@ -59,6 +60,9 @@ type HTTPModel struct {
 	// endpoint that speaks the Messages format without implementing this extension
 	// needs — a request it refuses outright is worse than a round without it.
 	Thinking string
+	// Tokens, when set, supplies a fresh bearer token for every call in place of
+	// APIKey. See [ChatCompletionsModel.Tokens].
+	Tokens oauth2.TokenSource
 }
 
 // roundSystemPrompt is what every round tells the model about the shape of its work. It is
@@ -115,7 +119,7 @@ func (m *HTTPModel) Decide(ctx context.Context, req Request) (Decision, error) {
 	payload, err := postJSON(ctx, m.Client, callTimeout(m.Timeout, req), endpoint, func(h http.Header) error {
 		// Pinned rather than tracked, for the reason apiVersion gives.
 		h.Set("anthropic-version", apiVersion)
-		return applyAuth(h, m.Auth, m.APIKey)
+		return presentCredential(ctx, h, m.Auth, m.APIKey, m.Tokens)
 	}, body)
 	if err != nil {
 		return Decision{}, err

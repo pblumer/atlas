@@ -1,0 +1,23 @@
+{
+  "completed": true,
+  "activities": [
+    "both",
+    "end",
+    "on_order",
+    "on_payment",
+    "release"
+  ],
+  "path": [
+    "on_payment",
+    "on_order",
+    "both",
+    "both",
+    "release",
+    "end"
+  ],
+  "variables": {
+    "orderId": "A-1",
+    "released": ""
+  },
+  "dataObjects": []
+}

@@ -4,10 +4,10 @@
   "summary": "Normative BPMN 2.0.2 execution and import coverage, explicit unsupported/partial feature inventory, reviewed semantic tests, mid-flight recovery evidence and independently reproducible conformance reporting. No certification claim.",
   "status": "active",
   "owner": "pblumer",
-  "last_reviewed": "2026-12-03",
+  "last_reviewed": "2026-12-05",
   "plan": "../../planning/bpmn-conformance-program.md",
   "milestone": "../../../ROADMAP.md#milestone-1--core-bpmn-",
-  "next_action": "Choose the next CON6 slice. Candidates: parallel/instantiating event gateways, sequential ad-hoc, process-level conditional start, repeatable conditional triggers. Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
+  "next_action": "Engine survey: owner review of the cases' bases, of the reach classification, of the clause sentences (kind, rows, reach) and of their situations; both atlas findings of the new cases are fixed (ADR-0574, merged with #1788; ADR-0575 in #1789, whose merge is the owner's acceptance of it); their open questions wait for the owner; after that the capability that opens the most waiting situations and rows. Seventh CON6 slice (parallel event-based gateway at the process start, ADR-0577) was merged by the owner with #1794. The owner asked on 2026-12-05 for the two rows still unsupported to follow, each with its own ADR and pull request. The eighth slice, sequential ad-hoc (ACT-12, ADR-0578), is in #1795 and waits for the owner; the open questions of its record wait for the owner too. Then process-level conditional start (EVT-05). After those: repeatable conditional triggers. Open gates unchanged: CON0 per-SHALL denominator sign-off (#1615), CON1 acceptance (#1617), per-clause owner review of CON2/CON3 oracles.",
   "slices": [
     {
       "id": "CON0",
@@ -42,7 +42,7 @@
       "prs": [
         1618
       ],
-      "note": "Owner-requested combined CON0/CON1 implementation against explicitly frozen provisional CON0 candidate IDs: JSON registry, 105 requirements, 104 event cells, 43 WCPs; Python validator, 15 regression tests, generated evidence report, CI gate, legacy report correction. Dependency exception is implementation-only, not acceptance. PR #1618 merged on 2026-11-08 with green CI. Open: normative per-SHALL review and CON0 sign-off.",
+      "note": "Owner-requested combined CON0/CON1 implementation against explicitly frozen provisional CON0 candidate IDs: JSON registry, 105 requirements, 104 event cells, 43 WCPs; Python validator, 15 regression tests, generated evidence report, CI gate, legacy report correction. Dependency exception is implementation-only, not acceptance. PR #1618 merged on 2026-11-08 with green CI. Row review added 2026-12-04: a requirement row can be `reviewed` by a reviewer listed in the register, recorded with name, date, the text read against and a fingerprint of the row; a row that changes afterwards fails the check until reviewed again or set back to provisional. A review is not a pass and does not approve the denominator. No row is reviewed yet. Open: normative per-SHALL review and CON0 sign-off.",
       "evidence": [
         "../../../conformance/registry/registry.json",
         "../../../conformance/NORMATIVE_COVERAGE.md",
@@ -103,13 +103,26 @@
         1621
       ],
       "prs": [
-        1622
+        1622,
+        1783,
+        1784,
+        1785,
+        1786,
+        1787
       ],
-      "note": "CON4 expanded independent bpmn-engine translations from four to five control-flow models; enforce non-skipping pinned npm reference CI, compare atlas and portable TCK expected projection. Separate Node/version and executable-dialect limitations remain. Full normative differential breadth and portability acceptance pending.",
+      "note": "CON4 expanded independent bpmn-engine translations from four to five control-flow models; enforce non-skipping pinned npm reference CI, compare atlas and portable TCK expected projection. Separate Node/version and executable-dialect limitations remain. Inclusive-join comparison (2026-12-04, joinrule_test.go): bpmn-engine 26.0.6 waits until no activity upstream of the join is running and joins all tokens in one firing; it agrees with atlas on a control model and differs on three ADR-0572 models. The test pins both sides as a recorded divergence, not an agreement, and the count of agreeing cases stays five. Full normative differential breadth and portability acceptance pending. Engine survey (2026-12-04, conformance/survey/): a comparison of atlas, bpmn-engine 26.0.6, Camunda 7.24.0, Zeebe 8.9.31, Flowable 8.0.0 and jBPM 7.74.1 against the text, run by hand from time to time and not in CI; CI only checks that the cases are sound and the report matches the stored results. First run: 13 cases on the inclusive gateway (rows FLOW-05 and FLOW-06 of 105). Each case quotes its clause and derives its expectation; atlas deviates in three of them, all recorded (DEV-02, ADR-0572 reading 3). Internal working paper, no conformance claim for any engine. Open: Kogito did not run the models; the Zeebe licence terms are unread; 103 rows have no case yet. The survey is #1783. Reach (2026-12-04, conformance/survey/reach.json, an estimate with nothing tried on an engine): of the 105 rows 17 can have a case in the present subset, 82 need a named extension (23 of them without touching a harness) and 6 are out of the method's reach (#1784). Clause sentences (2026-12-04, conformance/survey/clauses.json): the 220 sentences of the passages the rows within reach cite are listed by place and digest (the text is not reproduced), 160 of them rules or constraints; each case names the sentences it tests. 49 rules and constraints of these rows can be tested in the present subset and 8 have a case. Listing them moved ACT-01 out of today's reach (the survey's self-running task is a script task in three dialects; now 16 today, 83 extension, 6 out of reach), gave five cases the row FLOW-13 as well, and corrected two citations (clause 8.4.13, p. 96, not 8.3.13, p. 95; a full stop in the quoted Table 13.3 sentence) (#1785). Situations (2026-12-04): every rule or constraint that can be tested today is cut into the situations its own words tell apart (39 sentences, 76 situations, 63 within today's reach; 10 further sentences restate another), and a case names the situations it shows in place of sentences. 16 of the 63 have a case; no case makes the inclusive join wait, and none shows what it consumes. The cut is a reading by one reader (#1786). Cases (2026-12-04): 27 new cases on 26 new models, so every one of the 63 situations within today's reach has a case under each of its rows (40 cases on 16 rows), and all six engines were measured again. Two things about atlas turned up that no ADR or deviation recorded: a condition on a sequence flow leaving an activity has no effect, and a process without a start event is refused (#1787).",
       "evidence": [
         "../../../conformance/differential/differential_test.go",
+        "../../../conformance/differential/joinrule_test.go",
         "../../../conformance/differential/reference/models/linear-independent.bpmn",
-        "../../../.github/workflows/ci.yml"
+        "../../../.github/workflows/ci.yml",
+        "../../../conformance/survey/README.md",
+        "../../../conformance/survey/ENGINE_COMPARISON.md",
+        "../../../scripts/engine_survey.py",
+        "../../../conformance/survey/reach.json",
+        "../../../conformance/survey/clauses.json",
+        "../../../conformance/survey/CLAUSE_SENTENCES.md",
+        "../../../scripts/survey_clauses.py"
       ]
     },
     {
@@ -152,9 +165,17 @@
         1738,
         1771,
         1772,
-        1774
+        1774,
+        1781,
+        1782,
+        1788,
+        1789,
+        1790,
+        1793,
+        1794,
+        1795
       ],
-      "note": "Prioritize Complex Gateway, parallel/instantiating event gateways, cyclic joins and conditional/ad-hoc limits; each approved engine change needs its own ADR and recovery tests. First slice ADR-0547 (Accepted, Landed): part 1 refuses start events with incoming flows, end events with outgoing flows and gateway defaults that are not the gateway's own outgoing flow, with stored definitions reloading and routing unchanged; part 2 gives element-local compile diagnostics their element. Second slice ADR-0551 (Accepted, Landed): part 1 re-checks a parked inclusive join when a token leaves its instance (fixes the CON2 hang; releasing hangs that predate it needs no mechanism, as no production installation exists); part 2 runs the clause-13 Complex Gateway on reset markers, with oracles for WCP-9, -28, -30 and -31 and a CON3 restart; FLOW-10 is partial. Third slice ADR-0572 (Accepted, Landed): the inclusive join fires by Table 13.3's per-flow path rule, shared with the complex gateway's reset, with oracles in both variants, a cyclic oracle and a CON3 restart; FLOW-06 is partial (two joins waiting for each other still stop). Further candidates need their own ADRs: parallel/instantiating event gateways, sequential ad-hoc, process-level conditional start, repeatable conditional triggers. Pull requests: ADR-0547 in #1658 and #1660; ADR-0551 proposed in #1670, part 1 in #1738 and part 2 in #1771 (both merged 2026-12-02); ADR-0572 proposed in #1772 (merged 2026-12-03). None of #1738, #1771 and #1772 has a human review.",
+      "note": "Prioritize Complex Gateway, parallel/instantiating event gateways, cyclic joins and conditional/ad-hoc limits; each approved engine change needs its own ADR and recovery tests. First slice ADR-0547 (Accepted, Landed): part 1 refuses start events with incoming flows, end events with outgoing flows and gateway defaults that are not the gateway's own outgoing flow, with stored definitions reloading and routing unchanged; part 2 gives element-local compile diagnostics their element. Second slice ADR-0551 (Accepted, Landed): part 1 re-checks a parked inclusive join when a token leaves its instance (fixes the CON2 hang; releasing hangs that predate it needs no mechanism, as no production installation exists); part 2 runs the clause-13 Complex Gateway on reset markers, with oracles for WCP-9, -28, -30 and -31 and a CON3 restart; FLOW-10 is partial. Third slice ADR-0572 (Accepted, Landed): the inclusive join fires by Table 13.3's per-flow path rule, shared with the complex gateway's reset, with oracles in both variants, a cyclic oracle and a CON3 restart; FLOW-06 is partial (two joins waiting for each other still stop). Further candidates need their own ADRs: sequential ad-hoc, process-level conditional start, repeatable conditional triggers. Pull requests: ADR-0547 in #1658 and #1660; ADR-0551 proposed in #1670, part 1 in #1738 and part 2 in #1771 (both merged 2026-12-02); ADR-0572 proposed in #1772 (merged 2026-12-03) and implemented in #1774 (merged 2026-12-03); the Design view's token simulation follows the same rule since 2026-12-04 (ADR-0096 note, e2e tests); CON4 compared the rule with bpmn-engine on 2026-12-04, which does not use the path rule (ADR-0572 note); both in #1781. The wording of Table 13.3 was checked against formal/2013-12-09 on 2026-12-04 and agrees with the paraphrase ADR-0572 decided on (note in ADR-0572, with three readings that go beyond the text); the table's sentences on the outgoing flows have CON2 oracles, and DEV-02 names the inclusive gateway too. Camunda 7.24.0, Zeebe 8.9.31, Flowable 8.0.0 and jBPM 7.74.1 were measured once on the join models: none uses the path rule, and the rule of each was also read in its source. A fifth model with a boundary event corrected the record: atlas waits for a boundary event armed on a waiting activity (third reading, kept by the owner's decision of 2026-12-04, two CON2 oracles, token simulation aligned). Table and notes in ADR-0572; #1782. None of #1738, #1771 and #1772 has a human review. Fourth slice ADR-0574 (Accepted, Landed; #1788, merged 2026-12-04 on the owner's word): an activity whose outgoing sequence flows carry a condition or a default decides them when it completes, as an inclusive split does (clauses 8.4.13 and 13.3.1), and parks with an incident before completing when no flow can be taken (DEV-02 extended to activities). Found by the engine survey's cases of #1787; atlas conforms in two of the three cases since, the third is the recorded deviation. An activity without such flows runs as before. Conditions on flows leaving events, parallel gateways and event-based gateways are still ignored, now with a deploy warning; a stored definition with a condition on an activity's flow routes differently after the upgrade (no production installation exists). FLOW-11 and FLOW-15 keep implementation unknown until a reviewer decides. Fifth slice ADR-0575 (Accepted with its merge, Landed; 2026-12-04; #1789): a process without a start event that declares isExecutable=\"true\" starts at its activities without an incoming sequence flow, and an embedded sub-process without a start event always does (clauses 10.5.2 and 13.3.4); such a sub-process used to complete at once without running its content. Two deploy errors: an end event on a level without a start event, and a process with nothing to start at. Not covered: a gateway as an entry; an activity nothing leads to beside a start event (DEV-05, a reading). atlas conforms in the survey case activity-without-incoming since. The modeler's panel offers the condition of a sequence flow leaving an activity and names an activity's default flow since 2026-12-05 (#1790; a note in ADR-0574, browser tests in e2e/activity-flow-modeler.spec.mjs); it sets no default of its own, the replace menu does. Sixth slice ADR-0576 (#1793, whose merge is the owner's acceptance of it): an event-based gateway marked instantiate=\"true\" without an incoming flow at the process level starts the process; its message, timer and signal catch events are compiled as start events, with no engine change, a restart test and two conformance scenarios; FLOW-09 is partial (several such gateways, receive-task and conditional targets refused); the modeler sets the mark. Seventh slice ADR-0577 (#1794, whose merge is the owner's acceptance of it): a starting gateway of the Parallel kind waits for every message behind it; the first message of a conversation creates the instance, in the batch that processes it, and the others are delivered into it, found by the correlation key each reads from its payload; engine change with restart, fork and migration tests and two conformance scenarios; FLOW-08 is partial (messages only, each with a key, one starting gateway; a message without a key value starts nothing); the modeler sets the type. Eighth slice ADR-0578 (#1795, whose merge is the owner's acceptance of it): an ad-hoc subprocess with sequential ordering starts its entry activities one at a time in document order, the next when the scope has nothing running; the position is the scope variable adHocPosition; the completion condition also stops what a flow would have started next; engine change with a restart test, two conformance scenarios and a differential test against the reference engine; ACT-12 is partial (the order is the engine's choice, not a performer's; what would run two activities at once inside the container is refused); the modeler sets the ordering, numbers the turns and moves a position; the instance view shows their state; a compensation handler inside an ad-hoc subprocess no longer starts on entry.",
       "evidence": [
         "../../adr/0547-refuse-forbidden-sequence-flow-shapes.md",
         "../../../compiler/forbidden_flow_shapes_test.go",
@@ -164,7 +185,15 @@
         "../../adr/0551-complex-gateway.md",
         "../../../conformance/normative_joins_test.go",
         "../../../conformance/normative_complex_test.go",
-        "../../adr/0572-inclusive-join-path-rule.md"
+        "../../adr/0572-inclusive-join-path-rule.md",
+        "../../adr/0574-activity-conditional-flows.md",
+        "../../../engine/activityflow_test.go",
+        "../../../compiler/activity_flows_test.go",
+        "../../adr/0575-implicit-start.md",
+        "../../../engine/implicitstart_test.go",
+        "../../../compiler/implicit_start_test.go",
+        "../../../engine/adhoc_sequential_test.go",
+        "../../../compiler/adhoc_sequential_test.go"
       ]
     }
   ]
