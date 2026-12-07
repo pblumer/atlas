@@ -657,6 +657,12 @@ const (
 	// IntentConditionalStartCleared is the fact that a latch was dropped: the newest
 	// version of its process no longer has the start event (VTConditionalStart).
 	IntentConditionalStartCleared
+	// IntentConditionLatched is the fact that an armed non-interrupting conditional
+	// boundary event or event-subprocess trigger recorded what its condition was when
+	// evaluated (VTElementInstance; the value's ConditionMet). The element instance
+	// stays armed; nothing else about it changes
+	// (ADR-draft-repeatable-conditional-events).
+	IntentConditionLatched
 )
 
 func (i Intent) String() string {
@@ -821,6 +827,8 @@ func (i Intent) String() string {
 		return "ConditionalStartUnmet"
 	case IntentConditionalStartCleared:
 		return "ConditionalStartCleared"
+	case IntentConditionLatched:
+		return "ConditionLatched"
 	default:
 		return "Intent(?)"
 	}

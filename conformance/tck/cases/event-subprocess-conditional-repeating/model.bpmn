@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Conformance micro-fixture: a non-interrupting conditional event subprocess that
+  runs once each time its condition becomes true
+  (ADR-draft-repeatable-conditional-events).
+
+  Start -> userTask "monitor" -> End "done", with an event subprocess "alarm" whose
+  non-interrupting conditional start "too_warm" (temperature > 8) leads to End
+  "alarmed". The trigger stays armed while the process runs. Driver: temperature 9
+  (becomes true: a run), 10 (stays true: no run), 6 (false: the latch clears), 12
+  (true again: a second run), then the main work completes. The path shows two runs
+  of the event subprocess.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+             id="defs_es_conditional_repeating" targetNamespace="http://atlas/conformance">
+  <process id="event-subprocess-conditional-repeating" name="Event subprocess conditional (non-interrupting, repeating)" isExecutable="true">
+    <startEvent id="start" name="Goods stored"/>
+    <userTask id="monitor" name="Monitor storage">
+      <extensionElements>
+        <zeebe:assignmentDefinition candidateGroups="warehouse"/>
+      </extensionElements>
+    </userTask>
+    <endEvent id="done" name="Released"/>
+    <sequenceFlow id="f1" sourceRef="start" targetRef="monitor"/>
+    <sequenceFlow id="f2" sourceRef="monitor" targetRef="done"/>
+    <subProcess id="alarm" name="Temperature alarm" triggeredByEvent="true">
+      <startEvent id="too_warm" name="Above 8 °C" isInterrupting="false">
+        <conditionalEventDefinition>
+          <condition>= temperature &gt; 8</condition>
+        </conditionalEventDefinition>
+      </startEvent>
+      <endEvent id="alarmed" name="Alarm raised"/>
+      <sequenceFlow id="e1" sourceRef="too_warm" targetRef="alarmed"/>
+    </subProcess>
+  </process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="event-subprocess-conditional-repeating">
+      <bpmndi:BPMNShape id="di_start" bpmnElement="start"><dc:Bounds x="112" y="102" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_monitor" bpmnElement="monitor"><dc:Bounds x="210" y="80" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_done" bpmnElement="done"><dc:Bounds x="392" y="102" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_alarm" bpmnElement="alarm" isExpanded="true"><dc:Bounds x="90" y="210" width="340" height="140"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_too_warm" bpmnElement="too_warm"><dc:Bounds x="142" y="262" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="di_alarmed" bpmnElement="alarmed"><dc:Bounds x="342" y="262" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="di_f1" bpmnElement="f1"><di:waypoint x="148" y="120"/><di:waypoint x="210" y="120"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_f2" bpmnElement="f2"><di:waypoint x="310" y="120"/><di:waypoint x="392" y="120"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="di_e1" bpmnElement="e1"><di:waypoint x="178" y="280"/><di:waypoint x="342" y="280"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

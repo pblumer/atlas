@@ -4991,6 +4991,14 @@ func (boundaryEventBehavior) OnCompleting(c *ProcessingContext, key uint64, ei *
 		openBoundarySubscription(c, key, ei, d)
 		return
 	}
+	// A non-interrupting conditional boundary stays armed the same way: it opens nothing,
+	// and its latch (ConditionMet, set by the re-check that fired it) keeps it from firing
+	// again until its condition was false in between
+	// (ADR-draft-repeatable-conditional-events).
+	if !d.Interrupting && d.Kind == compiler.BoundaryConditional {
+		takeOutgoingFlows(c, ei)
+		return
+	}
 	if d.Interrupting {
 		interruptHost(c, ei.AttachedToKey, key)
 	}
@@ -5230,6 +5238,15 @@ func (eventSubProcessStartBehavior) OnCompleting(c *ProcessingContext, key uint6
 	handlerNode := ei.ElementId
 	d := cp.EventSubProcess(cp.Node(handlerNode).EventSub)
 	parentScope := ei.FlowScopeKey
+	// A non-interrupting conditional trigger does not complete: it stays armed, as a
+	// non-interrupting conditional boundary does, and its latch (ConditionMet) keeps it
+	// from firing again until its condition was false in between. Completing it and
+	// arming a fresh one would lose the latch, and the fresh one would fire at once while
+	// the condition still holds (ADR-draft-repeatable-conditional-events).
+	if !d.Interrupting && d.Kind == compiler.BoundaryConditional {
+		activateEventSubHandler(c, ei, parentScope)
+		return
+	}
 	// The trigger fired: it completes (uncounted, so no counter change).
 	c.AppendElementEvent(key, model.IntentCompleted, *ei)
 	if d.Interrupting {

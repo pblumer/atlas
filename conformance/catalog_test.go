@@ -262,6 +262,8 @@ func describeStep(s Step) string {
 		return fmt.Sprintf("Throw business error `%s` from job `%s` so a boundary error event catches it.", s.message, s.element)
 	case stepEnvironment:
 		return fmt.Sprintf("Set the environment value `%s` to `%s`.", s.message, s.value)
+	case stepVariable:
+		return fmt.Sprintf("Set the process variable `%s` to `%s`.", s.message, s.value)
 	default: // stepComplete
 		return fmt.Sprintf("Complete job `%s`", s.element) + varsSuffix(s.vars) + "."
 	}

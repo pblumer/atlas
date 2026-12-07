@@ -1,0 +1,4 @@
+state: completed
+path: start -> alarm -> monitor -> alarm -> too_warm -> alarmed -> alarm -> too_warm -> alarmed -> done
+vars:
+  temperature=12

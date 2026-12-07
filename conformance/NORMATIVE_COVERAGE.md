@@ -10,8 +10,8 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 
 ## Provisional inventory
 
-- Candidate requirements: **105**; implementation provisionally **44** implemented, **26** partial, **0** unsupported, **35** unknown.
-- Evidence levels: **43** scenario samples, **24** package tests, **38** unverified.
+- Candidate requirements: **105**; implementation provisionally **46** implemented, **24** partial, **0** unsupported, **35** unknown.
+- Evidence levels: **45** scenario samples, **22** package tests, **38** unverified.
 - Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row's classification, limitations and evidence as stated; it is not a pass and does not approve the denominator.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
@@ -84,12 +84,12 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 | EVT-24 | Boundary Signal interrupting/non | 13.5 | process-execution | required | partial | sample-tested | provisional |
 | EVT-25 | Boundary Error | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-26 | Boundary Escalation interrupting/non | 13.5 | process-execution | required | partial | package-tested | provisional |
-| EVT-27 | Boundary Conditional interrupting/non, repeatability | 13.5 | process-execution | required | partial | package-tested | provisional |
+| EVT-27 | Boundary Conditional interrupting/non, repeatability | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-28 | Boundary Compensation | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-29 | Boundary Cancel on Transaction | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | process-execution | required | unknown | unverified | provisional |
 | EVT-31 | Event Subprocess message/timer/signal start, both modes | 13.5 | process-execution | required | unknown | sample-tested | provisional |
-| EVT-32 | Event Subprocess Conditional non-interrupting repeat | 13.5 | process-execution | required | partial | package-tested | provisional |
+| EVT-32 | Event Subprocess Conditional non-interrupting repeat | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-33 | End None | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-34 | End Message | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | EVT-35 | End Error | 13.5 | process-execution | required | implemented | package-tested | provisional |

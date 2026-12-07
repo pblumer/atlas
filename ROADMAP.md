@@ -25,7 +25,7 @@ The skeleton that proves the three pillars fit together end to end.
 
 The control-flow basics most real models use.
 
-- 🚧 **BPMN 2.x Conformance (CON) programme — CON2–CON4 test implementation active, acceptance pending**: [programme plan](docs/planning/bpmn-conformance-program.md), [source baseline](docs/planning/bpmn-conformance-baseline.md), [normative inventory seed](docs/planning/bpmn-conformance-feature-inventory.md), [implementation runbook](docs/planning/bpmn-conformance-implementation-runbook.md), and [operational manifest](docs/programs/bpmn-conformance/program.json). CON0 audits OMG BPMN 2.0.2 against the implemented compiler/engine and tests; CON1–CON5 deliver truthful cataloguing, executable/negative/recovery/differential evidence and reporting; CON6 addresses separately approved engine gaps. **Current <!-- con:features -->38<!-- /con --> registered features / <!-- con:patterns -->9<!-- /con --> patterns and "Gaps: None" are registry-local figures, not proof of complete OMG coverage.** The provisional [machine-readable normative candidate register](conformance/registry/registry.json) and [generated separate coverage report](conformance/NORMATIVE_COVERAGE.md) hold <!-- con:candidates -->105<!-- /con --> candidate rows, a 13×8 event legality matrix and <!-- con:wcp -->43<!-- /con --> independent WCP identifiers, **without an approved denominator or any OMG conformance claim**. CON0 normative scope/denominator sign-off and explicit CON1 programme acceptance are still outstanding. The [CON2 exact execution/negative diagnostics](conformance/normative_oracles_test.go), [CON3 midflight replay and continuation](conformance/recovery_midflight_test.go) and [CON4 independent <!-- con:differential -->5<!-- /con -->-model differential](conformance/differential/differential_test.go) were merged as **subset** candidates in PR #1622, with a mandatory non-skipping reference-engine CI job; a second increment adds [event, end-event and flow execution oracles](conformance/normative_events_oracles_test.go) and grows the restart table to thirteen mid-flight checkpoints. Broader normative semantics, full-state family proof, cross-engine translations and every slice acceptance are still open.
+- 🚧 **BPMN 2.x Conformance (CON) programme — CON2–CON4 test implementation active, acceptance pending**: [programme plan](docs/planning/bpmn-conformance-program.md), [source baseline](docs/planning/bpmn-conformance-baseline.md), [normative inventory seed](docs/planning/bpmn-conformance-feature-inventory.md), [implementation runbook](docs/planning/bpmn-conformance-implementation-runbook.md), and [operational manifest](docs/programs/bpmn-conformance/program.json). CON0 audits OMG BPMN 2.0.2 against the implemented compiler/engine and tests; CON1–CON5 deliver truthful cataloguing, executable/negative/recovery/differential evidence and reporting; CON6 addresses separately approved engine gaps. **Current <!-- con:features -->40<!-- /con --> registered features / <!-- con:patterns -->9<!-- /con --> patterns and "Gaps: None" are registry-local figures, not proof of complete OMG coverage.** The provisional [machine-readable normative candidate register](conformance/registry/registry.json) and [generated separate coverage report](conformance/NORMATIVE_COVERAGE.md) hold <!-- con:candidates -->105<!-- /con --> candidate rows, a 13×8 event legality matrix and <!-- con:wcp -->43<!-- /con --> independent WCP identifiers, **without an approved denominator or any OMG conformance claim**. CON0 normative scope/denominator sign-off and explicit CON1 programme acceptance are still outstanding. The [CON2 exact execution/negative diagnostics](conformance/normative_oracles_test.go), [CON3 midflight replay and continuation](conformance/recovery_midflight_test.go) and [CON4 independent <!-- con:differential -->5<!-- /con -->-model differential](conformance/differential/differential_test.go) were merged as **subset** candidates in PR #1622, with a mandatory non-skipping reference-engine CI job; a second increment adds [event, end-event and flow execution oracles](conformance/normative_events_oracles_test.go) and grows the restart table to thirteen mid-flight checkpoints. Broader normative semantics, full-state family proof, cross-engine translations and every slice acceptance are still open.
 
 - ✅ `expr`: FEEL compile-once/eval-many with `inputs` analysis — reused from
   `github.com/pblumer/feel` behind an `expr` boundary ([ADR-0015](docs/adr/0015-reuse-feel-engine.md)).
@@ -865,8 +865,9 @@ Making processes wait, react, and time out.
   subscription**, and reacts correctly to an **external `SetVariables`** with no activity completing.
   The re-check runs **live only** and its fire is an ordinary persisted event, so recovery replays it
   identically (I6); a process with no conditional pays nothing on a variable write. Interrupting forms
-  and the intermediate catch fire once; non-interrupting forms currently fire once per arm (repeatable
-  false→true edge-triggering is a documented follow-up). Recovery-tested; authored in the Modeler (a
+  and the intermediate catch fire once; non-interrupting forms stay armed and fire once each time their
+  condition becomes true after it was false in between, with a latch on the armed element instance
+  ([ADR-draft-repeatable-conditional-events](docs/adr/draft-repeatable-conditional-events.md), 2026-12-07). Recovery-tested; authored in the Modeler (a
   FEEL condition field on the catch/boundary/event-subprocess start). The last unimplemented BPMN
   intermediate-event trigger, and the first that reacts to variable state.
 - ✅ **Ad-hoc subprocesses** ([ADR-0138](docs/adr/0138-adhoc-subprocesses.md)): the last major
@@ -1120,8 +1121,10 @@ Making processes wait, react, and time out.
   🔲 LCV4, composing one step by step in the Modeler.
 
 **Still open in this milestone:**
-- 🔲 **Repeatable non-interrupting conditional events**: a non-interrupting conditional
-  fires once per arm; firing again on every false→true edge is ADR-0137's follow-up.
+- ✅ **Repeatable non-interrupting conditional events** ([ADR-draft-repeatable-conditional-events](docs/adr/draft-repeatable-conditional-events.md)):
+  a non-interrupting conditional boundary or event subprocess fires once per false→true of its
+  condition while its host or scope runs; a latch on the armed element instance carries what the
+  condition was across a restart.
 - 🔲 **Lanes, layers B and C** ([ADR-0121](docs/adr/0121-bpmn-lanes.md)): a lane naming
   an Atlas group as a compile-time `candidateGroups` default, and instance-level access
   control.

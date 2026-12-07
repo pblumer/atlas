@@ -5,7 +5,7 @@
 *model.CompensableValue: ElementId, ElementInstanceKey, HandlerNode, ProcessDefKey, ProcessInstanceKey, ScopeKey, Seq
 *model.DataObjectValue: Bool, Kind, Name, ProducerKey, ScopeKey, State, Text
 *model.DecisionEvaluationValue: DecisionId, DecisionKey, ElementId, ElementInstanceKey, InputsJSON, OutputsJSON, ProcessDefKey, ProcessInstanceKey, TraceJSON
-*model.ElementInstanceValue: AttachedToKey, BpmnElementType, ElementId, EventGatewayKey, FlowScopeKey, MultiInstance, ParentTokenID, ProcessDefKey, ProcessInstanceKey, SourceFlowId, TokenID
+*model.ElementInstanceValue: AttachedToKey, BpmnElementType, ConditionMet, ElementId, EventGatewayKey, FlowScopeKey, MultiInstance, ParentTokenID, ProcessDefKey, ProcessInstanceKey, SourceFlowId, TokenID
 *model.InboundDeliveryValue: SourceID, SourceSeq
 *model.IncidentValue: ElementId, ElementInstanceKey, JobKey, Message, ProcessInstanceKey, RaisedAt, Reason
 *model.JobValue: Assignee, CandidateGroups, CreatedAt, Deadline, ElementInstanceKey, JobType, LeaseEpoch, LeaseExpiresAt, ProcessInstanceKey, Retries, RetryDueDate

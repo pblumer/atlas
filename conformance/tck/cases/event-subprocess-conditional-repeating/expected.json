@@ -1,0 +1,27 @@
+{
+  "completed": true,
+  "activities": [
+    "alarm",
+    "alarmed",
+    "done",
+    "monitor",
+    "start",
+    "too_warm"
+  ],
+  "path": [
+    "start",
+    "alarm",
+    "monitor",
+    "alarm",
+    "too_warm",
+    "alarmed",
+    "alarm",
+    "too_warm",
+    "alarmed",
+    "done"
+  ],
+  "variables": {
+    "temperature": "12"
+  },
+  "dataObjects": []
+}

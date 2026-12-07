@@ -51,12 +51,20 @@ type ElementInstanceValue struct {
 	// fire cancels every other live instance sharing this key. 0 for every element not armed
 	// by an event gateway. Append-compatible: an old record without it decodes to 0.
 	EventGatewayKey uint64
+	// ConditionMet is the latch of an armed non-interrupting conditional boundary event or
+	// event-subprocess trigger: 1 while its condition was true when last evaluated, 0
+	// otherwise. It fires again only after its condition was false in between
+	// (ADR-draft-repeatable-conditional-events). Written by IntentConditionLatched.
+	// Encoded only when set, so every other element instance's record is the size it
+	// was; a record without it decodes to 0.
+	ConditionMet uint8
 }
 
 const elementInstanceLegacySize = 8 + 8 + 4 + 8 + 1 + 8
 const elementInstanceSize = elementInstanceLegacySize + 8 + 8 + 4
 const elementInstanceMISize = elementInstanceSize + 1
 const elementInstanceEGSize = elementInstanceMISize + 8
+const elementInstanceCondSize = elementInstanceEGSize + 1
 
 func (*ElementInstanceValue) ValueType() ValueType { return VTElementInstance }
 
@@ -71,7 +79,11 @@ func (v *ElementInstanceValue) encode(dst []byte) []byte {
 	dst = binary.LittleEndian.AppendUint64(dst, v.ParentTokenID)
 	dst = binary.LittleEndian.AppendUint32(dst, uint32(v.SourceFlowId))
 	dst = append(dst, v.MultiInstance)
-	return binary.LittleEndian.AppendUint64(dst, v.EventGatewayKey)
+	dst = binary.LittleEndian.AppendUint64(dst, v.EventGatewayKey)
+	if v.ConditionMet != 0 {
+		dst = append(dst, v.ConditionMet)
+	}
+	return dst
 }
 
 func (v *ElementInstanceValue) decode(src []byte) error {
@@ -94,6 +106,9 @@ func (v *ElementInstanceValue) decode(src []byte) error {
 	}
 	if len(src) >= elementInstanceEGSize {
 		v.EventGatewayKey = binary.LittleEndian.Uint64(src[58:])
+	}
+	if len(src) >= elementInstanceCondSize {
+		v.ConditionMet = src[66]
 	}
 	return nil
 }

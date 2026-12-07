@@ -186,6 +186,12 @@ func applyToState(tx *stateTx, h model.RecordHeader, v *inflightValue) error {
 				}
 			}
 			return tx.IncElementVisitAgg(v.element.ProcessDefKey, v.element.ElementId)
+		case model.IntentConditionLatched:
+			// An armed non-interrupting conditional recorded what its condition was:
+			// the value carries the latch, nothing else about the element changes, and
+			// it is neither a visit nor a step
+			// (ADR-draft-repeatable-conditional-events).
+			return tx.PutElementInstance(h.Key, &v.element)
 		case model.IntentCompleted, model.IntentTerminated:
 			// Completion and termination are distinct token facts, not one "left the
 			// element" fact: a completed element hands its token to a successor, a
