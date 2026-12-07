@@ -34,7 +34,7 @@ Open, distributed semantic knowledge for humans and AI agents, alongside determi
 
 | Slice | Status | Owner | Dependencies | GitHub | Next gate / evidence |
 | --- | --- | --- | --- | --- | --- |
-| **AKE0** — Discovery and architecture baseline | active | unassigned | — | [PR #1816](https://github.com/pblumer/atlas/pull/1816), [Issue #1815](https://github.com/pblumer/atlas/issues/1815) | Inventory code, tests, ADR statuses and ownership; owner accepts evidence and unresolved questions before further slices.; [Evidence 1](../architecture/knowledge-engine/current-state.md), [Evidence 2](../adr/draft-knowledge-engine-boundaries.md) |
+| **AKE0** — Discovery and architecture baseline | active | unassigned | — | [PR #1816](https://github.com/pblumer/atlas/pull/1816), [Issue #1815](https://github.com/pblumer/atlas/issues/1815) | Inventory code, tests, ADR statuses and ownership; owner accepts evidence and unresolved questions before further slices.; [Evidence 1](../architecture/knowledge-engine/current-state.md), [Evidence 2](../adr/0584-knowledge-engine-boundaries.md) |
 | **AKE1** — Vision and logical architecture | planned | unassigned | AKE0 | — | Review scope, user outcomes, source-of-truth boundaries and initial logical model. |
 | **AKE2** — Physical Graph Storage Engine | planned | unassigned | AKE1 | — | Compare mutable adjacency, CSR/CSC segments and alternatives with reproducible experiments; approve format only after measurements. |
 | **AKE3** — Distributed architecture | planned | unassigned | AKE1, AKE2 | — | Approve partition ownership, routing, edge consistency, replication and recovery; revisit storage assumptions jointly with AKE2. |
