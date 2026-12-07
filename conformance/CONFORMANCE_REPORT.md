@@ -32,7 +32,7 @@ Each class is its own denominator. Rows outside `process-execution` and `process
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `bpel-execution` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
 | `choreography-modeling` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
-| `process-execution` | 91 | 43 | 22 | 0 | 26 | 45 | 22 | 24 |
+| `process-execution` | 91 | 48 | 24 | 5 | 14 | 46 | 25 | 20 |
 | `process-import` | 8 | 3 | 2 | 0 | 3 | 0 | 0 | 8 |
 | `process-modeling` | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 4 |
 
@@ -42,8 +42,8 @@ The axes are separate; a row can sit on several. None of them is a specification
 
 | Evidence | Rows |
 | --- | --- |
-| Registered scenario sample (golden trace and replay projection) | 45 |
-| At least one linked test function (package or CON2/CON3 oracle) | 39 |
+| Registered scenario sample (golden trace and replay projection) | 46 |
+| At least one linked test function (package or CON2/CON3 oracle) | 44 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 8 |
 | Row reviewed against the specification by a listed reviewer | 0 |
@@ -54,13 +54,19 @@ A reviewer listed in the register has read the row against the cited text and ac
 
 None yet.
 
-## Unsupported (0)
+## Unsupported (5)
 
 Refused at deploy with a diagnostic. A refusal is evidence of a truthful diagnostic, never of support.
 
-None.
+| ID | Candidate | Section | Limitations |
+| --- | --- | --- | --- |
+| EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | Several event definitions on one start event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
+| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | 13.5 | Several event definitions on one intermediate catch event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
+| EVT-20 | Intermediate Multiple Throw | 13.5 | Several event definitions on one intermediate throw event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
+| EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | Several event definitions on one boundary event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
+| EVT-41 | End Multiple | 13.5 | Several event definitions on one end event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
 
-## Partially supported (24)
+## Partially supported (26)
 
 Some variants run; the limitations say which do not.
 
@@ -83,9 +89,11 @@ Some variants run; the limitations say which do not.
 | EVT-03 | Timer Start: date, duration, cycle | 13.5 | `timer-start` tests limited variant |
 | EVT-05 | Process-root Conditional Start | 13.2 | Runs where the condition reads environment values: named values the installation holds, set by an external system, an operator or an agent over the API, MCP or the Console, and read as `environment.NAME` (ADR-0582). Every change of a value evaluates the conditional starts of the newest version of every process in the batch of the change; one whose condition has become true starts an instance there, and a latch per process and start event makes it start again only after the condition was false in between (Table 10.84). A deploy arms the latch without starting; a deactivated definition sets it without starting. The instance is seeded with `environment`, holding the members the condition read. The standard leaves open what data a start condition reads; atlas reads environment values only. Refused at deploy: a condition that reads anything else (rule `start.conditional`). Not measured against a reference engine: Camunda 7 evaluates start conditions only when called, without a latch, and bpmn-engine has no process-level conditional start. |
 | EVT-09 | Intermediate Timer Catch | 13.5 | `timer-catch` covers a subset; `compiler/scope_compile.go` rejects intermediate-catch `timeCycle` |
+| EVT-22 | Boundary Timer non-interrupting, recurring | 13.5 | A non-interrupting boundary timer with a timeCycle fires repeatedly while its host runs, counts a finite Rn down, and recovers after a restart (ADR-0054); an interrupting boundary refuses timeCycle with a message. Partial because the ISO 8601 forms are a subset: a repeating interval with a start or end date (Rn/<date>/<duration>) is refused, and durations know days, hours, minutes and seconds only (no years, months or weeks), each refused at deploy with a message. The next occurrence is computed from the moment the timer fired, not from the original anchor, so occurrences missed while the engine was down are fired once, not one by one, and the schedule drifts by the firing delay. Classified 2026-12-07. |
 | EVT-23 | Boundary Message interrupting/non | 13.5 | `boundary-message-noninterrupting` |
 | EVT-24 | Boundary Signal interrupting/non | 13.5 | `signal-boundary` |
 | EVT-26 | Boundary Escalation interrupting/non | 13.5 | `compiler/escalation_test.go` |
+| EVT-43 | Message delivery, correlation, deduplication and races | 13.5 | A message is correlated by name and a correlation key and taken by one subscriber; a message id is taken once; a message published before its subscriber waits in a buffer for its time to live; an event-based gateway takes one buffered message; all of it recovers. Correlation uses atlas's Zeebe extension (zeebe:subscription correlationKey); the BPMN correlation model (correlationKey with correlationProperty and correlationPropertyRetrievalExpression) is not read, so a model that correlates only that way is not correlated. Buffering, time to live and message ids are atlas extensions, not BPMN requirements. Classified 2026-12-07. |
 | DATA-06 | DataStore/DataStoreReference metadata | 10.4 | declarative layer in ROADMAP |
 | DATA-07 | DataStore runtime reads/writes | 10.4 | runtime read pending, writes refused |
 | COLL-03 | Message flow and runtime message relationships | 9.3 | message-flow validation outstanding |
@@ -103,7 +111,7 @@ Code exists; no test in this repository shows the variant running. Not a pass.
 | COLL-02 | Black-box participants | 9.3 | `ROADMAP.md` |
 | COLL-04 | Lane/childLaneSet and flowNodeRef | 9.3 | ADR-0121 Layer A |
 
-## Unknown (35)
+## Unknown (23)
 
 Not yet classified by source audit. Unknown is never counted as supported.
 
@@ -119,18 +127,6 @@ Not yet classified by source audit. Unknown is never counted as supported.
 | ACT-19 | Activity I/O mappings and variable scope | 13.3 | ADR-0068; not centrally registered |
 | ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | OMG §13.3; recovery checkpoints |
 | ACT-22 | Receive Task with instantiate=true | 13.2 | OMG §13.2 permits instance creation; ordinary `receive-task` does not verify this |
-| EVT-06 | Conditional/Error/Escalation Start in event subprocess | 13.5 | legal context must be verified |
-| EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | inspect spec and compiler |
-| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | 13.5 | inspect spec and compiler |
-| EVT-14 | Intermediate None Throw | 13.5 | model/legal position review |
-| EVT-20 | Intermediate Multiple Throw | 13.5 | spec/legal positions |
-| EVT-22 | Boundary Timer non-interrupting, recurring | 13.5 | ADR-0054 |
-| EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | inspect spec and compiler |
-| EVT-31 | Event Subprocess message/timer/signal start, both modes | 13.5 | existing engine tests, coverage unknown |
-| EVT-41 | End Multiple | 13.5 | spec/legal positions |
-| EVT-42 | Error and escalation propagation across scopes/call activity | 13.5 | needs independent semantics oracle |
-| EVT-43 | Message delivery, correlation, deduplication and races | 13.5 | distinguish BPMN and atlas extensions |
-| EVT-44 | Timer events across restart / cancelled losing waits | 13.5 | CON3 restarts at a pending timer and at an armed timer/message race; repeating timers and cancelled losing waits after restart not separately asserted. Implementation status left for reviewer. |
 | DATA-04 | DataInput/DataOutput and Associations | 10.4 | ADR-0058/0059 |
 | DATA-05 | Assignment/transformation and item definition | 10.4 | verify spec-supported dialect |
 | DATA-08 | Property, variables and scope propagation | 10.4 | BPMN vs Zeebe semantics |

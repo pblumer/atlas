@@ -10,8 +10,8 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 
 ## Provisional inventory
 
-- Candidate requirements: **105**; implementation provisionally **46** implemented, **24** partial, **0** unsupported, **35** unknown.
-- Evidence levels: **45** scenario samples, **22** package tests, **38** unverified.
+- Candidate requirements: **105**; implementation provisionally **51** implemented, **26** partial, **5** unsupported, **23** unknown.
+- Evidence levels: **46** scenario samples, **25** package tests, **34** unverified.
 - Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row's classification, limitations and evidence as stated; it is not a pass and does not approve the denominator.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
@@ -63,23 +63,23 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 | EVT-03 | Timer Start: date, duration, cycle | 13.5 | process-execution | required | partial | sample-tested | provisional |
 | EVT-04 | Signal Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-05 | Process-root Conditional Start | 13.2 | process-execution | required | partial | sample-tested | provisional |
-| EVT-06 | Conditional/Error/Escalation Start in event subprocess | 13.5 | process-execution | required | unknown | unverified | provisional |
-| EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | process-execution | required | unknown | unverified | provisional |
+| EVT-06 | Conditional/Error/Escalation Start in event subprocess | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | process-execution | required | unsupported | unverified | provisional |
 | EVT-08 | Intermediate Message Catch | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-09 | Intermediate Timer Catch | 13.5 | process-execution | required | partial | sample-tested | provisional |
 | EVT-10 | Intermediate Signal Catch | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-11 | Intermediate Conditional Catch | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | EVT-12 | Intermediate Link Catch | 13.5 | process-execution | required | implemented | package-tested | provisional |
-| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | 13.5 | process-execution | required | unknown | unverified | provisional |
-| EVT-14 | Intermediate None Throw | 13.5 | process-execution | required | unknown | unverified | provisional |
+| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | 13.5 | process-execution | required | unsupported | unverified | provisional |
+| EVT-14 | Intermediate None Throw | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | EVT-15 | Intermediate Message Throw | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | EVT-16 | Intermediate Signal Throw | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-17 | Intermediate Escalation Throw | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | EVT-18 | Intermediate Compensation Throw | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-19 | Intermediate Link Throw | 13.5 | process-execution | required | implemented | package-tested | provisional |
-| EVT-20 | Intermediate Multiple Throw | 13.5 | process-execution | required | unknown | unverified | provisional |
+| EVT-20 | Intermediate Multiple Throw | 13.5 | process-execution | required | unsupported | unverified | provisional |
 | EVT-21 | Boundary Timer interrupting | 13.5 | process-execution | required | implemented | sample-tested | provisional |
-| EVT-22 | Boundary Timer non-interrupting, recurring | 13.5 | process-execution | required | unknown | unverified | provisional |
+| EVT-22 | Boundary Timer non-interrupting, recurring | 13.5 | process-execution | required | partial | package-tested | provisional |
 | EVT-23 | Boundary Message interrupting/non | 13.5 | process-execution | required | partial | sample-tested | provisional |
 | EVT-24 | Boundary Signal interrupting/non | 13.5 | process-execution | required | partial | sample-tested | provisional |
 | EVT-25 | Boundary Error | 13.5 | process-execution | required | implemented | sample-tested | provisional |
@@ -87,8 +87,8 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 | EVT-27 | Boundary Conditional interrupting/non, repeatability | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-28 | Boundary Compensation | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-29 | Boundary Cancel on Transaction | 13.5 | process-execution | required | implemented | sample-tested | provisional |
-| EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | process-execution | required | unknown | unverified | provisional |
-| EVT-31 | Event Subprocess message/timer/signal start, both modes | 13.5 | process-execution | required | unknown | sample-tested | provisional |
+| EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | process-execution | required | unsupported | unverified | provisional |
+| EVT-31 | Event Subprocess message/timer/signal start, both modes | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-32 | Event Subprocess Conditional non-interrupting repeat | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-33 | End None | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-34 | End Message | 13.5 | process-execution | required | implemented | package-tested | provisional |
@@ -98,10 +98,10 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 | EVT-38 | End Terminate | 13.5.4 | process-execution | required | implemented | package-tested | provisional |
 | EVT-39 | End Cancel in Transaction | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-40 | End Compensation | 13.5 | process-execution | required | implemented | unverified | provisional |
-| EVT-41 | End Multiple | 13.5 | process-execution | required | unknown | unverified | provisional |
-| EVT-42 | Error and escalation propagation across scopes/call activity | 13.5 | process-execution | required | unknown | package-tested | provisional |
-| EVT-43 | Message delivery, correlation, deduplication and races | 13.5 | process-execution | required | unknown | unverified | provisional |
-| EVT-44 | Timer events across restart / cancelled losing waits | 13.5 | process-execution | required | unknown | package-tested | provisional |
+| EVT-41 | End Multiple | 13.5 | process-execution | required | unsupported | unverified | provisional |
+| EVT-42 | Error and escalation propagation across scopes/call activity | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-43 | Message delivery, correlation, deduplication and races | 13.5 | process-execution | required | partial | sample-tested | provisional |
+| EVT-44 | Timer events across restart / cancelled losing waits | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | DATA-01 | DataObject/Reference/DataState | 10.4 | process-execution | required | implemented | sample-tested | provisional |
 | DATA-02 | Collection DataObject | 10.4 | process-execution | required | implemented | sample-tested | provisional |
 | DATA-03 | Field-level DataObject writes | 10.4 | process-execution | required | implemented | sample-tested | provisional |
@@ -136,6 +136,11 @@ None yet.
 
 ## Known unsupported candidates
 
+- **EVT-07** Multiple Start / Parallel Multiple Start — Several event definitions on one start event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
+- **EVT-13** Intermediate Multiple/Parallel Multiple Catch — Several event definitions on one intermediate catch event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
+- **EVT-20** Intermediate Multiple Throw — Several event definitions on one intermediate throw event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
+- **EVT-30** Boundary Multiple/Parallel Multiple — Several event definitions on one boundary event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
+- **EVT-41** End Multiple — Several event definitions on one end event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
 
 A negative compile/test case proves a diagnostic only, not execution support.
 

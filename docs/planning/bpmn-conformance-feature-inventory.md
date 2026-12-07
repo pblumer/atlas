@@ -67,28 +67,28 @@ Each authoritative machine-readable row needs `id`, normative `specClause`, `con
 | EVT-03 | Timer Start: date, duration, cycle | P | `timer-start` tests limited variant |
 | EVT-04 | Signal Start | I | `signal-start` |
 | EVT-05 | Process-root Conditional Start | N | `compiler/validation.go` |
-| EVT-06 | Conditional/Error/Escalation Start in event subprocess | ? | legal context must be verified |
-| EVT-07 | Multiple Start / Parallel Multiple Start | ? | inspect spec and compiler |
+| EVT-06 | Conditional/Error/Escalation Start in event subprocess | I | engine tests for conditional, error, escalation; an error start marked non-interrupting runs as interrupting without a diagnostic |
+| EVT-07 | Multiple Start / Parallel Multiple Start | N | several definitions: one kept, the rest dropped without a diagnostic; parallelMultiple not read |
 | EVT-08 | Intermediate Message Catch | I | `message-catch` |
 | EVT-09 | Intermediate Timer Catch | P | `timer-catch` covers a subset; `compiler/scope_compile.go` rejects intermediate-catch `timeCycle` |
 | EVT-10 | Intermediate Signal Catch | I | `signal-throw-catch` |
 | EVT-11 | Intermediate Conditional Catch | I | `compiler/conditional_test.go` |
 | EVT-12 | Intermediate Link Catch | I | ADR-0132 |
-| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | ? | inspect spec and compiler |
+| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | N | several definitions: one kept, the rest dropped without a diagnostic; parallelMultiple not read |
 
 ## Intermediate throw, boundary and end events
 
 | Seed | Semantic candidate / variants | Status | Evidence or limitation |
 | --- | --- | --- | --- |
-| EVT-14 | Intermediate None Throw | ? | model/legal position review |
+| EVT-14 | Intermediate None Throw | I | milestone (ADR-0307), `engine/nonethrow_test.go` |
 | EVT-15 | Intermediate Message Throw | I | `ROADMAP.md` Milestone 2 |
 | EVT-16 | Intermediate Signal Throw | I | `signal-throw-catch` |
 | EVT-17 | Intermediate Escalation Throw | I | `compiler/escalation_test.go` |
 | EVT-18 | Intermediate Compensation Throw | I | `compensation` |
 | EVT-19 | Intermediate Link Throw | I | ADR-0132 |
-| EVT-20 | Intermediate Multiple Throw | ? | spec/legal positions |
+| EVT-20 | Intermediate Multiple Throw | N | several definitions: one kept, the rest dropped without a diagnostic |
 | EVT-21 | Boundary Timer interrupting | I | `boundary-timer-interrupting` |
-| EVT-22 | Boundary Timer non-interrupting, recurring | ? | ADR-0054 |
+| EVT-22 | Boundary Timer non-interrupting, recurring | P | ADR-0054; ISO subset (no start/end date, no Y/M/W); missed occurrences fire once |
 | EVT-23 | Boundary Message interrupting/non | P | `boundary-message-noninterrupting` |
 | EVT-24 | Boundary Signal interrupting/non | P | `signal-boundary` |
 | EVT-25 | Boundary Error | I | `boundary-error` |
@@ -96,8 +96,8 @@ Each authoritative machine-readable row needs `id`, normative `specClause`, `con
 | EVT-27 | Boundary Conditional interrupting/non, repeatability | I | `boundary-conditional-repeating`; repeats once per false→true since 2026-12-07 (ADR-0583) |
 | EVT-28 | Boundary Compensation | I | `compensation` |
 | EVT-29 | Boundary Cancel on Transaction | I | `transaction-cancel` |
-| EVT-30 | Boundary Multiple/Parallel Multiple | ? | inspect spec and compiler |
-| EVT-31 | Event Subprocess message/timer/signal start, both modes | ? | existing engine tests, coverage unknown |
+| EVT-30 | Boundary Multiple/Parallel Multiple | N | several definitions: one kept, the rest dropped without a diagnostic; parallelMultiple not read |
+| EVT-31 | Event Subprocess message/timer/signal start, both modes | I | `event-subprocess-concurrent-runs`, `compensation-event-subprocess`; engine tests for message, timer, signal in both modes |
 | EVT-32 | Event Subprocess Conditional non-interrupting repeat | I | `event-subprocess-conditional-repeating`; repeats once per false→true since 2026-12-07 (ADR-0583) |
 | EVT-33 | End None | I | `sequence` |
 | EVT-34 | End Message | I | `ROADMAP.md` |
@@ -107,10 +107,10 @@ Each authoritative machine-readable row needs `id`, normative `specClause`, `con
 | EVT-38 | End Terminate | I | `compiler/parse_test.go` |
 | EVT-39 | End Cancel in Transaction | I | `transaction-cancel` |
 | EVT-40 | End Compensation | I | `ROADMAP.md` |
-| EVT-41 | End Multiple | ? | spec/legal positions |
-| EVT-42 | Error and escalation propagation across scopes/call activity | ? | needs independent semantics oracle |
-| EVT-43 | Message delivery, correlation, deduplication and races | ? | distinguish BPMN and atlas extensions |
-| EVT-44 | Timer events across restart / cancelled losing waits | ? | mid-flight recovery required |
+| EVT-41 | End Multiple | N | several definitions: one kept, the rest dropped without a diagnostic |
+| EVT-42 | Error and escalation propagation across scopes/call activity | I | engine tests and CON2 oracles; uncaught error is an incident (DEV-03) |
+| EVT-43 | Message delivery, correlation, deduplication and races | P | zeebe correlationKey only; BPMN correlationProperty not read; buffer, TTL and ids are extensions |
+| EVT-44 | Timer events across restart / cancelled losing waits | I | engine recovery tests, CON3; cancelled timers self-retire (ADR-0054) |
 
 ## Data, collaboration, modeling and interchange
 

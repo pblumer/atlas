@@ -932,15 +932,24 @@
       "conformanceClass": "process-execution",
       "clause": "13.5",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "implemented",
+      "verification": "package-tested",
       "sourceRefs": [
         "compiler/scope_compile.go",
-        "engine/behavior.go"
+        "engine/behavior.go",
+        "engine/conditional.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "compiler/conditional_test.go:TestParseConditionalEventSubprocess",
+        "compiler/error_test.go:TestParseErrorEventSubprocess",
+        "compiler/escalation_test.go:TestParseEscalationEventSubprocess",
+        "engine/error_phase3_test.go:TestErrorEventSubprocessHandlesScopeError",
+        "engine/error_phase3_test.go:TestErrorEventSubprocessAtRoot",
+        "engine/escalation_test.go:TestEscalationNonInterruptingEventSubprocessAtRoot",
+        "engine/conditional_test.go:TestConditionalEventSubInterrupting"
+      ],
       "scenarioIds": [],
-      "limitations": "legal context must be verified",
+      "limitations": "Conditional, error and escalation starts of an event subprocess run, interrupting and (for conditional and escalation) non-interrupting, at the root and inside a sub-process (engine tests; the repeating conditional form is EVT-32). An error start marked isInterrupting=\"false\" is run as interrupting without a diagnostic (compiler/scope_compile.go). As I read the event-subprocess start table, an error start is allowed only as interrupting, so this accepts a model the standard does not allow instead of refusing it; that reading was not re-checked against the text for this row. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -949,15 +958,16 @@
       "conformanceClass": "process-execution",
       "clause": "13.2",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "unsupported",
       "verification": "unverified",
       "sourceRefs": [
         "compiler/scope_compile.go",
+        "compiler/parse.go",
         "engine/behavior.go"
       ],
       "testRefs": [],
       "scenarioIds": [],
-      "limitations": "inspect spec and compiler",
+      "limitations": "Several event definitions on one start event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1063,15 +1073,16 @@
       "conformanceClass": "process-execution",
       "clause": "13.5",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "unsupported",
       "verification": "unverified",
       "sourceRefs": [
         "compiler/scope_compile.go",
+        "compiler/parse.go",
         "engine/behavior.go"
       ],
       "testRefs": [],
       "scenarioIds": [],
-      "limitations": "inspect spec and compiler",
+      "limitations": "Several event definitions on one intermediate catch event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1080,15 +1091,20 @@
       "conformanceClass": "process-execution",
       "clause": "13.5",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "implemented",
+      "verification": "package-tested",
       "sourceRefs": [
         "compiler/scope_compile.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "compiler/nonethrow_test.go:TestParseNoneThrowEvent",
+        "compiler/nonethrow_test.go:TestParseThrowEventRejectsUnimplementedDefinition",
+        "engine/nonethrow_test.go:TestMilestoneLeavesATraceAndDoesNotStop",
+        "engine/nonethrow_test.go:TestMilestoneSurvivesReplay"
+      ],
       "scenarioIds": [],
-      "limitations": "model/legal position review",
+      "limitations": "An intermediate throw event without a definition passes the token on and leaves a trace in the history (a milestone, ADR-0307), also after replay. A throw event with a definition atlas does not implement is refused at deploy. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1193,15 +1209,16 @@
       "conformanceClass": "process-execution",
       "clause": "13.5",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "unsupported",
       "verification": "unverified",
       "sourceRefs": [
         "compiler/scope_compile.go",
+        "compiler/parse.go",
         "engine/behavior.go"
       ],
       "testRefs": [],
       "scenarioIds": [],
-      "limitations": "spec/legal positions",
+      "limitations": "Several event definitions on one intermediate throw event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1229,15 +1246,21 @@
       "conformanceClass": "process-execution",
       "clause": "13.5",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "package-tested",
       "sourceRefs": [
-        "compiler/scope_compile.go",
+        "compiler/timer_schedule.go",
+        "compiler/duration.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "compiler/timer_catch_boundary_test.go:TestParseBoundaryTimerCycle",
+        "engine/timer_catch_boundary_test.go:TestBoundaryTimerCycleRepeats",
+        "engine/timer_catch_boundary_test.go:TestBoundaryTimerCycleRecovers",
+        "engine/timer_feel_test.go:TestBoundaryTimerFeelCycle"
+      ],
       "scenarioIds": [],
-      "limitations": "ADR-0054",
+      "limitations": "A non-interrupting boundary timer with a timeCycle fires repeatedly while its host runs, counts a finite Rn down, and recovers after a restart (ADR-0054); an interrupting boundary refuses timeCycle with a message. Partial because the ISO 8601 forms are a subset: a repeating interval with a start or end date (Rn/<date>/<duration>) is refused, and durations know days, hours, minutes and seconds only (no years, months or weeks), each refused at deploy with a message. The next occurrence is computed from the moment the timer fired, not from the original anchor, so occurrences missed while the engine was down are fired once, not one by one, and the schedule drifts by the firing delay. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1395,15 +1418,16 @@
       "conformanceClass": "process-execution",
       "clause": "13.5",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "unsupported",
       "verification": "unverified",
       "sourceRefs": [
         "compiler/scope_compile.go",
+        "compiler/parse.go",
         "engine/behavior.go"
       ],
       "testRefs": [],
       "scenarioIds": [],
-      "limitations": "inspect spec and compiler",
+      "limitations": "Several event definitions on one boundary event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1412,17 +1436,28 @@
       "conformanceClass": "process-execution",
       "clause": "13.5",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "implemented",
       "verification": "sample-tested",
       "sourceRefs": [
         "compiler/scope_compile.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
-      "scenarioIds": [
-        "event-subprocess-concurrent-runs"
+      "testRefs": [
+        "engine/eventsubprocess_test.go:TestEventSubprocessMessageInterrupts",
+        "engine/eventsubprocess_test.go:TestEventSubprocessNonInterruptingMessageFiresTwice",
+        "engine/eventsubprocess_test.go:TestEventSubprocessTimerInterrupts",
+        "engine/eventsubprocess_test.go:TestEventSubprocessNonInterruptingTimerCycle",
+        "engine/eventsubprocess_test.go:TestEventSubprocessNonInterruptingRecovers",
+        "engine/eventsubprocess_test.go:TestEventSubprocessSubprocessLevelInterrupt",
+        "engine/signal_eventsub_test.go:TestSignalEventSubprocessInterrupts",
+        "engine/signal_eventsub_test.go:TestSignalEventSubprocessNonInterruptingFiresTwice",
+        "engine/signal_eventsub_test.go:TestSignalEventSubprocessNonInterruptingRecovers"
       ],
-      "limitations": "existing engine tests, coverage unknown",
+      "scenarioIds": [
+        "event-subprocess-concurrent-runs",
+        "compensation-event-subprocess"
+      ],
+      "limitations": "Message, timer and signal starts of an event subprocess run in both modes, at the root and in a sub-process; non-interrupting runs may overlap (ADR-0508) and recover after a restart. Timer forms are those of EVT-22. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1609,15 +1644,16 @@
       "conformanceClass": "process-execution",
       "clause": "13.5",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "unsupported",
       "verification": "unverified",
       "sourceRefs": [
         "compiler/scope_compile.go",
+        "compiler/parse.go",
         "engine/behavior.go"
       ],
       "testRefs": [],
       "scenarioIds": [],
-      "limitations": "spec/legal positions",
+      "limitations": "Several event definitions on one end event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1626,17 +1662,20 @@
       "conformanceClass": "process-execution",
       "clause": "13.5",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "implemented",
       "verification": "package-tested",
       "sourceRefs": [
-        "compiler/scope_compile.go",
         "engine/behavior.go"
       ],
       "testRefs": [
-        "engine/escalation_phase4_test.go:TestChildEscalationCaughtByCallerBoundary"
+        "engine/error_test.go:TestErrorPropagatesToOuterBoundary",
+        "engine/error_phase4_test.go:TestChildErrorCaughtByCallerBoundary",
+        "engine/escalation_test.go:TestEscalationPropagatesToOuterBoundary",
+        "conformance/normative_events_oracles_test.go:TestCON2ErrorEndInterruptsEnclosingScope",
+        "conformance/normative_events_oracles_test.go:TestCON2EscalationReachesEnclosingBoundary"
       ],
       "scenarioIds": [],
-      "limitations": "needs independent semantics oracle",
+      "limitations": "An error or escalation propagates outward through enclosing sub-processes and from a called process to the call activity's boundary (engine tests, CON2 oracles). An error nobody catches raises an incident instead of ending the process abnormally (DEV-03). Which catcher wins when a code-specific one and a catch-all are both in reach on the same level is not asserted by a test. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1645,15 +1684,26 @@
       "conformanceClass": "process-execution",
       "clause": "13.5",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "partial",
+      "verification": "sample-tested",
       "sourceRefs": [
-        "compiler/scope_compile.go",
+        "compiler/parse.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
-      "scenarioIds": [],
-      "limitations": "distinguish BPMN and atlas extensions",
+      "testRefs": [
+        "engine/message_test.go:TestMessageThrowCatchCorrelation",
+        "engine/message_test.go:TestMessageSubscriptionRecovers",
+        "engine/message_buffer_test.go:TestAMessagePublishedBeforeItsSubscriberWaitsForIt",
+        "engine/message_buffer_test.go:TestAMessageIdIsTakenOnce",
+        "engine/message_buffer_test.go:TestAnEventGatewayTakesOneBufferedMessage",
+        "engine/message_buffer_test.go:TestTheMessageBufferRecovers"
+      ],
+      "scenarioIds": [
+        "message-catch",
+        "message-start",
+        "event-gateway-message"
+      ],
+      "limitations": "A message is correlated by name and a correlation key and taken by one subscriber; a message id is taken once; a message published before its subscriber waits in a buffer for its time to live; an event-based gateway takes one buffered message; all of it recovers. Correlation uses atlas's Zeebe extension (zeebe:subscription correlationKey); the BPMN correlation model (correlationKey with correlationProperty and correlationPropertyRetrievalExpression) is not read, so a model that correlates only that way is not correlated. Buffering, time to live and message ids are atlas extensions, not BPMN requirements. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -1662,17 +1712,21 @@
       "conformanceClass": "process-execution",
       "clause": "13.5",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "implemented",
       "verification": "package-tested",
       "sourceRefs": [
-        "compiler/scope_compile.go",
-        "engine/behavior.go"
+        "engine/behavior.go",
+        "engine/processor.go"
       ],
       "testRefs": [
+        "engine/engine_test.go:TestTimerCatchEventRecovers",
+        "engine/eventgateway_test.go:TestEventGatewayRecovers",
+        "engine/timer_catch_boundary_test.go:TestBoundaryTimerCycleRecovers",
+        "engine/eventsubprocess_test.go:TestEventSubprocessNonInterruptingRecovers",
         "conformance/recovery_midflight_test.go:TestCON3MidflightRecoveryAndContinuation"
       ],
       "scenarioIds": [],
-      "limitations": "CON3 restarts at a pending timer and at an armed timer/message race; repeating timers and cancelled losing waits after restart not separately asserted. Implementation status left for reviewer.",
+      "limitations": "A pending timer fires after a restart (engine tests; CON3 restarts at a pending timer and at an armed timer/message race). A timer whose wait was cancelled, for example the losing branch of an event-based gateway, is not deleted; when it comes due it finds no instance and does nothing (ADR-0054), also after a restart. Repeating timers after a restart are EVT-22. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
