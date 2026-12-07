@@ -14,6 +14,10 @@
          canvas carries one span per token class the script, FEEL, JSON and Markdown
          editors colour with. -->
     <link rel="stylesheet" href="/app.css" />
+    <!-- The ready-made looks, as index.html links them: looks.spec.mjs draws this same
+         diagram under each of them. Without data-look on the root the sheet selects
+         nothing, so appearance.spec.mjs sees the stock palette. -->
+    <link rel="stylesheet" href="/looks.css" />
     <style>
       html, body { margin: 0; height: 100%; }
       :root { --topbar-h: 0px; }

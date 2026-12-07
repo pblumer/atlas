@@ -69,8 +69,15 @@ func (s *Server) handleGetTheme(w http.ResponseWriter, _ *http.Request) {
 	httpapi.JSON(w, http.StatusOK, t)
 }
 
-// handleSetTheme stores the org-wide brand accent. Admin-gated: it changes what
-// every user of the instance sees.
+// handleSetTheme stores the org-wide theme: the brand accent, the ready-made look,
+// or both. Admin-gated: it changes what every user of the instance sees.
+//
+// A field the body does not name keeps its stored value, so setting a colour does
+// not drop the look and choosing a look does not drop the colour — the two are
+// picked by separate controls, and a client written before looks existed sends
+// only `accent`. An empty string clears that one field; DELETE clears both. The
+// read and the write are one step on the run loop, so two admins changing one field
+// each cannot lose either change.
 func (s *Server) handleSetTheme(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, s.budgets().Theme))
 	if err != nil {
@@ -78,20 +85,47 @@ func (s *Server) handleSetTheme(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var p struct {
-		Accent string `json:"accent"`
+		Accent *string `json:"accent"`
+		Look   *string `json:"look"`
 	}
 	if err := json.Unmarshal(body, &p); err != nil {
 		httpapi.Error(w, http.StatusBadRequest, "invalid JSON body: "+err.Error())
 		return
 	}
-	accent, ok := normalizeAccent(p.Accent)
-	if !ok {
-		httpapi.Error(w, http.StatusBadRequest, `accent must be a hex colour like "#0b5cff"`)
+	if p.Accent == nil && p.Look == nil {
+		httpapi.Error(w, http.StatusBadRequest, `name "accent", "look" or both`)
 		return
 	}
-	t := uiTheme{Accent: accent}
-	var saveErr error
-	s.do(func() { saveErr = s.settings.saveTheme(t) })
+	var accent, look string
+	if p.Accent != nil && *p.Accent != "" {
+		var ok bool
+		if accent, ok = normalizeAccent(*p.Accent); !ok {
+			httpapi.Error(w, http.StatusBadRequest, `accent must be a hex colour like "#0b5cff", or "" for none`)
+			return
+		}
+	}
+	if p.Look != nil && *p.Look != "" {
+		if look = *p.Look; !validLook(look) {
+			httpapi.Error(w, http.StatusBadRequest, "look must be one of "+strings.Join(looks, ", ")+`, or "" for none`)
+			return
+		}
+	}
+	var (
+		t       uiTheme
+		saveErr error
+	)
+	s.do(func() {
+		if t, saveErr = s.settings.getTheme(); saveErr != nil {
+			return
+		}
+		if p.Accent != nil {
+			t.Accent = accent
+		}
+		if p.Look != nil {
+			t.Look = look
+		}
+		saveErr = s.settings.saveTheme(t)
+	})
 	if saveErr != nil {
 		httpapi.Error(w, http.StatusInternalServerError, "save theme: "+saveErr.Error())
 		return

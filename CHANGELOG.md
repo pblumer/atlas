@@ -30,6 +30,15 @@ _Changed_ / _Removed_ for each version.
   the Modeler edits the condition and completes the names under `environment.`; the handbook
   has a recipe. A value that is reported again unchanged writes nothing
   (ADR-draft-environment-values-conditional-start).
+- **The Console can be shown in ready-made looks.** An administrator chooses one of six
+  looks — Ocean, Forest, Sunset, Berry, Swiss, Capacity — in Console → Organization →
+  Appearance, for everyone on the instance. A look is a whole palette with a light and a
+  dark side and a corner radius; each person still chooses light or dark, and the
+  organisation's brand colour applies over the look's accent. A look sets colour tokens
+  only, so the Modeler, the DMN editor, the form editor and the code editors are drawn
+  through the same bridges as before and keep their layout. `PUT /api/v1/settings/theme`
+  accepts `look` beside `accent` and changes only the fields it is sent
+  (ADR-0581).
 - **`atlas mcp-chat` lets a model behind an OpenAI-compatible gateway operate Atlas.** A
   new subcommand holds a question-and-answer session in which a language model is offered
   the tools of an Atlas server's MCP endpoint, runs the calls it asks for and answers in
@@ -155,6 +164,10 @@ _Changed_ / _Removed_ for each version.
   product search already uses. A position leads to its product; the variant is edited inside it.
 
 ### Fixed
+- **The form editor is readable in the dark appearance.** The section heads, the
+  Download and Embed buttons and the two JSON panes under the form were drawn with light
+  bars and dark text on the dark surface; they now follow the dark palette, in the
+  cockpit skin too.
 - **A compensation handler inside an ad-hoc subprocess no longer starts on entry.** It has no
   incoming flow and was taken for one of the container's entry activities, so it ran once when
   the subprocess was entered and again when its activity was compensated. It is no entry
