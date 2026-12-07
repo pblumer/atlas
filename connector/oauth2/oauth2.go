@@ -151,12 +151,17 @@ func ClientCredentials(c Config) Fetcher { return &ccFetcher{c: c} }
 type ccFetcher struct{ c Config }
 
 func (f *ccFetcher) Fetch(ctx context.Context) (string, time.Duration, error) {
-	return PostForm(ctx, f.c.HTTPClient, f.c.Kind, f.c.TokenURL, url.Values{
+	form := url.Values{
 		"grant_type":    {"client_credentials"},
 		"client_id":     {f.c.ClientID},
 		"client_secret": {f.c.ClientSecret},
-		"scope":         {f.c.Scope},
-	})
+	}
+	// Left out when unset rather than sent empty: Keycloak grants a client its default
+	// scopes without one, and an empty value is something a strict endpoint may refuse.
+	if f.c.Scope != "" {
+		form.Set("scope", f.c.Scope)
+	}
+	return PostForm(ctx, f.c.HTTPClient, f.c.Kind, f.c.TokenURL, form)
 }
 
 // RefreshToken exchanges a pre-obtained refresh token for an access token, which is

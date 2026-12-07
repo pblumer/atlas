@@ -5,12 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/pblumer/atlas/limits"
 	"io"
 	"net/http"
 	"strings"
 	"time"
 
+	"github.com/pblumer/atlas/connector/oauth2"
+	"github.com/pblumer/atlas/limits"
 	"github.com/pblumer/atlas/model"
 )
 
@@ -48,6 +49,32 @@ func applyAuth(h http.Header, scheme, key string) error {
 	default:
 		return fmt.Errorf("agent: unknown auth scheme %q; use %q or %q", scheme, AuthAPIKey, AuthBearer)
 	}
+	return nil
+}
+
+// presentCredential is applyAuth for an adapter that may hold a token source instead of
+// a key (ADR-draft-agent-worker-oauth-client-credentials). A gateway that hands out
+// short-lived access tokens for a client id and secret — KOBY's AI Gateway behind
+// Keycloak is the case that asked for it — cannot be served by a key read once at
+// startup: the key would expire minutes later and every round after that would end in
+// a 401. With a source the token is fetched per call and is always a bearer token,
+// because that is what an OAuth2 access token is; a configured scheme other than
+// bearer is a contradiction and is refused rather than quietly overridden.
+func presentCredential(ctx context.Context, h http.Header, scheme, key string, tokens oauth2.TokenSource) error {
+	if tokens == nil {
+		return applyAuth(h, scheme, key)
+	}
+	if scheme != "" && scheme != AuthBearer {
+		return fmt.Errorf("agent: an OAuth2 access token is a bearer token; auth scheme %q cannot carry it", scheme)
+	}
+	if key != "" {
+		return fmt.Errorf("agent: both an API key and an OAuth2 client are configured; name one")
+	}
+	tok, err := tokens.Token(ctx)
+	if err != nil {
+		return fmt.Errorf("agent: obtain an access token: %w", err)
+	}
+	h.Set("Authorization", "Bearer "+tok)
 	return nil
 }
 
