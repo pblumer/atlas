@@ -77,6 +77,10 @@ func main() {
 		if err := runMCP(args); err != nil {
 			fatal("atlas mcp", err)
 		}
+	case "mcp-chat":
+		if err := runMCPChat(args); err != nil {
+			fatal("atlas mcp-chat", err)
+		}
 	case "worker":
 		if err := workercmd.Run(args); err != nil {
 			// A worker with nothing to serve has already said so, at the level that
@@ -178,6 +182,7 @@ func usage() {
 Usage:
   atlas serve          [flags]      Run the engine, HTTP API, and web UI (default)
   atlas mcp            [flags]      Run the Model Context Protocol adapter on stdio
+  atlas mcp-chat       [flags]      Ask a model behind an OpenAI-compatible gateway to operate atlas through its MCP tools
   atlas worker         [flags]      Work service-task jobs for a running atlas, out of process
   atlas reset-password [flags] USER Reset a local user's password from the shell
   atlas import         [flags] DIR  Install a package (an application, and its shop) into a running atlas

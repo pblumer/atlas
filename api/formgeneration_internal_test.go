@@ -95,6 +95,39 @@ func TestDialAgentWorkerBuildsTheAdapterTheRecordNames(t *testing.T) {
 	}
 }
 
+// TestDialAgentWorkerTakesAnOAuthClient: a vault secret naming an OAuth2 client
+// (ADR-0579) dials an adapter holding a token
+// source and no key; one that only looks like a client is refused, never sent as a key.
+func TestDialAgentWorkerTakesAnOAuthClient(t *testing.T) {
+	srv, _ := newValidateServer(t)
+	_ = srv.connectors.Save(connector{ID: "1", Name: "koby", Kind: connectorKindAgent,
+		Provider: agentProtocolChatCompletions, Model: "deepseek-v4",
+		Endpoint:       "https://models.koby.example/v1/chat/completions",
+		CredentialsRef: "koby-client", Enabled: true, CreatedAt: 1})
+	_ = srv.connectors.Save(connector{ID: "2", Name: "kaputt", Kind: connectorKindAgent,
+		Provider: agentProtocolChatCompletions, Model: "deepseek-v4",
+		Endpoint:       "https://models.koby.example/v1/chat/completions",
+		CredentialsRef: "broken", Enabled: true, CreatedAt: 2})
+	if _, err := srv.vault.Set("koby-client", `{"tokenUrl":"https://auth.koby.example/token","clientId":"atlas","clientSecret":"s3cr3t"}`); err != nil {
+		t.Fatalf("vault.Set: %v", err)
+	}
+	if _, err := srv.vault.Set("broken", `{"clientId":"atlas","clientSecret":"s3cr3t"}`); err != nil {
+		t.Fatalf("vault.Set: %v", err)
+	}
+
+	m, err := srv.dialAgentWorker(nil, "koby")
+	if err != nil {
+		t.Fatalf("dialAgentWorker: %v", err)
+	}
+	cc, ok := m.(*agent.ChatCompletionsModel)
+	if !ok || cc.Tokens == nil || cc.APIKey != "" {
+		t.Errorf("model = %#v, want the Chat Completions adapter with a token source and no key", m)
+	}
+	if _, err := srv.dialAgentWorker(nil, "kaputt"); err == nil || strings.Contains(err.Error(), "s3cr3t") {
+		t.Errorf("broken bundle: err = %v, want a refusal that does not repeat the secret", err)
+	}
+}
+
 // TestDialAgentWorkerRefusesWhatCannotBeAsked: each of these is a record an operator
 // saved and a generation cannot use, and each has to say which.
 func TestDialAgentWorkerRefusesWhatCannotBeAsked(t *testing.T) {

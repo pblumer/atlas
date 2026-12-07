@@ -10,6 +10,7 @@ import (
 
 	"github.com/pblumer/atlas/authz"
 	"github.com/pblumer/atlas/compiler"
+	"github.com/pblumer/atlas/connector/agent"
 	"github.com/pblumer/atlas/connector/discord"
 	"github.com/pblumer/atlas/connector/mail"
 	"github.com/pblumer/atlas/connector/s3"
@@ -2105,12 +2106,22 @@ func (s *Server) agentWorkerEnv() []string {
 				continue
 			}
 			endpoint := strings.TrimSpace(c.Endpoint)
-			apiKey := strings.TrimSpace(s.resolveConnectorSecret(c.CredentialsRef))
+			// The vault secret is a key, or a JSON bundle naming an OAuth2 client
+			// (ADR-0579). A bundle that does not
+			// parse is left out, as an empty key is: handing it over as a key would
+			// send the client secret to the model endpoint as a bearer token.
+			apiKey, client, perr := agent.ParseCredential(s.resolveConnectorSecret(c.CredentialsRef))
+			if perr != nil {
+				logging.Warn(logging.WorkerSupervisorFailed,
+					"an agent model's credential is neither a key nor a valid OAuth2 client; it is not handed to the supervised worker",
+					slog.String("connector", c.Name), slog.String("error", perr.Error()))
+				continue
+			}
 			// The worker's own rule, applied before the handover rather than after:
-			// with neither a key nor an endpoint there is nothing to reach, so the
-			// model is left out and the worker starts without it — the Console then
+			// with neither a credential nor an endpoint there is nothing to reach, so
+			// the model is left out and the worker starts without it — the Console then
 			// shows it as configured-not-working instead of a token failing mid-run.
-			if apiKey == "" && endpoint == "" {
+			if apiKey == "" && client == nil && endpoint == "" {
 				continue
 			}
 			taken[envKey] = c.Name
@@ -2120,6 +2131,15 @@ func (s *Server) agentWorkerEnv() []string {
 			}
 			if apiKey != "" {
 				env = append(env, key+"API_KEY="+apiKey)
+			}
+			if client != nil {
+				env = append(env,
+					key+"TOKEN_URL="+strings.TrimSpace(client.TokenURL),
+					key+"CLIENT_ID="+strings.TrimSpace(client.ClientID),
+					key+"CLIENT_SECRET="+client.ClientSecret)
+				if scope := strings.TrimSpace(client.Scope); scope != "" {
+					env = append(env, key+"SCOPE="+scope)
+				}
 			}
 			if model := strings.TrimSpace(c.Model); model != "" {
 				env = append(env, key+"MODEL="+model)

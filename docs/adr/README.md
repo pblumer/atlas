@@ -666,6 +666,8 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0576](0576-instantiating-event-gateway.md) | An event-based gateway without an incoming flow starts the process | Accepted | Landed |
 | [0577](0577-parallel-start-gateway.md) | A Parallel event-based gateway starts the process and waits for every message | Accepted | Landed |
 | [0578](0578-sequential-adhoc-subprocess.md) | A sequential ad-hoc subprocess starts its entry activities one at a time, in document order | Accepted | Landed |
+| [0579](0579-agent-worker-oauth-client-credentials.md) | An agent Worker may hold an OAuth2 client instead of an API key | Accepted | Landed |
+| [0580](0580-mcp-chat-host.md) | `atlas mcp-chat` — a minimal MCP host for OpenAI-compatible gateways | Accepted | Landed |
 
 ## The two states of a record
 

@@ -1068,6 +1068,16 @@ Making processes wait, react, and time out.
   client is written by hand, speaks the 2026-07-28 revision first and falls back to the older
   handshake. 🔲 Not built: reading a server's tool list at design time, the client-credentials
   grant, documents as results, a server started as a local process.
+- ✅ **An agent Worker authenticates with an OAuth2 client**
+  ([ADR-0579](docs/adr/0579-agent-worker-oauth-client-credentials.md)):
+  `ATLAS_AGENT_<NAME>_TOKEN_URL`, `_CLIENT_ID`, `_CLIENT_SECRET` (or a JSON vault secret in the
+  Console) in place of an API key, exchanged by the client-credentials grant and renewed before
+  expiry — what KOBY's AI Gateway behind Keycloak requires. 🔲 Not built: a forced refresh on a 401
+  before the stated expiry.
+- ✅ **`atlas mcp-chat`** ([ADR-0580](docs/adr/0580-mcp-chat-host.md)): a minimal
+  MCP host in the binary — a model behind an OpenAI-compatible gateway, configured as an agent
+  Worker, is offered Atlas's MCP tools; read tools by default, writes confirmed on the terminal.
+  🔲 Not built: `readOnlyHint` annotations on Atlas's own tools.
 
 - ✅ **Message buffer** ([ADR-0370](docs/adr/0370-durable-message-buffer.md)): a message
   published with `timeToLiveMs` that correlates nothing is kept, durably, and delivered
