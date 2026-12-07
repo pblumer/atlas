@@ -32,7 +32,7 @@ Each class is its own denominator. Rows outside `process-execution` and `process
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `bpel-execution` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
 | `choreography-modeling` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
-| `process-execution` | 91 | 53 | 25 | 5 | 8 | 47 | 27 | 17 |
+| `process-execution` | 91 | 53 | 28 | 6 | 4 | 49 | 28 | 14 |
 | `process-import` | 8 | 3 | 2 | 0 | 3 | 0 | 0 | 8 |
 | `process-modeling` | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 4 |
 
@@ -42,8 +42,8 @@ The axes are separate; a row can sit on several. None of them is a specification
 
 | Evidence | Rows |
 | --- | --- |
-| Registered scenario sample (golden trace and replay projection) | 47 |
-| At least one linked test function (package or CON2/CON3 oracle) | 47 |
+| Registered scenario sample (golden trace and replay projection) | 49 |
+| At least one linked test function (package or CON2/CON3 oracle) | 50 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 9 |
 | Row reviewed against the specification by a listed reviewer | 0 |
@@ -54,19 +54,20 @@ A reviewer listed in the register has read the row against the cited text and ac
 
 None yet.
 
-## Unsupported (5)
+## Unsupported (6)
 
 Refused at deploy with a diagnostic. A refusal is evidence of a truthful diagnostic, never of support.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
+| ACT-22 | Receive Task with instantiate=true | 13.2 | The attribute instantiate of a receive task, with which the task creates the process instance when its message arrives, is not read: xmlReceiveTask in compiler/parse.go has no field for it, and nothing in the compiler or the engine names it. A model that sets it deploys without a diagnostic, and the receive task behaves as an ordinary one that waits once an instance has reached it; a matching message does not create an instance. Supported instead: a message start event. Classified 2026-12-07 from the code; no test pins either behaviour. |
 | EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | Several event definitions on one start event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
 | EVT-13 | Intermediate Multiple/Parallel Multiple Catch | 13.5 | Several event definitions on one intermediate catch event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
 | EVT-20 | Intermediate Multiple Throw | 13.5 | Several event definitions on one intermediate throw event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
 | EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | Several event definitions on one boundary event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
 | EVT-41 | End Multiple | 13.5 | Several event definitions on one end event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
 
-## Partially supported (27)
+## Partially supported (30)
 
 Some variants run; the limitations say which do not.
 
@@ -86,7 +87,10 @@ Some variants run; the limitations say which do not.
 | ACT-15 | Standard loop: before/after/max/zero repeats | 13.3 | `standard-loop` covers one variant |
 | ACT-16 | Parallel Multi-Instance; cardinality/empty input | 13.3 | `multi-instance` narrow variant |
 | ACT-17 | Sequential Multi-Instance; cancellation/outputs | 13.3 | `multi-instance-sequential` narrow variant |
+| ACT-18 | MI completionCondition and ordered outputCollection | 13.3 | The BPMN completionCondition of multiInstanceLoopCharacteristics is read and evaluated after each iteration; when it holds, a parallel loop cancels its running iterations and a sequential loop starts no further one (engine tests, ADR-0077). The output collection is atlas's Zeebe extension (zeebe:loopCharacteristics outputCollection/outputElement), kept in input order. Partial because the BPMN data form is not read: loopDataOutputRef and outputDataItem are ignored without a diagnostic, and a loop that names only loopDataInputRef/inputDataItem is refused for lacking an inputCollection or a loopCardinality. The attributes behavior, oneBehaviorEventRef, noneBehaviorEventRef and complexBehaviorDefinition are not read. Input order of the output list is asserted only for iterations that complete in order; no test completes parallel iterations out of order. Classified 2026-12-07. |
+| ACT-19 | Activity I/O mappings and variable scope | 13.3 | Activity input and output mappings are atlas's Zeebe extension (zeebe:ioMapping, ADR-0068): inputs write the activity's local scope, outputs promote to the parent, a job's result without an output mapping merges into the parent, and the mapping survives a restart (engine tests). That is not the BPMN form: ioSpecification with its dataInputs, dataOutputs, inputSets and outputSets (clause 10.4) is not read anywhere in the compiler or the engine and is ignored without a diagnostic. zeebe:ioMapping is read on service, user, script, business-rule, receive and send tasks, call activities and embedded sub-processes; on a plain task, a manual task and an ad-hoc sub-process it is ignored without a diagnostic. Data associations are row DATA-04. Classified 2026-12-07. |
 | ACT-20 | Compensation handler selection/reverse completion order | 13.3 | `compensation`; broader spec matrix |
+| ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | An interrupting boundary event terminates its host and every activity inside it at any depth, with their jobs (CON2 oracle with a nested sub-process; engine tests, also after a restart); two interrupting boundaries that fire together interrupt once. A terminate end ends only its own scope. Partial because the failure half of the lifecycle of clause 13.3.2 is not followed: an activity that fails (a job failed without retries, an expression error, an error nobody catches) raises an incident and stays where it is, instead of passing through Failing to Failed and ending its scope abnormally (the incident model of ADR-0089; DEV-03 records it for EVT-35). Compensation states are row ACT-20. Classified 2026-12-07. |
 | EVT-03 | Timer Start: date, duration, cycle | 13.5 | `timer-start` tests limited variant |
 | EVT-05 | Process-root Conditional Start | 13.2 | Runs where the condition reads environment values: named values the installation holds, set by an external system, an operator or an agent over the API, MCP or the Console, and read as `environment.NAME` (ADR-0582). Every change of a value evaluates the conditional starts of the newest version of every process in the batch of the change; one whose condition has become true starts an instance there, and a latch per process and start event makes it start again only after the condition was false in between (Table 10.84). A deploy arms the latch without starting; a deactivated definition sets it without starting. The instance is seeded with `environment`, holding the members the condition read. The standard leaves open what data a start condition reads; atlas reads environment values only. Refused at deploy: a condition that reads anything else (rule `start.conditional`). Not measured against a reference engine: Camunda 7 evaluates start conditions only when called, without a latch, and bpmn-engine has no process-level conditional start. |
 | EVT-09 | Intermediate Timer Catch | 13.5 | `timer-catch` covers a subset; `compiler/scope_compile.go` rejects intermediate-catch `timeCycle` |
@@ -112,16 +116,12 @@ Code exists; no test in this repository shows the variant running. Not a pass.
 | COLL-02 | Black-box participants | 9.3 | `ROADMAP.md` |
 | COLL-04 | Lane/childLaneSet and flowNodeRef | 9.3 | ADR-0121 Layer A |
 
-## Unknown (17)
+## Unknown (13)
 
 Not yet classified by source audit. Unknown is never counted as supported.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
-| ACT-18 | MI completionCondition and ordered outputCollection | 13.3 | map existing engine tests |
-| ACT-19 | Activity I/O mappings and variable scope | 13.3 | ADR-0068; not centrally registered |
-| ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | OMG §13.3; recovery checkpoints |
-| ACT-22 | Receive Task with instantiate=true | 13.2 | OMG §13.2 permits instance creation; ordinary `receive-task` does not verify this |
 | DATA-04 | DataInput/DataOutput and Associations | 10.4 | ADR-0058/0059 |
 | DATA-05 | Assignment/transformation and item definition | 10.4 | verify spec-supported dialect |
 | DATA-08 | Property, variables and scope propagation | 10.4 | BPMN vs Zeebe semantics |

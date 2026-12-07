@@ -10,8 +10,8 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 
 ## Provisional inventory
 
-- Candidate requirements: **105**; implementation provisionally **56** implemented, **27** partial, **5** unsupported, **17** unknown.
-- Evidence levels: **47** scenario samples, **27** package tests, **31** unverified.
+- Candidate requirements: **105**; implementation provisionally **56** implemented, **30** partial, **6** unsupported, **13** unknown.
+- Evidence levels: **49** scenario samples, **28** package tests, **28** unverified.
 - Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row's classification, limitations and evidence as stated; it is not a pass and does not approve the denominator.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
@@ -66,11 +66,11 @@ of any row: rows stay `provisional` until a listed reviewer reads them against t
 | ACT-15 | Standard loop: before/after/max/zero repeats | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-16 | Parallel Multi-Instance; cardinality/empty input | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-17 | Sequential Multi-Instance; cancellation/outputs | 13.3 | process-execution | required | partial | sample-tested | provisional |
-| ACT-18 | MI completionCondition and ordered outputCollection | 13.3 | process-execution | required | unknown | unverified | provisional |
-| ACT-19 | Activity I/O mappings and variable scope | 13.3 | process-execution | required | unknown | unverified | provisional |
+| ACT-18 | MI completionCondition and ordered outputCollection | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-19 | Activity I/O mappings and variable scope | 13.3 | process-execution | required | partial | package-tested | provisional |
 | ACT-20 | Compensation handler selection/reverse completion order | 13.3 | process-execution | required | partial | sample-tested | provisional |
-| ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | process-execution | required | unknown | unverified | provisional |
-| ACT-22 | Receive Task with instantiate=true | 13.2 | process-execution | required | unknown | unverified | provisional |
+| ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | process-execution | required | partial | sample-tested | provisional |
+| ACT-22 | Receive Task with instantiate=true | 13.2 | process-execution | required | unsupported | unverified | provisional |
 | EVT-01 | None Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-02 | Message Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-03 | Timer Start: date, duration, cycle | 13.5 | process-execution | required | partial | sample-tested | provisional |
@@ -149,6 +149,7 @@ None yet.
 
 ## Known unsupported candidates
 
+- **ACT-22** Receive Task with instantiate=true — The attribute instantiate of a receive task, with which the task creates the process instance when its message arrives, is not read: xmlReceiveTask in compiler/parse.go has no field for it, and nothing in the compiler or the engine names it. A model that sets it deploys without a diagnostic, and the receive task behaves as an ordinary one that waits once an instance has reached it; a matching message does not create an instance. Supported instead: a message start event. Classified 2026-12-07 from the code; no test pins either behaviour.
 - **EVT-07** Multiple Start / Parallel Multiple Start — Several event definitions on one start event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
 - **EVT-13** Intermediate Multiple/Parallel Multiple Catch — Several event definitions on one intermediate catch event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
 - **EVT-20** Intermediate Multiple Throw — Several event definitions on one intermediate throw event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
