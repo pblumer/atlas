@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// Environment values on Admin → Engine (ADR-0582).
+// Environment values on Operations → Environment values (ADR-0582).
 // The Console speaks German by default. What matters on screen: the values and what each conditional start last decided are
 // readable, an operator can set and remove a value and learns what it started, and a
 // user without the operator role is told why there is no form.
@@ -55,7 +55,7 @@ function installMock(page, { roles = ["operator"], onPut, onDelete } = {}) {
 
 test("lists the values and what each conditional start last decided", async ({ page }) => {
   installMock(page);
-  await page.goto("/index.html#/console/engine");
+  await page.goto("/index.html#/operations/environment");
 
   const card = page.locator("#environment-values-card");
   await expect(card).toBeVisible();
@@ -73,7 +73,7 @@ test("lists the values and what each conditional start last decided", async ({ p
 test("an operator sets a value typed as JSON and learns what it started", async ({ page }) => {
   const puts = [];
   installMock(page, { onPut: (name, body) => puts.push({ name, body }) });
-  await page.goto("/index.html#/console/engine");
+  await page.goto("/index.html#/operations/environment");
 
   await page.locator("#ev-name").fill("temperature");
   await page.locator("#ev-value").fill("31.5");
@@ -95,7 +95,7 @@ test("an operator sets a value typed as JSON and learns what it started", async 
 test("an operator removes a value", async ({ page }) => {
   const deletes = [];
   installMock(page, { onDelete: (name) => deletes.push(name) });
-  await page.goto("/index.html#/console/engine");
+  await page.goto("/index.html#/operations/environment");
 
   await page.locator('#ev-table tr[data-env="stock"] .ev-del').click();
   await expect.poll(() => deletes).toEqual(["stock"]);
@@ -105,11 +105,38 @@ test("an operator removes a value", async ({ page }) => {
 // without the role sees the values and the reason, not a form that comes back 403.
 test("a user without the operator role sees no form", async ({ page }) => {
   installMock(page, { roles: ["user"] });
-  await page.goto("/index.html#/console/engine");
+  await page.goto("/index.html#/operations/environment");
 
   const card = page.locator("#environment-values-card");
   await expect(card.locator("#ev-table")).toContainText("environment.stock");
   await expect(card.locator("#ev-form")).toHaveCount(0);
   await expect(card.locator(".ev-del")).toHaveCount(0);
   await expect(card).toContainText("nur ein Operator");
+});
+
+// The page is the operator's, as the routes behind it are: an operator who is not an
+// administrator reaches it from Operations → Diagnostics, and Admin → Engine no longer
+// carries it.
+test("an operator reaches the page from Operations", async ({ page }) => {
+  installMock(page, { roles: ["operator"] });
+  await page.goto("/index.html#/operations");
+
+  await page.locator("#topnav .topnav-group-btn", { hasText: "Diagnostics" }).click();
+  await page.locator('#topnav .topnav-group .dropdown-menu a[href="#/operations/environment"]').click();
+  await expect(page).toHaveURL(/#\/operations\/environment$/);
+  await expect(page.locator("#environment-values-card #ev-form")).toBeVisible();
+});
+
+test("a user without the operator role is not offered the page", async ({ page }) => {
+  installMock(page, { roles: ["user"] });
+  await page.goto("/index.html#/operations");
+  // The same address the operator finds the entry on in the test above.
+  await expect(page.locator('a[href="#/operations/environment"]')).toHaveCount(0);
+});
+
+test("Admin → Engine no longer carries the environment values", async ({ page }) => {
+  installMock(page, { roles: ["admin"] });
+  await page.goto("/index.html#/console/engine");
+  await expect(page.locator("#server-constants-card")).toBeVisible();
+  await expect(page.locator("#environment-values-card")).toHaveCount(0);
 });

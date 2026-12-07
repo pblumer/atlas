@@ -56,11 +56,12 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   the decision editor" leaves through the panel's door, with the way back.
 - **`environment-values.spec.mjs`**
   ([ADR-0582](../docs/adr/0582-environment-values-conditional-start.md)):
-  Admin → Engine lists the environment values with who set them and every conditional start
+  Operations → Diagnostics → Environment values lists the environment values with who set them and every conditional start
   with its condition, whether it is met or not evaluated yet, and a link to the last instance
   it started; an operator sets a value typed as JSON (a plain word goes as text) and is told
   how many instances it started, and removes one; a user without the operator role sees the
-  values and the reason, not a form.
+  values and the reason, not a form. An operator who is not an administrator reaches the page
+  from Operations → Diagnostics, a user is not offered it, and Admin → Engine no longer carries it.
 - **`mi-history.spec.mjs`** ([OHS1](../docs/planning/operations-history-at-scale-program.md)):
   Operations instance replay groups the iterations of one multi-instance body by
   default, expands them on demand and still selects an exact iteration. The grouping
