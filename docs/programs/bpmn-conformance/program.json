@@ -19,7 +19,8 @@
         1615
       ],
       "prs": [
-        1618
+        1618,
+        1808
       ],
       "note": "Normative source audit, 13x8 event legality (63 legal), and all 43 revised WCP titles inventoried. Reviewer sign-off on complete SHALL-level denominator and exact §13.1 exclusions remains open; PR #1616 has been superseded by combined PR #1618. Do not mark complete on an inventory count alone. Accepted by the owner on 2026-12-07 (signOff in conformance/registry/registry.json), on the provisional inventory as it stood and without reading each row against the text; rows stay provisional.",
       "evidence": [
@@ -40,7 +41,8 @@
         1617
       ],
       "prs": [
-        1618
+        1618,
+        1808
       ],
       "note": "Owner-requested combined CON0/CON1 implementation against explicitly frozen provisional CON0 candidate IDs: JSON registry, 105 requirements, 104 event cells, 43 WCPs; Python validator, 15 regression tests, generated evidence report, CI gate, legacy report correction. Dependency exception is implementation-only, not acceptance. PR #1618 merged on 2026-11-08 with green CI. Row review added 2026-12-04: a requirement row can be `reviewed` by a reviewer listed in the register, recorded with name, date, the text read against and a fingerprint of the row; a row that changes afterwards fails the check until reviewed again or set back to provisional. A review is not a pass and does not approve the denominator. No row is reviewed yet. Open: normative per-SHALL review and CON0 sign-off. Accepted by the owner on 2026-12-07 (signOff in conformance/registry/registry.json), on the provisional inventory as it stood and without reading each row against the text; rows stay provisional.",
       "evidence": [
