@@ -1,0 +1,159 @@
+{
+  "id": "ake",
+  "name": "atlas Knowledge Engine",
+  "summary": "Open, distributed semantic knowledge for humans and AI agents, alongside deterministic process and decision execution. Architecture and evidence first; no production implementation authorized.",
+  "status": "active",
+  "owner": "unassigned",
+  "last_reviewed": "2026-12-07",
+  "plan": "../../planning/knowledge-engine-program.md",
+  "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
+  "next_action": "Owner: accept programme accountability and review AKE0 baseline, scope and proposed ownership ADR; approve the next slice before implementation or parallel work.",
+  "slices": [
+    {
+      "id": "AKE0",
+      "title": "Discovery and architecture baseline",
+      "status": "active",
+      "owner": "unassigned",
+      "depends_on": [],
+      "issues": [
+        1815
+      ],
+      "prs": [
+        1816
+      ],
+      "note": "Inventory code, tests, ADR statuses and ownership; owner accepts evidence and unresolved questions before further slices.",
+      "evidence": [
+        "../../architecture/knowledge-engine/current-state.md",
+        "../../adr/draft-knowledge-engine-boundaries.md"
+      ]
+    },
+    {
+      "id": "AKE1",
+      "title": "Vision and logical architecture",
+      "status": "planned",
+      "owner": "unassigned",
+      "depends_on": [
+        "AKE0"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model."
+    },
+    {
+      "id": "AKE2",
+      "title": "Physical Graph Storage Engine",
+      "status": "planned",
+      "owner": "unassigned",
+      "depends_on": [
+        "AKE1"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Compare mutable adjacency, CSR/CSC segments and alternatives with reproducible experiments; approve format only after measurements."
+    },
+    {
+      "id": "AKE3",
+      "title": "Distributed architecture",
+      "status": "planned",
+      "owner": "unassigned",
+      "depends_on": [
+        "AKE1",
+        "AKE2"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Approve partition ownership, routing, edge consistency, replication and recovery; revisit storage assumptions jointly with AKE2."
+    },
+    {
+      "id": "AKE4",
+      "title": "Ontology and semantic model",
+      "status": "planned",
+      "owner": "unassigned",
+      "depends_on": [
+        "AKE1"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Approve identity, typed assertions, ontology versions, temporal semantics and provenance; assess RDF/OWL/SHACL compatibility."
+    },
+    {
+      "id": "AKE5",
+      "title": "Graph Query Engine",
+      "status": "planned",
+      "owner": "unassigned",
+      "depends_on": [
+        "AKE2",
+        "AKE3",
+        "AKE4"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Approve bounded structured query model, distributed traversal and search; decide textual language only with use cases."
+    },
+    {
+      "id": "AKE6",
+      "title": "Security and governance",
+      "status": "planned",
+      "owner": "unassigned",
+      "depends_on": [
+        "AKE1",
+        "AKE3",
+        "AKE4"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Approve threat model, authorization during traversal, tenant isolation, retention and agent trust; security is a cross-cutting requirement from AKE0."
+    },
+    {
+      "id": "AKE7",
+      "title": "atlas integration",
+      "status": "planned",
+      "owner": "unassigned",
+      "depends_on": [
+        "AKE5",
+        "AKE6"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Reconcile Panorama, run graph, BPMN, DMN, CDA and IAE boundaries; demonstrate read-only compatible projections."
+    },
+    {
+      "id": "AKE8",
+      "title": "AI agents and knowledge sources",
+      "status": "planned",
+      "owner": "unassigned",
+      "depends_on": [
+        "AKE6",
+        "AKE7"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Design authorized MCP, ingestion, source freshness, human verification and governed process invocation."
+    },
+    {
+      "id": "AKE9",
+      "title": "Enterprise validation",
+      "status": "planned",
+      "owner": "unassigned",
+      "depends_on": [
+        "AKE7",
+        "AKE8"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Define and review scale, recovery, failure, security and end-to-end acceptance evidence; no unmeasured claims."
+    },
+    {
+      "id": "AKE10",
+      "title": "Implementation roadmap",
+      "status": "planned",
+      "owner": "unassigned",
+      "depends_on": [
+        "AKE9"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Owner approves dependency-ordered vertical delivery slices and implementation prompts; no automatic production authorization."
+    }
+  ]
+}

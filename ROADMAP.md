@@ -3002,6 +3002,12 @@ actions with closed effects, each a command whose outcome is a fact published be
 
 ---
 
+## Milestone AKE — Knowledge Engine
+
+🔲 Proposed product-level knowledge pillar: generic semantic knowledge, distributed graph storage and governed AI discovery. Architecture first; no production implementation authorized. See [programme AKE](docs/planning/knowledge-engine-program.md) and [delivery register](docs/programs/ake/program.json). AKE0 baseline and owner review precede storage, distribution, semantics, security, integration and implementation planning.
+
+---
+
 ## Explicit non-goals (for now)
 
 - **A *bespoke* graphical BPMN modeler.** Atlas ships a viewer/editor by embedding
