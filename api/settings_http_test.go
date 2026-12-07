@@ -84,6 +84,85 @@ func TestThemeEndpointRoundTrip(t *testing.T) {
 	}
 }
 
+// TestThemeLookRoundTrip drives the ready-made look over HTTP
+// (ADR-draft-ready-made-looks): it is stored beside the accent, each of the two is
+// changed without dropping the other, an unknown look is refused, an empty string
+// clears one field and DELETE clears both.
+func TestThemeLookRoundTrip(t *testing.T) {
+	ts := newTestServer(t)
+
+	read := func() (accent, look string) {
+		code, body := doReq(t, ts, http.MethodGet, "/api/v1/settings/theme", "", "")
+		if code != http.StatusOK {
+			t.Fatalf("GET theme: status=%d body=%s", code, body)
+		}
+		var r struct {
+			Accent string  `json:"accent"`
+			Look   *string `json:"look"`
+		}
+		if err := json.Unmarshal(body, &r); err != nil {
+			t.Fatalf("GET theme: decode %s: %v", body, err)
+		}
+		if r.Look == nil {
+			t.Fatalf("GET theme does not name look: %s", body)
+		}
+		return r.Accent, *r.Look
+	}
+	put := func(body string, want int) {
+		t.Helper()
+		if code, resp := doReq(t, ts, http.MethodPut, "/api/v1/settings/theme", body, "application/json"); code != want {
+			t.Fatalf("PUT %s: status=%d body=%s; want %d", body, code, resp, want)
+		}
+	}
+	expect := func(step, wantAccent, wantLook string) {
+		t.Helper()
+		if a, l := read(); a != wantAccent || l != wantLook {
+			t.Fatalf("%s: accent=%q look=%q; want %q and %q", step, a, l, wantAccent, wantLook)
+		}
+	}
+
+	// The looks the server offers, as looks.go lists them; TestLooksAreOneList holds
+	// that list against the stylesheet and the settings card.
+	looks := []string{"ocean", "forest", "sunset", "berry", "swiss", "capacity"}
+
+	expect("default", "", "")
+
+	// A look alone, with no brand colour.
+	put(`{"look":"ocean"}`, http.StatusOK)
+	expect("look set", "", "ocean")
+
+	// A client that only knows the accent does not drop the look …
+	put(`{"accent":"#7c3aed"}`, http.StatusOK)
+	expect("accent set under a look", "#7c3aed", "ocean")
+	// … and changing the look keeps the accent.
+	put(`{"look":"swiss"}`, http.StatusOK)
+	expect("look changed", "#7c3aed", "swiss")
+
+	// Every look the server offers is accepted.
+	for _, id := range looks {
+		put(`{"look":"`+id+`"}`, http.StatusOK)
+	}
+
+	// What is not a look is refused and changes nothing: an unknown name, a name in
+	// another case, a path, and a body that names neither field.
+	for _, body := range []string{`{"look":"neon"}`, `{"look":"Swiss"}`, `{"look":"../app"}`, `{}`, `{"look":"ocean","accent":"nope"}`} {
+		put(body, http.StatusBadRequest)
+	}
+	expect("after refusals", "#7c3aed", looks[len(looks)-1])
+
+	// An empty string clears that field alone.
+	put(`{"accent":""}`, http.StatusOK)
+	expect("accent cleared", "", looks[len(looks)-1])
+	put(`{"accent":"#123456","look":""}`, http.StatusOK)
+	expect("look cleared, accent set", "#123456", "")
+
+	put(`{"look":"forest"}`, http.StatusOK)
+	if code, body := doReq(t, ts, http.MethodDelete, "/api/v1/settings/theme", "", ""); code != http.StatusNoContent {
+		t.Fatalf("DELETE theme: status=%d body=%s", code, body)
+	}
+	expect("after DELETE", "", "")
+}
+
 // TestLogoEndpointRoundTrip drives the org-wide brand logo over HTTP end to end:
 // none by default (404), a PNG upload is stored and served back verbatim with the
 // hardening headers, switching to an SVG replaces it, and DELETE restores the

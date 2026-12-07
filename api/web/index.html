@@ -6,16 +6,23 @@
 <title>atlas</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect width='256' height='256' rx='52' fill='%23000'/%3E%3Cpath fill='%23fff' d='M142.1 201.7A68 68 0 0 1 24 174.5L57.5 152.3A33 33 0 0 0 115.3 179.2Z'/%3E%3Cpath fill='%23fff' d='M22.2 162.7A68 68 0 0 1 106.5 92L119.7 117.1L98 126A33 33 0 0 0 59 146.7Z'/%3E%3Cpath fill='%23fff' d='M126 92H160V226H126Z'/%3E%3Cpath fill='%23fff' d='M189.5 38H210.5V62.5H235V83.5H210.5V108H189.5V83.5H165V62.5H189.5Z'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="app.css" />
-<!-- Apply the saved company-colour theme before first paint, so the UI never
-     flashes the default accent. Logic-free on purpose: it applies the already
-     derived variable map that theme.js stored; see theme.js for the derivation. -->
+<!-- The ready-made looks: token blocks only, selected by data-look below
+     (looks.css, ADR-draft-ready-made-looks). After app.css by convention; the blocks
+     win on specificity, not on order. -->
+<link rel="stylesheet" href="looks.css" />
+<!-- Apply the saved organisation theme before first paint, so the UI never flashes
+     the default accent or the stock palette. Logic-free on purpose: it applies the
+     already derived variable map that theme.js stored, and names the look for the
+     stylesheet; see theme.js for the derivation. The look's name is checked for its
+     shape only — a name looks.css has no block for selects nothing. -->
 <script>
   try {
     var t = JSON.parse(localStorage.getItem("atlas.theme"));
+    var r = document.documentElement;
     if (t && t.vars) {
-      var r = document.documentElement;
       for (var k in t.vars) if (k.indexOf("--accent") === 0) r.style.setProperty(k, t.vars[k]);
     }
+    if (t && typeof t.look === "string" && /^[a-z][a-z0-9-]*$/.test(t.look)) r.setAttribute("data-look", t.look);
   } catch (e) { /* no/!invalid theme — fall back to the CSS default */ }
 </script>
 <!-- Apply the appearance (light, dark, system, cockpit) before first paint,

@@ -2,8 +2,9 @@
 // into #view; heavy widgets (the BPMN modeler) are loaded on demand by editor.js.
 
 import {
-  PRESETS, normalizeHex, currentAccent, applyAccent, applyCurrent,
-  setServerAccent, resetServerAccent, syncFromServer,
+  PRESETS, LOOKS, normalizeHex, applyAccent, applyLook, applyCurrent,
+  effectiveAccent, hasCustomAccent, currentLook,
+  setServerAccent, clearServerAccent, setServerLook, resetServerAccent, syncFromServer,
 } from "./theme.js";
 import { watchSystemAppearance, currentAppearance, APPEARANCE_EVENT } from "./appearance.js";
 import {
@@ -3801,25 +3802,49 @@ function wireSSO(groups) {
   });
 }
 
-// appearanceCard renders the "Appearance" panel in Organization: a row of brand
-// presets plus a custom colour picker that re-tints the whole UI to a company
-// colour (theme.js). The choice is org-wide — persisted on the server and applied
-// for every user of the instance; setting it needs the admin role when auth is on.
+// accentSwatchOn reports whether a brand preset reads as the selected one: it is the
+// accent in force, and that accent is the organisation's own choice or the stock
+// one — under a look that brings its own accent, no preset is selected until one is
+// picked over it.
+function accentSwatchOn(color) {
+  return normalizeHex(color) === effectiveAccent() && (hasCustomAccent() || !currentLook());
+}
+
+// appearanceCard renders the "Appearance" panel in Organization: the ready-made
+// looks (a whole palette, light and dark, in one step), a row of brand presets plus
+// a custom colour picker that re-tints the whole UI to a company colour (theme.js).
+// The choices are org-wide — persisted on the server and applied for every user of
+// the instance; setting them needs the admin role when auth is on.
 function appearanceCard() {
-  const active = currentAccent();
+  const active = effectiveAccent();
   const swatch = (p) => {
-    const on = normalizeHex(p.color) === active;
+    const on = accentSwatchOn(p.color);
     return `<button type="button" class="theme-swatch${on ? " active" : ""}" data-color="${esc(p.color)}"
         title="${esc(p.name)}" aria-pressed="${on}">
         <span class="theme-dot" style="background:${esc(p.color)}"></span>${esc(p.name)}</button>`;
   };
+  const look = (l) => {
+    const on = l.id === currentLook();
+    const chips = l.swatch.map((c) => `<span style="background:${esc(c)}"></span>`).join("");
+    return `<button type="button" class="theme-swatch look-swatch${on ? " active" : ""}" data-look="${esc(l.id)}"
+        title="${esc(l.name)}" aria-pressed="${on}">
+        <span class="look-chips" aria-hidden="true">${chips}</span>${esc(l.name)}</button>`;
+  };
+  const stock = { id: "", name: "Atlas", swatch: ["#f3f4f6", "#ffffff", "#0b5cff"] };
   return `
     <div class="card" style="margin-top:18px">
       <div class="between"><h2>Appearance</h2>
-        <button type="button" class="btn ghost sm" id="theme-reset" title="Clear the custom brand colour and restore the default accent">Reset to default</button></div>
+        <button type="button" class="btn ghost sm" id="theme-reset" title="Clear the look and the custom brand colour and restore the built-in console">Reset to default</button></div>
+      <h3 style="margin:10px 0 0">Look</h3>
+      <p class="muted" style="margin:6px 0 12px">Choose a ready-made look: a palette for the whole
+      interface, in its light and its dark appearance. Each person still chooses light or dark for
+      themselves — applied for everyone on this instance.</p>
+      <div class="theme-swatches" id="theme-looks">${[stock, ...LOOKS].map(look).join("")}</div>
+      <div class="between"><h3 style="margin:6px 0 0">Brand colour</h3>
+        <button type="button" class="btn ghost sm" id="theme-accent-clear"${hasCustomAccent() ? "" : " hidden"} title="Drop the custom brand colour and use the accent of the chosen look">Use the look's colour</button></div>
       <p class="muted" style="margin:6px 0 14px">Tint the interface with your organisation's brand
       colour. The accent recolours buttons, links, the active navigation and highlights across every
-      view — applied for everyone on this instance.</p>
+      view, over the accent a look brings — applied for everyone on this instance.</p>
       <div class="theme-swatches" id="theme-presets">${PRESETS.map(swatch).join("")}</div>
       <div class="theme-custom">
         <label class="field inline" style="margin:0">
@@ -3867,15 +3892,23 @@ function wireAppearance() {
 
   // reflectActive re-syncs the controls to the accent now in effect: the picker,
   // the hex text, and which preset (if any) reads as selected.
+  const lookRow = document.getElementById("theme-looks");
+  const accentClear = document.getElementById("theme-accent-clear");
   const reflectActive = () => {
-    const active = currentAccent();
+    const active = effectiveAccent();
     picker.value = active;
     hex.value = active;
     presets.querySelectorAll(".theme-swatch").forEach((b) => {
-      const on = normalizeHex(b.dataset.color) === active;
+      const on = accentSwatchOn(b.dataset.color);
       b.classList.toggle("active", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    if (lookRow) lookRow.querySelectorAll(".look-swatch").forEach((b) => {
+      const on = b.dataset.look === currentLook();
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (accentClear) accentClear.hidden = !hasCustomAccent();
   };
 
   // preview re-tints the UI locally for immediate feedback (e.g. while dragging the
@@ -3909,15 +3942,44 @@ function wireAppearance() {
   // The hex box commits on Enter or blur, reverting the field if it doesn't parse.
   const commitHex = () => {
     if (normalizeHex(hex.value)) { preview(hex.value); commit(hex.value); }
-    else { hex.value = currentAccent(); }
+    else { hex.value = effectiveAccent(); }
   };
   hex.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commitHex(); } });
   hex.addEventListener("blur", commitHex);
+
+  // A look is previewed and persisted like a colour: the root attribute first, the
+  // server next, and whatever the cache holds again if the server refuses.
+  if (lookRow) lookRow.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".look-swatch");
+    if (!btn) return;
+    applyLook(btn.dataset.look);
+    try {
+      await setServerLook(btn.dataset.look);
+      reflectActive();
+      toast("Look updated for everyone", "ok");
+    } catch (err) {
+      applyCurrent();
+      reflectActive();
+      toast(err.message || "Couldn't save the look", "err");
+    }
+  });
+
+  if (accentClear) accentClear.addEventListener("click", async () => {
+    try {
+      await clearServerAccent();
+      applyCurrent();
+      reflectActive();
+      toast("Brand colour cleared for everyone", "ok");
+    } catch (err) {
+      toast(err.message || "Couldn't clear the brand colour", "err");
+    }
+  });
 
   reset.addEventListener("click", async () => {
     try {
       await resetServerAccent();
       applyAccent(null);
+      applyLook("");
       reflectActive();
       toast("Theme reset for everyone", "ok");
     } catch (e) {
