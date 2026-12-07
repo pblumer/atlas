@@ -198,7 +198,9 @@ def render(data: dict, manifest: dict, facts: dict) -> str:
         out.append("")
 
     listing("Unsupported", [r for r in reqs if r["implementation"] == "unsupported"],
-            "Refused at deploy with a diagnostic. A refusal is evidence of a truthful diagnostic, never of support.")
+            "Not executed by atlas. The limitations of each row say whether a model using it is refused at deploy "
+            "with a diagnostic or deploys without one and runs differently from what it states. A refusal is "
+            "evidence of a truthful diagnostic, never of support.")
     listing("Partially supported", [r for r in reqs if r["implementation"] == "partial"],
             "Some variants run; the limitations say which do not.")
     listing("Implemented but without runnable evidence",
