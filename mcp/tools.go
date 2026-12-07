@@ -1231,7 +1231,7 @@ func runtimeTools() []Tool {
 				"every conditional start event of the newest version of each process: its condition over " +
 				"environment.NAME, the values it reads, whether it is met, the instance it last started and " +
 				"why its evaluation last failed. A conditional start starts its process once each time its " +
-				"condition becomes true (ADR-draft-environment-values-conditional-start).",
+				"condition becomes true (ADR-0582).",
 			InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
 			Handler: func(c *Client, args map[string]any) (string, error) {
 				return asText(c.get("/api/v1/environment/values"))

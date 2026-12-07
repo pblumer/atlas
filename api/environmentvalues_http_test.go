@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// A process a falling stock level starts (ADR-draft-environment-values-conditional-start).
+// A process a falling stock level starts (ADR-0582).
 const restockBPMN = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL">
   <process id="restock" isExecutable="true">
     <startEvent id="LowStock">

@@ -617,7 +617,7 @@ func applyToState(tx *stateTx, h model.RecordHeader, v *inflightValue) error {
 
 	case model.VTEnvironmentValue:
 		// An environment value set or removed
-		// (ADR-draft-environment-values-conditional-start). The value, the actor and
+		// (ADR-0582). The value, the actor and
 		// the time are in the event, so replay rebuilds the identical set (I4, I6).
 		if v.env == nil {
 			return nil

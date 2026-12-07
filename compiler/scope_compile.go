@@ -150,7 +150,7 @@ func registerScope(
 		}
 		// A conditional start at the root of the process starts an instance when its
 		// condition over the environment values becomes true
-		// (ADR-draft-environment-values-conditional-start). An event subprocess's
+		// (ADR-0582). An event subprocess's
 		// conditional start is its trigger and is compiled with the subprocess below;
 		// it is never in root scope.
 		if s.Conditional != nil && b.CurrentScope() == -1 {

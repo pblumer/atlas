@@ -97,7 +97,7 @@ const (
 
 	// TypeConditionalStartEvent is a start event at the root of a process that starts an
 	// instance when its condition over the installation's environment values becomes true
-	// (ADR-draft-environment-values-conditional-start). The engine evaluates it when an
+	// (ADR-0582). The engine evaluates it when an
 	// environment value changes; at runtime it flows straight on like a signal start.
 	TypeConditionalStartEvent
 
@@ -1604,7 +1604,7 @@ type ConditionalDetail struct {
 
 // EnvironmentNamespace is the one variable a conditional start event's condition may
 // read: the environment values the installation holds, as an object keyed by name
-// (ADR-draft-environment-values-conditional-start).
+// (ADR-0582).
 const EnvironmentNamespace = "environment"
 
 // ConditionalStartDetail is a conditional start event's data: the condition, compiled at
@@ -1875,7 +1875,7 @@ type CompiledProcess struct {
 	startVars           []StartVariable          // declared start variables (atlas:startForm), nil if none
 	constants           []Constant               // process constants (atlas:constants), nil if none
 	constantSet         map[string]struct{}      // the same names as a set, for the per-write question
-	conditionalStarts   []ConditionalStartDetail // conditional start events at the root (ADR-draft-environment-values-conditional-start)
+	conditionalStarts   []ConditionalStartDetail // conditional start events at the root (ADR-0582)
 	defaultDeclarations []defaultDeclaration     // which gateway declared which flow its default; read by stage 5 only (ADR-0547)
 	eventGatewayKinds   []eventGatewayKind       // event-based gateways of a kind atlas does not run; read by stage 5 only
 	startGateways       []int32                  // event-based gateways that start the process; their targets are start events
@@ -2440,7 +2440,7 @@ func (p *CompiledProcess) HasConditionalStarts() bool { return len(p.conditional
 
 // ConditionalStartEvents returns the element index of each conditional start event at the
 // root of the process, in node order. The engine indexes them at deploy so a change of an
-// environment value evaluates them (ADR-draft-environment-values-conditional-start).
+// environment value evaluates them (ADR-0582).
 func (p *CompiledProcess) ConditionalStartEvents() []int32 {
 	var out []int32
 	for id := range p.nodes {

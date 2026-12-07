@@ -9,7 +9,7 @@ import (
 
 // Environment values are kept by name, read back through the transaction that wrote
 // them and through the store, and dropped on removal; removing a name not held is no
-// error (ADR-draft-environment-values-conditional-start).
+// error (ADR-0582).
 func TestEnvironmentValuesAreKeptByName(t *testing.T) {
 	s := openStore(t)
 	commit(t, s, func(tx *state.Tx) error {

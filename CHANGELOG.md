@@ -29,7 +29,7 @@ _Changed_ / _Removed_ for each version.
   each conditional start with whether its condition is met and the last instance it started;
   the Modeler edits the condition and completes the names under `environment.`; the handbook
   has a recipe. A value that is reported again unchanged writes nothing
-  (ADR-draft-environment-values-conditional-start).
+  (ADR-0582).
 - **The Console can be shown in ready-made looks.** An administrator chooses one of six
   looks — Ocean, Forest, Sunset, Berry, Swiss, Capacity — in Console → Organization →
   Appearance, for everyone on the instance. A look is a whole palette with a light and a

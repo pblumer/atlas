@@ -137,7 +137,7 @@ classes, and the class is visible from where the feature lives:
   The process-level conditional start is a third: its condition reads the environment
   values the installation holds, where the specification leaves the mechanism open, and a
   condition that reads anything else is refused with rule `start.conditional`
-  (ADR-draft-environment-values-conditional-start).
+  (ADR-0582).
 - **Compatibility extension** — an adopted vendor extension, in that vendor's namespace.
   The `zeebe:` namespace is the case Atlas carries.
 - **Atlas extension** — Atlas's own, in the `atlas:` namespace.

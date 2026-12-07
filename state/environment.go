@@ -10,7 +10,7 @@ import (
 )
 
 // Environment values and the latches of conditional start events
-// (ADR-draft-environment-values-conditional-start).
+// (ADR-0582).
 //
 // Both are installation-wide, not keyed under an instance, and both are small: a few
 // values that external systems report, one latch per conditional start event. The

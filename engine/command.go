@@ -124,7 +124,7 @@ type Command struct {
 	// RunUntilIdle returned, never on a replayed command.
 	Triggered *TriggerResult
 	// Environment is where a change of an environment value reports what it did
-	// (ADR-draft-environment-values-conditional-start): whether anything changed, and
+	// (ADR-0582): whether anything changed, and
 	// the instances conditional starts created. Same contract as Triggered.
 	Environment *EnvironmentResult
 	// Delivered is where a directed delivery's answer is written

@@ -7,7 +7,7 @@ import (
 
 // MemberReads names the members a condition reads under one root, and says when it
 // reads the root as a whole — what a conditional start's instance is seeded with
-// (ADR-draft-environment-values-conditional-start).
+// (ADR-0582).
 func TestMemberReads(t *testing.T) {
 	for _, tc := range []struct {
 		src     string

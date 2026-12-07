@@ -1401,7 +1401,7 @@ func (s *Server) deployModel(body []byte, dmnXMLs [][]byte, deployedAt int64, pr
 		// Bring the latches of its conditional start events in line with the
 		// environment as it is, without starting anything, and clear those of start
 		// events the prior version had and this one has not
-		// (ADR-draft-environment-values-conditional-start). Fresh deploys only, as
+		// (ADR-0582). Fresh deploys only, as
 		// for timers.
 		if version > 1 || cp.HasConditionalStarts() {
 			s.proc.ArmConditionalStarts(cp.Key)

@@ -2,7 +2,7 @@
 
 Conformance micro-fixture: a process-level conditional start event.
 
-The start event "low" carries the condition environment.stock &lt; 20 over the environment values the installation holds (ADR-draft-environment-values-conditional-start). The deploy arms its latch without starting anything; the change that makes the condition true starts one instance: conditionalStart "low" -&gt; service task "reorder" -&gt; End. A further change while the condition stays true starts nothing (BPMN 2.0.2 Table 10.84: the condition must become false and then true again). The suite's Start hook is EnvironmentStart("stock", ...); the runner insists on exactly one root instance, so a second start would fail the scenario.
+The start event "low" carries the condition environment.stock &lt; 20 over the environment values the installation holds (ADR-0582). The deploy arms its latch without starting anything; the change that makes the condition true starts one instance: conditionalStart "low" -&gt; service task "reorder" -&gt; End. A further change while the condition stays true starts nothing (BPMN 2.0.2 Table 10.84: the condition must become false and then true again). The suite's Start hook is EnvironmentStart("stock", ...); the runner insists on exactly one root instance, so a second start would fail the scenario.
 
 ![conditional-start-latched diagram](../diagrams/conditional-start.png)
 

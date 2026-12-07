@@ -103,7 +103,7 @@ func SignalStart(triggerProcessId string) Start {
 // event: the deploy arms the start's latch as a fresh deploy does, and then the
 // environment value name is set to each of values (JSON text) in turn; the change that
 // makes the condition true starts the instance
-// (ADR-draft-environment-values-conditional-start).
+// (ADR-0582).
 func EnvironmentStart(name string, values ...string) Start {
 	return Start{kind: startEnvironment, message: name, values: values}
 }

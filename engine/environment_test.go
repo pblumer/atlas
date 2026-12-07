@@ -13,7 +13,7 @@ import (
 )
 
 // The conditional start event and the environment values it reads
-// (ADR-draft-environment-values-conditional-start).
+// (ADR-0582).
 
 func reorderXML(id, condition string) string {
 	return `<?xml version="1.0" encoding="UTF-8"?>

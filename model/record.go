@@ -205,13 +205,13 @@ const (
 	VTAgentRun
 	// VTEnvironmentValue is one value the installation holds about its environment,
 	// set or removed by an external system or a person
-	// (ADR-draft-environment-values-conditional-start). Installation-wide state, not
+	// (ADR-0582). Installation-wide state, not
 	// keyed under an instance. Appended last so every prior value type keeps its
 	// numeric value on the log.
 	VTEnvironmentValue
 	// VTConditionalStart is the latch of one conditional start event: whether its
 	// condition is met, so it starts again only after it was false in between
-	// (ADR-draft-environment-values-conditional-start). Appended last so every prior
+	// (ADR-0582). Appended last so every prior
 	// value type keeps its numeric value on the log.
 	VTConditionalStart
 )
@@ -635,7 +635,7 @@ const (
 	// IntentEnvironmentValueSetting is a command-only intent: set an environment value
 	// (VTEnvironmentValue). Its handler writes IntentEnvironmentValueSet when the value
 	// differs from what the installation holds, then evaluates the conditional starts
-	// in the same batch (ADR-draft-environment-values-conditional-start).
+	// in the same batch (ADR-0582).
 	IntentEnvironmentValueSetting
 	// IntentEnvironmentValueSet is the fact that an environment value was set.
 	IntentEnvironmentValueSet

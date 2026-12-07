@@ -217,7 +217,7 @@ func TestParseConditionalInvalidFeel(t *testing.T) {
 
 // conditionalStartModel starts its process at a conditional start event whose condition
 // reads a process variable. Before an instance exists there are none; a start condition
-// may read only the environment values (ADR-draft-environment-values-conditional-start),
+// may read only the environment values (ADR-0582),
 // so stage 5 refuses it (RuleConditionalStart).
 const conditionalStartModel = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL">
   <process id="p" isExecutable="true">

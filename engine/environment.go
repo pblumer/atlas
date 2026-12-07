@@ -10,7 +10,7 @@ import (
 )
 
 // Environment values and conditional start events
-// (ADR-draft-environment-values-conditional-start).
+// (ADR-0582).
 //
 // The installation holds named values that external systems report: a stock level, a
 // temperature. A conditional start event at the root of a process reads them as

@@ -2294,7 +2294,7 @@ async function viewConsoleEngine() {
     </div>`;
   // The environment values a process-level conditional start reads as
   // environment.NAME, and the conditional starts with what they last decided
-  // (ADR-draft-environment-values-conditional-start).
+  // (ADR-0582).
   view.innerHTML += `
     <div class="card" id="environment-values-card" style="margin-top:14px">
       <h2>${esc(tr("envvalues.title"))}</h2>
@@ -4570,7 +4570,7 @@ function renderServerConstants(host) {
 // renderEnvironmentValues fills the Environment values section of Admin → Engine: the
 // values this installation holds about its environment, which a process-level
 // conditional start reads as environment.NAME, and every such start with what it last
-// decided (ADR-draft-environment-values-conditional-start). Setting a value can start
+// decided (ADR-0582). Setting a value can start
 // instances, so the server keeps it to operators, as it does publishing a message; the
 // page says so rather than offering a button that comes back 403.
 async function renderEnvironmentValues(host) {

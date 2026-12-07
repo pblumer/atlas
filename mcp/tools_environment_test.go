@@ -6,7 +6,7 @@ import (
 )
 
 // Environment values over MCP go through the HTTP routes
-// (ADR-draft-environment-values-conditional-start): a value is set, listed and removed,
+// (ADR-0582): a value is set, listed and removed,
 // and a value left out is the caller's error, not a removal.
 func TestEnvironmentValuesViaTools(t *testing.T) {
 	atlas := newAtlas(t)

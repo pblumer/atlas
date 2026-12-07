@@ -674,7 +674,7 @@ record, and it is the one this record's open question exists to trigger.
 > **Amended (2026-12-06).** A process-level conditional start now runs when its condition
 > reads only the environment values the installation holds (`environment.NAME`); the rule
 > `start.conditional` refuses it only when the condition reads anything else:
-> [ADR-draft-environment-values-conditional-start](draft-environment-values-conditional-start.md).
+> [ADR-0582](0582-environment-values-conditional-start.md).
 
 The `system` trigger was first drawn as a conditional start event — "Mailbox Storage >
 100GB" in front of the process. It compiled without a word: the start became a plain

@@ -6,7 +6,7 @@ import (
 )
 
 // TestEnvironmentValuesRoundTrip keeps the two values of
-// ADR-draft-environment-values-conditional-start decodable from what they encode,
+// ADR-0582 decodable from what they encode,
 // and refuses a buffer cut short instead of reading past it.
 func TestEnvironmentValuesRoundTrip(t *testing.T) {
 	for _, want := range []Value{

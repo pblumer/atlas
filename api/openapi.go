@@ -185,7 +185,7 @@ func (s *Server) apiRoutes() []apiRoute {
 		// The environment values the installation holds, read by a conditional start
 		// event as environment.NAME; a change evaluates the conditional starts and starts
 		// those whose condition has become true
-		// (ADR-draft-environment-values-conditional-start).
+		// (ADR-0582).
 		{"GET", "/api/v1/environment/values", s.handleGetEnvironmentValues, apiOp{
 			summary: "The environment values this installation holds — read by a conditional start event as environment.NAME — with who set each and when, and every conditional start event of the newest version of each process: its condition, the values it reads, whether it is met, the instance it last started and why its evaluation last failed",
 			tag:     "System", role: roleAny,

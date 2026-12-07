@@ -4,7 +4,7 @@ import "encoding/binary"
 
 // EnvironmentValue is one value the installation holds about its environment: a stock
 // level, a temperature, a state some external system reports
-// (ADR-draft-environment-values-conditional-start). A conditional start event reads the
+// (ADR-0582). A conditional start event reads the
 // values under the namespace environment; a change of one is what makes the engine
 // evaluate those conditions again.
 //
@@ -58,7 +58,7 @@ func (v *EnvironmentValue) decode(src []byte) error {
 }
 
 // ConditionalStartValue is the latch of one conditional start event: whether its
-// condition is met (ADR-draft-environment-values-conditional-start). The clause has
+// condition is met (ADR-0582). The clause has
 // the condition "become false and then true before the Event can be triggered again",
 // which is a fact about the past; this is where it is kept.
 //

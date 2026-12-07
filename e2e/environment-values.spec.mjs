@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// Environment values on Admin → Engine (ADR-draft-environment-values-conditional-start).
+// Environment values on Admin → Engine (ADR-0582).
 // The Console speaks German by default. What matters on screen: the values and what each conditional start last decided are
 // readable, an operator can set and remove a value and learns what it started, and a
 // user without the operator role is told why there is no form.

@@ -97,7 +97,7 @@ const (
 	cfAgentRunTotal columnFamily = 0x4D // agentRunTotal:<piKey>:<elKey> → rounds(4) in(8) out(8) limit(1)
 
 	// Environment values and the latches of conditional start events
-	// (ADR-draft-environment-values-conditional-start). See environment.go.
+	// (ADR-0582). See environment.go.
 	cfEnvironmentValue columnFamily = 0x4E // envValue:<name> → EnvironmentValue
 	cfConditionalStart columnFamily = 0x4F // condStart:<processId>0x00<elementId> → met(1) ConditionalStartValue
 )

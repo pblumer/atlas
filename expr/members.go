@@ -19,7 +19,7 @@ import (
 //
 // It is a deploy-time reading, used where a caller wants to know what a condition over
 // a namespace needs without evaluating it: the conditional start event's members of
-// environment (ADR-draft-environment-values-conditional-start).
+// environment (ADR-0582).
 func MemberReads(src, root string) (members []string, whole bool) {
 	reg := builtins.Default()
 	ast, err := feel.ParseWithNames(src, reg)

@@ -81,7 +81,7 @@ type inflightValue struct {
 	// strings wide and is allocated off the hot path.
 	agentRun *model.AgentRunValue
 	// env and condStart ride on the commands and events of environment values and the
-	// latches of conditional starts (ADR-draft-environment-values-conditional-start).
+	// latches of conditional starts (ADR-0582).
 	// Behind pointers like agentRun: they are written only on those rare paths, never
 	// on token movement, so they cost the hot path two words.
 	env       *model.EnvironmentValue

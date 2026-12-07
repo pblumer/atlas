@@ -751,7 +751,7 @@ type Builder struct {
 	startFormId         int32                        // interned start-form id (ADR-0028), -1 if the process has none
 	startVars           []StartVariable              // declared start variables (atlas:startForm), nil = none
 	constants           []Constant                   // process constants (atlas:constants), nil = none
-	conditionalStarts   []ConditionalStartDetail     // conditional start events at the root (ADR-draft-environment-values-conditional-start)
+	conditionalStarts   []ConditionalStartDetail     // conditional start events at the root (ADR-0582)
 	defaultDecls        []defaultDeclaration         // which gateway declared which flow its default (RuleGatewayDefaultNotOutgoing)
 	eventGatewayKinds   []eventGatewayKind           // event-based gateways of a kind atlas does not run (RuleEventGatewayKind)
 	startGateways       []int32                      // event-based gateways that start the process (ADR-0576)
@@ -1108,7 +1108,7 @@ func (b *Builder) SetStartVariables(vs []StartVariable) { b.startVars = vs }
 
 // AddConditionalStartEvent adds a start event at the root of the process that starts an
 // instance when its condition over the environment values becomes true
-// (ADR-draft-environment-values-conditional-start). What the condition reads is taken from
+// (ADR-0582). What the condition reads is taken from
 // its syntax tree here, once: the members of environment it reads by path, whether it reads
 // environment as a whole, and any other free name, which stage 5 refuses. Returns its
 // element id.

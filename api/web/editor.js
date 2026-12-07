@@ -1389,7 +1389,7 @@ function eventGatewayReason(bo) {
 // it stands. An event subprocess's conditional start is its trigger and runs while the
 // parent scope does (ADR-0137). At process level it starts an instance when its
 // condition over the environment values becomes true
-// (ADR-draft-environment-values-conditional-start); what else it reads the compiler
+// (ADR-0582); what else it reads the compiler
 // refuses at deploy (start.conditional), and that finding comes from the server. Inside
 // an embedded subprocess, which starts with a none start event, nothing would ever
 // evaluate it; the badge says so while the author is still drawing.
@@ -9739,7 +9739,7 @@ async function loadHeldConstants(api, projectId) {
   };
   try { HELD.server = names(await api("GET", "/api/v1/server/constants")); } catch { /* offline: offer none */ }
   // The environment values a process-level conditional start reads
-  // (ADR-draft-environment-values-conditional-start): not declared on the model, only
+  // (ADR-0582): not declared on the model, only
   // offered as completion.
   try {
     const env = await api("GET", "/api/v1/environment/values");

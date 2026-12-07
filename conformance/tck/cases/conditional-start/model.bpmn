@@ -4,7 +4,7 @@
 
   The start event "low" carries the condition environment.stock < 20 over the
   environment values the installation holds
-  (ADR-draft-environment-values-conditional-start). The deploy arms its latch
+  (ADR-0582). The deploy arms its latch
   without starting anything; the change that makes the condition true starts one
   instance: conditionalStart "low" -> service task "reorder" -> End. A further
   change while the condition stays true starts nothing (BPMN 2.0.2 Table 10.84:

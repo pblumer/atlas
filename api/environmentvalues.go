@@ -17,7 +17,7 @@ import (
 	"github.com/pblumer/atlas/state"
 )
 
-// Environment values (ADR-draft-environment-values-conditional-start).
+// Environment values (ADR-0582).
 //
 // Named values the installation holds about its environment, set by an external system
 // or a person and read by a conditional start event as environment.NAME. A change of one

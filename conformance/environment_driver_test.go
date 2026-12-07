@@ -8,7 +8,7 @@ import (
 // TestEnvironmentStepsCarryEveryKindOfValue: the driver sets an environment value of
 // every JSON kind, a value that starts nothing leaves the instance where it is, the
 // replay of the log agrees with the live run, and a value that is not JSON is the
-// step's error (ADR-draft-environment-values-conditional-start).
+// step's error (ADR-0582).
 func TestEnvironmentStepsCarryEveryKindOfValue(t *testing.T) {
 	model, err := modelsFS.ReadFile("models/conditional-start.bpmn")
 	if err != nil {

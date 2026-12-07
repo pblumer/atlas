@@ -9,7 +9,7 @@ import (
 
 // A conditional start event runs in two places: as the trigger of an event subprocess
 // (ADR-0137) and at the level of a process, where its condition reads environment
-// values (ADR-draft-environment-values-conditional-start). Inside an embedded
+// values (ADR-0582). Inside an embedded
 // subprocess, which starts with a none start event, nothing evaluates it. The Modeler
 // says so while the author is still drawing: unsupportedReason puts the ⚠ badge on the
 // element and a warning in the Problems bar. A process-level conditional start that

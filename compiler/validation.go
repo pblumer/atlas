@@ -202,7 +202,7 @@ const (
 	// RuleConditionalStart marks a conditional start event at the root of a process
 	// whose condition reads a name other than environment. Such a start runs on the
 	// environment values the installation holds
-	// (ADR-draft-environment-values-conditional-start); any other name would be
+	// (ADR-0582); any other name would be
 	// instance data, which the clause rules out (BPMN 2.0.2 Table 10.84) and which a
 	// start has none of, so the condition would read null there and never be met. A
 	// deploy refuses it; a definition already deployed with one is brought back on
