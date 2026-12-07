@@ -15,7 +15,7 @@ import (
 )
 
 // An agent Worker whose gateway hands out short-lived access tokens for a client id and
-// secret (ADR-draft-agent-worker-oauth-client-credentials). KOBY's AI Gateway behind
+// secret (ADR-0579). KOBY's AI Gateway behind
 // Keycloak is the installation that asked; these tests stand in for both with httptest.
 
 // tokenEndpoint is a Keycloak stand-in: it counts exchanges, records the last form and

@@ -8,7 +8,7 @@ import (
 )
 
 // An agent Worker configured with an OAuth2 client rather than a key
-// (ADR-draft-agent-worker-oauth-client-credentials) — KOBY's AI Gateway is the shape.
+// (ADR-0579) — KOBY's AI Gateway is the shape.
 
 func kobyEnv(extra map[string]string) func(string) string {
 	m := map[string]string{

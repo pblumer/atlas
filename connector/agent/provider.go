@@ -53,7 +53,7 @@ func applyAuth(h http.Header, scheme, key string) error {
 }
 
 // presentCredential is applyAuth for an adapter that may hold a token source instead of
-// a key (ADR-draft-agent-worker-oauth-client-credentials). A gateway that hands out
+// a key (ADR-0579). A gateway that hands out
 // short-lived access tokens for a client id and secret — KOBY's AI Gateway behind
 // Keycloak is the case that asked for it — cannot be served by a key read once at
 // startup: the key would expire minutes later and every round after that would end in

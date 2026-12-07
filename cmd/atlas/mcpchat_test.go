@@ -15,7 +15,7 @@ import (
 
 // `atlas mcp-chat` end to end: a Keycloak stand-in issues the token, a gateway stand-in
 // plays the model, and the real MCP server of this repository — in front of an API
-// stand-in — serves the tools (ADR-draft-mcp-chat-host).
+// stand-in — serves the tools (ADR-0580).
 
 type chatHarness struct {
 	env      map[string]string

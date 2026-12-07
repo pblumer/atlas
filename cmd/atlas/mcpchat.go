@@ -22,7 +22,7 @@ import (
 
 // runMCPChat is `atlas mcp-chat`: a question-and-answer session in which a language
 // model behind an OpenAI-compatible gateway operates an Atlas server through its MCP
-// tools (ADR-draft-mcp-chat-host).
+// tools (ADR-0580).
 //
 // The model is configured exactly as an agent Worker's is — ATLAS_AGENT_<NAME>_* — so
 // a gateway set up for processes is usable here without a second configuration, and an

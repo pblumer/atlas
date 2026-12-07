@@ -1,4 +1,4 @@
-# ADR-DRAFT: `atlas mcp-chat` — a minimal MCP host for OpenAI-compatible gateways
+# ADR-0580: `atlas mcp-chat` — a minimal MCP host for OpenAI-compatible gateways
 
 - **Status:** Accepted
 - **Implementation:** Landed
@@ -16,7 +16,7 @@ AI Gateway, vLLM and llama.cpp serve a model and nothing else.
 
 Off-the-shelf hosts exist, but those that accept an OpenAI-compatible endpoint generally
 take a static key. A gateway whose tokens come from an OAuth2 client-credentials grant
-and expire in five minutes (ADR-draft-agent-worker-oauth-client-credentials) is outside
+and expire in five minutes (ADR-0579) is outside
 what they support.
 
 ## Decision drivers
@@ -73,4 +73,4 @@ activities, not an interactive session; every question would become an instance.
 ## Links
 
 - relates to ADR-0016 (MCP server), ADR-0568 (MCP client `connector/mcptool`)
-- relates to ADR-draft-agent-worker-oauth-client-credentials
+- relates to ADR-0579

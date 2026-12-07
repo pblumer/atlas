@@ -20,14 +20,14 @@ _Changed_ / _Removed_ for each version.
   variables, so KOBY's AI Gateway and any other Chat-Completions endpoint work, including
   with an OAuth2 client. Only read tools are offered unless `--tools` names more, and a call
   that may write is confirmed on the terminal unless `--yes` is given
-  (ADR-draft-mcp-chat-host, `docs/integrations/koby-ai-gateway.md`).
+  (ADR-0580, `docs/integrations/koby-ai-gateway.md`).
 - **An agent Worker can authenticate with an OAuth2 client instead of an API key.** A
   gateway that issues short-lived access tokens for a client id and secret, such as KOBY's
   AI Gateway behind Keycloak, is configured with `ATLAS_AGENT_<NAME>_TOKEN_URL`,
   `_CLIENT_ID`, `_CLIENT_SECRET` and optional `_SCOPE`, or in the Console with a vault
   secret holding `{"tokenUrl","clientId","clientSecret"}`. Tokens are fetched when needed
   and renewed before they expire, for agent containers, ai tasks and form generation alike
-  (ADR-draft-agent-worker-oauth-client-credentials).
+  (ADR-0579).
 - **A sequential ad-hoc subprocess runs its activities one after the other.** An ad-hoc
   subprocess with BPMN `ordering="Sequential"` (clause 13.3.5, Table 10.22) now deploys and
   runs: its entry activities, the ones no sequence flow leads to, start one at a time in the

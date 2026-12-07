@@ -48,7 +48,7 @@ type ChatCompletionsModel struct {
 	Auth           string // "" uses AuthBearer
 	// Tokens, when set, supplies a fresh bearer token for every call in place of
 	// APIKey: an OAuth2 client-credentials grant against a gateway whose tokens
-	// expire (ADR-draft-agent-worker-oauth-client-credentials). It is shared by the
+	// expire (ADR-0579). It is shared by the
 	// copies ForModel makes, so one cache serves every model the gateway offers.
 	Tokens  oauth2.TokenSource
 	Timeout time.Duration // 0 uses 2 minutes

@@ -1,4 +1,4 @@
-# ADR-DRAFT: An agent Worker may hold an OAuth2 client instead of an API key
+# ADR-0579: An agent Worker may hold an OAuth2 client instead of an API key
 
 - **Status:** Accepted
 - **Implementation:** Landed
@@ -89,4 +89,4 @@ nothing an operator has to remember.
 
 - extends ADR-0254, ADR-0255 (agent Worker configuration)
 - reuses the token cache of ADR-0093 / ADR-0141 (`connector/oauth2`)
-- relates to ADR-draft-mcp-chat-host, which reads the same configuration
+- relates to ADR-0580, which reads the same configuration

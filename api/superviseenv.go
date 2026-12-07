@@ -2107,7 +2107,7 @@ func (s *Server) agentWorkerEnv() []string {
 			}
 			endpoint := strings.TrimSpace(c.Endpoint)
 			// The vault secret is a key, or a JSON bundle naming an OAuth2 client
-			// (ADR-draft-agent-worker-oauth-client-credentials). A bundle that does not
+			// (ADR-0579). A bundle that does not
 			// parse is left out, as an empty key is: handing it over as a key would
 			// send the client secret to the model endpoint as a bearer token.
 			apiKey, client, perr := agent.ParseCredential(s.resolveConnectorSecret(c.CredentialsRef))

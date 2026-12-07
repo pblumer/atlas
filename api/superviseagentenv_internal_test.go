@@ -243,7 +243,7 @@ func TestAHostConfiguredAgentModelSurvivesAStoreRender(t *testing.T) {
 }
 
 // A vault secret holding an OAuth2 client rather than a key
-// (ADR-draft-agent-worker-oauth-client-credentials) is handed over as the client's four
+// (ADR-0579) is handed over as the client's four
 // variables and no API key — the shape of KOBY's AI Gateway behind Keycloak.
 func TestASupervisedAgentWorkerIsHandedAnOAuthClient(t *testing.T) {
 	srv, _ := newValidateServer(t)

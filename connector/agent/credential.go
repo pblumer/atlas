@@ -11,7 +11,7 @@ import (
 	"github.com/pblumer/atlas/connector/oauth2"
 )
 
-// An agent Worker's credential is one of two things (ADR-draft-agent-worker-oauth-client-credentials):
+// An agent Worker's credential is one of two things (ADR-0579):
 //
 //   - an API key, sent as it is on every call — what Anthropic, OpenAI, OpenRouter and
 //     most gateways hand out; or

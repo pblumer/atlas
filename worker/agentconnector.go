@@ -45,7 +45,7 @@ const (
 //
 // A gateway that issues short-lived access tokens for a client id and secret — an
 // OAuth2 client-credentials grant, as KOBY's AI Gateway behind Keycloak does — takes
-// the client in place of a key (ADR-draft-agent-worker-oauth-client-credentials):
+// the client in place of a key (ADR-0579):
 //
 //	ATLAS_AGENT_KOBY_PROTOCOL=chat-completions
 //	ATLAS_AGENT_KOBY_ENDPOINT=https://models.koby.admin.ch/ai-model/deepseek-v4-1-flash-1017/v1/chat/completions

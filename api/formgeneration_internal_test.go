@@ -96,7 +96,7 @@ func TestDialAgentWorkerBuildsTheAdapterTheRecordNames(t *testing.T) {
 }
 
 // TestDialAgentWorkerTakesAnOAuthClient: a vault secret naming an OAuth2 client
-// (ADR-draft-agent-worker-oauth-client-credentials) dials an adapter holding a token
+// (ADR-0579) dials an adapter holding a token
 // source and no key; one that only looks like a client is refused, never sent as a key.
 func TestDialAgentWorkerTakesAnOAuthClient(t *testing.T) {
 	srv, _ := newValidateServer(t)

@@ -100,7 +100,7 @@ func (s *Server) dialAgentWorker(_ *http.Request, name string) (agent.Model, err
 		return nil, fmt.Errorf("no enabled AI Worker named %q", name)
 	}
 	// A key, or an OAuth2 client exchanged for tokens on demand
-	// (ADR-draft-agent-worker-oauth-client-credentials).
+	// (ADR-0579).
 	apiKey, client, err := agent.ParseCredential(apiKey)
 	if err != nil {
 		return nil, fmt.Errorf("the AI Worker %q: %v", name, err)

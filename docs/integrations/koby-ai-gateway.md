@@ -3,10 +3,10 @@
 How to use a model on KOBY's AI Gateway (`models.koby.admin.ch`) from Atlas:
 
 - **A — inside processes:** agent containers, ai tasks and form generation ask the model
-  through an agent Worker ([ADR-draft-agent-worker-oauth-client-credentials](../adr/draft-agent-worker-oauth-client-credentials.md)).
+  through an agent Worker ([ADR-0579](../adr/0579-agent-worker-oauth-client-credentials.md)).
 - **B — operating Atlas:** `atlas mcp-chat` lets the model answer questions about, and
   when allowed act on, an Atlas server through its MCP tools
-  ([ADR-draft-mcp-chat-host](../adr/draft-mcp-chat-host.md)).
+  ([ADR-0580](../adr/0580-mcp-chat-host.md)).
 
 Both read the same configuration. Not verified against KOBY itself: the steps follow
 KOBY's published API-client guide; whether a given model deployment accepts the `tools`

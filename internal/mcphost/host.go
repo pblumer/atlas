@@ -1,7 +1,7 @@
 // Package mcphost is a minimal MCP host: it puts a person's question to a language model
 // behind an OpenAI-compatible Chat-Completions endpoint, offers that model the tools of
 // one MCP server, runs the calls it asks for and hands the results back, until the model
-// answers in words (ADR-draft-mcp-chat-host).
+// answers in words (ADR-0580).
 //
 // It exists because a model gateway is not an MCP client. KOBY's AI Gateway, vLLM, a
 // self-hosted llama.cpp — each serves a model and nothing else; something has to hold
