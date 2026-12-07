@@ -5,12 +5,22 @@
   "target": "process-execution",
   "sourceCommit": "662c9e92e28b384a8c1ff4ddec7311ebf74ef87e",
   "reviewDate": "2026-11-08",
-  "denominatorApproved": false,
-  "reviewState": "provisional",
+  "denominatorApproved": true,
+  "reviewState": "owner-accepted",
   "reviewers": [
     "pblumer"
   ],
-  "scopeNote": "CON0 normative candidate list, not a signed-off statement-level denominator. Source references identify code surfaces, not definitive proof. WCP is a separate non-normative axis. None of these values constitutes an OMG conformance claim.",
+  "signOff": {
+    "by": "pblumer",
+    "on": "2026-12-07",
+    "covers": [
+      "CON0 (#1615): the 105 candidate rows, the 13x8 event legality matrix, the 43 WCP rows and the clause 13.1 exclusions as the normative denominator and scope",
+      "CON1 (#1617): the machine-readable register, its validator, the drift guard and the generated reports",
+      "CON2 and CON3: the semantic oracles and the mid-flight restart checks as they stand"
+    ],
+    "basis": "The owner's decision of 2026-12-07, given on the provisional inventory as it stood, without reading each row, clause or oracle against the specification text. No row is reviewed by it; a row is reviewed only when a listed reviewer reads it against the text."
+  },
+  "scopeNote": "CON0 normative candidate list, accepted by the owner as the denominator on 2026-12-07 (signOff) without a review of each row. Clauses are section-level pointers, not a statement-level SHALL mapping. Source references identify code surfaces, not definitive proof. WCP is a separate non-normative axis. None of these values constitutes an OMG conformance claim.",
   "requirements": [
     {
       "id": "FLOW-01",
@@ -268,20 +278,24 @@
       "conformanceClass": "process-execution",
       "clause": "13.3.1",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "partial",
       "verification": "package-tested",
       "sourceRefs": [
         "compiler/validation.go",
         "compiler/process.go",
+        "compiler/scope_compile.go",
         "engine/behavior.go"
       ],
       "testRefs": [
         "conformance/normative_events_oracles_test.go:TestCON2UncontrolledFlowWithoutGateways",
         "engine/activityflow_test.go:TestActivityConditionalFlows",
-        "engine/activityflow_test.go:TestActivityWithoutRouteParksAndResolvesOnce"
+        "engine/activityflow_test.go:TestActivityWithoutRouteParksAndResolvesOnce",
+        "engine/activityflow_test.go:TestActivityWithoutRouteSurvivesRestart",
+        "compiler/activity_flows_test.go:TestActivityDefaultAndConditionsCompile",
+        "compiler/activity_flows_test.go:TestConditionalFlowWarnings"
       ],
       "scenarioIds": [],
-      "limitations": "CON2 oracle covers an unconditional implicit split from an activity. Since 2026-12-04 (ADR-0574) an activity evaluates the conditions on its outgoing flows when it completes: flows without a condition always, conditional flows when true, the activity's default flow when no other is taken (engine tests; survey cases `activity-cond-both-true`, `activity-cond-one-true`, `activity-mixed-true`, `activity-mixed-false`). Before that every flow got a token. An activity left without a flow to take raises an incident where the text's inclusive split throws (DEV-02). A condition on a flow leaving an event is not evaluated (warning `flow.condition-ignored`). Implementation status left for reviewer.",
+      "limitations": "Several incoming flows into an activity are not joined: each token starts the activity once (CON2 oracle). Several outgoing flows from an activity are a split: since ADR-0574 an activity evaluates the conditions on its outgoing flows when it completes (flows without a condition always, conditional flows when true, the activity's default flow when no other is taken). An activity left without a flow to take raises an incident where the text's inclusive split throws (DEV-02). Partial because the activity attributes startQuantity and completionQuantity (Table 10.3) are not read anywhere in the compiler or the engine: a value above 1 is ignored without a diagnostic, so an activity starts on every token and puts one token on each flow it takes. A condition on a flow leaving an event is not evaluated (warning `flow.condition-ignored`). Classified 2026-12-07 from the code and the tests named here.",
       "reviewState": "provisional"
     },
     {
@@ -290,15 +304,22 @@
       "conformanceClass": "process-execution",
       "clause": "13.2",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "implemented",
+      "verification": "package-tested",
       "sourceRefs": [
         "compiler/validation.go",
-        "compiler/process.go"
+        "compiler/process.go",
+        "engine/processor.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/normative_flow_test.go:TestCON2UnstructuredCycleRunsUntilItsConditionSendsTheTokenOut",
+        "conformance/normative_joins_test.go:TestCON2InclusiveJoinOnACycleIsNotHeldByALoopTokenThatReturnsToAnOccupiedFlow",
+        "engine/budget_test.go:TestAutomaticCycleStopsAtItsExecutionBudget",
+        "engine/budget_test.go:TestResolvingAnOverBudgetIncidentRunsTheElement",
+        "engine/budget_test.go:TestManyIterationsAreNotOneRunawayToken"
+      ],
       "scenarioIds": [],
-      "limitations": "add divergent token/recovery tests",
+      "limitations": "A cycle with two entry points and no joining gateway runs until its condition sends the token out, and the instance then completes (CON2 oracle, both entries; the runner also replays the log and compares). A cycle through an inclusive join follows the Table 13.3 path rule (FLOW-05). A run of automatic elements that never waits is stopped after its execution budget (10,000 steps, ADR-0272) with an incident on the element where it stands; resolving the incident runs the element and the token continues. Classified implemented because the budget pauses a run and does not change where the token goes; whether a pause that needs an operator should count as a deviation is the owner's call. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -307,19 +328,25 @@
       "conformanceClass": "process-execution",
       "clause": "13.4",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "package-tested",
+      "implementation": "implemented",
+      "verification": "sample-tested",
       "sourceRefs": [
         "compiler/validation.go",
-        "compiler/process.go"
+        "compiler/process.go",
+        "engine/behavior.go"
       ],
       "testRefs": [
         "conformance/normative_events_oracles_test.go:TestCON2ExclusiveGatewayDefaultAndNoRoute",
         "conformance/normative_inclusive_split_test.go:TestCON2InclusiveSplitFollowsTable13_3",
-        "conformance/normative_inclusive_split_test.go:TestCON2InclusiveSplitWithoutARouteRaisesAnIncident"
+        "conformance/normative_inclusive_split_test.go:TestCON2InclusiveSplitWithoutARouteRaisesAnIncident",
+        "conformance/normative_complex_test.go:TestCON2ComplexGatewayActivationThatCannotRoute",
+        "engine/gatewayroute_test.go:TestExclusiveGatewayNoRouteParksAndResolvesOnce",
+        "engine/gatewayroute_test.go:TestInclusiveSplitNoRouteParksWithIncident"
       ],
-      "scenarioIds": [],
-      "limitations": "CON2 oracle covers exclusive gateway default flow and the no-route incident (ADR-0273); since 2026-12-04 CON2 oracles cover the inclusive gateway's default flow and its no-route incident as well. Implementation status left for reviewer.",
+      "scenarioIds": [
+        "exclusive-gateway"
+      ],
+      "limitations": "Exclusive and inclusive gateways take their default flow when no condition is true (scenario `exclusive-gateway` takes the default; CON2 oracles for both gateways, ADR-0273). Without a route and without a default they raise an incident and keep the token where the specification speaks of an exception; resolving the incident retries the decision (DEV-02). A Complex Gateway whose activation leaves it no flow to take is covered by its own CON2 oracle (FLOW-10). Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -353,7 +380,7 @@
       "conformanceClass": "process-execution",
       "clause": "13.3.1",
       "applicability": "required",
-      "implementation": "unknown",
+      "implementation": "implemented",
       "verification": "package-tested",
       "sourceRefs": [
         "compiler/validation.go",
@@ -362,10 +389,12 @@
       ],
       "testRefs": [
         "conformance/normative_events_oracles_test.go:TestCON2UncontrolledFlowWithoutGateways",
-        "engine/activityflow_test.go:TestActivityConditionalFlows"
+        "engine/activityflow_test.go:TestActivityConditionalFlows",
+        "engine/activityflow_test.go:TestActivityConditionReadsWhatTheActivityWrote",
+        "compiler/activity_flows_test.go:TestActivityDefaultAndConditionsCompile"
       ],
       "scenarioIds": [],
-      "limitations": "CON2 oracle: activity with two incoming flows and no gateway runs once per token, no synchronization. Since 2026-12-04 (ADR-0574) the mix of flows with and without a condition leaving an activity is a parallel split beside an inclusive one, as clause 13.3.1 says (engine tests; survey cases `activity-mixed-true`, `activity-mixed-false`); before that the condition was not read. Implementation status left for reviewer.",
+      "limitations": "An activity with two incoming flows and no gateway runs once per token, without synchronisation (CON2 oracle). Since ADR-0574 the mix of flows with and without a condition leaving an activity is a parallel split beside an inclusive one, as clause 13.3.1 says (engine tests; survey cases `activity-mixed-true`, `activity-mixed-false`). startQuantity and completionQuantity, which would change the one-arrival-per-token rule, are not read (FLOW-11). Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
@@ -374,15 +403,22 @@
       "conformanceClass": "process-execution",
       "clause": "13.2",
       "applicability": "required",
-      "implementation": "unknown",
-      "verification": "unverified",
+      "implementation": "implemented",
+      "verification": "package-tested",
       "sourceRefs": [
         "compiler/validation.go",
-        "compiler/process.go"
+        "compiler/process.go",
+        "engine/behavior.go",
+        "engine/processor.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/normative_flow_test.go:TestCON2InstanceCompletesOnlyWhenNoTokenIsLeft",
+        "conformance/normative_flow_test.go:TestCON2InstanceWaitsForARunningEventSubprocess",
+        "engine/scope_drain_test.go:TestAScopeIsNotDrainedWhileATokenIsBetweenElements",
+        "engine/scope_drain_test.go:TestAnInstanceWithWorkAheadIsNotReportedComplete"
+      ],
       "scenarioIds": [],
-      "limitations": "OMG §13.2; live and crash/replay proof outstanding",
+      "limitations": "An end event consumes only its own token: the instance stays active while another branch waits and completes when the last token is consumed (CON2 oracle, WCP-11). A running non-interrupting event-subprocess handler keeps the instance active after the main flow has ended (CON2 oracle). A token between two elements keeps its scope from draining (engine tests). Multi-instance bodies and boundary events are covered under their own rows (ACT-16, ACT-17, EVT-21 to EVT-30); this row asserts no combined case of them. The conformance runner replays every oracle's log and compares it with the live run. Classified 2026-12-07.",
       "reviewState": "provisional"
     },
     {
