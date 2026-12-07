@@ -189,13 +189,22 @@ condition holds does not start the episode it slept through.
   last failure. `PUT /api/v1/environment/values/{name}` with `{"value": …}` sets a value;
   `DELETE` removes it. Reading is open to every signed-in caller, as the server constants
   are; writing requires the operator role, as publishing a message does, because a write
-  can start instances of any process. atlas has no route that broadcasts a signal from
+  can start instances of any process. That is no reach an operator lacks: starting an
+  instance of any process by its id (`POST /api/v1/instances`) is the operator's already,
+  and a self-service start grant (ADR-0516) is a person's way to a start form, not a
+  ceiling on the operator. atlas has no route that broadcasts a signal from
   outside, which was the first comparison. A report of the value held answers
   `changed: false`; every answer lists the instances it started.
 - **MCP:** `atlas_environment_values` reads, `atlas_set_environment_value` sets and
   `atlas_remove_environment_value` removes.
-- **Console:** Admin → Engine → *Environment values*: the list, a form to set and remove,
-  and the conditional starts with their state.
+- **Console:** Operations → Diagnostics → *Environment values*: the list, a form to set and remove,
+  and the conditional starts with their state. It is offered to the operator, the role
+  the routes behind it ask for.
+
+  > **Amended (2026-12-07).** The page first landed as a card on Admin → Engine, which only
+  > an administrator is offered; an operator who is not one could set a value over the API
+  > but not in the Console. It moved to Operations → Diagnostics, beside the buffered
+  > messages, where the operator's other acts on the server are.
 - **Modeler:** the conditional start event is offered at the root of a process; its panel
   edits the condition, and completion offers the names the installation holds under
   `environment.` and nothing else.

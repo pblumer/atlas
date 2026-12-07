@@ -1030,6 +1030,13 @@ const TOPNAV = {
       // What waits in the message buffer for a subscription that has not opened yet
       // (ADR-0370): the one place a message "from the past" can be seen before it arrives.
       { name: "Messages", route: "#/operations/messages", role: "operator" },
+      // The values the installation holds about its environment, which a process-level
+      // conditional start reads as environment.NAME (ADR-0582). Operations, not
+      // Administration: setting one is the operator's act on the server, as publishing a
+      // message is. Beside Messages, the other input from outside that starts or reaches
+      // an instance; in the group because the bar has no room for a seventh name at
+      // 1024px (console-menu.spec.mjs).
+      { name: "Environment values", route: "#/operations/environment", role: "operator" },
       // What was actually sent and where it arrived (ADR-0472). Open to
       // anybody: the route reads each row as its instance is read, so a project member
       // sees the rows of their projects and an operator every row.
@@ -2292,14 +2299,6 @@ async function viewConsoleEngine() {
       <h2>${esc(tr("constants.server.title"))}</h2>
       <div id="server-constants"><p class="muted">loading…</p></div>
     </div>`;
-  // The environment values a process-level conditional start reads as
-  // environment.NAME, and the conditional starts with what they last decided
-  // (ADR-0582).
-  view.innerHTML += `
-    <div class="card" id="environment-values-card" style="margin-top:14px">
-      <h2>${esc(tr("envvalues.title"))}</h2>
-      <div id="environment-values"><p class="muted">loading…</p></div>
-    </div>`;
   view.innerHTML += `
     <div class="card" id="build-card" style="margin-top:14px">
       <h2>Build</h2>
@@ -2320,7 +2319,6 @@ async function viewConsoleEngine() {
     mountNodeCard(node);
   } catch (e) { toast(e.message, "err"); }
   renderServerConstants(document.getElementById("server-constants"));
-  renderEnvironmentValues(document.getElementById("environment-values"));
 }
 
 // nodeInfoHTML renders the node descriptor. The id is shown in full and
@@ -4567,19 +4565,31 @@ function renderServerConstants(host) {
   });
 }
 
-// renderEnvironmentValues fills the Environment values section of Admin → Engine: the
-// values this installation holds about its environment, which a process-level
-// conditional start reads as environment.NAME, and every such start with what it last
-// decided (ADR-0582). Setting a value can start
-// instances, so the server keeps it to operators, as it does publishing a message; the
-// page says so rather than offering a button that comes back 403.
+// viewEnvironmentValues is Operations → Environment values: the values this installation
+// holds about its environment and the conditional starts that read them (ADR-0582).
+async function viewEnvironmentValues() {
+  view.innerHTML = `
+    <h1>${esc(tr("envvalues.title"))}</h1>
+    <div class="card" id="environment-values-card">
+      <div id="environment-values"><p class="muted">loading…</p></div>
+    </div>`;
+  await renderEnvironmentValues(document.getElementById("environment-values"));
+}
+
+// renderEnvironmentValues fills the Environment values page: the values this
+// installation holds about its environment, which a process-level conditional start
+// reads as environment.NAME, and every such start with what it last decided
+// (ADR-0582). Setting a value can start instances, so the server keeps it to
+// operators, as it does publishing a message and starting an instance; a reader who
+// reaches the page by its address without that role is told so rather than offered a
+// button that comes back 403.
 async function renderEnvironmentValues(host) {
   if (!host) return;
   let view;
   try { view = await api("GET", "/api/v1/environment/values"); }
   catch (e) { host.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   // An answer of another shape (an older server, a proxy's page) draws as empty
-  // rather than breaking the rest of Admin → Engine.
+  // rather than breaking the page.
   const values = Array.isArray(view && view.values) ? view.values : [];
   const starts = Array.isArray(view && view.starts) ? view.starts : [];
   const canEdit = mayUse("operator");
@@ -13061,6 +13071,7 @@ function routeTitle(path) {
     [/^#\/console\/events$/, "Events · Console"],
     [/^#\/console\/content-sources$/, "Content sources · Console"],
     [/^#\/operations\/event-log$/, "Event log · Operations"],
+    [/^#\/operations\/environment$/, "Environment values · Operations"],
     [/^#\/console\/api-tokens$/, "API tokens · Console"],
     [/^#\/console\/connections/, "Connected accounts · Console"],
     [/^#\/console\/connected-systems/, "Connected systems · Console"],
@@ -13360,6 +13371,7 @@ async function route() {
     if (path === "#/operations/workers") return await viewWorkers();
     if (path === "#/operations/outbox") return await viewMailOutbox();
     if (path === "#/operations/messages") return await viewBufferedMessages();
+    if (path === "#/operations/environment") return await viewEnvironmentValues();
     if (path === "#/operations/event-log") {
       const gen = navGen;
       const { viewEventLog } = await import("./eventlog.js");

@@ -54,7 +54,7 @@ things differ for whoever runs it:
   *environment values*: named values the installation holds about its environment — a stock
   level, a temperature — which an external system sets with
   `PUT /api/v1/environment/values/{name}` or the MCP tool `atlas_set_environment_value`, and
-  an operator under **Admin → Engine**. The condition reads them as `environment.NAME` and
+  an operator under **Operations → Diagnostics → Environment values**. The condition reads them as `environment.NAME` and
   nothing else, because before the instance exists there are no variables; a condition that
   reads anything else is refused at deploy (`start.conditional`). Every change of a value
   evaluates the conditions in the batch of the change, and one that has become true starts
