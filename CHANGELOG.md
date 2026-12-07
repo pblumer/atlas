@@ -12,6 +12,17 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+### Fixed
+- **A parallel ad-hoc subprocess whose completion condition becomes true completes once and
+  starts no further inner activity.** When the condition became true with the completion of the
+  last activity still running, the container completed twice and the element after it was
+  reached by two tokens. When the activity that made the condition true had a sequence flow to
+  another activity inside the container, that activity still ran before the container
+  completed. Both now follow clause 13.3.5 ("completes without executing further inner
+  Activities"): the inner successor is dropped, running activities are cancelled unless
+  `cancelRemainingInstances` is false, and the container completes exactly once (ADR-0138,
+  amendment of 2026-12-07). Register row ACT-13 is classified as implemented, package-tested.
+
 ### Changed
 - **A non-interrupting conditional boundary event or event subprocess fires each time its
   condition becomes true again.** It used to fire once and then stay silent while its host

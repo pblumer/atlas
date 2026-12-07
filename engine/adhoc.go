@@ -180,10 +180,11 @@ func (adHocSubProcessBehavior) OnCompleting(c *ProcessingContext, key uint64, ei
 // checkAdHocCompletion is the ad-hoc's completion checkpoint (ADR-0138): it runs after a
 // contained activity completes, with scopeKey the activity's flow scope. If that scope is an
 // ad-hoc carrying a completion condition, the condition is evaluated over the ad-hoc's scope
-// chain; the first time it holds, the still-running contained activities are cancelled (unless
-// cancelRemainingInstances is false, when they are left to finish) and the ad-hoc completes once
-// its scope has drained. A no-op for every element whose scope is not a conditional ad-hoc, so a
-// plain ad-hoc keeps the ordinary scope-drain completion.
+// chain; when it holds, no further inner activity starts (a completed activity's inner
+// successor is dropped), the still-running contained activities are cancelled (unless
+// cancelRemainingInstances is false, when they are left to finish), and the ad-hoc completes
+// exactly once (ADR-0138, amendment of 2026-12-07). A no-op for every element whose scope is not
+// a conditional ad-hoc, so a plain ad-hoc keeps the ordinary scope-drain completion.
 func checkAdHocCompletion(c *ProcessingContext, scopeKey uint64) {
 	// A root-scope element's scope key is its process instance, which is not an element
 	// instance, so the lookup below returns nil and this falls straight through.
@@ -232,20 +233,35 @@ func checkAdHocCompletion(c *ProcessingContext, scopeKey uint64) {
 		c.AppendElementCommand(scopeKey, model.IntentCompleting, *scope)
 		return
 	}
-	if !d.CancelRemaining {
-		// cancelRemainingInstances="false": the still-running activities are left to finish,
-		// and their own completion drains the scope — the ordinary path completes the ad-hoc
-		// then. Doing it here too would schedule a second Completing for the same container
-		// (the drain and this checkpoint both fire on that last completion), so this case is
-		// deliberately left entirely to the scope-drain.
+	// Parallel ordering. Where the scope drained with this completion — the activity was
+	// the last one running and took no sequence flow inside the container — the drain
+	// funnel has already completed the container (completeScope, which ran before this
+	// checkpoint), and completing it here too would complete it twice.
+	entering := c.TokenEntering(scopeKey)
+	if c.ActiveChildren(scopeKey) == 0 && !entering {
+		return
+	}
+	// A token on its way in over a sequence flow is the completed activity's inner
+	// successor, a further inner activity the container must not execute (clause 13.3.5,
+	// ADR-0138 amendment of 2026-12-07). Its activation, still in the queue, is dropped
+	// there, whatever cancelRemainingInstances says: that attribute is about the instances
+	// already running, not about starting new ones.
+	if entering {
+		c.dropFlowsInto(scopeKey)
+	}
+	if !d.CancelRemaining && c.ActiveChildren(scopeKey) != 0 {
+		// cancelRemainingInstances="false": the still-running activities are left to
+		// finish, and the completion of the last of them drains the scope, which
+		// completes the container then.
 		return
 	}
 	// Cancel the activities still running in the ad-hoc (and their jobs), exactly as a
-	// multi-instance loop's early exit does, then complete the now-drained scope. The
-	// completing activity's own drain already ran before this checkpoint and was a no-op
-	// (its siblings were still active), so the ad-hoc completes exactly once.
+	// multi-instance loop's early exit does, and complete the container now. With
+	// cancelRemainingInstances="false" nothing is running here any more and only the
+	// dropped successor kept the scope from draining.
 	terminateScope(c, scope.ProcessInstanceKey, scopeKey)
-	completeScope(c, scopeKey)
+	disarmEventSubprocesses(c, scope.ProcessInstanceKey, scopeKey)
+	c.AppendElementCommand(scopeKey, model.IntentCompleting, *scope)
 }
 
 // adHocConditionHolds evaluates an ad-hoc's boolean FEEL completion condition over the scope
