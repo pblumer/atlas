@@ -194,8 +194,9 @@ func TestConditionalBoundaryFiresImmediatelyIfTrue(t *testing.T) {
 
 // TestConditionalBoundaryNonInterruptingFiresOnce: a non-interrupting conditional boundary fires
 // when its condition becomes true and takes its handler flow while the host job keeps running
-// (ADR-0137). It fires exactly once — a later unrelated write while the condition stays true does
-// not re-fire it — and the host completes normally when its job is done.
+// (ADR-0137). It fires once while the condition stays true — a later unrelated write does not
+// re-fire it, because its latch is set (ADR-draft-repeatable-conditional-events) — and the host
+// completes normally when its job is done.
 func TestConditionalBoundaryNonInterruptingFiresOnce(t *testing.T) {
 	h := openHarness(t, t.TempDir())
 	defer h.close(t)
@@ -235,7 +236,7 @@ func TestConditionalBoundaryNonInterruptingFiresOnce(t *testing.T) {
 	if jobGone(t, h.store, jobType) {
 		t.Fatal("the non-interrupting conditional boundary cancelled the host job")
 	}
-	// A later write while the condition stays true must not re-fire the (consumed) boundary.
+	// A later write while the condition stays true must not re-fire the still-armed boundary.
 	p.SetVariables(model.NewKey(1, 1), 0, "operator", boolVar("other", true))
 	if err := p.RunUntilIdle(); err != nil {
 		t.Fatalf("RunUntilIdle (after 2nd set): %v", err)
@@ -318,7 +319,8 @@ func TestConditionalEventSubInterrupting(t *testing.T) {
 
 // TestConditionalEventSubNonInterrupting: a non-interrupting conditional event subprocess fires
 // when its condition becomes true and runs the handler alongside the still-running main flow —
-// the waiting job is untouched (ADR-0137). It fires once; the main flow completes on its own.
+// the waiting job is untouched (ADR-0137). It fires once while the condition holds; the main flow
+// completes on its own and disarms the trigger (ADR-draft-repeatable-conditional-events).
 func TestConditionalEventSubNonInterrupting(t *testing.T) {
 	h := openHarness(t, t.TempDir())
 	defer h.close(t)
@@ -364,7 +366,7 @@ func TestConditionalEventSubNonInterrupting(t *testing.T) {
 	if jobGone(t, h.store, jobType) {
 		t.Fatal("the non-interrupting conditional handler cancelled the main-flow job")
 	}
-	// Completing the main-flow job drains the instance; the fired-once trigger is gone.
+	// Completing the main-flow job drains the instance and disarms the still-armed trigger.
 	p.CompleteJob(singleActivatableJob(t, h.store, jobType))
 	if err := p.RunUntilIdle(); err != nil {
 		t.Fatalf("RunUntilIdle (after job): %v", err)

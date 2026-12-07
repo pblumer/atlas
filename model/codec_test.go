@@ -696,3 +696,33 @@ func TestVariableIndexAppendCompatible(t *testing.T) {
 		t.Errorf("Index = %d, want 7 round-tripped", round.Index)
 	}
 }
+
+// TestElementInstanceConditionMetIsEncodedOnlyWhenSet: the latch of a repeating conditional
+// (ADR-draft-repeatable-conditional-events) round-trips, and an element instance without it
+// encodes to exactly the bytes it did before the field existed.
+func TestElementInstanceConditionMetIsEncodedOnlyWhenSet(t *testing.T) {
+	base := ElementInstanceValue{ProcessInstanceKey: NewKey(1, 1), ElementId: 4, EventGatewayKey: NewKey(1, 9)}
+	if n := len(base.encode(nil)); n != elementInstanceEGSize {
+		t.Fatalf("unset: %d bytes, want %d (no trailing latch byte)", n, elementInstanceEGSize)
+	}
+	set := base
+	set.ConditionMet = 1
+	buf := set.encode(nil)
+	if len(buf) != elementInstanceCondSize {
+		t.Fatalf("set: %d bytes, want %d", len(buf), elementInstanceCondSize)
+	}
+	var got ElementInstanceValue
+	if err := got.decode(buf); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if got != set {
+		t.Fatalf("round trip = %+v, want %+v", got, set)
+	}
+	var old ElementInstanceValue
+	if err := old.decode(base.encode(nil)); err != nil {
+		t.Fatalf("decode unset: %v", err)
+	}
+	if old.ConditionMet != 0 || old.EventGatewayKey != base.EventGatewayKey {
+		t.Fatalf("unset decode = %+v", old)
+	}
+}

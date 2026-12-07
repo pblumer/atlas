@@ -63,6 +63,7 @@ negative/<name>/        an adversarial case — must be rejected at compile
 | `resolve` | `element` | resolve the incident on that element, re-activating its job |
 | `throwError` | `element`, `code` | make a job throw a business error a boundary catches |
 | `setEnvironment` | `name`, `value` | set an environment value; a conditional start that becomes true starts another instance |
+| `setVariable` | `name`, `value` | set a process variable of the running root instance (JSON value); conditional events that read it are re-evaluated |
 
 ## `expected.json`
 
@@ -99,11 +100,11 @@ example of this contract for the control-flow subset.
 
 ## Status and honest scope
 
-The portable format covers all <!-- con:scenarios -->42<!-- /con --> registered positive scenarios and <!-- con:negatives -->4<!-- /con --> negative models. What it
+The portable format covers all <!-- con:scenarios -->44<!-- /con --> registered positive scenarios and <!-- con:negatives -->4<!-- /con --> negative models. What it
 does *not* yet solve — and what a real, adopted TCK needs — is the
 executable-extension portability problem (each vendor's scripts/task-types differ) and
 governance (a single vendor's kit becomes a TCK only when others adopt it). See the
 suite [README](../README.md) and the differential oracle for how far the cross-engine
 checking currently reaches. The dedicated `differential · independent BPMN`
 CI job checks <!-- con:differential -->5<!-- /con --> of these cases against a separate pinned engine; the remaining
-<!-- con:tck-not-independent -->37<!-- /con --> positive cases are **not** independently verified.
+<!-- con:tck-not-independent -->39<!-- /con --> positive cases are **not** independently verified.

@@ -25,7 +25,7 @@ type Step struct {
 	correlation string        // Publish: correlation key
 	after       time.Duration // Wait: clock jump before firing due timers
 	vars        []Var         // Complete outputs / Publish payload
-	value       string        // SetEnvironment: the value as JSON text (name in message)
+	value       string        // SetEnvironment, SetVariable: the value as JSON text (name in message)
 }
 
 type stepKind int
@@ -38,6 +38,7 @@ const (
 	stepResolve
 	stepThrowError
 	stepEnvironment
+	stepVariable
 )
 
 // incidentResolveRetries is how many fresh attempts a Resolve step grants the job
@@ -115,6 +116,15 @@ func SetEnvironment(name, value string) Step {
 	return Step{kind: stepEnvironment, message: name, value: value}
 }
 
+// SetVariable sets the root instance's process variable name to value (JSON text), as an
+// operator's variable correction does. A conditional event whose condition reads the
+// variable is re-evaluated by the write (ADR-0137); a non-interrupting conditional boundary
+// or event-subprocess trigger fires once per false→true of its condition
+// (ADR-draft-repeatable-conditional-events).
+func SetVariable(name, value string) Step {
+	return Step{kind: stepVariable, message: name, value: value}
+}
+
 // Complete completes the parked job of the task with the given BPMN id, writing
 // any vars as outputs — the driver stands in for the human (user task) or worker
 // (service task).
@@ -165,6 +175,8 @@ func (s Step) describe() string {
 		return fmt.Sprintf("throw %s/%s", s.element, s.message)
 	case stepEnvironment:
 		return fmt.Sprintf("environment %s=%s", s.message, s.value)
+	case stepVariable:
+		return fmt.Sprintf("variable %s=%s", s.message, s.value)
 	default:
 		return "unknown"
 	}
@@ -265,6 +277,8 @@ func (d *driver) apply(s Step) error {
 		return d.p.RunUntilIdle()
 	case stepEnvironment:
 		return d.setEnvironment(s.message, s.value)
+	case stepVariable:
+		return d.setVariable(s.message, s.value)
 	default:
 		return fmt.Errorf("unknown step kind %d", s.kind)
 	}
@@ -272,11 +286,41 @@ func (d *driver) apply(s Step) error {
 
 // setEnvironment sets one environment value, given as JSON text, and drains.
 func (d *driver) setEnvironment(name, text string) error {
+	kind, b, t, err := jsonScalar(text)
+	if err != nil {
+		return fmt.Errorf("environment value %s=%s: %w", name, text, err)
+	}
+	var res engine.EnvironmentResult
+	d.p.SetEnvironmentValue(name, kind, b, t, "", &res)
+	return d.p.RunUntilIdle()
+}
+
+// setVariable sets one process variable of the running root instance, given as JSON text,
+// and drains.
+func (d *driver) setVariable(name, text string) error {
+	kind, b, t, err := jsonScalar(text)
+	if err != nil {
+		return fmt.Errorf("variable %s=%s: %w", name, text, err)
+	}
+	piKey, st, err := rootInstance(d.store, d.cp.Key)
+	if err != nil {
+		return err
+	}
+	if st != model.PIActive {
+		return fmt.Errorf("variable %s=%s: the root instance is no longer running", name, text)
+	}
+	d.p.SetVariables(piKey, 0, "", model.VariableValue{Name: name, Kind: kind, Bool: b, Text: t, Index: -1})
+	return d.p.RunUntilIdle()
+}
+
+// jsonScalar decodes a step's JSON value text into the variable kind and the bool or
+// canonical text it carries; a number keeps its exact textual form.
+func jsonScalar(text string) (model.VarKind, bool, string, error) {
 	var raw any
 	dec := json.NewDecoder(strings.NewReader(text))
 	dec.UseNumber()
 	if err := dec.Decode(&raw); err != nil {
-		return fmt.Errorf("environment value %s=%s: %w", name, text, err)
+		return 0, false, "", err
 	}
 	var kind model.VarKind
 	switch raw.(type) {
@@ -290,9 +334,7 @@ func (d *driver) setEnvironment(name, text string) error {
 		kind = model.VarJSON
 	}
 	_, b, t := expr.Classify(expr.FromJSON(raw))
-	var res engine.EnvironmentResult
-	d.p.SetEnvironmentValue(name, kind, b, t, "", &res)
-	return d.p.RunUntilIdle()
+	return kind, b, t, nil
 }
 
 // resolveIncident clears the incident raised on the given task's element, granting

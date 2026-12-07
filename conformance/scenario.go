@@ -55,6 +55,7 @@ var Features = []Feature{
 	{"receive-task", "Receive task (message wait as an activity)", nil},
 	{"boundary-timer-interrupting", "Interrupting boundary timer event", nil},
 	{"boundary-message-noninterrupting", "Non-interrupting boundary message event", nil},
+	{"boundary-conditional-noninterrupting", "Non-interrupting conditional boundary event that fires once per false→true of its condition", nil},
 	{"event-based-gateway", "Event-based gateway (deferred choice)", []string{"WCP-16"}},
 	{"event-gateway-start", "Event-based gateway that starts the process (instantiate)", nil},
 	{"event-gateway-parallel-start", "Parallel event-based gateway that starts the process (every message of one conversation)", nil},
@@ -79,6 +80,7 @@ var Features = []Feature{
 	{"collection-data-object", "Collection data object (isCollection list)", nil},
 	{"transaction-cancel", "Transaction subprocess with cancel end and cancel boundary", nil},
 	{"event-subprocess-concurrent-runs", "Concurrent runs of a non-interrupting event subprocess, each correlating on its own local key", nil},
+	{"event-subprocess-conditional-noninterrupting", "Non-interrupting conditional event subprocess that runs once per false→true of its condition", nil},
 	{"transaction-cancel-event-subprocess", "Cancel end in an event subprocess inside a transaction (cancellation at any point)", nil},
 	{"compensation-event-subprocess", "Compensation thrown from an event subprocess, waiting for its handlers", nil},
 }
@@ -121,6 +123,16 @@ var Scenarios = []Scenario{
 		Driver: []Step{Wait(31 * time.Second)}},
 	{Name: "boundary-message-noninterrupting", Model: "boundary-message-noninterrupting.bpmn", Features: []string{"boundary-message-noninterrupting"},
 		Driver: []Step{Publish("ping", "K"), Complete("review")}},
+	// Repeating conditional boundary: true, still true, false, true again — two alarms,
+	// one per false→true (ADR-draft-repeatable-conditional-events).
+	{Name: "boundary-conditional-repeating", Model: "boundary-conditional-repeating.bpmn", Features: []string{"boundary-conditional-noninterrupting"},
+		Driver: []Step{
+			SetVariable("temperature", "9"),
+			SetVariable("temperature", "10"),
+			SetVariable("temperature", "6"),
+			SetVariable("temperature", "12"),
+			Complete("store"),
+		}},
 
 	// Event-based gateway: one model, two races — the driver decides the winner.
 	{Name: "event-gateway-message", Model: "event-based-gateway.bpmn", Features: []string{"event-based-gateway"},
@@ -228,6 +240,16 @@ var Scenarios = []Scenario{
 			Publish("answer", "F2", Str("approved", "yes")),
 			Publish("answer", "F1", Str("approved", "no")),
 			Complete("work"),
+		}},
+
+	// Repeating conditional event subprocess: the same sequence of values, two runs.
+	{Name: "event-subprocess-conditional-repeating", Model: "event-subprocess-conditional-repeating.bpmn", Features: []string{"event-subprocess-conditional-noninterrupting"},
+		Driver: []Step{
+			SetVariable("temperature", "9"),
+			SetVariable("temperature", "10"),
+			SetVariable("temperature", "6"),
+			SetVariable("temperature", "12"),
+			Complete("monitor"),
 		}},
 
 	// Cancellation from an event subprocess inside a transaction: the cancel end rolls the

@@ -229,6 +229,8 @@ func driveHint(sc Scenario) string {
 		return "Job \"" + s0.element + "\" wirft Business-Error \"" + s0.message + "\""
 	case stepFail:
 		return "Job \"" + s0.element + "\" schlägt fehl → Incident"
+	case stepVariable:
+		return "Prozessvariable \"" + s0.message + "\" setzen — ein Bedingungsereignis prüft neu"
 	}
 	return "Interaktiv steuerbar"
 }

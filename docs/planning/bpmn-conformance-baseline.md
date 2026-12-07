@@ -35,7 +35,7 @@ The following are **candidate registration gaps**, not claims of full variant-le
 | --- | --- |
 | Terminate End Event | `compiler/parse_test.go`: `TestParseTerminateEndCompiles`; `ROADMAP.md` Milestone 2. Conformance README still incorrectly says rejected. |
 | Escalation throw/end/boundary/event-subprocess | `compiler/escalation_test.go`; `docs/adr/0125-escalation-events.md`; no entries in `Features`. |
-| Conditional catch/boundary/event subprocess | `compiler/conditional_test.go`; `docs/adr/0137-conditional-events.md`; repeatable non-interrupting activation limitation. |
+| Conditional catch/boundary/event subprocess | `compiler/conditional_test.go`; `docs/adr/0137-conditional-events.md`; repeatable non-interrupting activation limitation, lifted on 2026-12-07 (ADR-draft-repeatable-conditional-events). |
 | Link intermediate throw/catch | `docs/adr/0132-link-events.md`; compiler resolves paired links at deploy. |
 | Message throw/end and Error End | `ROADMAP.md` Milestone 2, `docs/adr/0052-message-end-events.md` and `docs/adr/0089-error-events.md`; not separately registered. |
 | Send Task | `compiler/scope_compile.go`, `docs/adr/0112-send-tasks.md`. Job-backed vs message-kind must be separate variants. |
@@ -56,7 +56,7 @@ The following are **candidate registration gaps**, not claims of full variant-le
 | Event gateway with `instantiate="true"` | Same | Validation error | Register distinct variant |
 | Root `conditional` start | `compiler/validation.go` (`checkConditionalStarts`), `compiler/conditional_test.go`, `engine/environment.go` | Runs since 2026-12-06 when the condition reads environment values only (ADR-0582); any other read is a validation error; event subprocess conditional start is different and supported | Separate context rows |
 | Sequential ordering of ad-hoc subprocess | `compiler/adhoc_test.go`, `ROADMAP.md` Milestone 2 | Rejected at deploy | Register variant, do not pass by modelling as parallel |
-| Repeatable non-interrupting conditional boundary/event subprocess | `docs/adr/0137-conditional-events.md`, `ROADMAP.md` still open | Once per arm, no repeated false→true trigger | `partial` status with explicit regression scenario |
+| Repeatable non-interrupting conditional boundary/event subprocess | `docs/adr/0137-conditional-events.md`, `engine/conditional.go` | Repeats once per false→true since 2026-12-07 (ADR-draft-repeatable-conditional-events); before, once per arm | Scenarios `boundary-conditional-repeating`, `event-subprocess-conditional-repeating` |
 | Cyclic inclusive gateway synchronization | `docs/adr/0033-inclusive-gateway-join.md`, `ROADMAP.md` Milestone 1 | ADR scope limited to acyclic topology | Needs topology-dependent test; do not overstate support |
 | BPMN data store runtime write and parts of read | `ROADMAP.md` Milestone 1 data-store track | Declarative read surface; write refused; runtime read follow-up | Separate metadata vs runtime semantics |
 | Atomic multi-pool deployment/message flow validation | `ROADMAP.md` Milestone 3 | Follow-up outstanding | Distinguish valid collaboration import from runtime communication |

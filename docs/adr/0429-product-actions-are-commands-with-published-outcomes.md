@@ -167,7 +167,16 @@ from loading the engine:
   every mailbox issued under it until each is migrated. It is stated relative to what the
   right holds (`usedGB > quotaGB * 0.9`), or delivered with the measurement from where it
   is maintained.
-- **Repeated crossings need a loop, not a re-armed event.** A non-interrupting conditional
+- **Repeated crossings need a loop, not a re-armed event.**
+
+  > **Amended (2026-12-07).** A non-interrupting conditional boundary or event subprocess
+  > now stays armed and fires once each time its condition becomes true again, after it
+  > was false in between ([ADR-draft-repeatable-conditional-events](draft-repeatable-conditional-events.md)).
+  > A strand that must react to every crossing can use one beside its wait; the relative
+  > threshold below still keeps a grown quota from counting as a crossing. The loop with a
+  > conditional catch stays valid. The text below describes the state before the amendment.
+
+  A non-interrupting conditional
   boundary or event subprocess fires once per arm (ADR-0137). A strand that must react
   again waits at a conditional catch in a loop — which counts as a wait for ADR-0428's
   cycle rule (`waitsForOutside`, `compiler/lifecycleshape.go`) — and the relative

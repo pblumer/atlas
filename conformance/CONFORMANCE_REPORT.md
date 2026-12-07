@@ -32,7 +32,7 @@ Each class is its own denominator. Rows outside `process-execution` and `process
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `bpel-execution` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
 | `choreography-modeling` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
-| `process-execution` | 91 | 41 | 24 | 0 | 26 | 43 | 24 | 24 |
+| `process-execution` | 91 | 43 | 22 | 0 | 26 | 45 | 22 | 24 |
 | `process-import` | 8 | 3 | 2 | 0 | 3 | 0 | 0 | 8 |
 | `process-modeling` | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 4 |
 
@@ -42,7 +42,7 @@ The axes are separate; a row can sit on several. None of them is a specification
 
 | Evidence | Rows |
 | --- | --- |
-| Registered scenario sample (golden trace and replay projection) | 43 |
+| Registered scenario sample (golden trace and replay projection) | 45 |
 | At least one linked test function (package or CON2/CON3 oracle) | 39 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 8 |
@@ -60,7 +60,7 @@ Refused at deploy with a diagnostic. A refusal is evidence of a truthful diagnos
 
 None.
 
-## Partially supported (26)
+## Partially supported (24)
 
 Some variants run; the limitations say which do not.
 
@@ -86,8 +86,6 @@ Some variants run; the limitations say which do not.
 | EVT-23 | Boundary Message interrupting/non | 13.5 | `boundary-message-noninterrupting` |
 | EVT-24 | Boundary Signal interrupting/non | 13.5 | `signal-boundary` |
 | EVT-26 | Boundary Escalation interrupting/non | 13.5 | `compiler/escalation_test.go` |
-| EVT-27 | Boundary Conditional interrupting/non, repeatability | 13.5 | ADR-0137 repeat limitation |
-| EVT-32 | Event Subprocess Conditional non-interrupting repeat | 13.5 | once-per-arm limitation |
 | DATA-06 | DataStore/DataStoreReference metadata | 10.4 | declarative layer in ROADMAP |
 | DATA-07 | DataStore runtime reads/writes | 10.4 | runtime read pending, writes refused |
 | COLL-03 | Message flow and runtime message relationships | 9.3 | message-flow validation outstanding |
@@ -166,9 +164,9 @@ Behaviour atlas chose deliberately where the specification says otherwise or lea
 
 ## Test assets
 
-- Registered suite: **38** features, **9** patterns, **42** positive scenarios, **4** negative models.
-- Portable TCK: **42** positive cases, **4** negative models.
-- Independent reference engine: **5** translated cases (`exclusive-gateway`, `inclusive-gateway`, `linear-independent`, `parallel-independent`, `sequence`); the other **37** TCK cases are checked by atlas alone.
+- Registered suite: **40** features, **9** patterns, **44** positive scenarios, **4** negative models.
+- Portable TCK: **44** positive cases, **4** negative models.
+- Independent reference engine: **5** translated cases (`exclusive-gateway`, `inclusive-gateway`, `linear-independent`, `parallel-independent`, `sequence`); the other **39** TCK cases are checked by atlas alone.
 - Mid-flight restart checkpoints: **13** (`service-task@0` job, `message-catch@0` message, `timer-catch@0` timer, `incident@1` incident, `event-gateway-message@0` race, `boundary-message-noninterrupting@0` job, `multi-instance-sequential@1` job, `compensation@1` job, `transaction-cancel@1` job, `event-subprocess-concurrent-runs@2` message, `event-subprocess-concurrent-runs@3` message, `transaction-cancel-event-subprocess@2` job, `compensation-event-subprocess@2` job).
 
 ## Regenerate

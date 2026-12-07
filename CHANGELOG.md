@@ -12,6 +12,19 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+### Changed
+- **A non-interrupting conditional boundary event or event subprocess fires each time its
+  condition becomes true again.** It used to fire once and then stay silent while its host
+  activity or scope kept running. Now it stays armed and fires once per false→true of its
+  condition: a write that keeps the condition true fires nothing, a write that makes it false
+  re-arms it, and the next write that makes it true fires again. Where a model relied on the old
+  single firing, an interrupting event or a guard variable in the condition expresses it.
+  Interrupting conditional events and the conditional intermediate catch behave as before. What
+  the condition was when last evaluated is kept on the armed element and survives a restart.
+  The conformance suite gains two scenarios and a driver step that sets a process variable
+  (TCK action `setVariable`); register rows EVT-27 and EVT-32 are implemented
+  ([ADR-draft-repeatable-conditional-events](docs/adr/draft-repeatable-conditional-events.md)).
+
 ## [0.33.0] — 2026-12-07
 
 **Every BPMN gateway runs, and activities route by their conditions.** The complex gateway runs

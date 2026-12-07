@@ -4,7 +4,7 @@ Auto-generated index of the conformance scenarios. Each page carries the model's
 description, its diagram, how the instance is driven, and the outcome Atlas must
 produce. Regenerate with `go test ./conformance -update`; do not edit by hand.
 
-## Positive scenarios (42)
+## Positive scenarios (44)
 
 | Scenario | Features | Patterns |
 |---|---|---|
@@ -19,6 +19,7 @@ produce. Regenerate with `go test ./conformance -update`; do not edit by hand.
 | [receive-task](receive-task.md) | `receive-task` | — |
 | [boundary-timer-interrupting](boundary-timer-interrupting.md) | `boundary-timer-interrupting` | — |
 | [boundary-message-noninterrupting](boundary-message-noninterrupting.md) | `boundary-message-noninterrupting` | — |
+| [boundary-conditional-repeating](boundary-conditional-repeating.md) | `boundary-conditional-noninterrupting` | — |
 | [event-gateway-message](event-gateway-message.md) | `event-based-gateway` | WCP-16 |
 | [event-gateway-timer](event-gateway-timer.md) | `event-based-gateway` | WCP-16 |
 | [event-gateway-start-message](event-gateway-start-message.md) | `event-gateway-start` | — |
@@ -48,6 +49,7 @@ produce. Regenerate with `go test ./conformance -update`; do not edit by hand.
 | [collection-data-object](collection-data-object.md) | `collection-data-object` | — |
 | [transaction-cancel](transaction-cancel.md) | `transaction-cancel` | — |
 | [event-subprocess-concurrent-runs](event-subprocess-concurrent-runs.md) | `event-subprocess-concurrent-runs` | — |
+| [event-subprocess-conditional-repeating](event-subprocess-conditional-repeating.md) | `event-subprocess-conditional-noninterrupting` | — |
 | [transaction-cancel-event-subprocess](transaction-cancel-event-subprocess.md) | `transaction-cancel-event-subprocess` | — |
 | [compensation-event-subprocess](compensation-event-subprocess.md) | `compensation-event-subprocess` | — |
 

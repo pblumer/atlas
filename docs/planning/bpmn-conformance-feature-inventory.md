@@ -93,12 +93,12 @@ Each authoritative machine-readable row needs `id`, normative `specClause`, `con
 | EVT-24 | Boundary Signal interrupting/non | P | `signal-boundary` |
 | EVT-25 | Boundary Error | I | `boundary-error` |
 | EVT-26 | Boundary Escalation interrupting/non | P | `compiler/escalation_test.go` |
-| EVT-27 | Boundary Conditional interrupting/non, repeatability | P | ADR-0137 repeat limitation |
+| EVT-27 | Boundary Conditional interrupting/non, repeatability | I | `boundary-conditional-repeating`; repeats once per false→true since 2026-12-07 (ADR-draft-repeatable-conditional-events) |
 | EVT-28 | Boundary Compensation | I | `compensation` |
 | EVT-29 | Boundary Cancel on Transaction | I | `transaction-cancel` |
 | EVT-30 | Boundary Multiple/Parallel Multiple | ? | inspect spec and compiler |
 | EVT-31 | Event Subprocess message/timer/signal start, both modes | ? | existing engine tests, coverage unknown |
-| EVT-32 | Event Subprocess Conditional non-interrupting repeat | P | once-per-arm limitation |
+| EVT-32 | Event Subprocess Conditional non-interrupting repeat | I | `event-subprocess-conditional-repeating`; repeats once per false→true since 2026-12-07 (ADR-draft-repeatable-conditional-events) |
 | EVT-33 | End None | I | `sequence` |
 | EVT-34 | End Message | I | `ROADMAP.md` |
 | EVT-35 | End Error | I | `ROADMAP.md` |

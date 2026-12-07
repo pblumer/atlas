@@ -1,6 +1,6 @@
 # Registered BPMN scenario coverage (not OMG conformance)
 
-**Scope:** 38 registered features and 9 registered workflow patterns only. This report is not a BPMN 2.0.2 normative completeness or certification claim. See [normative candidate evidence](NORMATIVE_COVERAGE.md).
+**Scope:** 40 registered features and 9 registered workflow patterns only. This report is not a BPMN 2.0.2 normative completeness or certification claim. See [normative candidate evidence](NORMATIVE_COVERAGE.md).
 
 Generated from the register in `scenario.go` by `go test ./conformance -update`. Do not edit by hand.
 
@@ -20,6 +20,7 @@ Generated from the register in `scenario.go` by `go test ./conformance -update`.
 | Receive task (message wait as an activity) | — | receive-task | ✅ |
 | Interrupting boundary timer event | — | boundary-timer-interrupting | ✅ |
 | Non-interrupting boundary message event | — | boundary-message-noninterrupting | ✅ |
+| Non-interrupting conditional boundary event that fires once per false→true of its condition | — | boundary-conditional-repeating | ✅ |
 | Event-based gateway (deferred choice) | WCP-16 | event-gateway-message, event-gateway-timer | ✅ |
 | Event-based gateway that starts the process (instantiate) | — | event-gateway-start-message, event-gateway-start-timer | ✅ |
 | Parallel event-based gateway that starts the process (every message of one conversation) | — | event-gateway-parallel-start-order-first, event-gateway-parallel-start-payment-first | ✅ |
@@ -44,6 +45,7 @@ Generated from the register in `scenario.go` by `go test ./conformance -update`.
 | Collection data object (isCollection list) | — | collection-data-object | ✅ |
 | Transaction subprocess with cancel end and cancel boundary | — | transaction-cancel | ✅ |
 | Concurrent runs of a non-interrupting event subprocess, each correlating on its own local key | — | event-subprocess-concurrent-runs | ✅ |
+| Non-interrupting conditional event subprocess that runs once per false→true of its condition | — | event-subprocess-conditional-repeating | ✅ |
 | Cancel end in an event subprocess inside a transaction (cancellation at any point) | — | transaction-cancel-event-subprocess | ✅ |
 | Compensation thrown from an event subprocess, waiting for its handlers | — | compensation-event-subprocess | ✅ |
 

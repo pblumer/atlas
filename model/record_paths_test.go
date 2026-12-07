@@ -23,7 +23,7 @@ func TestEveryDefinedTagHasItsOwnName(t *testing.T) {
 	}
 
 	seenIntent := map[string]Intent{}
-	for in := IntentActivating; in <= IntentConditionalStartCleared; in++ {
+	for in := IntentActivating; in <= IntentConditionLatched; in++ {
 		name := in.String()
 		if name == "Intent(?)" {
 			t.Errorf("Intent(%d) has no name", in)

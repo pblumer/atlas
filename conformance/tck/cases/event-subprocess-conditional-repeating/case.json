@@ -1,0 +1,36 @@
+{
+  "name": "event-subprocess-conditional-repeating",
+  "model": "event-subprocess-conditional-repeating.bpmn",
+  "features": [
+    "event-subprocess-conditional-noninterrupting"
+  ],
+  "start": {
+    "kind": "explicit"
+  },
+  "driver": [
+    {
+      "action": "setVariable",
+      "name": "temperature",
+      "value": 9
+    },
+    {
+      "action": "setVariable",
+      "name": "temperature",
+      "value": 10
+    },
+    {
+      "action": "setVariable",
+      "name": "temperature",
+      "value": 6
+    },
+    {
+      "action": "setVariable",
+      "name": "temperature",
+      "value": 12
+    },
+    {
+      "action": "complete",
+      "element": "monitor"
+    }
+  ]
+}

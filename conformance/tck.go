@@ -41,6 +41,10 @@ func (s Step) MarshalJSON() ([]byte, error) {
 		m["action"] = "setEnvironment"
 		m["name"] = s.message
 		m["value"] = json.RawMessage(s.value)
+	case stepVariable:
+		m["action"] = "setVariable"
+		m["name"] = s.message
+		m["value"] = json.RawMessage(s.value)
 	default:
 		m["action"] = "unknown"
 	}

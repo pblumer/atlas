@@ -64,7 +64,7 @@ The seed status table must be checked against precise code, not inferred from th
 | Family/variant | Direct source or test | Audit note |
 | --- | --- | --- |
 | Root conditional start | `compiler/conditional_test.go:TestParseCompilesAConditionalStartOverEnvironmentValues`, `engine/environment_test.go`, scenarios `conditional-start`, `conditional-start-latched` | Partial since 2026-12-06: the condition reads environment values only, and starts once per false-then-true (ADR-0582) |
-| Conditional catch/boundary/event sub | `engine/conditional_test.go:TestConditionalCatchRecovers` and `TestConditionalBoundaryNonInterruptingFiresOnce`; ADR-0137 | Repeatable noninterrupting activation limited |
+| Conditional catch/boundary/event sub | `engine/conditional_test.go:TestConditionalCatchRecovers` and `TestConditionalBoundaryNonInterruptingFiresOnce`; ADR-0137 | Repeatable noninterrupting activation limited at the audit; repeats once per false→true since 2026-12-07 (ADR-draft-repeatable-conditional-events) |
 | Escalation throw/end/boundary/event sub | `compiler/escalation_test.go:TestParseEscalationEndAndBoundary`, `engine/escalation_test.go:TestEscalationBoundaryRecovers` | Source tested but central registry missing |
 | Cancel transaction end and boundary | `conformance/scenario.go:transaction-cancel` | Other transaction variants unverified |
 | Terminate end | `compiler/parse_test.go:TestParseTerminateEndCompiles` | No central scenario |
