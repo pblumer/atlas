@@ -43,8 +43,8 @@ The axes are separate; a row can sit on several. None of them is a specification
 | Evidence | Rows |
 | --- | --- |
 | Registered scenario sample (golden trace and replay projection) | 51 |
-| At least one linked test function (package or CON2/CON3 oracle) | 67 |
-| Restart while the instance waits, then driven on ([CON3 inventory](#restart-inventory-con3)) | 51 |
+| At least one linked test function (package or CON2/CON3 oracle) | 68 |
+| Restart while the instance waits, then driven on ([CON3 inventory](#restart-inventory-con3)) | 55 |
 | Independent reference engine (bpmn-engine) | 9 |
 | Row reviewed against the specification by a listed reviewer | 0 |
 
@@ -53,11 +53,11 @@ The axes are separate; a row can sit on several. None of them is a specification
 Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every process-execution row that is implemented or partial is filed once. A row is under waits when the element it describes can hold a running instance between steps, so that a node can stop while the instance waits there; it is under noWait when what it describes is decided within one step, with the reason. For a waiting row, continues lists tests that close the engine while an instance waits at that element, open it again from the same log and then drive the instance on to an observable result; checkpoints names rows of the restart table in conformance/recovery_midflight_test.go that do the same and also compare the waiting state with the live one. restores lists tests that restart and check the restored state but do not drive the instance on. A waiting row with neither continues nor checkpoints is a gap and says why in its note. The filing was made by reading each test, not by its name; it is one reader's reading.
 
 - Rows in scope: **84**; **60** can hold a waiting instance, **24** decide within one step.
-- Waiting rows with a restart that drives the instance on: **51**; without one: **9**, of which **1** have a restart test that checks the restored state only.
+- Waiting rows with a restart that drives the instance on: **55**; without one: **5**, of which **0** have a restart test that checks the restored state only.
 
 | Family | Waits when | Rows | Driven on after a restart | Rows without |
 | --- | --- | --- | --- | --- |
-| `job` | an activity waits for a worker to complete its job | 5 | 4 | ACT-05 |
+| `job` | an activity waits for a worker to complete its job | 5 | 5 | — |
 | `user-task` | a user task waits for a person | 1 | 1 | — |
 | `message-subscription` | an element waits for a message (catch event, receive task, boundary event, event-subprocess start) | 5 | 5 | — |
 | `message-buffer` | a published message waits for its catcher, or a delivery is remembered for deduplication | 1 | 1 | — |
@@ -66,8 +66,8 @@ Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every proces
 | `conditional` | a conditional trigger waits for its condition, with its latch | 5 | 3 | EVT-06, EVT-32 |
 | `event-gateway` | an event-based gateway waits for the first of its events | 1 | 1 | — |
 | `process-start` | a deployed process waits at its start triggers for a new instance | 6 | 5 | EVT-04 |
-| `join` | a gateway holds the tokens that have arrived and waits for the rest | 4 | 3 | FLOW-06 |
-| `incident` | an element is parked on an incident and waits for an operator | 4 | 2 | FLOW-13, ACT-04 |
+| `join` | a gateway holds the tokens that have arrived and waits for the rest | 4 | 4 | — |
+| `incident` | an element is parked on an incident and waits for an operator | 4 | 4 | — |
 | `scope` | a sub-process or called process holds its inner tokens while its children wait | 3 | 3 | — |
 | `event-subprocess` | an event subprocess is armed in its scope, or one of its runs is active | 4 | 2 | EVT-06, EVT-32 |
 | `transaction-cancel` | a transaction is being cancelled and waits for its compensation | 3 | 3 | — |
@@ -77,14 +77,10 @@ Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every proces
 | `variables` | variables written before the restart are read after it | 2 | 2 | — |
 | `data-objects` | data object values and states written before the restart are read after it | 4 | 4 | — |
 
-### Waiting rows without a restart that drives the instance on (9)
+### Waiting rows without a restart that drives the instance on (5)
 
 | ID | Candidate | Family | Restored-state test | What is missing |
 | --- | --- | --- | --- | --- |
-| FLOW-06 | Cyclic or unstructured inclusive join | join | no | no restart while an inclusive join in a cycle waits |
-| FLOW-13 | Gateway default-flow and no-match failure | incident | no | no restart while an exclusive or inclusive gateway without a route is parked on its incident |
-| ACT-04 | Script Task; FEEL execution and script errors | incident | no | an inline FEEL script runs within one step; the wait is the incident a failing script raises, and no restart holds one. A job-kind script task (ADR-0047) has TestScriptJobTaskRecoversAcrossRestart, filed under ACT-03's family |
-| ACT-05 | Business Rule Task; local/remote DMN | job | yes | the remote kind waits on a job; the restart test checks the job is restored, but does not complete it |
 | ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | ad-hoc | no | no restart of an ad-hoc sub-process with a completion condition |
 | ACT-18 | MI completionCondition and ordered outputCollection | loop | no | the restart tests of both loop kinds run without a completion condition or an output collection |
 | EVT-04 | Signal Start | process-start | no | no restart of a deployed signal start followed by a broadcast |
@@ -97,14 +93,18 @@ Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every proces
 | --- | --- | --- | --- |
 | FLOW-04 | join | `TestParallelJoinRecovers` | — |
 | FLOW-05 | join | `TestInclusiveJoinRecovers`, `TestCON3InclusiveJoinRecoversWithABranchParked`, `TestCON3InclusiveJoinRecoversUnderThePathRule` | — |
+| FLOW-06 | join | `TestCON3CyclicInclusiveJoinWaitSurvivesARestart`, `TestCON3CyclicInclusiveJoinWaitSurvivesARestartInTheSecondRound` | — |
 | FLOW-07 | event-gateway | `TestEventGatewayRecovers` | event-gateway-message |
 | FLOW-08 | process-start | `TestParallelStartInstanceRecovers` | — |
 | FLOW-09 | process-start | `TestStartGatewayInstanceRecovers` | — |
 | FLOW-10 | join | `TestComplexGatewayWaitingForResetSurvivesARestart`, `TestCON3ComplexGatewayRecoversWaitingForReset` | — |
 | FLOW-11 | incident | `TestActivityWithoutRouteSurvivesRestart` | — |
 | FLOW-12 | incident | `TestRunawayLoopIncidentRecovers` | — |
+| FLOW-13 | incident | `TestCON3UnroutableExclusiveGatewaySurvivesARestart`, `TestCON3UnroutableInclusiveGatewaySurvivesARestart` | — |
 | ACT-02 | user-task | `TestUserTaskRecovers` | — |
 | ACT-03 | job | `TestRecoverAcrossRestart`, `TestLinkGotoAcrossJobRecovers` | service-task |
+| ACT-04 | incident | `TestParkedScriptTaskSurvivesARestartAndLeavesByItsBoundary` | — |
+| ACT-05 | job | `TestBusinessRuleTaskRecovers` | — |
 | ACT-06 | job | `TestSendTaskRecovers` | — |
 | ACT-07 | message-subscription | `TestReceiveTaskRecovers` | — |
 | ACT-08 | scope | `TestSubProcessParksAndRecovers`, `TestTerminateEndRecovers` | — |
