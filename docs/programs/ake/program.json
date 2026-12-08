@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-08",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "AKE0 accepted by the owner on 2026-12-08. Active now (WIP limit two): the joint AKE1/AKE4 design review (one slot), which drafts the ADR-0403 amendment and the ADR-0420 amendment (native assertions as a fourth layer) for owner acceptance; and the AKE1S read-only projection spike (second slot), which prototypes ADR-0420's catalogue and bounded traversal outside the shipped binary. Each needs a linked issue before work starts.",
+  "next_action": "AKE0 accepted by the owner on 2026-12-08. Active now (WIP limit two): the joint AKE1/AKE4 design review (one slot), which drafts the ADR-0403 amendment and the ADR-0420 amendment (native assertions as a fourth layer) for owner acceptance; and the AKE1S read-only projection spike (second slot), which prototypes ADR-0420's catalogue and bounded traversal outside the shipped binary. Issues: #1822 (AKE1/AKE4) and #1823 (AKE1S). AKE1S runs first so its measurements inform the amendments.",
   "slices": [
     {
       "id": "AKE0",
@@ -39,7 +39,9 @@
       "depends_on": [
         "AKE0"
       ],
-      "issues": [],
+      "issues": [
+        1822
+      ],
       "prs": [],
       "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model in one design review together with AKE4; counts as one WIP slot. Owner decision 2026-12-08: AKE adopts ADR-0420 as its read model; AKE1 drafts an ADR-0420 amendment adding native assertions as a fourth layer and the ADR-0403 amendment, both for owner acceptance."
     },
@@ -51,7 +53,9 @@
       "depends_on": [
         "AKE0"
       ],
-      "issues": [],
+      "issues": [
+        1823
+      ],
       "prs": [],
       "note": "Throwaway research code outside the shipped binary: a prototype of ADR-0420's catalogue and bounded traversal across existing owned graphs (Panorama mesh, information model, run graph, capabilities) without a new store, to give AKE1/AKE4 and ADR-0420 measured evidence. Not integrated into the server."
     },
@@ -88,7 +92,9 @@
       "depends_on": [
         "AKE0"
       ],
-      "issues": [],
+      "issues": [
+        1822
+      ],
       "prs": [],
       "note": "Approve identity, typed assertions, ontology versions, temporal semantics and provenance; assess RDF/OWL/SHACL compatibility. Reviewed jointly with AKE1."
     },
