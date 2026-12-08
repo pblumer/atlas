@@ -26,7 +26,7 @@ func (errReader) Read([]byte) (int, error) { return 0, errors.New("read failed")
 // newServerForErrors builds a real engine-backed Server for white-box handler
 // tests. The engine is single-writer; the Server owns it through its run loop,
 // so the test drives it only via ServeHTTP.
-func newServerForErrors(t *testing.T) *Server {
+func newServerForErrors(t testing.TB) *Server {
 	t.Helper()
 	dir := t.TempDir()
 	log, err := wal.Open(wal.Options{Dir: filepath.Join(dir, "wal")})
