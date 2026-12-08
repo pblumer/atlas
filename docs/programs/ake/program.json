@@ -1,25 +1,27 @@
 {
   "id": "ake",
   "name": "atlas Knowledge Engine",
-  "summary": "Open, distributed semantic knowledge for humans and AI agents, alongside deterministic process and decision execution. Architecture and evidence first; no production implementation authorized.",
+  "summary": "Open, distributed semantic knowledge for humans and AI agents, alongside deterministic process and decision execution. Evidence first; production code only after the owner approves the first standalone vertical slice (AKE10).",
   "status": "active",
-  "owner": "unassigned",
+  "owner": "pblumer",
   "last_reviewed": "2026-12-07",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "Owner: accept programme accountability and review AKE0 baseline, scope and proposed ownership ADR; approve the next slice before implementation or parallel work.",
+  "next_action": "Owner (pblumer, accepted 2026-12-07): review #1817 (gate order) and #1818 (AKE0 baseline, ADR-0584 correction); answer or defer the baseline's four open questions, chiefly whether an ADR-0403 amendment for native assertions is acceptable in principle; then accept AKE0 and start the joint AKE1/AKE4 review and the AKE1S spike (WIP limit two).",
   "slices": [
     {
       "id": "AKE0",
       "title": "Discovery and architecture baseline",
       "status": "active",
-      "owner": "unassigned",
+      "owner": "pblumer",
       "depends_on": [],
       "issues": [
         1815
       ],
       "prs": [
-        1816
+        1816,
+        1817,
+        1818
       ],
       "note": "Inventory code, tests, ADR statuses and ownership; owner accepts evidence and unresolved questions before further slices.",
       "evidence": [
@@ -29,99 +31,109 @@
     },
     {
       "id": "AKE1",
-      "title": "Vision and logical architecture",
+      "title": "Vision and logical architecture (joint review with AKE4)",
       "status": "planned",
-      "owner": "unassigned",
+      "owner": "pblumer",
       "depends_on": [
         "AKE0"
       ],
       "issues": [],
       "prs": [],
-      "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model."
+      "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model in one design review together with AKE4; counts as one WIP slot."
+    },
+    {
+      "id": "AKE1S",
+      "title": "Read-only federated projection spike",
+      "status": "planned",
+      "owner": "pblumer",
+      "depends_on": [
+        "AKE0"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Throwaway research code outside the shipped binary: bounded traversal across existing owned graphs (Panorama mesh, information model, run graph, capabilities) without a new store, to give AKE1/AKE4 and ADR-0420 measured evidence. Not integrated into the server."
     },
     {
       "id": "AKE2",
       "title": "Physical Graph Storage Engine",
       "status": "planned",
-      "owner": "unassigned",
+      "owner": "pblumer",
       "depends_on": [
-        "AKE1"
+        "AKE1",
+        "AKE4"
       ],
       "issues": [],
       "prs": [],
-      "note": "Compare mutable adjacency, CSR/CSC segments and alternatives with reproducible experiments; approve format only after measurements."
+      "note": "Compare mutable adjacency, CSR/CSC segments and alternatives with reproducible experiments; approve the standalone single-node format only after measurements. The format must keep a partition seam for AKE3."
     },
     {
       "id": "AKE3",
       "title": "Distributed architecture",
       "status": "planned",
-      "owner": "unassigned",
+      "owner": "pblumer",
       "depends_on": [
-        "AKE1",
         "AKE2"
       ],
       "issues": [],
       "prs": [],
-      "note": "Approve partition ownership, routing, edge consistency, replication and recovery; revisit storage assumptions jointly with AKE2."
+      "note": "Approve partition ownership, routing, edge consistency, replication and recovery. Runs beside the standalone path and does not gate AKE10; it gates every distributed or scale-out claim and AKE9."
     },
     {
       "id": "AKE4",
       "title": "Ontology and semantic model",
       "status": "planned",
-      "owner": "unassigned",
+      "owner": "pblumer",
       "depends_on": [
-        "AKE1"
+        "AKE0"
       ],
       "issues": [],
       "prs": [],
-      "note": "Approve identity, typed assertions, ontology versions, temporal semantics and provenance; assess RDF/OWL/SHACL compatibility."
+      "note": "Approve identity, typed assertions, ontology versions, temporal semantics and provenance; assess RDF/OWL/SHACL compatibility. Reviewed jointly with AKE1."
     },
     {
       "id": "AKE5",
       "title": "Graph Query Engine",
       "status": "planned",
-      "owner": "unassigned",
+      "owner": "pblumer",
       "depends_on": [
         "AKE2",
-        "AKE3",
-        "AKE4"
+        "AKE4",
+        "AKE6"
       ],
       "issues": [],
       "prs": [],
-      "note": "Approve bounded structured query model, distributed traversal and search; decide textual language only with use cases."
+      "note": "Approve the bounded structured query model and single-node traversal with authorization at every step; distributed traversal follows AKE3. Decide a textual language only with use cases."
     },
     {
       "id": "AKE6",
       "title": "Security and governance",
       "status": "planned",
-      "owner": "unassigned",
+      "owner": "pblumer",
       "depends_on": [
         "AKE1",
-        "AKE3",
         "AKE4"
       ],
       "issues": [],
       "prs": [],
-      "note": "Approve threat model, authorization during traversal, tenant isolation, retention and agent trust; security is a cross-cutting requirement from AKE0."
+      "note": "Approve threat model, authorization during traversal, tenant isolation, retention and agent trust for the standalone path; extend to partitions with AKE3. Security is a cross-cutting requirement from AKE0."
     },
     {
       "id": "AKE7",
       "title": "atlas integration",
       "status": "planned",
-      "owner": "unassigned",
+      "owner": "pblumer",
       "depends_on": [
-        "AKE5",
-        "AKE6"
+        "AKE10"
       ],
       "issues": [],
       "prs": [],
-      "note": "Reconcile Panorama, run graph, BPMN, DMN, CDA and IAE boundaries; demonstrate read-only compatible projections."
+      "note": "Reconcile Panorama, run graph, BPMN, DMN, CDA and IAE boundaries as implementation slices after the first vertical slice; read-only compatible projections first."
     },
     {
       "id": "AKE8",
       "title": "AI agents and knowledge sources",
       "status": "planned",
-      "owner": "unassigned",
+      "owner": "pblumer",
       "depends_on": [
         "AKE6",
         "AKE7"
@@ -134,26 +146,29 @@
       "id": "AKE9",
       "title": "Enterprise validation",
       "status": "planned",
-      "owner": "unassigned",
+      "owner": "pblumer",
       "depends_on": [
+        "AKE3",
         "AKE7",
         "AKE8"
       ],
       "issues": [],
       "prs": [],
-      "note": "Define and review scale, recovery, failure, security and end-to-end acceptance evidence; no unmeasured claims."
+      "note": "Define and review scale, recovery, failure, security and end-to-end acceptance evidence, including distributed operation; no unmeasured claims. Gates enterprise claims, not the first slice."
     },
     {
       "id": "AKE10",
-      "title": "Implementation roadmap",
+      "title": "First vertical slice and implementation roadmap",
       "status": "planned",
-      "owner": "unassigned",
+      "owner": "pblumer",
       "depends_on": [
-        "AKE9"
+        "AKE2",
+        "AKE5",
+        "AKE6"
       ],
       "issues": [],
       "prs": [],
-      "note": "Owner approves dependency-ordered vertical delivery slices and implementation prompts; no automatic production authorization."
+      "note": "Owner approves the first standalone, optional vertical slice (native assertions with provenance, read-only projections, bounded authorized traversal, human verification through BPMN) with recovery and security tests, plus the dependency-ordered roadmap; no automatic production authorization."
     }
   ]
 }

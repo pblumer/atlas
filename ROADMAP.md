@@ -3004,7 +3004,7 @@ actions with closed effects, each a command whose outcome is a fact published be
 
 ## Milestone AKE — Knowledge Engine
 
-🔲 Proposed product-level knowledge pillar: generic semantic knowledge, distributed graph storage and governed AI discovery. Architecture first; no production implementation authorized. See [programme AKE](docs/planning/knowledge-engine-program.md) and [delivery register](docs/programs/ake/program.json). AKE0 baseline and owner review precede storage, distribution, semantics, security, integration and implementation planning.
+🔲 Proposed product-level knowledge pillar: generic semantic knowledge, distributed graph storage and governed AI discovery. Evidence first; production code only after the owner approves a first optional, standalone vertical slice (AKE10). See [programme AKE](docs/planning/knowledge-engine-program.md) and [delivery register](docs/programs/ake/program.json). AKE0 baseline, a joint logical/semantic design review and a read-only projection spike precede standalone storage, security and query; distributed architecture runs beside them and gates scale-out claims.
 
 ---
 

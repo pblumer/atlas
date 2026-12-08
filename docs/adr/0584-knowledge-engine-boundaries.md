@@ -4,10 +4,17 @@
 - **Implementation:** Not started
 - **Date:** 2026-12-07
 - **Deciders:** atlas maintainers
+- **Open question:** whether native assertions need a durable store of their own at all.
+  Option 3 adds a store that ADR-0403 (Accepted) rejected for the estate graph, so
+  choosing it means amending ADR-0403 explicitly. The read-only projection spike AKE1S
+  measures how far option 1 (federation only) carries the target demonstration before
+  that amendment is proposed. Storage format, replication, transactions and
+  authorization stay open for later records.
+- **Question checked:** 2026-12
 
 ## Context and problem statement
 
-ADR-0403 and ADR-0420 describe derived graphs and prohibit introducing a second store for existing facts. AKE proposes arbitrary semantic knowledge, some of which has no existing owner. How can it coexist without weakening workflow invariants?
+ADR-0403 (Accepted, Landed) derives the estate graph from the log and rejected both a materialized graph store and a graph database; "no new store" is one of its deliberate consequences. ADR-0420 (Proposed, Not started) would keep that rule for a unified graph model, and ADR-0404, ADR-0179, ADR-0409 and ADR-0480 refuse second stores in their own scopes. AKE proposes arbitrary semantic knowledge, some of which has no existing owner. How can it coexist without weakening workflow invariants?
 
 ## Decision drivers
 
@@ -21,7 +28,7 @@ Preserve source ownership, workflow WAL contract, visibility, optional standalon
 
 ## Decision outcome
 
-Propose option 3 for maintainer review. Existing authoritative stores and graph tiers remain unchanged. Native assertions require a separately designed durable partition boundary; no workflow WAL mutations. Storage format, replication, transactions and authorization details require later ADRs. AKE does not implement or supersede ADR-0403/0420 by this proposal; any necessary amendment requires explicit review.
+Propose option 3 for maintainer review. Existing authoritative stores and graph tiers remain unchanged. Native assertions require a separately designed durable partition boundary; no workflow WAL mutations. Storage format, replication, transactions and authorization details require later ADRs. AKE does not implement or supersede ADR-0403/0420 by this proposal. Accepting option 3 requires a separate, explicit amendment of ADR-0403 that names the native-assertion store as the exception and keeps its three rules for the workflow graph tiers; until then only option 1 may be built.
 
 ### Consequences
 
