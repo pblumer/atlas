@@ -230,5 +230,70 @@ class ConformanceRegistryTests(unittest.TestCase):
         self.assert_invalid(altered, "registration is not proof")
 
 
+    def restart(self):
+        return deepcopy(json.loads(registry.RESTART.read_text(encoding="utf-8")))
+
+    def assert_restart_invalid(self, restart, reason, data=None):
+        with self.assertRaisesRegex(registry.RegistryError, reason):
+            registry.validate_restart(data or deepcopy(self.data), restart)
+
+    def test_restart_inventory_is_valid(self):
+        registry.validate_restart(deepcopy(self.data), self.restart())
+
+    def test_restart_inventory_files_every_row_in_scope(self):
+        altered = self.restart()
+        altered["noWait"] = [n for n in altered["noWait"] if n["row"] != "FLOW-01"]
+        self.assert_restart_invalid(altered, r"rows not filed: \['FLOW-01'\]")
+
+    def test_restart_inventory_files_a_row_once(self):
+        altered = self.restart()
+        altered["noWait"].append({"row": "ACT-03", "why": "x"})
+        self.assert_restart_invalid(altered, "filed more than once")
+
+    def test_restart_inventory_refuses_an_unsupported_row(self):
+        altered = self.restart()
+        altered["noWait"].append({"row": "DATA-07", "why": "x"})
+        self.assert_restart_invalid(altered, "DATA-07: not a process-execution row")
+
+    def test_a_row_that_becomes_supported_must_be_filed(self):
+        data = deepcopy(self.data)
+        next(r for r in data["requirements"] if r["id"] == "DATA-07")["implementation"] = "partial"
+        self.assert_restart_invalid(self.restart(), r"rows not filed: \['DATA-07'\]", data)
+
+    def test_restart_evidence_must_exist(self):
+        altered = self.restart()
+        altered["waits"][0]["continues"].append("engine/engine_test.go:TestNoSuchRestart")
+        self.assert_restart_invalid(altered, "missing test")
+
+    def test_restart_checkpoint_must_be_in_the_table(self):
+        altered = self.restart()
+        altered["waits"][0]["checkpoints"].append("no-such-checkpoint")
+        self.assert_restart_invalid(altered, "no such checkpoint")
+
+    def test_a_restart_gap_must_say_what_is_missing(self):
+        altered = self.restart()
+        gap = next(w for w in altered["waits"] if not w["continues"] and not w["checkpoints"])
+        del gap["note"]
+        self.assert_restart_invalid(altered, "a gap must say what is missing")
+
+    def test_a_restart_family_must_be_known_and_used(self):
+        altered = self.restart()
+        altered["waits"][0]["families"] = ["no-such-family"]
+        self.assert_restart_invalid(altered, "families missing, duplicate or unknown")
+        altered = self.restart()
+        altered["families"].append({"id": "unused", "waitsAt": "x"})
+        self.assert_restart_invalid(altered, "families no row uses")
+
+    def test_a_row_without_a_wait_says_why(self):
+        altered = self.restart()
+        altered["noWait"][0]["why"] = " "
+        self.assert_restart_invalid(altered, "no reason it holds no wait")
+
+    def test_a_test_cannot_both_continue_and_only_restore(self):
+        altered = self.restart()
+        w = next(w for w in altered["waits"] if w["continues"])
+        w["restores"].append(w["continues"][0])
+        self.assert_restart_invalid(altered, "both continues and only restores")
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,911 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-12-08",
+  "method": "Every process-execution row that is implemented or partial is filed once. A row is under waits when the element it describes can hold a running instance between steps, so that a node can stop while the instance waits there; it is under noWait when what it describes is decided within one step, with the reason. For a waiting row, continues lists tests that close the engine while an instance waits at that element, open it again from the same log and then drive the instance on to an observable result; checkpoints names rows of the restart table in conformance/recovery_midflight_test.go that do the same and also compare the waiting state with the live one. restores lists tests that restart and check the restored state but do not drive the instance on. A waiting row with neither continues nor checkpoints is a gap and says why in its note. The filing was made by reading each test, not by its name; it is one reader's reading.",
+  "families": [
+    {
+      "id": "job",
+      "waitsAt": "an activity waits for a worker to complete its job"
+    },
+    {
+      "id": "user-task",
+      "waitsAt": "a user task waits for a person"
+    },
+    {
+      "id": "message-subscription",
+      "waitsAt": "an element waits for a message (catch event, receive task, boundary event, event-subprocess start)"
+    },
+    {
+      "id": "message-buffer",
+      "waitsAt": "a published message waits for its catcher, or a delivery is remembered for deduplication"
+    },
+    {
+      "id": "timer",
+      "waitsAt": "an armed timer waits for its due time"
+    },
+    {
+      "id": "signal-subscription",
+      "waitsAt": "an element waits for a signal"
+    },
+    {
+      "id": "conditional",
+      "waitsAt": "a conditional trigger waits for its condition, with its latch"
+    },
+    {
+      "id": "event-gateway",
+      "waitsAt": "an event-based gateway waits for the first of its events"
+    },
+    {
+      "id": "process-start",
+      "waitsAt": "a deployed process waits at its start triggers for a new instance"
+    },
+    {
+      "id": "join",
+      "waitsAt": "a gateway holds the tokens that have arrived and waits for the rest"
+    },
+    {
+      "id": "incident",
+      "waitsAt": "an element is parked on an incident and waits for an operator"
+    },
+    {
+      "id": "scope",
+      "waitsAt": "a sub-process or called process holds its inner tokens while its children wait"
+    },
+    {
+      "id": "event-subprocess",
+      "waitsAt": "an event subprocess is armed in its scope, or one of its runs is active"
+    },
+    {
+      "id": "transaction-cancel",
+      "waitsAt": "a transaction is being cancelled and waits for its compensation"
+    },
+    {
+      "id": "compensation",
+      "waitsAt": "completed activities are remembered as compensable, or a throw waits for its handlers"
+    },
+    {
+      "id": "ad-hoc",
+      "waitsAt": "an ad-hoc sub-process holds its started and pending inner activities"
+    },
+    {
+      "id": "loop",
+      "waitsAt": "a multi-instance or standard loop is between iterations"
+    },
+    {
+      "id": "variables",
+      "waitsAt": "variables written before the restart are read after it"
+    },
+    {
+      "id": "data-objects",
+      "waitsAt": "data object values and states written before the restart are read after it"
+    }
+  ],
+  "waits": [
+    {
+      "row": "FLOW-04",
+      "families": [
+        "join"
+      ],
+      "continues": [
+        "engine/parallel_test.go:TestParallelJoinRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "FLOW-05",
+      "families": [
+        "join"
+      ],
+      "continues": [
+        "engine/inclusive_test.go:TestInclusiveJoinRecovers",
+        "conformance/normative_joins_test.go:TestCON3InclusiveJoinRecoversWithABranchParked",
+        "conformance/normative_joins_test.go:TestCON3InclusiveJoinRecoversUnderThePathRule"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "FLOW-06",
+      "families": [
+        "join"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [],
+      "note": "no restart while an inclusive join in a cycle waits"
+    },
+    {
+      "row": "FLOW-07",
+      "families": [
+        "event-gateway"
+      ],
+      "continues": [
+        "engine/eventgateway_test.go:TestEventGatewayRecovers"
+      ],
+      "checkpoints": [
+        "event-gateway-message"
+      ],
+      "restores": [
+        "engine/eventgateway_test.go:TestEventGatewayTerminationsRecover"
+      ]
+    },
+    {
+      "row": "FLOW-08",
+      "families": [
+        "process-start"
+      ],
+      "continues": [
+        "engine/parallel_start_test.go:TestParallelStartInstanceRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "FLOW-09",
+      "families": [
+        "process-start"
+      ],
+      "continues": [
+        "engine/start_gateway_test.go:TestStartGatewayInstanceRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "FLOW-10",
+      "families": [
+        "join"
+      ],
+      "continues": [
+        "engine/complexgateway_test.go:TestComplexGatewayWaitingForResetSurvivesARestart",
+        "conformance/normative_complex_test.go:TestCON3ComplexGatewayRecoversWaitingForReset"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "FLOW-11",
+      "families": [
+        "incident"
+      ],
+      "continues": [
+        "engine/activityflow_test.go:TestActivityWithoutRouteSurvivesRestart"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "FLOW-12",
+      "families": [
+        "incident"
+      ],
+      "continues": [
+        "engine/loopbound_test.go:TestRunawayLoopIncidentRecovers"
+      ],
+      "checkpoints": [],
+      "restores": [],
+      "note": "the wait is the loop-budget incident; the cycle itself holds no state"
+    },
+    {
+      "row": "FLOW-13",
+      "families": [
+        "incident"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [],
+      "note": "no restart while an exclusive or inclusive gateway without a route is parked on its incident"
+    },
+    {
+      "row": "ACT-02",
+      "families": [
+        "user-task"
+      ],
+      "continues": [
+        "engine/user_task_test.go:TestUserTaskRecovers"
+      ],
+      "checkpoints": [],
+      "restores": [
+        "engine/user_task_test.go:TestUserTaskAssignmentRecovers"
+      ]
+    },
+    {
+      "row": "ACT-03",
+      "families": [
+        "job"
+      ],
+      "continues": [
+        "engine/engine_test.go:TestRecoverAcrossRestart",
+        "engine/link_test.go:TestLinkGotoAcrossJobRecovers"
+      ],
+      "checkpoints": [
+        "service-task"
+      ],
+      "restores": []
+    },
+    {
+      "row": "ACT-04",
+      "families": [
+        "incident"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [],
+      "note": "an inline FEEL script runs within one step; the wait is the incident a failing script raises, and no restart holds one. A job-kind script task (ADR-0047) has TestScriptJobTaskRecoversAcrossRestart, filed under ACT-03's family"
+    },
+    {
+      "row": "ACT-05",
+      "families": [
+        "job"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [
+        "engine/behavior_extra_test.go:TestBusinessRuleTaskRecovers"
+      ],
+      "note": "the remote kind waits on a job; the restart test checks the job is restored, but does not complete it"
+    },
+    {
+      "row": "ACT-06",
+      "families": [
+        "job"
+      ],
+      "continues": [
+        "engine/send_task_test.go:TestSendTaskRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "ACT-07",
+      "families": [
+        "message-subscription"
+      ],
+      "continues": [
+        "engine/receive_task_test.go:TestReceiveTaskRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "ACT-08",
+      "families": [
+        "scope"
+      ],
+      "continues": [
+        "engine/subprocess_test.go:TestSubProcessParksAndRecovers",
+        "engine/terminate_test.go:TestTerminateEndRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "ACT-09",
+      "families": [
+        "event-subprocess"
+      ],
+      "continues": [
+        "engine/eventsubprocess_test.go:TestEventSubprocessRecovers",
+        "engine/eventsubprocess_test.go:TestEventSubprocessNonInterruptingRecovers",
+        "engine/eventsubprocess_test.go:TestEventSubprocessSubprocessInterruptRecovers",
+        "engine/scope_messaging_test.go:TestRearmedTriggerRecovers"
+      ],
+      "checkpoints": [
+        "event-subprocess-concurrent-runs"
+      ],
+      "restores": []
+    },
+    {
+      "row": "ACT-10",
+      "families": [
+        "transaction-cancel",
+        "compensation"
+      ],
+      "continues": [
+        "engine/transaction_test.go:TestTransactionCancelRecovers",
+        "engine/scope_messaging_test.go:TestCancelEndInEventSubprocessRecovers"
+      ],
+      "checkpoints": [
+        "transaction-cancel",
+        "transaction-cancel-event-subprocess"
+      ],
+      "restores": []
+    },
+    {
+      "row": "ACT-11",
+      "families": [
+        "ad-hoc"
+      ],
+      "continues": [
+        "engine/adhoc_test.go:TestAdHocRecovers",
+        "engine/adhoc_test.go:TestAdHocMultiInstanceRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "ACT-12",
+      "families": [
+        "ad-hoc"
+      ],
+      "continues": [
+        "engine/adhoc_sequential_test.go:TestSequentialAdHocRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "ACT-13",
+      "families": [
+        "ad-hoc"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [],
+      "note": "no restart of an ad-hoc sub-process with a completion condition"
+    },
+    {
+      "row": "ACT-14",
+      "families": [
+        "scope"
+      ],
+      "continues": [
+        "engine/callactivity_test.go:TestCallActivityRecovers",
+        "engine/error_phase4_test.go:TestChildErrorCallerRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "ACT-15",
+      "families": [
+        "loop"
+      ],
+      "continues": [
+        "engine/standardloop_test.go:TestStandardLoopRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "ACT-16",
+      "families": [
+        "loop"
+      ],
+      "continues": [
+        "engine/multiinstance_test.go:TestMultiInstanceRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "ACT-17",
+      "families": [
+        "loop"
+      ],
+      "continues": [
+        "engine/multiinstance_test.go:TestMultiInstanceSequentialRecovers"
+      ],
+      "checkpoints": [
+        "multi-instance-sequential"
+      ],
+      "restores": []
+    },
+    {
+      "row": "ACT-18",
+      "families": [
+        "loop"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [],
+      "note": "the restart tests of both loop kinds run without a completion condition or an output collection"
+    },
+    {
+      "row": "ACT-19",
+      "families": [
+        "variables"
+      ],
+      "continues": [
+        "engine/eventsubprocess_test.go:TestEventSubprocessIOMappingRunsWithTheHandler"
+      ],
+      "checkpoints": [],
+      "restores": [
+        "engine/iomapping_test.go:TestOutputMappingRecoversAcrossRestart"
+      ]
+    },
+    {
+      "row": "ACT-20",
+      "families": [
+        "compensation"
+      ],
+      "continues": [
+        "engine/scope_messaging_test.go:TestCompensationThrowWaitRecovers",
+        "engine/compensation_test.go:TestCompensableIndexSurvivesRecovery"
+      ],
+      "checkpoints": [
+        "compensation",
+        "compensation-event-subprocess"
+      ],
+      "restores": []
+    },
+    {
+      "row": "ACT-21",
+      "families": [
+        "scope",
+        "timer"
+      ],
+      "continues": [
+        "engine/subprocess_boundary_test.go:TestSubProcessBoundaryInterruptsAfterRecovery",
+        "engine/boundary_event_test.go:TestBoundaryTimerRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-02",
+      "families": [
+        "process-start"
+      ],
+      "continues": [
+        "engine/message_start_test.go:TestMessageStartSupersedeRecovers",
+        "engine/singleton_start_test.go:TestSingletonMessageStartRecovery"
+      ],
+      "checkpoints": [],
+      "restores": [
+        "engine/message_start_test.go:TestMessageStartInstanceRecovers"
+      ]
+    },
+    {
+      "row": "EVT-03",
+      "families": [
+        "process-start",
+        "timer"
+      ],
+      "continues": [
+        "engine/timer_start_test.go:TestTimerStartArmedTimerRecovers",
+        "engine/timer_start_test.go:TestTimerStartDateDoesNotRefireAfterRestart"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-04",
+      "families": [
+        "process-start"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [],
+      "note": "no restart of a deployed signal start followed by a broadcast"
+    },
+    {
+      "row": "EVT-05",
+      "families": [
+        "process-start",
+        "conditional"
+      ],
+      "continues": [
+        "engine/environment_test.go:TestEnvironmentValuesAndLatchesSurviveARestart"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-06",
+      "families": [
+        "event-subprocess",
+        "conditional"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [],
+      "note": "no restart while a conditional, error or escalation event-subprocess start is armed; the error and escalation forms fire within the step that throws, so the open part is the conditional start"
+    },
+    {
+      "row": "EVT-08",
+      "families": [
+        "message-subscription"
+      ],
+      "continues": [
+        "engine/message_test.go:TestMessageSubscriptionRecovers",
+        "engine/scope_messaging_test.go:TestCorrelationKeyAndPayloadRecover"
+      ],
+      "checkpoints": [
+        "message-catch"
+      ],
+      "restores": []
+    },
+    {
+      "row": "EVT-09",
+      "families": [
+        "timer"
+      ],
+      "continues": [
+        "engine/engine_test.go:TestTimerCatchEventRecovers"
+      ],
+      "checkpoints": [
+        "timer-catch"
+      ],
+      "restores": []
+    },
+    {
+      "row": "EVT-10",
+      "families": [
+        "signal-subscription"
+      ],
+      "continues": [
+        "engine/signal_test.go:TestSignalSubscriptionRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-11",
+      "families": [
+        "conditional"
+      ],
+      "continues": [
+        "engine/conditional_test.go:TestConditionalCatchRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-18",
+      "families": [
+        "compensation"
+      ],
+      "continues": [
+        "engine/scope_messaging_test.go:TestCompensationThrowWaitRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-21",
+      "families": [
+        "timer"
+      ],
+      "continues": [
+        "engine/boundary_event_test.go:TestBoundaryTimerRecovers",
+        "engine/subprocess_boundary_test.go:TestSubProcessBoundaryInterruptsAfterRecovery"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-22",
+      "families": [
+        "timer"
+      ],
+      "continues": [
+        "engine/timer_catch_boundary_test.go:TestBoundaryTimerCycleRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-23",
+      "families": [
+        "message-subscription"
+      ],
+      "continues": [
+        "engine/boundary_event_test.go:TestBoundaryMessageNonInterruptingRepeats"
+      ],
+      "checkpoints": [
+        "boundary-message-noninterrupting"
+      ],
+      "restores": []
+    },
+    {
+      "row": "EVT-24",
+      "families": [
+        "signal-subscription"
+      ],
+      "continues": [
+        "engine/signal_phase3_test.go:TestSignalBoundaryRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-25",
+      "families": [
+        "job"
+      ],
+      "continues": [
+        "engine/error_test.go:TestErrorBoundaryRecovers",
+        "engine/error_phase3_test.go:TestWorkerErrorRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-26",
+      "families": [
+        "job"
+      ],
+      "continues": [
+        "engine/escalation_test.go:TestEscalationBoundaryRecovers"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-27",
+      "families": [
+        "conditional"
+      ],
+      "continues": [
+        "engine/conditional_repeat_test.go:TestConditionalBoundaryLatchSurvivesRecovery",
+        "engine/conditional_repeat_test.go:TestConditionalBoundaryLatchClearedBeforeRestartFiresAfter"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-28",
+      "families": [
+        "compensation"
+      ],
+      "continues": [
+        "engine/compensation_test.go:TestCompensableIndexSurvivesRecovery"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-29",
+      "families": [
+        "transaction-cancel"
+      ],
+      "continues": [
+        "engine/transaction_test.go:TestTransactionCancelRecovers"
+      ],
+      "checkpoints": [
+        "transaction-cancel"
+      ],
+      "restores": []
+    },
+    {
+      "row": "EVT-31",
+      "families": [
+        "event-subprocess",
+        "message-subscription",
+        "signal-subscription"
+      ],
+      "continues": [
+        "engine/eventsubprocess_test.go:TestEventSubprocessRecovers",
+        "engine/eventsubprocess_test.go:TestEventSubprocessNonInterruptingRecovers",
+        "engine/signal_eventsub_test.go:TestSignalEventSubprocessNonInterruptingRecovers"
+      ],
+      "checkpoints": [
+        "event-subprocess-concurrent-runs"
+      ],
+      "restores": []
+    },
+    {
+      "row": "EVT-32",
+      "families": [
+        "event-subprocess",
+        "conditional"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [],
+      "note": "no restart while a non-interrupting conditional event-subprocess start is armed"
+    },
+    {
+      "row": "EVT-39",
+      "families": [
+        "transaction-cancel"
+      ],
+      "continues": [
+        "engine/scope_messaging_test.go:TestCancelEndInEventSubprocessRecovers"
+      ],
+      "checkpoints": [
+        "transaction-cancel-event-subprocess"
+      ],
+      "restores": []
+    },
+    {
+      "row": "EVT-40",
+      "families": [
+        "compensation"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [],
+      "note": "no restart while a compensation end event waits for its handlers (TestCON2CompensationEndEventWaitsForItsHandlers runs without one)"
+    },
+    {
+      "row": "EVT-43",
+      "families": [
+        "message-buffer",
+        "message-subscription"
+      ],
+      "continues": [
+        "engine/message_buffer_test.go:TestTheMessageBufferRecovers",
+        "engine/inbound_delivery_test.go:TestInboundDeliveryIdempotentAcrossRestart",
+        "engine/scope_messaging_test.go:TestCorrelationKeyAndPayloadRecover"
+      ],
+      "checkpoints": [],
+      "restores": []
+    },
+    {
+      "row": "EVT-44",
+      "families": [
+        "timer"
+      ],
+      "continues": [
+        "engine/engine_test.go:TestTimerCatchEventRecovers",
+        "engine/timer_catch_boundary_test.go:TestBoundaryTimerCycleRecovers",
+        "engine/eventgateway_test.go:TestEventGatewayRecovers"
+      ],
+      "checkpoints": [
+        "timer-catch"
+      ],
+      "restores": []
+    },
+    {
+      "row": "DATA-01",
+      "families": [
+        "data-objects"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [
+        "engine/dataobject_test.go:TestDataObjectSeededAndRecovers"
+      ],
+      "note": "the restart test checks the restored data object and its state history, but no element reads it after the restart"
+    },
+    {
+      "row": "DATA-02",
+      "families": [
+        "data-objects"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [],
+      "note": "no restart with a collection data object"
+    },
+    {
+      "row": "DATA-03",
+      "families": [
+        "data-objects"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [
+        "engine/dataobject_test.go:TestDataOutputAssociationFieldWritesAndRecovers"
+      ],
+      "note": "the restart test checks the restored field write, but no element reads it after the restart"
+    },
+    {
+      "row": "DATA-04",
+      "families": [
+        "data-objects"
+      ],
+      "continues": [],
+      "checkpoints": [],
+      "restores": [
+        "engine/dataobject_test.go:TestDataOutputAssociationWritesAndRecovers",
+        "engine/dataobject_test.go:TestDataInputAssociationReadsAndRecovers"
+      ],
+      "note": "the restart tests check what the associations wrote or read before the restart; no association runs after it"
+    },
+    {
+      "row": "DATA-08",
+      "families": [
+        "variables"
+      ],
+      "continues": [
+        "engine/constants_test.go:TestConstantsHoldAgainstLaterWritesAndRecover"
+      ],
+      "checkpoints": [],
+      "restores": [
+        "engine/setvariables_test.go:TestSetVariablesRecovers"
+      ]
+    }
+  ],
+  "noWait": [
+    {
+      "row": "FLOW-01",
+      "why": "creating an instance and passing a none start or end event happens within one step; what the instance then waits at is filed under that element's row"
+    },
+    {
+      "row": "FLOW-02",
+      "why": "a sequence flow's condition and default are decided within the step that leaves the element"
+    },
+    {
+      "row": "FLOW-03",
+      "why": "an exclusive choice is decided and a simple merge passes a token on within one step; the no-route wait is FLOW-13"
+    },
+    {
+      "row": "FLOW-14",
+      "why": "model validation runs at deploy, not while a process runs"
+    },
+    {
+      "row": "FLOW-15",
+      "why": "uncontrolled flow passes each arriving token on within one step"
+    },
+    {
+      "row": "FLOW-16",
+      "why": "completion is decided within the step that consumes the last token"
+    },
+    {
+      "row": "ACT-01",
+      "why": "an abstract or manual task passes its token on within one step"
+    },
+    {
+      "row": "EVT-01",
+      "why": "a none start creates its token within the creating step"
+    },
+    {
+      "row": "EVT-12",
+      "why": "a link catch is entered within the step of its link throw"
+    },
+    {
+      "row": "EVT-14",
+      "why": "a none throw passes its token on within one step"
+    },
+    {
+      "row": "EVT-15",
+      "why": "a message throw delivers within one step; a message that waits for its catcher is EVT-43"
+    },
+    {
+      "row": "EVT-16",
+      "why": "a signal throw broadcasts within one step"
+    },
+    {
+      "row": "EVT-17",
+      "why": "an escalation throw is caught or dropped within one step"
+    },
+    {
+      "row": "EVT-19",
+      "why": "a link throw jumps to its catch within one step"
+    },
+    {
+      "row": "EVT-33",
+      "why": "a none end consumes its token within one step"
+    },
+    {
+      "row": "EVT-34",
+      "why": "a message end delivers within one step; a message that waits for its catcher is EVT-43"
+    },
+    {
+      "row": "EVT-35",
+      "why": "an error end is caught, or raises its incident, within one step; the incident is the incident family"
+    },
+    {
+      "row": "EVT-36",
+      "why": "an escalation end is caught or dropped within one step"
+    },
+    {
+      "row": "EVT-37",
+      "why": "a signal end broadcasts within one step"
+    },
+    {
+      "row": "EVT-38",
+      "why": "a terminate end ends its scope within one step"
+    },
+    {
+      "row": "EVT-42",
+      "why": "propagation is decided within the step that throws; the waits it crosses are ACT-08 and ACT-14"
+    },
+    {
+      "row": "DATA-05",
+      "why": "an assignment or transformation is evaluated within the step that runs it"
+    },
+    {
+      "row": "DATA-06",
+      "why": "a data store is metadata only and holds no runtime state"
+    },
+    {
+      "row": "MODEL-08",
+      "why": "a cross-cutting row; its waits are filed under ACT-20, ACT-21 and FLOW-11"
+    }
+  ]
+}
