@@ -1,14 +1,14 @@
 # ADR-DRAFT: Knowledge query — a structured, capped walk authorized once per frontier
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-08, by the programme owner's merge of #1843)
 - **Implementation:** Not started
 - **Date:** 2026-12-08
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
-- **Open question:** three questions for the owner, each with a recommendation, in
-  [ake5-query.md](../architecture/knowledge-engine/ake5-query.md) §8:
-  - the cap or a refusal as the normal bound
-  - `validAt` across layers that have no history
-  - `knownAt` in the first slice
+- **Open question:** whether the default visit cap of 10,000 holds. It is extrapolated from
+  the ≈0.5 µs per visit measured on hubs of a shallow synthetic estate, not measured; AKE10
+  measures it on a real estate with deep `calls` chains. The owner answered the three
+  questions of [ake5-query.md](../architecture/knowledge-engine/ake5-query.md) §8 on
+  2026-12-08 as recommended.
 - **Question checked:** 2026-12
 
 ## Context and problem statement
@@ -78,14 +78,14 @@ walk is cheap.
      answer is partial and says why.
    - The **estimate** is taken after the first authorized hop. It reads per-kind
      statistics and the visible frontier, never the raw first hop, which could disclose a
-     hidden degree. It refuses only above a ceiling well over the cap (owner question 1).
+     hidden degree. It refuses only above a ceiling well over the cap (owner decision 1).
    - The installation sets the cap's and the deadline's ceilings, and a query can only
      lower them.
 4. **Time.**
    - `validAt` filters asserted edges.
    - Modeled and derived elements are current facts and are marked as such in a past-time
-     answer (owner question 2).
-   - `knownAt` is reserved (owner question 3).
+     answer (owner decision 2).
+   - `knownAt` is reserved (owner decision 3).
 5. **The index carries the filters, not the facts.**
    - For asserted edges the derived index keeps verification, valid interval, recorded
      time and superseded-at. A verification change is a delta record.

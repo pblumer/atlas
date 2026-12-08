@@ -50,8 +50,8 @@ U5 is a point read rather than a walk. AKE2 measured its parts in the Pebble sto
 - **result.** Which node kinds to return. The walk still passes through the others.
 - **time.**
   - `validAt` is the valid time, and defaults to now.
-  - `knownAt` is the recorded time, "as known at" (semantic model §4). See owner question 3.
-  - Time applies to **asserted** edges only. Modeled and derived edges are current facts, because their owners keep no history the index could read. An answer to a query with a past `validAt` therefore says that structure is as of now (owner question 2).
+  - `knownAt` is the recorded time, "as known at" (semantic model §4). See owner decision 3.
+  - Time applies to **asserted** edges only. Modeled and derived edges are current facts, because their owners keep no history the index could read. An answer to a query with a past `validAt` therefore says that structure is as of now (owner decision 2).
 - **verification.**
   - `default` follows ADR-0586 §5: verified edges, plus unverified and disputed ones marked as such.
   - `verifiedOnly` keeps verified edges only.
@@ -82,7 +82,7 @@ Full assertion records (author, qualifiers, the text reference by digest) are re
 | **Deadline** | wall-clock time, checked once per level | `partial: deadline` |
 | **Refusal on the estimate** | nothing beyond the cap; it only saves the work of a query that cannot fit | refused, naming the budget and never what is hidden |
 
-The measurements (§7, E3) show that the estimate never under-estimated in 64,000 walks, but it over-estimates often: at a budget of 100 visits, 87–90 % of its refusals were of queries that would have fitted. Because a capped walk is cheap (E4), **the cap is the guarantee and the normal answer to a large query is a partial one.** Refusal on the estimate is for queries that cannot fit by a wide margin (owner question 1).
+The measurements (§7, E3) show that the estimate never under-estimated in 64,000 walks, but it over-estimates often: at a budget of 100 visits, 87–90 % of its refusals were of queries that would have fitted. Because a capped walk is cheap (E4), **the cap is the guarantee and the normal answer to a large query is a partial one.** Refusal on the estimate is for queries that cannot fit by a wide margin (owner decision 1).
 
 Queries run off the run loop on the derived index (ADR-0239, ADR-0382), so they never delay the engine (I3).
 
@@ -187,17 +187,19 @@ A delta of the size a rebuild interval collects costs nothing measurable.
 - **Measured.** The index (CSR, statistics and name postings) is 37.7 MB at 1M nodes and 2.86M edges, which matches AKE2's CSR.
 - **Computed, not measured.** The spike keeps a 48-byte attribute record for **every** edge, about 137 MB at 1M by that size. A real layout keeps attributes for the asserted edges only: 70k at 1M, about 3.4 MB.
 
-## 8. Open questions for the owner
+## 8. Owner decisions (2026-12-08)
+
+The owner accepted all three recommendations on 2026-12-08.
 
 1. **Refusal or cap as the normal bound for a large query?** The estimate is safe (it never under-estimated) but pessimistic (E3), and a capped walk is cheap (E4).
-   **Recommendation:**
+   **Decision (as recommended):**
    - The **hard visit cap** is the guarantee, an installation setting with a default of 10,000 visits. Above it, the answer is partial and says so.
    - **Refuse on the estimate only above ten times the cap.** A refusal then means "this cannot fit", not "this might not".
    - The default of 10,000 is extrapolated from the ≈0.5 µs per visit measured on hubs (about 5 ms); it is not measured.
 2. **`validAt` across layers.** The asserted layer has valid time; the modeled and derived layers are current only.
-   **Recommendation:** answer such queries, and mark every non-asserted element as "current, not as of *t*". Refusing would make U4 impossible whenever a capability lies on the path.
+   **Decision (as recommended):** answer such queries, and mark every non-asserted element as "current, not as of *t*". Refusing would make U4 impossible whenever a capability lies on the path.
 3. **`knownAt` (as known at a recorded time) in the first slice?** The spike filters edges by recorded and superseded-at time. It does not reconstruct an edge's verification state at that time, which would need the verification history in the index or a store read per edge.
-   **Recommendation:** keep `knownAt` out of AKE10's first slice and reserve the field. None of U1–U6 needs it, and the target demonstration only reads "now".
+   **Decision (as recommended):** keep `knownAt` out of AKE10's first slice and reserve the field. None of U1–U6 needs it, and the target demonstration only reads "now".
 
 ## 9. Residuals
 

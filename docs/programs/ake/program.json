@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-08",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "AKE6 (#1833): the interface-only objectauth PR with a benchmark, then the owner accepts AKE6. After that AKE5 (bounded query) can start; AKE3 may run beside it.",
+  "next_action": "AKE5 (#1841): use cases, the bounded structured query model and authorized traversal over the AKE2 index, with a spike outside the binary and an ADR draft. AKE3 may run beside it.",
   "slices": [
     {
       "id": "AKE0",
@@ -133,15 +133,19 @@
     {
       "id": "AKE5",
       "title": "Graph Query Engine",
-      "status": "planned",
+      "status": "active",
       "owner": "pblumer",
       "depends_on": [
         "AKE2",
         "AKE4",
         "AKE6"
       ],
-      "issues": [],
-      "prs": [],
+      "issues": [
+        1841
+      ],
+      "prs": [
+        1843
+      ],
       "note": "Approve the bounded structured query model and single-node traversal with authorization at every step; distributed traversal follows AKE3. Decide a textual language only with use cases.",
       "evidence": [
         "../../architecture/knowledge-engine/ake5-query.md",
@@ -151,7 +155,7 @@
     {
       "id": "AKE6",
       "title": "Security and governance",
-      "status": "active",
+      "status": "complete",
       "owner": "pblumer",
       "depends_on": [
         "AKE1",
@@ -164,7 +168,7 @@
         1835,
         1838
       ],
-      "note": "Approve threat model, authorization during traversal, tenant isolation, retention and agent trust for the standalone path; extend to partitions with AKE3. Security is a cross-cutting requirement from AKE0. Owner decision 2026-12-08: AKE6 owns the shared object-authorization interface (\"may principal P see object O\"), published in an interface-only PR before AKE5, with IAE's authz PDP pluggable behind it.",
+      "note": "Accepted by the owner (pblumer) on 2026-12-08. Evidence: ake6-security.md (threat model T1-T14, the object-authorization interface, native-object visibility via ADR-0071, write/verify/extend rules, audit by digest, erasure, tenancy and partition seams) and ADR-0587; the interface-only package api/objectauth (#1838) with its benchmark (about 60-150 us per batched frontier of 1000 against a 22 ms budget). Residual: the per-kind adapters delegating to the existing rules (baseline F3, F5, F6), refusing activation with authentication off (F4), the read/walk audit entry and per-principal resolution with authentication on are code with no caller until the engine exists; they belong to AKE10's first slice.",
       "evidence": [
         "../../architecture/knowledge-engine/ake6-security.md",
         "../../adr/0587-knowledge-engine-security.md"
