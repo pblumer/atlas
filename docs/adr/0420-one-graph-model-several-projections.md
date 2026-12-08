@@ -1,7 +1,7 @@
 # ADR-0420: One graph model, several projections, and a successor view built beside the starmap
 
 - **Status:** Accepted (2026-12-08, as the knowledge engine's read model; amended the same day: a fourth layer, normative identity, server-side resolution, estimation from degree statistics, and no opaque passage — see the amendment below)
-- **Implementation:** Not started
+- **Implementation:** Partial
 - **Date:** 2026-09-28
 - **Deciders:** Atlas maintainers
 - **Open question:** whether the structured traversal of §6 is enough, or whether a
@@ -517,6 +517,16 @@ counts.
   disclosure surface of its own; and ADR-0404 already found that such an engine would
   build the same projection internally. As an *optional* exporter beside the view it
   remains a reasonable follow-up; as the view it is refused.
+
+## As built
+
+**2026-12-08: the catalogue (build step 1, AKE10 PR 1).** Package `api/graphmodel` declares every node kind and edge kind of the knowledge engine's first slice once, and imports only the standard library:
+- 12 node kinds, each with its layer, tier (all T1), canonical identity grammar, owning source, cardinality class (all estate-sized) and visibility rule. The asserted kinds are `policy`, `source` and `assertion` (amendment §2).
+- 12 edge kinds, each with the kinds it may join and its multiplicity. The asserted edges are `governs`, `derived-from`, `about` and `supersedes`. `EdgeKind.Allows` refuses any other pair.
+- `ID`, which is comparable, and `Parse`/`New`. They refuse an undeclared kind, an identity off its kind's grammar, a resolution state spelled into an id (amendment §3) and the reserved `<tenant>~` prefix. Minted ids must be lowercase UUIDv7.
+- the `Resolver` interface (batched `Resolve`, `Neighbours` per direction), and a `Registry` whose `Missing` drives §1's guard test. No resolver is registered yet, so every kind is still on the test's pending list, which later PRs empty.
+
+Not built: resolvers, traversal, the query endpoint and the successor view. Nothing in the server uses the package yet.
 
 ## Links
 
