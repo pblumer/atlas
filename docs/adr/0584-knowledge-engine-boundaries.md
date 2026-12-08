@@ -4,12 +4,13 @@
 - **Implementation:** Not started
 - **Date:** 2026-12-07
 - **Deciders:** atlas maintainers
-- **Open question:** whether native assertions need a durable store of their own at all.
-  Option 3 adds a store that ADR-0403 (Accepted) rejected for the estate graph, so
-  choosing it means amending ADR-0403 explicitly. The read-only projection spike AKE1S
-  measures how far option 1 (federation only) carries the target demonstration before
-  that amendment is proposed. Storage format, replication, transactions and
-  authorization stay open for later records.
+- **Open question:** what the ADR-0403 amendment for native assertions has to say.
+  Option 3 adds a store that ADR-0403 (Accepted) rejected for the estate graph. On
+  2026-12-08 the programme owner (pblumer) answered that amending ADR-0403 is acceptable in
+  principle. The amendment is a separate record, drafted in AKE1/AKE4. The read-only
+  projection spike AKE1S measures how much of the target demonstration option 1
+  (federation only) carries, which bounds what the native store must hold. Storage
+  format, replication, transactions and authorization stay open for later records.
 - **Question checked:** 2026-12
 
 ## Context and problem statement

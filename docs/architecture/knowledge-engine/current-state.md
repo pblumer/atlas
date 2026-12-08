@@ -89,9 +89,9 @@ All six package sets passed under the race detector (exit code 0):
 | F9 | Five identity schemes (hex ids, human keys, `kind:id` with RuntimeID, instance-local names, DMN element ids). | AKE4 |
 | F10 | No guidance on ingested content as data or on prompt injection. | AKE6/AKE8 |
 
-## Unresolved questions for the owner
+## Questions for the owner
 
-1. Is amending ADR-0403 for native assertions acceptable in principle, or should AKE first prove that federation only (ADR-0584 option 1) is insufficient? Recommendation: decide after AKE1S.
+1. ~~Is amending ADR-0403 for native assertions acceptable in principle?~~ **Answered by the owner on 2026-12-08: yes, in principle.** The amendment itself is still a separate record. It is drafted in AKE1/AKE4, informed by AKE1S's measurement of what federation alone carries, and needs its own review and acceptance. Nothing is built on option 3 before then.
 2. Should AKE adopt ADR-0420 as its read model (accept it with AKE1), or keep it separate from AKE?
 3. Is tenant isolation a real requirement for the first standalone slice, given that atlas has no tenancy today?
 4. Does AKE need a shared object-authorization interface (F3) before AKE5, owned by AKE6 or by IAE?
