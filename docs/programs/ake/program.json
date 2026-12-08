@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-07",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "Owner (pblumer, accepted 2026-12-07): review #1817 (gate order) and #1818 (AKE0 baseline, ADR-0584 correction); answer or defer the baseline's four open questions, chiefly whether an ADR-0403 amendment for native assertions is acceptable in principle; then accept AKE0 and start the joint AKE1/AKE4 review and the AKE1S spike (WIP limit two).",
+  "next_action": "Owner (pblumer): review #1817 (gate order) and #1818 (AKE0 baseline, ADR-0584 correction). Answered 2026-12-08: amending ADR-0403 for native assertions is acceptable in principle; the amendment is drafted in AKE1/AKE4. Still open: baseline questions 2-4 (ADR-0420 as read model, tenancy for the first slice, shared object-authorization interface). Then accept AKE0 and start the joint AKE1/AKE4 review and the AKE1S spike (WIP limit two).",
   "slices": [
     {
       "id": "AKE0",
