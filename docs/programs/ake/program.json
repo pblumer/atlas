@@ -43,7 +43,8 @@
         1822
       ],
       "prs": [
-        1827
+        1827,
+        1828
       ],
       "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model in one design review together with AKE4; counts as one WIP slot. Owner decision 2026-12-08: AKE adopts ADR-0420 as its read model; AKE1 drafts an ADR-0420 amendment adding native assertions as a fourth layer and the ADR-0403 amendment, both for owner acceptance.",
       "evidence": [
@@ -110,7 +111,8 @@
         1822
       ],
       "prs": [
-        1827
+        1827,
+        1828
       ],
       "note": "Approve identity, typed assertions, ontology versions, temporal semantics and provenance; assess RDF/OWL/SHACL compatibility. Reviewed jointly with AKE1.",
       "evidence": [
