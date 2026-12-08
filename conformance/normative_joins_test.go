@@ -126,6 +126,13 @@ func TestCON3InclusiveJoinRecoversWithABranchParked(t *testing.T) {
 // result.
 func con3Restart(t *testing.T, xml []byte, wantJobs int, steps ...Step) RunResult {
 	t.Helper()
+	return con3RestartAfter(t, xml, nil, wantJobs, steps...)
+}
+
+// con3RestartAfter is con3Restart with steps applied before the restart, so the restart
+// can fall at a later wait than the first one.
+func con3RestartAfter(t *testing.T, xml []byte, before []Step, wantJobs int, steps ...Step) RunResult {
+	t.Helper()
 	defs, err := compiler.ParseAll(defKey, 1, bytes.NewReader(xml))
 	if err != nil {
 		t.Fatal(err)
@@ -148,6 +155,11 @@ func con3Restart(t *testing.T, xml []byte, wantJobs int, steps ...Step) RunResul
 	d := &driver{p: p, store: store, cp: root, clock: clock, deployables: defs}
 	if err := d.begin(Start{}); err != nil {
 		t.Fatal(err)
+	}
+	for _, step := range before {
+		if err := d.apply(step); err != nil {
+			t.Fatal(err)
+		}
 	}
 	waiting, err := con3CaptureWait(store)
 	if err != nil {

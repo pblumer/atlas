@@ -1779,7 +1779,10 @@
         "engine/compensation_test.go:TestCompensationEndEvent",
         "engine/compensation_test.go:TestCompensateBroadcastReverseOrder",
         "compiler/compensation_test.go:TestParseCompensationEndEvent",
-        "compiler/compensation_test.go:TestCompensationEndEventUnknownActivityRef"
+        "compiler/compensation_test.go:TestCompensationEndEventUnknownActivityRef",
+        "conformance/recovery_compensation_test.go:TestCON3CompensationEndEventWaitSurvivesARestart",
+        "conformance/recovery_compensation_test.go:TestCON3CompensationEndEventRestartBetweenHandlers",
+        "conformance/recovery_compensation_test.go:TestCON3CompensationEndEventWithActivityRefSurvivesARestart"
       ],
       "scenarioIds": [],
       "limitations": "A compensation end event compensates the completed compensable activities of its scope, or with activityRef only that activity, and ends the scope once their handlers have finished (waitForCompletion, default true; ADR-0103, ADR-0508). Without activityRef the handlers are activated in reverse completion order and then run side by side: atlas does not wait for one handler to finish before it starts the next. ADR-0103 describes this ordering in two ways (activation order in its status note, sequential execution in its phase plan); the CON2 oracle pins what runs. Whether clause 13.5 requires sequential execution has not been read against the text. Compensation data and compensation across a call activity are not run (ADR-0103).",
