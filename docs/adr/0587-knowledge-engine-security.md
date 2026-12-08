@@ -1,4 +1,4 @@
-# ADR-DRAFT: Knowledge engine security — one object-authorization interface, stop-only walks, governed writes
+# ADR-0587: Knowledge engine security — one object-authorization interface, stop-only walks, governed writes
 
 - **Status:** Accepted (2026-12-08, by the programme owner's merge of #1835)
 - **Implementation:** Not started

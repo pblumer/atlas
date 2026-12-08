@@ -674,6 +674,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0584](0584-knowledge-engine-boundaries.md) | Knowledge Engine boundaries and sources of truth | Accepted | Not started |
 | [0585](0585-refuse-unread-event-forms.md) | Refuse what atlas would pass over: several event definitions on one event, and a receive task that instantiates | Accepted (amended) | Landed |
 | [0586](0586-knowledge-assertion-model.md) | The knowledge engine's assertion model — identity, statements, time, provenance and verification | Accepted | Not started |
+| [0587](0587-knowledge-engine-security.md) | Knowledge engine security — one object-authorization interface, stop-only walks, governed writes | Accepted (2026-12-08, by the programme owner's merge of #1835) | Not started |
 
 ## The two states of a record
 

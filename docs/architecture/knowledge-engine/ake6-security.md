@@ -1,6 +1,6 @@
 # AKE6 — security and governance (standalone path)
 
-Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE6, issue [#1833](https://github.com/pblumer/atlas/issues/1833). This document builds on the [logical model](logical-model.md) (AKE1), the [semantic model](semantic-model.md) (AKE4) and [ADR-0586](../../adr/0586-knowledge-assertion-model.md). Its decisions are accepted in [ADR-draft-knowledge-engine-security](../../adr/draft-knowledge-engine-security.md).
+Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE6, issue [#1833](https://github.com/pblumer/atlas/issues/1833). This document builds on the [logical model](logical-model.md) (AKE1), the [semantic model](semantic-model.md) (AKE4) and [ADR-0586](../../adr/0586-knowledge-assertion-model.md). Its decisions are accepted in [ADR-0587](../../adr/0587-knowledge-engine-security.md).
 
 **Scope:** a single node with one installation and no tenancy, which was the owner's decision of 2026-12-08. **Out of scope:**
 - partitions and replication (AKE3)
@@ -164,7 +164,7 @@ Reads are audited by digest, so the audit log does not become a second copy of t
 
 ## 10. Decisions accepted
 
-These are recorded in [ADR-draft-knowledge-engine-security](../../adr/draft-knowledge-engine-security.md):
+These are recorded in [ADR-0587](../../adr/0587-knowledge-engine-security.md):
 
 1. **One fail-closed, batched object-authorization interface**, owned by AKE6. It delegates to each owner's existing rule, and IAE's PDP can only narrow.
 2. **Stop is the only traversal mode.** Opaque passage stays withdrawn. Estimates use per-kind statistics only.
