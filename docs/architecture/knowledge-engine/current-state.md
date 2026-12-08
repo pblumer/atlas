@@ -93,5 +93,5 @@ All six package sets passed under the race detector (exit code 0):
 
 1. ~~Is amending ADR-0403 for native assertions acceptable in principle?~~ **Answered by the owner on 2026-12-08: yes, in principle.** The amendment itself is still a separate record. It is drafted in AKE1/AKE4, informed by AKE1S's measurement of what federation alone carries, and needs its own review and acceptance. Nothing is built on option 3 before then.
 2. Should AKE adopt ADR-0420 as its read model (accept it with AKE1), or keep it separate from AKE?
-3. Is tenant isolation a real requirement for the first standalone slice, given that atlas has no tenancy today?
+3. ~~Is tenant isolation a real requirement for the first standalone slice?~~ **Answered by the owner on 2026-12-08: no.** The first slice relies on the existing principal, role and scope model. Tenant isolation stays an AKE6 requirement for later slices, and the first slice's identity and storage design must not preclude it.
 4. Does AKE need a shared object-authorization interface (F3) before AKE5, owned by AKE6 or by IAE?
