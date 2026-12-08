@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-08",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "AKE1S accepted 2026-12-08. Owner (pblumer): review the ADR changes for #1822 (ADR-0403 amendment for the native-assertion store, ADR-0420 accepted as read model with its amendment, ADR-0584 accepted); merging that PR is the acceptance. Then #1822 continues with the logical model (AKE1) and the semantic model (AKE4) documents. WIP: AKE1/AKE4 only.",
+  "next_action": "Owner (pblumer): review the AKE1 logical model, the AKE4 semantic model and the proposed assertion-model ADR (#1822); merging that PR accepts the ADR; answer the logical model's three open points; then accept AKE1 and AKE4. Next slices once accepted: AKE2 (storage, two questions: native store and derived index) and AKE6 (security, incl. the object-authorization interface) — WIP limit two.",
   "slices": [
     {
       "id": "AKE0",
@@ -43,9 +43,15 @@
         1822
       ],
       "prs": [
-        1827
+        1827,
+        1828
       ],
-      "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model in one design review together with AKE4; counts as one WIP slot. Owner decision 2026-12-08: AKE adopts ADR-0420 as its read model; AKE1 drafts an ADR-0420 amendment adding native assertions as a fourth layer and the ADR-0403 amendment, both for owner acceptance."
+      "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model in one design review together with AKE4; counts as one WIP slot. Owner decision 2026-12-08: AKE adopts ADR-0420 as its read model; AKE1 drafts an ADR-0420 amendment adding native assertions as a fourth layer and the ADR-0403 amendment, both for owner acceptance.",
+      "evidence": [
+        "../../architecture/knowledge-engine/logical-model.md",
+        "../../adr/0584-knowledge-engine-boundaries.md",
+        "../../adr/0420-one-graph-model-several-projections.md"
+      ]
     },
     {
       "id": "AKE1S",
@@ -105,9 +111,14 @@
         1822
       ],
       "prs": [
-        1827
+        1827,
+        1828
       ],
-      "note": "Approve identity, typed assertions, ontology versions, temporal semantics and provenance; assess RDF/OWL/SHACL compatibility. Reviewed jointly with AKE1."
+      "note": "Approve identity, typed assertions, ontology versions, temporal semantics and provenance; assess RDF/OWL/SHACL compatibility. Reviewed jointly with AKE1.",
+      "evidence": [
+        "../../architecture/knowledge-engine/semantic-model.md",
+        "../../adr/draft-knowledge-assertion-model.md"
+      ]
     },
     {
       "id": "AKE5",
