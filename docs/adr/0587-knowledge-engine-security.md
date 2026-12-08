@@ -1,7 +1,7 @@
 # ADR-0587: Knowledge engine security — one object-authorization interface, stop-only walks, governed writes
 
 - **Status:** Accepted (2026-12-08, by the programme owner's merge of #1835)
-- **Implementation:** Not started
+- **Implementation:** Partial
 - **Date:** 2026-12-08
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
 - **Open question:** whether reads and walks should be audited in full or sampled once a real
@@ -131,6 +131,31 @@ enforced in `Decide`. Partitions (AKE3) use the same interface per frontier.
   installation wants it.
 - Bad: one adapter per kind to write and test. The interface becomes a dependency of every
   knowledge path.
+
+## As built
+
+**2026-12-08: the interface.** Package `api/objectauth` defines the interface from decision 1:
+- `Action`, `Object` and `Decision`, where the zero value is Deny
+- `Authorizer`
+- `Check`, the only entry point callers use. It clears the answers first and denies the whole
+  batch on an error, a nil authorizer, an unknown action, a mismatched output or a cancelled
+  context. It never asks for a nil principal.
+- `Intersect`, through which a second authorizer such as IAE's PDP can only narrow
+- `ByKind`, which asks once per kind per batch and denies kinds without an authorizer
+
+The tests cover every fail-closed path.
+
+A benchmark for a 1,000-object frontier, over an in-memory stand-in for an ADR-0071 scope
+rule, measures 60–65 µs for one kind with no allocations, and 140–154 µs for two kinds or with
+a second authorizer. The budget is 22 ms. Results are in
+[ake6-security.md](../architecture/knowledge-engine/ake6-security.md) §9.
+
+Nothing is wired to the interface yet. Still to do, each in its own slice:
+- adapters for the owners' rules, which close F3, F5 and F6 and measure per-principal
+  resolution with authentication on
+- the activation check (F4)
+- the read and walk audit entry
+- the write rules
 
 ## Links
 
