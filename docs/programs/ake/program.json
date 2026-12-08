@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-08",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "Owner (pblumer): the assertion model was accepted as ADR-0586 with #1828, and the logical model's three open points were answered on 2026-12-08 (built-in verification task; first slice = manual and agent assertions plus one file import; policy text in the docstore by digest). Next: accept AKE1 and AKE4, then start AKE2 (storage: native store and derived index) and AKE6 (security, incl. the object-authorization interface), WIP limit two.",
+  "next_action": "AKE2 (#1832, storage: native-assertion store and derived traversal index) and AKE6 (#1833, threat model and the object-authorization interface) are active, WIP limit two. AKE6 publishes the interface-only PR before AKE5 starts.",
   "slices": [
     {
       "id": "AKE0",
@@ -34,7 +34,7 @@
     {
       "id": "AKE1",
       "title": "Vision and logical architecture (joint review with AKE4)",
-      "status": "active",
+      "status": "complete",
       "owner": "pblumer",
       "depends_on": [
         "AKE0"
@@ -47,7 +47,7 @@
         1828,
         1829
       ],
-      "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model in one design review together with AKE4; counts as one WIP slot. Owner decision 2026-12-08: AKE adopts ADR-0420 as its read model; AKE1 drafts an ADR-0420 amendment adding native assertions as a fourth layer and the ADR-0403 amendment, both for owner acceptance.",
+      "note": "Accepted by the owner (pblumer) on 2026-12-08, jointly with AKE4. Evidence: the logical model (components, source-of-truth boundaries, interfaces) with the owner's answers to its three open points (built-in verification task; first slice = manual and agent assertions plus one file import; policy text in the docstore by digest), and the ADR-0403/ADR-0420 amendments and ADR-0584 accepted in #1827.",
       "evidence": [
         "../../architecture/knowledge-engine/logical-model.md",
         "../../adr/0584-knowledge-engine-boundaries.md",
@@ -78,15 +78,17 @@
     {
       "id": "AKE2",
       "title": "Physical Graph Storage Engine",
-      "status": "planned",
+      "status": "active",
       "owner": "pblumer",
       "depends_on": [
         "AKE1",
         "AKE4"
       ],
-      "issues": [],
+      "issues": [
+        1832
+      ],
       "prs": [],
-      "note": "Compare mutable adjacency, CSR/CSC segments and alternatives with reproducible experiments; approve the standalone single-node format only after measurements. The format must keep a partition seam for AKE3."
+      "note": "Scoped by ADR-0584 and the ADR-0403 amendment: only the native-assertion store (own journal, never the WAL) and the disposable derived traversal index are built. Compare formats with reproducible experiments (seeded 1k-1M estates); approve the standalone single-node format only after measurements. The format must keep a partition seam for AKE3."
     },
     {
       "id": "AKE3",
@@ -103,7 +105,7 @@
     {
       "id": "AKE4",
       "title": "Ontology and semantic model",
-      "status": "active",
+      "status": "complete",
       "owner": "pblumer",
       "depends_on": [
         "AKE0"
@@ -116,7 +118,7 @@
         1828,
         1829
       ],
-      "note": "Approve identity, typed assertions, ontology versions, temporal semantics and provenance; assess RDF/OWL/SHACL compatibility. Reviewed jointly with AKE1.",
+      "note": "Accepted by the owner (pblumer) on 2026-12-08, jointly with AKE1. Evidence: the semantic model and ADR-0586 (canonical kind:identity, typed assertions, ontology extensible only in the asserted layer, bitemporal supersession, provenance vs verification, idempotent ingestion, standards as export mappings). Residual: ADR-0586's open question on reviewing installation-defined predicates goes to AKE6.",
       "evidence": [
         "../../architecture/knowledge-engine/semantic-model.md",
         "../../adr/0586-knowledge-assertion-model.md"
@@ -139,13 +141,15 @@
     {
       "id": "AKE6",
       "title": "Security and governance",
-      "status": "planned",
+      "status": "active",
       "owner": "pblumer",
       "depends_on": [
         "AKE1",
         "AKE4"
       ],
-      "issues": [],
+      "issues": [
+        1833
+      ],
       "prs": [],
       "note": "Approve threat model, authorization during traversal, tenant isolation, retention and agent trust for the standalone path; extend to partitions with AKE3. Security is a cross-cutting requirement from AKE0. Owner decision 2026-12-08: AKE6 owns the shared object-authorization interface (\"may principal P see object O\"), published in an interface-only PR before AKE5, with IAE's authz PDP pluggable behind it."
     },
