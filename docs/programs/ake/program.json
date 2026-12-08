@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-08",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "AKE0 accepted by the owner on 2026-12-08. Active now (WIP limit two): the joint AKE1/AKE4 design review (one slot), which drafts the ADR-0403 amendment and the ADR-0420 amendment (native assertions as a fourth layer) for owner acceptance; and the AKE1S read-only projection spike (second slot), which prototypes ADR-0420's catalogue and bounded traversal outside the shipped binary. Issues: #1822 (AKE1/AKE4) and #1823 (AKE1S). AKE1S runs first so its measurements inform the amendments.",
+  "next_action": "Owner (pblumer): review the AKE1S findings (docs/architecture/knowledge-engine/ake1s-spike.md): federation carries every read-side question over existing facts once identity is normative; a native store is needed only for policies, sources, assertions and verification state. Accept AKE1S or ask for more evidence; then the joint AKE1/AKE4 review (#1822) drafts the ADR-0420 and ADR-0403 amendments from these findings.",
   "slices": [
     {
       "id": "AKE0",
@@ -56,8 +56,14 @@
       "issues": [
         1823
       ],
-      "prs": [],
-      "note": "Throwaway research code outside the shipped binary: a prototype of ADR-0420's catalogue and bounded traversal across existing owned graphs (Panorama mesh, information model, run graph, capabilities) without a new store, to give AKE1/AKE4 and ADR-0420 measured evidence. Not integrated into the server."
+      "prs": [
+        1825,
+        1826
+      ],
+      "note": "Throwaway research code outside the shipped binary: a prototype of ADR-0420's catalogue and bounded traversal across existing owned graphs (Panorama mesh, information model, run graph, capabilities) without a new store, to give AKE1/AKE4 and ADR-0420 measured evidence. Not integrated into the server.",
+      "evidence": [
+        "../../architecture/knowledge-engine/ake1s-spike.md"
+      ]
     },
     {
       "id": "AKE2",
