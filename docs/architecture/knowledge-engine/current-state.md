@@ -80,7 +80,7 @@ All six package sets passed under the race detector (exit code 0):
 | --- | --- | --- |
 | F1 | ADR-0584 says ADR-0403 *and* ADR-0420 prohibit a second store; only ADR-0403 is accepted. Option 3 needs an ADR-0403 amendment. Corrected in ADR-0584 by this change. | AKE1 |
 | F2 | ADR-0584 had no open-question pair, although storage, replication, transactions and authorization are deferred. Added by this change. | AKE1 |
-| F3 | No shared "may principal P see object O" interface; `definitionReadable` is a stub. Traversal authorization needs one. | AKE6, coordinate with IAE |
+| F3 | No shared "may principal P see object O" interface; `definitionReadable` is a stub. Traversal authorization needs one. | AKE6 (owner decision 2026-12-08); IAE's PDP plugs in later |
 | F4 | `--auth=false` is not fail-closed for object checks. | AKE6 |
 | F5 | The object-graph route does not call `instanceAccessFor`; it relies on the operator role. | AKE6 (record, no change in AKE0) |
 | F6 | Comment/route mismatch on capability readability (`bindingresolve.go:57-63`). | AKE6 |
@@ -89,9 +89,9 @@ All six package sets passed under the race detector (exit code 0):
 | F9 | Five identity schemes (hex ids, human keys, `kind:id` with RuntimeID, instance-local names, DMN element ids). | AKE4 |
 | F10 | No guidance on ingested content as data or on prompt injection. | AKE6/AKE8 |
 
-## Questions for the owner
+## Questions for the owner (all answered 2026-12-08)
 
 1. ~~Is amending ADR-0403 for native assertions acceptable in principle?~~ **Answered by the owner on 2026-12-08: yes, in principle.** The amendment itself is still a separate record. It is drafted in AKE1/AKE4, informed by AKE1S's measurement of what federation alone carries, and needs its own review and acceptance. Nothing is built on option 3 before then.
-2. Should AKE adopt ADR-0420 as its read model (accept it with AKE1), or keep it separate from AKE?
+2. ~~Should AKE adopt ADR-0420 as its read model?~~ **Answered by the owner on 2026-12-08: yes.** AKE builds its read side on ADR-0420's catalogue of kinds, layers, `kind:identity` ids and estimated bounded traversal, so AKE and CDA4/CDA5 share one graph contract. In AKE1 an amendment of ADR-0420 is drafted that adds native assertions as a fourth layer, matching the ADR-0403 amendment. It is put to the owner for acceptance. AKE1S prototypes the catalogue and traversal.
 3. ~~Is tenant isolation a real requirement for the first standalone slice?~~ **Answered by the owner on 2026-12-08: no.** The first slice relies on the existing principal, role and scope model. Tenant isolation stays an AKE6 requirement for later slices, and the first slice's identity and storage design must not preclude it.
-4. Does AKE need a shared object-authorization interface (F3) before AKE5, owned by AKE6 or by IAE?
+4. ~~Who owns the shared object-authorization interface (F3)?~~ **Answered by the owner on 2026-12-08: AKE6.** AKE6 defines one "may principal P see object O" interface for every object kind a traversal touches, in a small interface-only PR before AKE5. It is shaped so that IAE's `authz` policy decision point can be plugged in behind it later. IAE does not change this contract in parallel.
