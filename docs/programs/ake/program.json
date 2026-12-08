@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-07",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "Owner (pblumer, accepted 2026-12-07): review #1817 (gate order) and #1818 (AKE0 baseline, ADR-0584 correction); answer or defer the baseline's four open questions, chiefly whether an ADR-0403 amendment for native assertions is acceptable in principle; then accept AKE0 and start the joint AKE1/AKE4 review and the AKE1S spike (WIP limit two).",
+  "next_action": "Owner (pblumer): all four AKE0 baseline questions were answered on 2026-12-08 (ADR-0403 amendment acceptable in principle; ADR-0420 adopted as read model; no tenancy in the first slice; AKE6 owns the object-authorization interface). Next: merge #1817 and #1818 and accept AKE0 with its evidence; then start the joint AKE1/AKE4 review and the AKE1S spike (WIP limit two).",
   "slices": [
     {
       "id": "AKE0",
@@ -21,7 +21,8 @@
       "prs": [
         1816,
         1817,
-        1818
+        1818,
+        1819
       ],
       "note": "Inventory code, tests, ADR statuses and ownership; owner accepts evidence and unresolved questions before further slices.",
       "evidence": [
@@ -39,7 +40,7 @@
       ],
       "issues": [],
       "prs": [],
-      "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model in one design review together with AKE4; counts as one WIP slot."
+      "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model in one design review together with AKE4; counts as one WIP slot. Owner decision 2026-12-08: AKE adopts ADR-0420 as its read model; AKE1 drafts an ADR-0420 amendment adding native assertions as a fourth layer and the ADR-0403 amendment, both for owner acceptance."
     },
     {
       "id": "AKE1S",
@@ -51,7 +52,7 @@
       ],
       "issues": [],
       "prs": [],
-      "note": "Throwaway research code outside the shipped binary: bounded traversal across existing owned graphs (Panorama mesh, information model, run graph, capabilities) without a new store, to give AKE1/AKE4 and ADR-0420 measured evidence. Not integrated into the server."
+      "note": "Throwaway research code outside the shipped binary: a prototype of ADR-0420's catalogue and bounded traversal across existing owned graphs (Panorama mesh, information model, run graph, capabilities) without a new store, to give AKE1/AKE4 and ADR-0420 measured evidence. Not integrated into the server."
     },
     {
       "id": "AKE2",
@@ -115,7 +116,7 @@
       ],
       "issues": [],
       "prs": [],
-      "note": "Approve threat model, authorization during traversal, tenant isolation, retention and agent trust for the standalone path; extend to partitions with AKE3. Security is a cross-cutting requirement from AKE0."
+      "note": "Approve threat model, authorization during traversal, tenant isolation, retention and agent trust for the standalone path; extend to partitions with AKE3. Security is a cross-cutting requirement from AKE0. Owner decision 2026-12-08: AKE6 owns the shared object-authorization interface (\"may principal P see object O\"), published in an interface-only PR before AKE5, with IAE's authz PDP pluggable behind it."
     },
     {
       "id": "AKE7",
