@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-08",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "Owner (pblumer): review the AKE1 logical model, the AKE4 semantic model and the proposed assertion-model ADR (#1822); merging that PR accepts the ADR; answer the logical model's three open points; then accept AKE1 and AKE4. Next slices once accepted: AKE2 (storage, two questions: native store and derived index) and AKE6 (security, incl. the object-authorization interface) — WIP limit two.",
+  "next_action": "Owner (pblumer): the assertion model was accepted as ADR-0586 with #1828, and the logical model's three open points were answered on 2026-12-08 (built-in verification task; first slice = manual and agent assertions plus one file import; policy text in the docstore by digest). Next: accept AKE1 and AKE4, then start AKE2 (storage: native store and derived index) and AKE6 (security, incl. the object-authorization interface), WIP limit two.",
   "slices": [
     {
       "id": "AKE0",

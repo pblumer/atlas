@@ -117,11 +117,10 @@ Negative cases from the charter, with where they are decided:
 - **Security from day one.** Visibility is applied per node at read time. *Stop* is the only traversal mode. Ingested content is data. Read and traversal decisions are audited (AKE6 decides how; baseline F3–F5, F10).
 - **No tenancy in the first slice,** without precluding it: identities and storage keys leave room for a tenant prefix.
 
-## 7. Open points for the owner
+## 7. Owner decisions (2026-12-08)
 
-1. Should the verification hook be a dedicated Worker Type or a built-in service task?
-   *Recommendation:* a built-in service task, because verification writes to Atlas's own store.
-2. Does the first slice include ingestion adapters, or only manual and agent assertions?
-   *Recommendation:* manual and agent assertions plus one file-based import. External sources follow in AKE8.
-3. Should policy text live in the native store or in the document store (`api/docstore`), referenced by digest?
-   *Recommendation:* the document store holds the bytes, and the native store holds the reference and the metadata.
+The three open points were answered by the programme owner (pblumer) on 2026-12-08. Each followed the recommendation:
+
+1. **The verification hook is a built-in service task**, not a dedicated Worker Type, because verification writes to Atlas's own store. Who may complete the verification task is authorized through IAE (AKE6).
+2. **The first slice takes manual and agent assertions plus one file-based import.** Ingestion adapters for external sources follow in AKE8.
+3. **Policy text lives in the document store** (`api/docstore`), referenced by content digest. The native-assertion store holds the reference and the metadata only.
