@@ -79,7 +79,8 @@
       window.__applications = [];
 
       // What an import answers with when a spec wants it refused: the body of the
-      // refusal, problems and all. null lets every import through.
+      // refusal, problems and all. null lets every import through. {message, foreign:
+      // {status, body}} stands for an answer the server did not write.
       window.__importRefusal = null;
 
       // The plan an import's dry run answers (ADR-0467):
@@ -94,6 +95,7 @@
         window.__sent.push({ method, url, body });
         if (/\/catalogs\/import\/mappings/.test(url)) return method === "GET" ? window.__mappings : [];
         if (/\/catalogs\/import/.test(url) && window.__importRefusal) {
+          if (window.__importRefusal.foreign) throw Object.assign(new Error(window.__importRefusal.message), window.__importRefusal.foreign);
           throw Object.assign(new Error("refused"), { status: 422, body: window.__importRefusal });
         }
         if (/\/catalogs\/import.*dryRun=true/.test(url)) return { dryRun: true, created: [], updated: [], artifacts: window.__importPlan };

@@ -16,6 +16,7 @@ import { foldCards, pageOf } from "./fold.js";
 import { renderTraceTable, placeTracePop, tablesOf as traceTablesOf, matchedRuleNumbers, fmtVal as traceValue } from "./dmn-trace.js";
 import { renderDrgSvg, openDecisionGraph } from "./decision-graph.js";
 import { copyText } from "./clipboard.js";
+import { failureMessage } from "./apifailure.js";
 import { outcomeSummary } from "./importchoices.js";
 import { openSourceDownload, needsReport, showImportNeeds } from "./sourceneeds.js";
 import { importPackage, packageSummary } from "./packageimport.js";
@@ -117,12 +118,11 @@ export async function apiRaw(method, path, body, isXML) {
     // The message is the readable half; the status and the decoded body ride along for
     // the few callers that need to *act* on the failure rather than report it — a 409
     // that names what is in the way, say (ADR-0163).
-    // statusText is empty over HTTP/2, which carries no reason phrase — so a body
-    // with no "error" key produced `new Error("")`, and every caller that reports
-    // err.message showed a blank box where the reason belonged. The status number
-    // is not a good message; it is a great deal better than nothing, and it says
-    // out loud that the caller is reading the wrong half of the body.
-    const err = new Error((data && data.error) || res.statusText || `HTTP ${res.status}`);
+    // The message is failureMessage's (apifailure.js): the server's reason, else the
+    // status with the text of an answer something in front of the server wrote, and
+    // the bare status only for an empty answer — never "", which statusText is over
+    // HTTP/2 and which every caller reporting err.message showed as a blank box.
+    const err = new Error(failureMessage(res, data));
     err.status = res.status;
     err.body = data;
     throw err;
@@ -154,7 +154,7 @@ export async function apiBytes(method, path, file) {
   let data = text;
   try { data = text ? JSON.parse(text) : null; } catch { /* keep text */ }
   if (!res.ok) {
-    const err = new Error((data && data.error) || res.statusText || `HTTP ${res.status}`);
+    const err = new Error(failureMessage(res, data));
     err.status = res.status;
     err.body = data;
     throw err;
