@@ -931,6 +931,13 @@ func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage f
 	for _, ref := range proc.DataObjectReferences {
 		refs[ref.Id] = ref
 	}
+	// The data store references of this process. A data association to or from one is
+	// refused like any other unresolvable reference, but with a message that says why:
+	// atlas keeps a data store as a name, not as data a task can read or write.
+	storeRefs := make(map[string]bool, len(proc.DataStoreReferences))
+	for _, ref := range proc.DataStoreReferences {
+		storeRefs[ref.Id] = true
+	}
 	// resolveDataTarget maps an association's ref to the data-object name it reads or
 	// writes and the data state it moves the object into. A reference whose declaration
 	// is gone resolves to its own name, matching the object seeded for it above.
@@ -947,6 +954,9 @@ func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage f
 		}
 		if name, ok := objName[ref]; ok {
 			return name, "", nil // names the object directly; no state change
+		}
+		if storeRefs[ref] {
+			return "", "", elementErrorf(ownerId, "compiler: data association on %q names the data store reference %q; atlas does not read from or write to a data store while a process runs (it keeps the store as a name for the application's information model). Read or write the data with a task, such as a service or connector task, instead", ownerId, ref)
 		}
 		return "", "", elementErrorf(ownerId, "compiler: data association on %q names %q, which is neither a data object nor a data object reference", ownerId, ref)
 	}

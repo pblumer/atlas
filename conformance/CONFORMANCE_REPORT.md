@@ -32,7 +32,7 @@ Each class is its own denominator. Rows outside `process-execution` and `process
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `bpel-execution` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
 | `choreography-modeling` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
-| `process-execution` | 91 | 53 | 32 | 6 | 0 | 51 | 36 | 4 |
+| `process-execution` | 91 | 53 | 31 | 7 | 0 | 51 | 40 | 0 |
 | `process-import` | 8 | 3 | 5 | 0 | 0 | 0 | 3 | 5 |
 | `process-modeling` | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 4 |
 
@@ -43,7 +43,7 @@ The axes are separate; a row can sit on several. None of them is a specification
 | Evidence | Rows |
 | --- | --- |
 | Registered scenario sample (golden trace and replay projection) | 51 |
-| At least one linked test function (package or CON2/CON3 oracle) | 60 |
+| At least one linked test function (package or CON2/CON3 oracle) | 64 |
 | Mid-flight restart from the WAL into a fresh store | 7 |
 | Independent reference engine (bpmn-engine) | 9 |
 | Row reviewed against the specification by a listed reviewer | 0 |
@@ -54,7 +54,7 @@ A reviewer listed in the register has read the row against the cited text and ac
 
 None yet.
 
-## Unsupported (6)
+## Unsupported (7)
 
 Not executed by atlas. The limitations of each row say whether a model using it is refused at deploy with a diagnostic or deploys without one and runs differently from what it states. A refusal is evidence of a truthful diagnostic, never of support.
 
@@ -66,8 +66,9 @@ Not executed by atlas. The limitations of each row say whether a model using it 
 | EVT-20 | Intermediate Multiple Throw | 13.5 | Several event definitions on one intermediate throw event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585. |
 | EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | Several event definitions on one boundary event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind; parallelMultiple="true" is refused even with one definition. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585. |
 | EVT-41 | End Multiple | 13.5 | Several event definitions on one end event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585. |
+| DATA-07 | DataStore runtime reads/writes | 10.4 | atlas does not read from or write to a data store while a process runs. A data input or output association to or from a data store reference is refused at deploy and in the Modeler's validation (rule compile, anchored to the activity), with a message that says so and points at a task that reads or writes the data instead; until 2026-12-08 the message said only that the reference was neither a data object nor a data object reference. An association to a store reference drawn inside a subprocess is refused as well, with that older message, because such a reference is not read (DATA-06). Classified 2026-12-08 from a probe; the earlier entry ("runtime read pending, writes refused") was wrong about reads. The refusal is evidence of a truthful diagnostic, not of support. |
 
-## Partially supported (37)
+## Partially supported (36)
 
 Some variants run; the limitations say which do not.
 
@@ -101,8 +102,7 @@ Some variants run; the limitations say which do not.
 | EVT-43 | Message delivery, correlation, deduplication and races | 13.5 | A message is correlated by name and a correlation key and taken by one subscriber; a message id is taken once; a message published before its subscriber waits in a buffer for its time to live; an event-based gateway takes one buffered message; all of it recovers. Correlation uses atlas's Zeebe extension (zeebe:subscription correlationKey); the BPMN correlation model (correlationKey with correlationProperty and correlationPropertyRetrievalExpression) is not read, so a model that correlates only that way is not correlated. Buffering, time to live and message ids are atlas extensions, not BPMN requirements. Classified 2026-12-07. |
 | DATA-04 | DataInput/DataOutput and Associations | 10.4 | Data input and output associations between activities and data objects are read and executed, also after a restart (ADR-0058/0059; scenarios). Partial because the activity's own data interface is not: ioSpecification with dataInput, dataOutput, inputSet and outputSet is read nowhere in the compiler or the engine and is ignored without a diagnostic, so an association that targets a dataInput rather than a data object has nothing to bind to. Data stores are row DATA-07. Classified 2026-12-07. |
 | DATA-05 | Assignment/transformation and item definition | 10.4 | Assignments (from/to) inside a data association are executed as FEEL, several on one association in order, with a target path into a field (ADR-0060). An itemDefinition is resolved for its type name. Partial because the association's transformation element is not read and is ignored without a diagnostic, and expressionLanguage is not read: every expression is taken as FEEL whatever the model declares. Classified 2026-12-07. |
-| DATA-06 | DataStore/DataStoreReference metadata | 10.4 | declarative layer in ROADMAP |
-| DATA-07 | DataStore runtime reads/writes | 10.4 | runtime read pending, writes refused |
+| DATA-06 | DataStore/DataStoreReference metadata | 10.4 | A <dataStore> at the definitions level and a <dataStoreReference> in a process compile into the process's list of data stores, named by the store's own name (the reference's name only when it points at no store), and two references to one store are folded into one; the application's information model and release architecture read the stores by that name. Not read: the store's capacity, isUnlimited and itemSubjectRef, and a data state on a store reference; a dataStoreReference drawn inside a subprocess is not read at all. What a process does with a store at run time is DATA-07. |
 | DATA-08 | Property, variables and scope propagation | 10.4 | Variables live in scopes along the instance's scope chain: a read resolves outward, a write updates the nearest scope that defines the name, an input mapping writes the activity's local scope (engine tests). That is atlas's variable model, following Zeebe. Partial because BPMN properties (<property> on a process or an activity) are read nowhere and are ignored without a diagnostic. Classified 2026-12-07. |
 | COLL-03 | Message flow and runtime message relationships | 9.3 | message-flow validation outstanding |
 | COLL-05 | Collaboration import, atomic multi-process deployment | 2.3.2 | roadmap gap |
@@ -111,14 +111,12 @@ Some variants run; the limitations say which do not.
 | MODEL-03 | XML export/foreign namespaces and extensions | 2.3.2 | The server keeps the deployed document as it was received, and a layout transplant keeps diagram extensions such as colours. Whether the modeller keeps foreign namespaces and extensions through an edit and a save is not tested. The row joins export and extension handling; splitting it is the owner's decision. Classified 2026-12-07. |
 | MODEL-08 | Activity/process lifecycle and token semantics (OMG §13) | 13.1 | A cross-cutting row for the token and lifecycle semantics of clause 13. Its parts are classified under their own rows: flow and completion FLOW-01, FLOW-11, FLOW-12, FLOW-15, FLOW-16; activity lifecycle ACT-21; compensation ACT-20. It is partial because some of those are (ACT-21: a failing activity raises an incident instead of reaching Failed; FLOW-11: startQuantity and completionQuantity are not read). The tests named here are a sample, not the evidence for the whole row. Classified 2026-12-07. |
 
-## Implemented but without runnable evidence (5)
+## Implemented but without runnable evidence (3)
 
 Code exists; no test in this repository shows the variant running. Not a pass.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
-| ACT-06 | Send Task; message kind and worker kind | 13.3 | `compiler/scope_compile.go` |
-| EVT-40 | End Compensation | 13.5 | `ROADMAP.md` |
 | COLL-01 | Collaboration with multiple pools/participants | 9.3 | `ROADMAP.md` Milestone 3 |
 | COLL-02 | Black-box participants | 9.3 | `ROADMAP.md` |
 | COLL-04 | Lane/childLaneSet and flowNodeRef | 9.3 | ADR-0121 Layer A |

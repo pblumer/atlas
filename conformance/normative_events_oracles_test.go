@@ -378,3 +378,58 @@ func TestCON2UncontrolledFlowWithoutGateways(t *testing.T) {
 	}
 	con2Expect(t, "FLOW-11/FLOW-15 §13.3.1", got, map[string]int{"split": 1, "a": 1, "b": 1, "merge": 2, "end": 2})
 }
+
+// con2CompensationEnd is s → a → b → ce, where a and b are service tasks a worker
+// completes, each with a compensation boundary and a handler (undoA, undoB) that is a
+// job as well, and ce is a compensation end event carrying attrs. A handler that is a
+// job makes the wait observable: an inline handler would finish within one step.
+func con2CompensationEnd(attrs string) []byte {
+	job := func(id, extra string) string {
+		return `<serviceTask id="` + id + `"` + extra + `><extensionElements><zeebe:taskDefinition type="` + id +
+			`"/></extensionElements></serviceTask>`
+	}
+	handler := func(host, h string) string {
+		return `<boundaryEvent id="cb_` + host + `" attachedToRef="` + host + `"><compensateEventDefinition/></boundaryEvent>` +
+			job(h, ` isForCompensation="true"`) + `<association id="as_` + host + `" sourceRef="cb_` + host + `" targetRef="` + h + `"/>`
+	}
+	return con2Defs("", `<startEvent id="s"/>`+job("a", "")+job("b", "")+handler("a", "undoA")+handler("b", "undoB")+
+		`<endEvent id="ce"><compensateEventDefinition`+attrs+`/></endEvent>`+
+		con2Flow("f1", "s", "a")+con2Flow("f2", "a", "b")+con2Flow("f3", "b", "ce"))
+}
+
+// TestCON2CompensationEndEventWaitsForItsHandlers pins EVT-40 (13.5, ADR-0103): a
+// compensation end event compensates the completed activities of its scope and ends the
+// scope only once their handlers have finished (waitForCompletion, default true).
+//   - Without activityRef every completed compensable activity is compensated; the
+//     handlers are activated in reverse completion order (undoB before undoA) and run
+//     side by side: atlas does not wait for one handler before it starts the next.
+//   - With activityRef only that activity's handler runs.
+//   - While a handler is still running, the instance stays active.
+func TestCON2CompensationEndEventWaitsForItsHandlers(t *testing.T) {
+	both := []Step{Complete("a"), Complete("b")}
+
+	got := con2Run(t, con2CompensationEnd(""), both...)
+	if got.State != model.PIActive {
+		t.Fatalf("with both handlers running: state %v, want active; path=%v", got.State, got.Path)
+	}
+	if want := []string{"s", "a", "b", "ce", "undoB", "undoA"}; strings.Join(got.Path, " ") != strings.Join(want, " ") {
+		t.Fatalf("path %v, want %v (both handlers activated, in reverse completion order)", got.Path, want)
+	}
+
+	got = con2Run(t, con2CompensationEnd(""), append(both, Complete("undoB"))...)
+	if got.State != model.PIActive {
+		t.Fatalf("with undoA still running: state %v, want active; path=%v", got.State, got.Path)
+	}
+
+	got = con2Run(t, con2CompensationEnd(""), append(both, Complete("undoA"), Complete("undoB"))...)
+	if got.State != model.PICompleted {
+		t.Fatalf("after both handlers, completed in either order: state %v, want completed; path=%v", got.State, got.Path)
+	}
+	con2Expect(t, "EVT-40 broadcast", got, map[string]int{"ce": 1, "undoA": 1, "undoB": 1})
+
+	got = con2Run(t, con2CompensationEnd(` activityRef="a"`), append(both, Complete("undoA"))...)
+	if got.State != model.PICompleted {
+		t.Fatalf("activityRef: state %v, want completed; path=%v", got.State, got.Path)
+	}
+	con2Expect(t, "EVT-40 activityRef", got, map[string]int{"ce": 1, "undoA": 1, "undoB": 0})
+}
