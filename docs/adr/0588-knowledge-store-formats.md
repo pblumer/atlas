@@ -1,7 +1,7 @@
 # ADR-0588: Knowledge-engine storage — Pebble for native assertions, a CSR snapshot for the traversal index
 
 - **Status:** Accepted (2026-12-08, by the programme owner's merge of #1836)
-- **Implementation:** Not started
+- **Implementation:** Partial
 - **Date:** 2026-12-08
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
 - **Open question:** whether the traversal index should persist its CSR snapshot to shorten
@@ -135,6 +135,30 @@ Chosen: **option 1 for the native store and option 5 for the traversal index.**
 ### Option 5 — CSR snapshot plus delta (chosen for the index)
 - Good: the smallest, fastest index; a rebuild is cheap.
 - Bad: two structures (snapshot and delta) and a swap protocol.
+
+## As built
+
+**2026-12-08: the native-assertion store (AKE10 PR 3).** Package `api/knowledge/native` builds decision 1 on a dedicated Pebble instance in a directory of its own. It imports `api/graphmodel`, but not `api`, `engine` or `state`, and nothing in the server uses it yet.
+- **Key families.** The primary record (`a`) and the secondary families:
+  - subject (`s`)
+  - predicate + object (`o`)
+  - valid interval (`v`)
+  - successor (`x`)
+  - verification history (`r`)
+  - idempotency and job keys (`k`)
+  - source items (`i`)
+  - metadata (`m`)
+
+  Every scan family except `o` leads with the subject or the assertion id, which keeps the partition seam of §5.
+- **Canonical ids.** The subject, an object that names a node, and a container must be canonical `kind:identity` ids, spelled exactly as `graphmodel` formats them. The subject is the partition key, so the store refuses any other spelling.
+- **Group commit.** One writer goroutine coalesces concurrent assertion and verification writes into one batch, committed with `pebble.Sync`. Readers see only durable writes. If a request fails after it has staged part of itself into the shared batch, the whole group fails and nothing of it is written.
+- **The store sets the recorded time, never the caller.** It is monotonic across restarts. Assertion and verification ids are minted UUIDv7.
+- **Supersession** marks the old statement `superseded` and records its successor. A superseded statement takes no further verdict.
+- **Idempotency** by `(source, item, digest)` and by `IdempotencyKey`. A verification is idempotent by its `JobKey`.
+- **Reads:** by id, by subject, by predicate + object, as of a valid time (`[from, to)`), the supersession chain, and the verification history.
+- **Recovery test.** A subprocess is killed at random points during group commit, and the reopened store must hold every acknowledged write with consistent secondary families. It runs on Linux and Windows. Coverage is 100% of statements, with Pebble behind a narrow interface so every error path has a test double.
+
+**Not built:** the traversal index and its delta (PR 5), activation (PR 7), and erasure and retention (PR 13). The open question on persisting the snapshot is untouched.
 
 ## Links
 
