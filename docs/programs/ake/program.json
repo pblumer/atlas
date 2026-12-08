@@ -226,8 +226,14 @@
       "issues": [
         1846
       ],
-      "prs": [],
-      "note": "Owner approves the first standalone, optional vertical slice (native assertions with provenance, read-only projections, bounded authorized traversal, human verification through BPMN) with recovery and security tests, plus the dependency-ordered roadmap; no automatic production authorization."
+      "prs": [
+        1848
+      ],
+      "note": "Owner approves the first standalone, optional vertical slice (native assertions with provenance, read-only projections, bounded authorized traversal, human verification through BPMN) with recovery and security tests, plus the dependency-ordered roadmap; no automatic production authorization.",
+      "evidence": [
+        "../../architecture/knowledge-engine/ake10-first-slice.md",
+        "../../adr/draft-knowledge-engine-first-slice.md"
+      ]
     }
   ]
 }
