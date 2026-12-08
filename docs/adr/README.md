@@ -673,7 +673,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0583](0583-repeatable-conditional-events.md) | A non-interrupting conditional boundary event or event subprocess fires once each time its condition becomes true | Accepted | Landed |
 | [0584](0584-knowledge-engine-boundaries.md) | Knowledge Engine boundaries and sources of truth | Accepted | Not started |
 | [0585](0585-refuse-unread-event-forms.md) | Refuse what atlas would pass over: several event definitions on one event, and a receive task that instantiates | Accepted (amended) | Landed |
-| [0586](0586-knowledge-assertion-model.md) | The knowledge engine's assertion model — identity, statements, time, provenance and verification | Accepted | Not started |
+| [0586](0586-knowledge-assertion-model.md) | The knowledge engine's assertion model — identity, statements, time, provenance and verification | Accepted | Partial |
 | [0587](0587-knowledge-engine-security.md) | Knowledge engine security — one object-authorization interface, stop-only walks, governed writes | Accepted (2026-12-08, by the programme owner's merge of #1835) | Partial |
 | [0588](0588-knowledge-store-formats.md) | Knowledge-engine storage — Pebble for native assertions, a CSR snapshot for the traversal index | Accepted (2026-12-08, by the programme owner's merge of #1836) | Partial |
 | [0589](0589-knowledge-query-model.md) | Knowledge query — a structured, capped walk authorized once per frontier | Accepted (2026-12-08, by the programme owner's merge of #1843) | Not started |
