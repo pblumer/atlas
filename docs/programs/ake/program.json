@@ -21,7 +21,8 @@
       "prs": [
         1816,
         1817,
-        1818
+        1818,
+        1819
       ],
       "note": "Inventory code, tests, ADR statuses and ownership; owner accepts evidence and unresolved questions before further slices.",
       "evidence": [
