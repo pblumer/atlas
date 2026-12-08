@@ -41,6 +41,20 @@ _Changed_ / _Removed_ for each version.
   The conformance suite gains two scenarios and a driver step that sets a process variable
   (TCK action `setVariable`); register rows EVT-27 and EVT-32 are implemented
   ([ADR-0583](docs/adr/0583-repeatable-conditional-events.md)).
+- **A deploy refuses three model forms that atlas used to accept without a word and then ran
+  differently from what they state.** An event with more than one event definition, or marked
+  `parallelMultiple="true"`, is refused with rule `event.multiple-definitions`: atlas used to
+  keep one definition and drop the others. A receive task marked `instantiate="true"` is refused
+  with rule `receive-task.instantiate`: it used to wait as an ordinary receive task, and a
+  matching message created no instance. An event that refers to an event definition with
+  `eventDefinitionRef` is refused with rule `event.definition-ref`: the reference used to be
+  ignored, so a start, throw or end event with a reference alone ran as a none event. **A model
+  that deployed before may now be refused on its next deploy**; the message names what to model
+  instead. The Modeler's Problems panel shows the same findings. A definition already stored
+  reloads after an upgrade and runs exactly as before, with the finding logged as
+  `deployment.reloaded_with_problems`. Register rows ACT-22, EVT-07, EVT-13, EVT-20, EVT-30 and
+  EVT-41 stay unsupported and now carry CON2 negative fixtures
+  ([ADR-0585](docs/adr/0585-refuse-unread-event-forms.md)).
 
 ## [0.33.0] — 2026-12-07
 

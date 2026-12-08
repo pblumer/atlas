@@ -754,6 +754,7 @@ type Builder struct {
 	conditionalStarts   []ConditionalStartDetail     // conditional start events at the root (ADR-0582)
 	defaultDecls        []defaultDeclaration         // which gateway declared which flow its default (RuleGatewayDefaultNotOutgoing)
 	eventGatewayKinds   []eventGatewayKind           // event-based gateways of a kind atlas does not run (RuleEventGatewayKind)
+	unreadForms         []unreadForm                 // Multiple events, referenced definitions, instantiating receive tasks (ADR-0585)
 	startGateways       []int32                      // event-based gateways that start the process (ADR-0576)
 	parallelStartGate   bool                         // the starting gateway is of the Parallel kind
 	parallelStarts      []int32                      // the message start events behind a Parallel starting gateway
@@ -4152,6 +4153,7 @@ func (b *Builder) Build() (*CompiledProcess, error) {
 		conditionalStarts:   b.conditionalStarts,
 		defaultDeclarations: b.defaultDecls,
 		eventGatewayKinds:   b.eventGatewayKinds,
+		unreadForms:         b.unreadForms,
 		startGateways:       b.startGateways,
 		parallelStartGate:   b.parallelStartGate,
 		parallelStarts:      b.parallelStarts,
