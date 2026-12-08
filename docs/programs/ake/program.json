@@ -4,15 +4,15 @@
   "summary": "Open, distributed semantic knowledge for humans and AI agents, alongside deterministic process and decision execution. Evidence first; production code only after the owner approves the first standalone vertical slice (AKE10).",
   "status": "active",
   "owner": "pblumer",
-  "last_reviewed": "2026-12-07",
+  "last_reviewed": "2026-12-08",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "Owner (pblumer): all four AKE0 baseline questions were answered on 2026-12-08 (ADR-0403 amendment acceptable in principle; ADR-0420 adopted as read model; no tenancy in the first slice; AKE6 owns the object-authorization interface). Next: merge #1817 and #1818 and accept AKE0 with its evidence; then start the joint AKE1/AKE4 review and the AKE1S spike (WIP limit two).",
+  "next_action": "AKE0 accepted by the owner on 2026-12-08. Active now (WIP limit two): the joint AKE1/AKE4 design review (one slot), which drafts the ADR-0403 amendment and the ADR-0420 amendment (native assertions as a fourth layer) for owner acceptance; and the AKE1S read-only projection spike (second slot), which prototypes ADR-0420's catalogue and bounded traversal outside the shipped binary. Each needs a linked issue before work starts.",
   "slices": [
     {
       "id": "AKE0",
       "title": "Discovery and architecture baseline",
-      "status": "active",
+      "status": "complete",
       "owner": "pblumer",
       "depends_on": [],
       "issues": [
@@ -24,7 +24,7 @@
         1818,
         1819
       ],
-      "note": "Inventory code, tests, ADR statuses and ownership; owner accepts evidence and unresolved questions before further slices.",
+      "note": "Accepted by the owner (pblumer) on 2026-12-08. Evidence: the repository baseline (code, test and doc findings F1-F10; race tests of rungraph, dmn, api/infomodel, api/panorama, checkpoint and mcp passing at fadc9f332), the corrected boundary record ADR-0584, and the owner's answers to all four baseline questions. Residual work is tracked as F3-F10 in the baseline, owned by AKE1/AKE2/AKE4/AKE6/AKE8 or outside AKE (F7).",
       "evidence": [
         "../../architecture/knowledge-engine/current-state.md",
         "../../adr/0584-knowledge-engine-boundaries.md"
@@ -33,7 +33,7 @@
     {
       "id": "AKE1",
       "title": "Vision and logical architecture (joint review with AKE4)",
-      "status": "planned",
+      "status": "active",
       "owner": "pblumer",
       "depends_on": [
         "AKE0"
@@ -45,7 +45,7 @@
     {
       "id": "AKE1S",
       "title": "Read-only federated projection spike",
-      "status": "planned",
+      "status": "active",
       "owner": "pblumer",
       "depends_on": [
         "AKE0"
@@ -82,7 +82,7 @@
     {
       "id": "AKE4",
       "title": "Ontology and semantic model",
-      "status": "planned",
+      "status": "active",
       "owner": "pblumer",
       "depends_on": [
         "AKE0"
