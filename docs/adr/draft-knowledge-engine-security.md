@@ -1,6 +1,6 @@
 # ADR-DRAFT: Knowledge engine security — one object-authorization interface, stop-only walks, governed writes
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-08, by the programme owner's merge of #1835)
 - **Implementation:** Not started
 - **Date:** 2026-12-08
 - **Deciders:** Atlas maintainers (programme owner: pblumer)

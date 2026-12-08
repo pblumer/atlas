@@ -1,6 +1,6 @@
 # AKE6 — security and governance (standalone path)
 
-Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE6, issue [#1833](https://github.com/pblumer/atlas/issues/1833). This document builds on the [logical model](logical-model.md) (AKE1), the [semantic model](semantic-model.md) (AKE4) and [ADR-0586](../../adr/0586-knowledge-assertion-model.md). Its decisions are proposed for acceptance in [ADR-draft-knowledge-engine-security](../../adr/draft-knowledge-engine-security.md).
+Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE6, issue [#1833](https://github.com/pblumer/atlas/issues/1833). This document builds on the [logical model](logical-model.md) (AKE1), the [semantic model](semantic-model.md) (AKE4) and [ADR-0586](../../adr/0586-knowledge-assertion-model.md). Its decisions are accepted in [ADR-draft-knowledge-engine-security](../../adr/draft-knowledge-engine-security.md).
 
 **Scope:** a single node with one installation and no tenancy, which was the owner's decision of 2026-12-08. **Out of scope:**
 - partitions and replication (AKE3)
@@ -162,7 +162,7 @@ Reads are audited by digest, so the audit log does not become a second copy of t
   - refusing to activate the knowledge engine with authentication off (F4)
   - the read and walk audit entry
 
-## 10. Decisions proposed for acceptance
+## 10. Decisions accepted
 
 These are recorded in [ADR-draft-knowledge-engine-security](../../adr/draft-knowledge-engine-security.md):
 
