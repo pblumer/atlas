@@ -1,6 +1,6 @@
 # ADR-0586: The knowledge engine's assertion model — identity, statements, time, provenance and verification
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-08, by the programme owner's merge of #1828)
 - **Implementation:** Not started
 - **Date:** 2026-12-08
 - **Deciders:** Atlas maintainers (programme owner: pblumer)

@@ -886,7 +886,9 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   where a box was moved; cancelling imports nothing. Drives the real `viewCatalogDetail` and
   `viewCatalogs` (and `api/web/importchoices.js` through them) via the editor harness, whose mock
   refuses an import when a spec sets `window.__importRefusal` and answers a dry run with
-  `window.__importPlan`. The catalogue list also shows the **table of names** package imports
+  `window.__importPlan`. A failure the server did not write — a proxy's page — is reported with
+  its text (`api/web/apifailure.js`) and a line saying it is not in the server's format, and a
+  refusal the server wrote carries no such line. The catalogue list also shows the **table of names** package imports
   keep: each entry with what it means here, one whose principal is gone marked as such, a
   remove button that sends `DELETE …/import/mappings?kind=&answer=`, and a form that adds an
   approver among the accounts by username (`window.__mappings` sets the entries).
