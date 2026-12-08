@@ -34,7 +34,6 @@ DIFFERENTIAL = ROOT / "conformance" / "differential" / "differential_test.go"
 # conformance package cannot import the differential test package.
 CATALOG_MIRROR = ROOT / "conformance" / "catalog_test.go"
 RECOVERY = ROOT / "conformance" / "recovery_midflight_test.go"
-RECOVERY_TEST = "conformance/recovery_midflight_test.go:TestCON3MidflightRecoveryAndContinuation"
 # Documents whose counts are generated. A marker anywhere else is not rewritten.
 MARKED_DOCS = ("README.md", "ROADMAP.md", "conformance/README.md", "conformance/tck/README.md",
                "conformance/differential/README.md")
@@ -80,6 +79,7 @@ def suite_facts() -> dict:
         "features": features, "patterns": patterns, "scenarios": scenarios, "negatives": negatives,
         "tck_cases": tck_cases, "tck_negative": tck_negative, "differential": sorted(differential),
         "recovery": [(name, int(step), kind) for name, step, kind in recovery],
+        "restart": json.loads(registry.RESTART.read_text(encoding="utf-8")),
     }
 
 
@@ -112,6 +112,9 @@ def counts(data: dict, facts: dict) -> dict:
         "differential": len(facts["differential"]),
         "tck-not-independent": len(facts["tck_cases"]) - len(facts["differential"]),
         "restart-checkpoints": len(facts["recovery"]),
+        "restart-waiting-rows": len(facts["restart"]["waits"]),
+        "restart-continued-rows": len(facts["restart"]["waits"]) - len(registry.restart_gaps(facts["restart"])),
+        "restart-gaps": len(registry.restart_gaps(facts["restart"])),
     }
 
 
@@ -160,7 +163,6 @@ def render(data: dict, manifest: dict, facts: dict) -> str:
         out.append(f"| `{cls}` | {len(rows)} | {impl['implemented']} | {impl['partial']} | {impl['unsupported']} "
                    f"| {impl['unknown']} | {ver['sample-tested']} | {ver['package-tested']} | {ver['unverified']} |")
     execution = [r for r in reqs if r["conformanceClass"] == "process-execution"]
-    restart = [r for r in execution if RECOVERY_TEST in r["testRefs"]]
     independent = [r for r in execution if differential & set(r["scenarioIds"])]
     out += ["", "## Evidence strength (process execution)", "",
             "The axes are separate; a row can sit on several. None of them is a specification review.", "",
@@ -168,10 +170,12 @@ def render(data: dict, manifest: dict, facts: dict) -> str:
             f"| Registered scenario sample (golden trace and replay projection) | "
             f"{sum(r['verification'] == 'sample-tested' for r in execution)} |",
             f"| At least one linked test function (package or CON2/CON3 oracle) | {sum(bool(r['testRefs']) for r in execution)} |",
-            f"| Mid-flight restart from the WAL into a fresh store | {len(restart)} |",
+            f"| Restart while the instance waits, then driven on ([CON3 inventory](#restart-inventory-con3)) "
+            f"| {n['restart-continued-rows']} |",
             f"| Independent reference engine (bpmn-engine) | {len(independent)} |",
             f"| Row reviewed against the specification by a listed reviewer | "
             f"{sum(r['reviewState'] == 'reviewed' for r in execution)} |", ""]
+    out += restart_section(data, facts["restart"])
     out += ["## Reviewed rows", "",
             "A reviewer listed in the register has read the row against the cited text and accepts its "
             "classification, limitations and evidence as stated. The register keeps a fingerprint of the row, "
@@ -237,6 +241,39 @@ def render(data: dict, manifest: dict, facts: dict) -> str:
     return "\n".join(out)
 
 
+def restart_section(data: dict, restart: dict) -> list:
+    titles = {r["id"]: r["title"] for r in data["requirements"]}
+    waits, gaps = restart["waits"], registry.restart_gaps(restart)
+    out = ["## Restart inventory (CON3)", "",
+           f"Read from [restart.json](registry/restart.json) (filed {restart['reviewedOn']}). {restart['method']}", "",
+           f"- Rows in scope: **{len(waits) + len(restart['noWait'])}**; **{len(waits)}** can hold a waiting instance, "
+           f"**{len(restart['noWait'])}** decide within one step.",
+           f"- Waiting rows with a restart that drives the instance on: **{len(waits) - len(gaps)}**; "
+           f"without one: **{len(gaps)}**, of which **{sum(bool(w['restores']) for w in gaps)}** "
+           "have a restart test that checks the restored state only.", "",
+           "| Family | Waits when | Rows | Driven on after a restart | Rows without |", "| --- | --- | --- | --- | --- |"]
+    for f in restart["families"]:
+        rows = [w for w in waits if f["id"] in w["families"]]
+        missing = [w["row"] for w in rows if w in gaps]
+        out.append(f"| `{f['id']}` | {cell(f['waitsAt'])} | {len(rows)} | {len(rows) - len(missing)} | "
+                   f"{', '.join(missing) or '—'} |")
+    out += ["", f"### Waiting rows without a restart that drives the instance on ({len(gaps)})", "",
+            "| ID | Candidate | Family | Restored-state test | What is missing |", "| --- | --- | --- | --- | --- |"]
+    for w in gaps:
+        out.append(f"| {w['row']} | {cell(titles[w['row']])} | {', '.join(w['families'])} | "
+                   f"{'yes' if w['restores'] else 'no'} | {cell(w['note'])} |")
+    out += ["", "### Waiting rows and their restart evidence", "",
+            "| ID | Family | Driven on after a restart | Restart-table checkpoints |", "| --- | --- | --- | --- |"]
+    for w in waits:
+        if w in gaps:
+            continue
+        tests = ", ".join(f"`{ref.split(':')[1]}`" for ref in w["continues"]) or "—"
+        out.append(f"| {w['row']} | {', '.join(w['families'])} | {tests} | {', '.join(w['checkpoints']) or '—'} |")
+    out += ["", "### Rows that hold no wait", "", "| ID | Why |", "| --- | --- |"]
+    out += [f"| {n['row']} | {cell(n['why'])} |" for n in restart["noWait"]]
+    return out + [""]
+
+
 def check_no_percentage(report: str, data: dict) -> None:
     """Until the denominator is approved, a percentage would read as a conformance figure."""
     if not data["denominatorApproved"]:
@@ -261,6 +298,7 @@ def main() -> int:
         deviation_check(data)
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         facts = suite_facts()
+        registry.validate_restart(data, facts["restart"])
         values = counts(data, facts)
         report = render(data, manifest, facts)
         check_no_percentage(report, data)
