@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-08",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "AKE10 (#1846): the first standalone vertical slice and the dependency-ordered roadmap, for the owner's approval; that approval authorizes production code. AKE3 may run beside it.",
+  "next_action": "Implement the first slice per ake10-first-slice.md §7, one PR at a time, starting with PR 1 (api/graphmodel: the catalogue and canonical identities). AKE3 may run beside it; AKE7 follows the first slice.",
   "slices": [
     {
       "id": "AKE0",
@@ -216,7 +216,7 @@
     {
       "id": "AKE10",
       "title": "First vertical slice and implementation roadmap",
-      "status": "active",
+      "status": "complete",
       "owner": "pblumer",
       "depends_on": [
         "AKE2",
@@ -229,7 +229,7 @@
       "prs": [
         1848
       ],
-      "note": "Owner approves the first standalone, optional vertical slice (native assertions with provenance, read-only projections, bounded authorized traversal, human verification through BPMN) with recovery and security tests, plus the dependency-ordered roadmap; no automatic production authorization.",
+      "note": "Approved by the owner (pblumer) on 2026-12-08; this authorizes production code for the first slice. Evidence: ake10-first-slice.md (slice boundary, activation, package plan, target demonstration on one node, HTTP/MCP surface, recovery/security/measurement acceptance tests, 14 ordered implementation PRs with prompts, later slices with gates) and ADR-0590, with the owner's five answers: --knowledge/ATLAS_KNOWLEDGE=1, JSON Lines import in the assertion API's shape, one shipped verification system process, a debounced background index rebuild with the snapshot's age in answers and a rebuild at start, and the cap gate (p99 under 50 ms at 10,000 visits, else lower and amend ADR-0589). Residual: the implementation itself, PR 1 (api/graphmodel) to PR 14 (end-to-end demonstration and measurements).",
       "evidence": [
         "../../architecture/knowledge-engine/ake10-first-slice.md",
         "../../adr/0590-knowledge-engine-first-slice.md"
