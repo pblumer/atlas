@@ -30,6 +30,15 @@ _Changed_ / _Removed_ for each version.
   amendment of 2026-12-07). Register row ACT-13 is classified as implemented, package-tested.
 
 ### Changed
+- **A data association to or from a data store says why it is refused.** atlas does not read
+  from or write to a data store while a process runs; it keeps the store as a name for the
+  application's information model. Such an association was already refused at deploy, but the
+  message said only that the reference was neither a data object nor a data object reference.
+  It now says that atlas does not read or write data stores and points at a task that reads or
+  writes the data instead. No model that deployed before is refused now. The conformance
+  register records data-store reads and writes (DATA-07) as unsupported, refused with this
+  diagnostic, and links tests for the send task (ACT-06), the compensation end event (EVT-40)
+  and data-store metadata (DATA-06), which had none.
 - **A non-interrupting conditional boundary event or event subprocess fires each time its
   condition becomes true again.** It used to fire once and then stay silent while its host
   activity or scope kept running. Now it stays armed and fires once per false→true of its

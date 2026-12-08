@@ -1104,3 +1104,42 @@ func nodeNamed(t *testing.T, cp *compiler.CompiledProcess, id string) int32 {
 	t.Fatalf("node %q not found", id)
 	return -1
 }
+
+// TestDataAssociationWithADataStoreIsRefused: atlas keeps a data store as a name, not as
+// data a task can read or write, so a data association to or from a data store reference
+// is refused at deploy and in the Modeler, anchored to the activity, with a message that
+// says so and names what to do instead. Before, the refusal said only that the reference
+// was neither a data object nor a data object reference.
+func TestDataAssociationWithADataStoreIsRefused(t *testing.T) {
+	const head = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL">
+  <dataStore id="Store_orders" name="Orders"/>
+  <process id="p" isExecutable="true">
+    <dataStoreReference id="Ref_orders" dataStoreRef="Store_orders"/>
+    <startEvent id="s"/>
+    <task id="w">`
+	const tail = `</task>
+    <endEvent id="e"/>
+    <sequenceFlow id="f1" sourceRef="s" targetRef="w"/>
+    <sequenceFlow id="f2" sourceRef="w" targetRef="e"/>
+  </process>
+</definitions>`
+	for name, assoc := range map[string]string{
+		"write": `<dataOutputAssociation id="o"><targetRef>Ref_orders</targetRef></dataOutputAssociation>`,
+		"read":  `<dataInputAssociation id="i"><sourceRef>Ref_orders</sourceRef><targetRef>in</targetRef></dataInputAssociation>`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			model := head + assoc + tail
+			if _, err := compiler.Parse(1, 1, strings.NewReader(model)); err == nil || !strings.Contains(err.Error(), "does not read from or write to a data store") {
+				t.Fatalf("Parse err = %v, want the data-store refusal", err)
+			}
+			ps, err := compiler.ValidateModel(strings.NewReader(model))
+			if err != nil {
+				t.Fatalf("ValidateModel: %v", err)
+			}
+			if len(ps) != 1 || ps[0].Element != "w" || ps[0].Rule != compiler.RuleCompile || ps[0].Severity != compiler.SeverityError ||
+				!strings.Contains(ps[0].Message, `"Ref_orders"`) {
+				t.Fatalf("problems = %+v, want one compile error on w naming Ref_orders", ps)
+			}
+		})
+	}
+}

@@ -375,7 +375,7 @@
         "api/unreadforms_test.go:TestDeployRefusesUnreadForms"
       ],
       "scenarioIds": [],
-      "limitations": "`compiler/validation.go`, `compiler/elementerror.go`. CON2 pins 24 located stage-5 diagnostics, including the four sequence-flow shapes ADR-0547 refuses and the twelve event and receive-task forms ADR-0585 refuses (stored definitions reload unchanged per ADR-0177/ADR-0393), 10 element-local refusals that carry rule \"compile\" and their element (ADR-0547 part 2), and 2 non-blocking warnings. Remaining: Worker Type configuration errors and process-level faults are unanchored; further forbidden shapes may surface in the CON0 per-clause review. An event that refers to an event definition with eventDefinitionRef is refused at deploy with rule event.definition-ref (ADR-0585, amendment of 2026-12-08): atlas reads only definitions written inside the event, so a start, intermediate throw or end event with a reference alone ran as a none event, and any event with a reference beside its own definition ran without the referenced one; a catch or boundary event with a reference alone was already refused for having no trigger atlas runs. No other row names this form.",
+      "limitations": "`compiler/validation.go`, `compiler/elementerror.go`. CON2 pins 24 located stage-5 diagnostics, including the four sequence-flow shapes ADR-0547 refuses and the twelve event and receive-task forms ADR-0585 refuses (stored definitions reload unchanged per ADR-0177/ADR-0393), 12 element-local refusals (two of them the data-store associations of DATA-07) that carry rule \"compile\" and their element (ADR-0547 part 2), and 2 non-blocking warnings. Remaining: Worker Type configuration errors and process-level faults are unanchored; further forbidden shapes may surface in the CON0 per-clause review. An event that refers to an event definition with eventDefinitionRef is refused at deploy with rule event.definition-ref (ADR-0585, amendment of 2026-12-08): atlas reads only definitions written inside the event, so a start, intermediate throw or end event with a reference alone ran as a none event, and any event with a reference beside its own definition ran without the referenced one; a catch or boundary event with a reference alone was already refused for having no trigger atlas runs. No other row names this form.",
       "reviewState": "provisional"
     },
     {
@@ -527,14 +527,27 @@
       "clause": "13.3",
       "applicability": "required",
       "implementation": "implemented",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
+        "compiler/parse.go",
         "compiler/scope_compile.go",
+        "docs/adr/0112-send-tasks.md",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "engine/send_task_test.go:TestSendTaskCreatesJobAndCompletes",
+        "engine/send_task_test.go:TestSendTaskExhaustedRaisesIncident",
+        "engine/send_task_test.go:TestSendTaskRetryBackoff",
+        "engine/send_task_test.go:TestSendTaskBoundaryTimeout",
+        "engine/send_task_test.go:TestSendTaskMessageKindCorrelates",
+        "engine/send_task_test.go:TestSendTaskOperationRefCorrelates",
+        "engine/send_task_test.go:TestSendTaskRecovers",
+        "compiler/send_task_test.go:TestParseSendTaskMessageKind",
+        "compiler/send_task_test.go:TestParseSendTaskOperationRef",
+        "compiler/send_task_test.go:TestParseSendTaskMessageBoundaryRejected"
+      ],
       "scenarioIds": [],
-      "limitations": "`compiler/scope_compile.go`",
+      "limitations": "A send task runs in one of two kinds, chosen by what the model gives it (ADR-0112). With a zeebe:taskDefinition or a connector extension it is a job, run like a service task: it creates a job, waits for a worker, retries with backoff, raises an incident when its retries are exhausted, hosts boundary events and recovers from the log. With messageRef, or operationRef naming an operation's inMessageRef, it sends the message and completes at once, correlating it like a message throw event. Not run: an operation's outMessageRef (a reply), which would need response correlation; a boundary event on a message-kind send task is refused at deploy. The message carries the instance's variables; a data input of the task is not what fills it (ioSpecification is not read, see ACT-19).",
       "reviewState": "provisional"
     },
     {
@@ -1755,14 +1768,21 @@
       "clause": "13.5",
       "applicability": "required",
       "implementation": "implemented",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
         "compiler/scope_compile.go",
+        "docs/adr/0103-compensation.md",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/normative_events_oracles_test.go:TestCON2CompensationEndEventWaitsForItsHandlers",
+        "engine/compensation_test.go:TestCompensationEndEvent",
+        "engine/compensation_test.go:TestCompensateBroadcastReverseOrder",
+        "compiler/compensation_test.go:TestParseCompensationEndEvent",
+        "compiler/compensation_test.go:TestCompensationEndEventUnknownActivityRef"
+      ],
       "scenarioIds": [],
-      "limitations": "`ROADMAP.md`",
+      "limitations": "A compensation end event compensates the completed compensable activities of its scope, or with activityRef only that activity, and ends the scope once their handlers have finished (waitForCompletion, default true; ADR-0103, ADR-0508). Without activityRef the handlers are activated in reverse completion order and then run side by side: atlas does not wait for one handler to finish before it starts the next. ADR-0103 describes this ordering in two ways (activation order in its status note, sequential execution in its phase plan); the CON2 oracle pins what runs. Whether clause 13.5 requires sequential execution has not been read against the text. Compensation data and compensation across a call activity are not run (ADR-0103).",
       "reviewState": "provisional"
     },
     {
@@ -1980,13 +2000,16 @@
       "clause": "10.4",
       "applicability": "required",
       "implementation": "partial",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
         "compiler/parse.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "compiler/dataobject_test.go:TestDataStoreReferencesCompile",
+        "compiler/dataobject_test.go:TestDataStoreDeduplicatesByName"
+      ],
       "scenarioIds": [],
-      "limitations": "declarative layer in ROADMAP",
+      "limitations": "A <dataStore> at the definitions level and a <dataStoreReference> in a process compile into the process's list of data stores, named by the store's own name (the reference's name only when it points at no store), and two references to one store are folded into one; the application's information model and release architecture read the stores by that name. Not read: the store's capacity, isUnlimited and itemSubjectRef, and a data state on a store reference; a dataStoreReference drawn inside a subprocess is not read at all. What a process does with a store at run time is DATA-07.",
       "reviewState": "provisional"
     },
     {
@@ -1995,14 +2018,17 @@
       "conformanceClass": "process-execution",
       "clause": "10.4",
       "applicability": "required",
-      "implementation": "partial",
-      "verification": "unverified",
+      "implementation": "unsupported",
+      "verification": "package-tested",
       "sourceRefs": [
         "compiler/parse.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "compiler/dataobject_test.go:TestDataAssociationWithADataStoreIsRefused",
+        "conformance/normative_diagnostics_test.go:TestCON2ElementLocalFaultsCarryTheirElement"
+      ],
       "scenarioIds": [],
-      "limitations": "runtime read pending, writes refused",
+      "limitations": "atlas does not read from or write to a data store while a process runs. A data input or output association to or from a data store reference is refused at deploy and in the Modeler's validation (rule compile, anchored to the activity), with a message that says so and points at a task that reads or writes the data instead; until 2026-12-08 the message said only that the reference was neither a data object nor a data object reference. An association to a store reference drawn inside a subprocess is refused as well, with that older message, because such a reference is not read (DATA-06). Classified 2026-12-08 from a probe; the earlier entry (\"runtime read pending, writes refused\") was wrong about reads. The refusal is evidence of a truthful diagnostic, not of support.",
       "reviewState": "provisional"
     },
     {
