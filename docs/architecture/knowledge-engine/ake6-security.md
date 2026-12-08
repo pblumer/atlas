@@ -150,13 +150,22 @@ Reads are audited by digest, so the audit log does not become a second copy of t
   Nothing else needs to change.
 - **Partitions** (AKE3) inherit the same interface. A walk that crosses partitions asks the authorizer per frontier as on one node. Remote frontiers are its own problem, recorded for AKE3.
 
-## 9. Evidence still to gather, and follow-ups
+## 9. Evidence and follow-ups
 
-- **Two measurements are still open:**
-  - per-principal resolution with authentication on, which AKE1S left open
-  - the cost of one batched decision per frontier
+**The interface has landed** as `api/objectauth` (`Check`, `Intersect`, `ByKind`). Its tests cover every fail-closed path. Nothing is wired to it yet.
 
-  Both are to be measured with a benchmark in the interface pull request. The budget: a decision for a 1,000-object frontier must stay under the 22 ms that AKE1S measured for a whole 10k-node resolution.
+**Cost of one batched decision.** `go test -run '^$' -bench . -count=3 ./api/objectauth/`, measured on an i7-13700H with go1.27.4. The rule stands in for an ADR-0071 scope adapter over in-memory maps, with 100 projects:
+
+| Frontier of 1,000 objects | Time per decision | Allocations |
+| --- | --- | --- |
+| one kind | 60–65 µs | none |
+| two kinds (`ByKind` groups and scatters) | 148–154 µs | 25 (57 KB) |
+| two kinds plus a second authorizer (`Intersect`, as with IAE's PDP) | 140–152 µs | 26 (58 KB) |
+
+That is two orders of magnitude below the 22 ms budget. What this does **not** measure is the cost of loading the owners' records for a request: the projects, the instance's project, the task holders. That belongs to the adapters.
+
+**Still open:** per-principal resolution with authentication on, which AKE1S left open. It needs the real adapters, so it is measured in their slice.
+
 - **Code follow-ups**, each its own issue and slice, after the interface is accepted:
   - adapters for the existing rules, fixing F3, F5 and F6
   - refusing to activate the knowledge engine with authentication off (F4)
