@@ -29,6 +29,7 @@ import { openPickModal } from "./pickmodal.js";
 // The plan, and a box for every catalogue, product and process the file would
 // replace (ADR-0467).
 import { importAsking } from "./importchoices.js";
+import { isForeignAnswer } from "./apifailure.js";
 import { mappingsCard, wireMappings } from "./packagemappings.js";
 import { fmtDateTime } from "./datefmt.js";
 // A product's picture is scaled in the browser before it is uploaded, exactly as a
@@ -1824,8 +1825,14 @@ async function readDocument(input) {
 // importRefusal renders a refused import. It lists every problem with what it is
 // about, because that list is the work, and names the processes the import deployed
 // before it was refused, because those stay deployed.
+//
+// A failure whose answer is not this server's — a page a proxy in front wrote, or
+// nothing — is not a refusal of the document at all, and says so: its text is in
+// err.message (failureMessage, apifailure.js), and the line under it tells the
+// reader the file is not what to look at.
 function importRefusal(err) {
-  const body = err.body || {};
+  const foreign = !!err.status && isForeignAnswer(err.body);
+  const body = (!foreign && err.body) || {};
   const problems = body.problems || [];
   const deployed = body.deployed || [];
   return `<div class="card" style="margin-top:12px; border-color:var(--danger)">
@@ -1836,6 +1843,9 @@ function importRefusal(err) {
     ${problems.length ? `<ul style="margin:6px 0 0">${problems.map((p) =>
     `<li><b>${esc(p.subject)}</b> — ${esc(p.problem)}</li>`).join("")}</ul>`
     : `<pre style="white-space:pre-wrap; margin:8px 0 0">${esc(err.message || `HTTP ${err.status || "?"}`)}</pre>`}
+    ${foreign ? `<p class="muted import-foreign" style="margin:6px 0 0">This answer is not in this server's
+      own format. Something between the browser and the server — a proxy, a gateway or a
+      firewall — may have answered in its place, so the file itself was probably never read.</p>` : ""}
   </div>`;
 }
 

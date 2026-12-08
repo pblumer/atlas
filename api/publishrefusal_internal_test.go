@@ -49,10 +49,17 @@ func TestTheAuthoringScreenRendersTheRefusalAndNotItsStatus(t *testing.T) {
 // produced an Error whose message was "" — a failure reported as a blank box, in
 // every caller, not only this page.
 func TestAnEmptyStatusTextIsNotAnErrorMessage(t *testing.T) {
-	src := readWeb(t, "app.js")
+	src := readWeb(t, "apifailure.js")
 	if !strings.Contains(src, "res.statusText || `HTTP ${res.status}`") {
-		t.Error("apiRaw falls back to res.statusText alone. Over HTTP/2 that is the " +
+		t.Error("failureMessage falls back to res.statusText alone. Over HTTP/2 that is the " +
 			"empty string, so an error body carrying no \"error\" key becomes an Error " +
 			"with no message, and every caller reporting it shows nothing at all")
+	}
+	// Both fetch wrappers, and not a copy of the fallback in either: a wrapper that
+	// builds its own message drops the text of an answer a proxy wrote.
+	app := readWeb(t, "app.js")
+	if n := strings.Count(app, "new Error(failureMessage(res, data))"); n != 2 {
+		t.Errorf("app.js builds %d of its two request failures through failureMessage; "+
+			"the other reports a status where the answer's text belongs", n)
 	}
 }

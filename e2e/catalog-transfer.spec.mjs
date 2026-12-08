@@ -161,6 +161,49 @@ test("a refused import lists every problem and the processes it deployed", async
   await expect(report).toContainText("prov-badge");
 });
 
+test("an answer the server did not write shows its text and says so", async ({ page }) => {
+  await open(page);
+  // The message as the shared fetch wrapper builds it, from a proxy's page.
+  const message = await page.evaluate(async () => {
+    const { failureMessage } = await import("/apifailure.js");
+    const html = "<html><head><title>404 Not Found</title><style>p{color:red}</style></head>"
+      + "<body><h1>Not Found</h1><p>nginx &amp; friends</p><script>alert(1)</script></body></html>";
+    return {
+      proxy: failureMessage({ status: 404, statusText: "" }, html),
+      plain: failureMessage({ status: 404, statusText: "" }, "404 page not found\n"),
+      empty: failureMessage({ status: 404, statusText: "" }, null),
+      own: failureMessage({ status: 404, statusText: "" }, { error: "no catalogue c9" }),
+      long: failureMessage({ status: 502, statusText: "" }, "x".repeat(2000)),
+    };
+  });
+  expect(message.proxy).toBe("HTTP 404: 404 Not Found Not Found nginx & friends");
+  expect(message.plain).toBe("HTTP 404: 404 page not found");
+  expect(message.empty).toBe("HTTP 404");
+  expect(message.own).toBe("no catalogue c9");
+  expect(message.long.length).toBeLessThan(320);
+
+  await page.evaluate((m) => {
+    window.__importRefusal = { message: m, foreign: { status: 404, body: "<html>…</html>" } };
+  }, message.proxy);
+  await page.locator('.cat-transfer [name="productsFile"]').setInputFiles(aFile({ products: [] }));
+  await page.locator('.cat-transfer [data-act="import-products"]').click();
+  const report = page.locator(".transfer-report");
+  await expect(report).toContainText("Not imported.");
+  await expect(report).toContainText("HTTP 404: 404 Not Found Not Found nginx & friends");
+  await expect(report.locator(".import-foreign")).toContainText("not in this server's own format");
+});
+
+test("a refusal the server wrote is not called foreign", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    window.__importRefusal = { problems: [{ subject: "catalog:c1", problem: "you do not maintain this catalogue" }] };
+  });
+  await page.locator('.cat-transfer [name="productsFile"]').setInputFiles(aFile({ products: [] }));
+  await page.locator('.cat-transfer [data-act="import-products"]').click();
+  await expect(page.locator(".transfer-report")).toContainText("catalog:c1");
+  await expect(page.locator(".transfer-report .import-foreign")).toHaveCount(0);
+});
+
 test("the catalogue list imports a whole file, published when asked", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/catalog-editor-harness.html");

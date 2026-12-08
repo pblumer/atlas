@@ -13,6 +13,12 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Fixed
+- **A failed request shows the text of an answer the server did not write.** When a proxy, a
+  gateway or a firewall in front of Atlas answered in the server's place, the Console showed the
+  bare status — `HTTP 404` under "Not imported" — and dropped the page that says who answered.
+  The message is now the status followed by that answer's text, read as plain text and cut at
+  300 characters, on every screen that reports a failed request. A refused catalogue import
+  adds that the answer is not in this server's own format, so the file was probably never read.
 - **A parallel ad-hoc subprocess whose completion condition becomes true completes once and
   starts no further inner activity.** When the condition became true with the completion of the
   last activity still running, the container completed twice and the element after it was
