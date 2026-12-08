@@ -113,18 +113,18 @@ func TestCON2InclusiveJoinRecheckRaisesNoSecondIncident(t *testing.T) {
 // durable state, and completing b on the recovered engine must let the join fire, which
 // shows the re-check is driven by live facts after a restart, not by memory of the run.
 func TestCON3InclusiveJoinRecoversWithABranchParked(t *testing.T) {
-	got := con3JoinRestart(t, con2JoinModel("", "", "", ""), 1, Complete("b"))
+	got := con3Restart(t, con2JoinModel("", "", "", ""), 1, Complete("b"))
 	if got.State != model.PICompleted {
 		t.Fatalf("after restart: state %v, want completed; path=%v", got.State, got.Path)
 	}
 	con2Expect(t, "FLOW-05 restart", got, map[string]int{"join": 1, "elsewhere": 1, "after": 1, "end": 1})
 }
 
-// con3JoinRestart runs xml to its first wait, which must leave wantJobs jobs pending,
+// con3Restart runs xml to its first wait, which must leave wantJobs jobs pending,
 // restarts the engine from the log into a fresh store, checks that the recovered durable
 // state equals the live one, then applies steps on the recovered engine and returns the
 // result.
-func con3JoinRestart(t *testing.T, xml []byte, wantJobs int, steps ...Step) RunResult {
+func con3Restart(t *testing.T, xml []byte, wantJobs int, steps ...Step) RunResult {
 	t.Helper()
 	defs, err := compiler.ParseAll(defKey, 1, bytes.NewReader(xml))
 	if err != nil {
@@ -359,7 +359,7 @@ func TestCON3InclusiveJoinRecoversUnderThePathRule(t *testing.T) {
 		F("fx", "x", "route")+F("toA", "route", "a")+
 		`<sequenceFlow id="routeB" sourceRef="route" targetRef="b"><conditionExpression>= false</conditionExpression></sequenceFlow>`+
 		F("inA", "a", "join")+F("inB", "b", "join")+F("out", "join", "after")+F("f9", "after", "end"))
-	got := con3JoinRestart(t, xml, 2, Complete("x"), Complete("b"))
+	got := con3Restart(t, xml, 2, Complete("x"), Complete("b"))
 	if got.State != model.PICompleted {
 		t.Fatalf("after restart: state %v, want completed; path=%v", got.State, got.Path)
 	}
