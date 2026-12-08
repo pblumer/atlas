@@ -1,4 +1,4 @@
-# ADR-DRAFT: Knowledge query — a structured, capped walk authorized once per frontier
+# ADR-0589: Knowledge query — a structured, capped walk authorized once per frontier
 
 - **Status:** Accepted (2026-12-08, by the programme owner's merge of #1843)
 - **Implementation:** Not started
