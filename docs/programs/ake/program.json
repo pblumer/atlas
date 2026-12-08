@@ -42,7 +42,9 @@
       "issues": [
         1822
       ],
-      "prs": [],
+      "prs": [
+        1827
+      ],
       "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model in one design review together with AKE4; counts as one WIP slot. Owner decision 2026-12-08: AKE adopts ADR-0420 as its read model; AKE1 drafts an ADR-0420 amendment adding native assertions as a fourth layer and the ADR-0403 amendment, both for owner acceptance."
     },
     {
@@ -58,7 +60,8 @@
       ],
       "prs": [
         1825,
-        1826
+        1826,
+        1827
       ],
       "note": "Accepted by the owner (pblumer) on 2026-12-08. Evidence: the findings document (F1-F7, two runs: examples/m365-dienste on a local server and seeded synthetic estates of 1k/10k/100k nodes) and the spike code on branch spike/ake1s (23e7320a1, not merged, AGENTS.md spike exception). Residual: opaque passage was withdrawn rather than prototyped; per-principal resolution with auth on is AKE6's to test.",
       "evidence": [
@@ -101,7 +104,9 @@
       "issues": [
         1822
       ],
-      "prs": [],
+      "prs": [
+        1827
+      ],
       "note": "Approve identity, typed assertions, ontology versions, temporal semantics and provenance; assess RDF/OWL/SHACL compatibility. Reviewed jointly with AKE1."
     },
     {
