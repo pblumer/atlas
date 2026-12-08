@@ -754,47 +754,52 @@
       "families": [
         "data-objects"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_dataobjects_test.go:TestCON3DataObjectAndItsStateSurviveARestart"
+      ],
       "checkpoints": [],
       "restores": [
         "engine/dataobject_test.go:TestDataObjectSeededAndRecovers"
-      ],
-      "note": "the restart test checks the restored data object and its state history, but no element reads it after the restart"
+      ]
     },
     {
       "row": "DATA-02",
       "families": [
         "data-objects"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_dataobjects_test.go:TestCON3CollectionDataObjectSurvivesARestart"
+      ],
       "checkpoints": [],
-      "restores": [],
-      "note": "no restart with a collection data object"
+      "restores": []
     },
     {
       "row": "DATA-03",
       "families": [
         "data-objects"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_dataobjects_test.go:TestCON3FieldWritesAccrueAcrossARestart"
+      ],
       "checkpoints": [],
       "restores": [
         "engine/dataobject_test.go:TestDataOutputAssociationFieldWritesAndRecovers"
-      ],
-      "note": "the restart test checks the restored field write, but no element reads it after the restart"
+      ]
     },
     {
       "row": "DATA-04",
       "families": [
         "data-objects"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_dataobjects_test.go:TestCON3DataObjectAndItsStateSurviveARestart",
+        "conformance/recovery_dataobjects_test.go:TestCON3FieldWritesAccrueAcrossARestart"
+      ],
       "checkpoints": [],
       "restores": [
         "engine/dataobject_test.go:TestDataOutputAssociationWritesAndRecovers",
         "engine/dataobject_test.go:TestDataInputAssociationReadsAndRecovers"
-      ],
-      "note": "the restart tests check what the associations wrote or read before the restart; no association runs after it"
+      ]
     },
     {
       "row": "DATA-08",

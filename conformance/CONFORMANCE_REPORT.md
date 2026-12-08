@@ -16,7 +16,7 @@ Every figure below is read from the [candidate register](registry/registry.json)
 | --- | --- | --- |
 | CON0 | complete | Normative inventory and source-to-evidence audit |
 | CON1 | complete | Machine-readable registry and truthful coverage generator |
-| CON2 | active | Supported semantics and negative diagnostic fixtures |
+| CON2 | complete | Supported semantics and negative diagnostic fixtures |
 | CON3 | active | Full-state and mid-flight recovery oracles |
 | CON4 | active | Independent differential validation and portable TCK |
 | CON5 | active | Public normative conformance report and documentation reconciliation |
@@ -43,8 +43,8 @@ The axes are separate; a row can sit on several. None of them is a specification
 | Evidence | Rows |
 | --- | --- |
 | Registered scenario sample (golden trace and replay projection) | 51 |
-| At least one linked test function (package or CON2/CON3 oracle) | 64 |
-| Restart while the instance waits, then driven on ([CON3 inventory](#restart-inventory-con3)) | 46 |
+| At least one linked test function (package or CON2/CON3 oracle) | 67 |
+| Restart while the instance waits, then driven on ([CON3 inventory](#restart-inventory-con3)) | 50 |
 | Independent reference engine (bpmn-engine) | 9 |
 | Row reviewed against the specification by a listed reviewer | 0 |
 
@@ -53,7 +53,7 @@ The axes are separate; a row can sit on several. None of them is a specification
 Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every process-execution row that is implemented or partial is filed once. A row is under waits when the element it describes can hold a running instance between steps, so that a node can stop while the instance waits there; it is under noWait when what it describes is decided within one step, with the reason. For a waiting row, continues lists tests that close the engine while an instance waits at that element, open it again from the same log and then drive the instance on to an observable result; checkpoints names rows of the restart table in conformance/recovery_midflight_test.go that do the same and also compare the waiting state with the live one. restores lists tests that restart and check the restored state but do not drive the instance on. A waiting row with neither continues nor checkpoints is a gap and says why in its note. The filing was made by reading each test, not by its name; it is one reader's reading.
 
 - Rows in scope: **84**; **60** can hold a waiting instance, **24** decide within one step.
-- Waiting rows with a restart that drives the instance on: **46**; without one: **14**, of which **4** have a restart test that checks the restored state only.
+- Waiting rows with a restart that drives the instance on: **50**; without one: **10**, of which **1** have a restart test that checks the restored state only.
 
 | Family | Waits when | Rows | Driven on after a restart | Rows without |
 | --- | --- | --- | --- | --- |
@@ -75,9 +75,9 @@ Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every proces
 | `ad-hoc` | an ad-hoc sub-process holds its started and pending inner activities | 3 | 2 | ACT-13 |
 | `loop` | a multi-instance or standard loop is between iterations | 4 | 3 | ACT-18 |
 | `variables` | variables written before the restart are read after it | 2 | 2 | — |
-| `data-objects` | data object values and states written before the restart are read after it | 4 | 0 | DATA-01, DATA-02, DATA-03, DATA-04 |
+| `data-objects` | data object values and states written before the restart are read after it | 4 | 4 | — |
 
-### Waiting rows without a restart that drives the instance on (14)
+### Waiting rows without a restart that drives the instance on (10)
 
 | ID | Candidate | Family | Restored-state test | What is missing |
 | --- | --- | --- | --- | --- |
@@ -91,10 +91,6 @@ Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every proces
 | EVT-06 | Conditional/Error/Escalation Start in event subprocess | event-subprocess, conditional | no | no restart while a conditional, error or escalation event-subprocess start is armed; the error and escalation forms fire within the step that throws, so the open part is the conditional start |
 | EVT-32 | Event Subprocess Conditional non-interrupting repeat | event-subprocess, conditional | no | no restart while a non-interrupting conditional event-subprocess start is armed |
 | EVT-40 | End Compensation | compensation | no | no restart while a compensation end event waits for its handlers (TestCON2CompensationEndEventWaitsForItsHandlers runs without one) |
-| DATA-01 | DataObject/Reference/DataState | data-objects | yes | the restart test checks the restored data object and its state history, but no element reads it after the restart |
-| DATA-02 | Collection DataObject | data-objects | no | no restart with a collection data object |
-| DATA-03 | Field-level DataObject writes | data-objects | yes | the restart test checks the restored field write, but no element reads it after the restart |
-| DATA-04 | DataInput/DataOutput and Associations | data-objects | yes | the restart tests check what the associations wrote or read before the restart; no association runs after it |
 
 ### Waiting rows and their restart evidence
 
@@ -145,6 +141,10 @@ Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every proces
 | EVT-39 | transaction-cancel | `TestCancelEndInEventSubprocessRecovers` | transaction-cancel-event-subprocess |
 | EVT-43 | message-buffer, message-subscription | `TestTheMessageBufferRecovers`, `TestInboundDeliveryIdempotentAcrossRestart`, `TestCorrelationKeyAndPayloadRecover` | — |
 | EVT-44 | timer | `TestTimerCatchEventRecovers`, `TestBoundaryTimerCycleRecovers`, `TestEventGatewayRecovers` | timer-catch |
+| DATA-01 | data-objects | `TestCON3DataObjectAndItsStateSurviveARestart` | — |
+| DATA-02 | data-objects | `TestCON3CollectionDataObjectSurvivesARestart` | — |
+| DATA-03 | data-objects | `TestCON3FieldWritesAccrueAcrossARestart` | — |
+| DATA-04 | data-objects | `TestCON3DataObjectAndItsStateSurviveARestart`, `TestCON3FieldWritesAccrueAcrossARestart` | — |
 | DATA-08 | variables | `TestConstantsHoldAgainstLaterWritesAndRecover` | — |
 
 ### Rows that hold no wait

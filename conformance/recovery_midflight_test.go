@@ -18,7 +18,8 @@ import (
 
 // con3WaitState captures state at a *waiting* checkpoint, not just a finished
 // instance projection. It intentionally includes record keys, element/scope
-// ownership, message subscription count and pending timer/job/incident indexes.
+// ownership, message subscription count, pending timer/job/incident indexes and
+// the data objects of every live scope (value, state and the element that wrote it).
 type con3WaitState struct {
 	position      uint64
 	processes     []string
@@ -27,6 +28,7 @@ type con3WaitState struct {
 	timers        []string
 	incidents     []string
 	variables     []string
+	dataObjects   []string
 	subscriptions int64
 }
 
@@ -69,6 +71,15 @@ func con3CaptureWait(s *state.Store) (con3WaitState, error) {
 			return v, fmt.Errorf("scope variables: %w", err)
 		}
 	}
+	for scope := range scopes {
+		if err = s.DataObjectsOfScope(scope, func(d *model.DataObjectValue) error {
+			v.dataObjects = append(v.dataObjects, fmt.Sprintf("%d:%s:%s:%d:%t:%s:%d",
+				scope, d.Name, d.State, d.Kind, d.Bool, d.Text, d.ProducerKey))
+			return nil
+		}); err != nil {
+			return v, fmt.Errorf("scope data objects: %w", err)
+		}
+	}
 	if err = s.AllActivatableJobs(func(key uint64) error {
 		job, ok, getErr := s.GetJob(key)
 		if getErr != nil {
@@ -107,7 +118,7 @@ func con3CaptureWait(s *state.Store) (con3WaitState, error) {
 	if v.subscriptions, err = s.MessageSubscriptions(); err != nil {
 		return v, fmt.Errorf("message subscriptions: %w", err)
 	}
-	for _, values := range [][]string{v.processes, v.elements, v.jobs, v.timers, v.incidents, v.variables} {
+	for _, values := range [][]string{v.processes, v.elements, v.jobs, v.timers, v.incidents, v.variables, v.dataObjects} {
 		sort.Strings(values)
 	}
 	return v, nil

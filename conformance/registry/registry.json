@@ -1896,7 +1896,9 @@
       "sourceRefs": [
         "compiler/parse.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/recovery_dataobjects_test.go:TestCON3DataObjectAndItsStateSurviveARestart"
+      ],
       "scenarioIds": [
         "data-object"
       ],
@@ -1914,7 +1916,9 @@
       "sourceRefs": [
         "compiler/parse.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/recovery_dataobjects_test.go:TestCON3CollectionDataObjectSurvivesARestart"
+      ],
       "scenarioIds": [
         "collection-data-object"
       ],
@@ -1932,7 +1936,9 @@
       "sourceRefs": [
         "compiler/parse.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/recovery_dataobjects_test.go:TestCON3FieldWritesAccrueAcrossARestart"
+      ],
       "scenarioIds": [
         "data-object-fields"
       ],
@@ -1959,7 +1965,9 @@
         "compiler/dataobject_test.go:TestParseDataOutputAssociationUnknownTarget",
         "engine/dataobject_test.go:TestDataOutputAssociationWritesAndRecovers",
         "engine/dataobject_test.go:TestDataOutputAssociationWritesApplyInOrder",
-        "engine/dataobject_test.go:TestDataInputAssociationConstantTransform"
+        "engine/dataobject_test.go:TestDataInputAssociationConstantTransform",
+        "conformance/recovery_dataobjects_test.go:TestCON3DataObjectAndItsStateSurviveARestart",
+        "conformance/recovery_dataobjects_test.go:TestCON3FieldWritesAccrueAcrossARestart"
       ],
       "scenarioIds": [
         "data-object",
