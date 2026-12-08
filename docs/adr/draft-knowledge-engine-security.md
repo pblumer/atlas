@@ -1,0 +1,140 @@
+# ADR-DRAFT: Knowledge engine security — one object-authorization interface, stop-only walks, governed writes
+
+- **Status:** Accepted (2026-12-08, by the programme owner's merge of #1835)
+- **Implementation:** Not started
+- **Date:** 2026-12-08
+- **Deciders:** Atlas maintainers (programme owner: pblumer)
+- **Open question:** whether reads and walks should be audited in full or sampled once a real
+  installation shows the volume. Full audit by digest is decided here. Whether its volume is
+  acceptable depends on how much agents query, and nobody does yet.
+- **Question checked:** 2026-12
+
+## Context and problem statement
+
+The knowledge engine answers questions across the estate for people and agents. It holds a
+native-assertion store (ADR-0584, [ADR-0403](0403-the-estate-graph-is-derived-from-the-log.md)
+amendment) whose statements follow [ADR-0586](0586-knowledge-assertion-model.md). The AKE0
+baseline ([current-state.md](../architecture/knowledge-engine/current-state.md)) found five gaps:
+- F3: no shared "may principal P see object O"; the definition check is a permit-all stub
+- F4: authentication off opens every object check
+- F5: the object-graph route skips the instance check
+- F6: a capability-readability mismatch
+- F10: no rule for ingested content
+
+Reads and walks are not audited. ADR-0420's amendment left one question to this slice:
+whether a traversal may ever pass through a node the caller may not see. The owner decided on
+2026-12-08 that AKE6 owns the shared interface. The threat analysis is in
+[ake6-security.md](../architecture/knowledge-engine/ake6-security.md).
+
+## Decision drivers
+
+- **A walk discloses more than its nodes.** Edge kinds, neighbours, counts and placeholders are
+  facts about hidden objects (ADR-0420 §8).
+- **One rule per object.** A second visibility model would drift from ADR-0071, ADR-0275 and
+  ADR-0278.
+- **Fail closed.** An error or a missing principal never permits.
+- **Agents act for a caller and must not gain more than that caller has** (ADR-0196, ADR-0410).
+- **Traversal cost:** authorization must not turn a walk into N+1 store reads (AKE1S F3).
+- **Single maintainer:** reuse existing mechanisms (sharing scopes, BPMN tasks, the security
+  audit log) before adding new ones.
+
+## Considered options
+
+1. **Per-handler checks**, as today, extended to the knowledge API.
+2. **The IAE PDP (`authz`) as the only decision point** for every object.
+3. **One batched, fail-closed interface** that delegates to each owner's existing rule, with
+   the PDP able only to narrow, plus stop-only walks and governed writes.
+
+## Decision outcome
+
+Chosen: **option 3.** The detail is in [ake6-security.md](../architecture/knowledge-engine/ake6-security.md)
+§2–§8.
+
+1. **Object authorization.**
+   - Package `objectauth` defines `Authorizer.Decide(ctx, principal, action, objects, out)`.
+   - It is batched per frontier.
+   - Deny is the zero value, and an error denies the whole batch.
+   - Adapters delegate to the owner's existing rule. Machine `Scope` and `Reach` narrow first.
+   - An installation may add IAE's PDP, which can only narrow.
+   - The baseline gaps F3, F5 and F6 are closed in the adapters.
+   - The interface lands in an interface-only pull request before AKE5.
+2. **Walks stop.**
+   - A node the caller may not see is a per-response `restricted` placeholder.
+   - The walk never passes through it, and the answer names every stop.
+   - Opaque passage stays withdrawn.
+   - Counts cover visible nodes only. Estimates read per-kind statistics only.
+3. **Native objects reuse sharing scopes.**
+   - Policies and sources are filed like artifacts (ADR-0071).
+   - An assertion is visible only when its container, its subject and its object are all
+     visible.
+   - Ontology extensions are visible to every signed-in principal.
+4. **Governed writes.**
+   - Provenance comes from the authenticated principal. Payload provenance fields are refused.
+   - Agents only propose, within per-principal quotas.
+   - Verification is the built-in BPMN verification task, assigned per predicate namespace. The
+     verifier may be neither the author nor the person an agent acted for.
+   - An ontology extension is proposed by one administrator and verified by a second one. This
+     answers ADR-0586's open question.
+5. **Audit.**
+   - Writes are audited by the native journal.
+   - Verifications are audited by the task completion.
+   - Every read and walk, over the API and MCP, goes to the security audit log (ADR-0197) by
+     query digest, without content. Refusals go there too.
+6. **No activation without authentication.** The optional knowledge engine refuses to start with
+   authentication off.
+7. **Erasure.**
+   - Personal-data predicates are encrypted under the subject's key (ADR-0314).
+   - The derived index holds no payloads and is rebuilt after erasure.
+   - The journal format (AKE2) must make key destruction effective.
+
+Tenancy is outside the first slice. Its seam is an id prefix plus a tenant on the principal,
+enforced in `Decide`. Partitions (AKE3) use the same interface per frontier.
+
+### Consequences
+
+- **Positive:**
+  - One place answers "may P see O" for the knowledge engine, and later for any other surface.
+  - The known gaps close where the rule lives.
+  - Agents cannot establish facts, verify them or widen their caller's reach.
+- **Positive:** reuse. No new visibility model, review workflow or audit store.
+- **Negative:** answers that stop at hidden nodes are incomplete by design. They say so, but an
+  operator may still lack the full impact.
+- **Negative:**
+  - Auditing every read adds write volume to the security audit log, as the open question
+    above notes.
+  - Single-user installations without authentication cannot use the knowledge engine.
+- **Negative:** separation of duties needs at least two people able to verify each predicate
+  namespace, and two administrators for ontology changes.
+- **Follow-ups:**
+  - the interface-only PR, with a benchmark of one batched decision per frontier and of
+    per-principal resolution with authentication on
+  - the adapters that fix F3, F5 and F6
+  - the activation check (F4)
+  - the audit entry
+  - AKE8: ingestion and agent adapters under these rules
+
+## Pros and cons of the options
+
+### Option 1 — per-handler checks
+- Good: no new abstraction.
+- Bad: this is how F3–F6 arose. A traversal crosses every owner's handler, and none of them is
+  batched.
+
+### Option 2 — the PDP decides everything
+- Good: one policy language and explainable decisions.
+- Bad: the PDP's request is shaped for worker actions (ADR-0475). Rewriting sharing scopes as
+  policies duplicates ADR-0071 and needs IAE3, which is not finished. A missing policy set would
+  deny everything.
+
+### Option 3 — one interface over the owners' rules (chosen)
+- Good: fail-closed, batched, reuses the owners' rules, and the PDP narrows where an
+  installation wants it.
+- Bad: one adapter per kind to write and test. The interface becomes a dependency of every
+  knowledge path.
+
+## Links
+
+- Builds on ADR-0584, the ADR-0403 amendment, the ADR-0420 amendment (§8) and ADR-0586.
+- Owner rules: ADR-0071, ADR-0275, ADR-0278, ADR-0410. Agents: ADR-0196. PDP: ADR-0475.
+- Verification: ADR-0045, ADR-0159. Audit: ADR-0197. Erasure: ADR-0314. Live groups: ADR-0185.
+- Programme AKE, slice AKE6, issue #1833.
