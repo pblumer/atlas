@@ -2,7 +2,7 @@
 
 Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE10, issue [#1846](https://github.com/pblumer/atlas/issues/1846). Depends on AKE2 ([ADR-0588](../../adr/0588-knowledge-store-formats.md)), AKE5 ([ADR-0589](../../adr/0589-knowledge-query-model.md)) and AKE6 ([ADR-0587](../../adr/0587-knowledge-engine-security.md)), all complete.
 
-The programme plan says that **no production code is written until the owner approves this slice**. This document asks for that approval. It is a plan, not an implementation. Approving it authorizes the pull requests in §7, in their order, one at a time. It does not authorize anything after the first slice (§8). Decisions that no accepted record covers yet are proposed in [ADR-draft-knowledge-engine-first-slice](../../adr/draft-knowledge-engine-first-slice.md).
+The programme plan says that **no production code is written until the owner approves this slice**. This document asks for that approval. It is a plan, not an implementation. Approving it authorizes the pull requests in §7, in their order, one at a time. It does not authorize anything after the first slice (§8). Decisions that no accepted record covers yet are proposed in [ADR-0590](../../adr/0590-knowledge-engine-first-slice.md).
 
 **Records this slice implements:**
 - [ADR-0584](../../adr/0584-knowledge-engine-boundaries.md): boundaries

@@ -1,4 +1,4 @@
-# ADR-DRAFT: Knowledge engine first slice — activation, package placement, verification process and file import
+# ADR-0590: Knowledge engine first slice — activation, package placement, verification process and file import
 
 - **Status:** Proposed
 - **Implementation:** Not started
