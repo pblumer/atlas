@@ -345,10 +345,12 @@
       "families": [
         "ad-hoc"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_loops_test.go:TestCON3AdHocCompletionConditionAfterARestart",
+        "conformance/recovery_loops_test.go:TestCON3AdHocCompletionConditionWithoutCancelAfterARestart"
+      ],
       "checkpoints": [],
-      "restores": [],
-      "note": "no restart of an ad-hoc sub-process with a completion condition"
+      "restores": []
     },
     {
       "row": "ACT-14",
@@ -402,10 +404,12 @@
       "families": [
         "loop"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_loops_test.go:TestCON3LoopCompletionConditionAfterARestart",
+        "conformance/recovery_loops_test.go:TestCON3LoopCompletionConditionAcrossARestart"
+      ],
       "checkpoints": [],
-      "restores": [],
-      "note": "the restart tests of both loop kinds run without a completion condition or an output collection"
+      "restores": []
     },
     {
       "row": "ACT-19",
@@ -480,10 +484,11 @@
       "families": [
         "process-start"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_starts_test.go:TestCON3SignalStartSurvivesARestart"
+      ],
       "checkpoints": [],
-      "restores": [],
-      "note": "no restart of a deployed signal start followed by a broadcast"
+      "restores": []
     },
     {
       "row": "EVT-05",
@@ -503,10 +508,12 @@
         "event-subprocess",
         "conditional"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_starts_test.go:TestCON3InterruptingConditionalEventSubprocessSurvivesARestart"
+      ],
       "checkpoints": [],
       "restores": [],
-      "note": "no restart while a conditional, error or escalation event-subprocess start is armed; the error and escalation forms fire within the step that throws, so the open part is the conditional start"
+      "note": "the error and escalation starts fire within the step that throws, so the restart case covers the conditional start"
     },
     {
       "row": "EVT-08",
@@ -697,10 +704,12 @@
         "event-subprocess",
         "conditional"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_starts_test.go:TestCON3RepeatingConditionalEventSubprocessSurvivesARestart",
+        "conformance/recovery_starts_test.go:TestCON3RepeatingConditionalEventSubprocessLatchSurvivesARestart"
+      ],
       "checkpoints": [],
-      "restores": [],
-      "note": "no restart while a non-interrupting conditional event-subprocess start is armed"
+      "restores": []
     },
     {
       "row": "EVT-39",
