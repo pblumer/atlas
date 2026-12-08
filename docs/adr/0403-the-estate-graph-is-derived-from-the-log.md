@@ -1,6 +1,6 @@
 # ADR-0403: The estate graph is derived from the log, never the log from the graph
 
-- **Status:** Accepted
+- **Status:** Accepted (amended 2026-12-08: native assertions of the knowledge engine get a store of their own, outside the WAL and outside every tier's existing stores; see the amendment below)
 - **Implementation:** Landed
 - **Date:** 2026-09-18
 - **Deciders:** Atlas maintainers
@@ -188,6 +188,61 @@ sentence ADR-0382 was written about.
   which is a separate record and a separate cost. Writing it into the engine's log
   instead would put content edited by people behind an invariant written for a
   processor.
+
+## Amendment (2026-12-08): native assertions get a store of their own
+
+**Why.** The knowledge engine (programme AKE, [ADR-0584](0584-knowledge-engine-boundaries.md))
+needs facts that no store in Atlas owns:
+- a policy and the source it came from
+- that source's cursor and freshness
+- a statement about a capability or a process, with who asserted it
+- whether a person has verified that statement, and how that changed
+
+The AKE1S spike ([findings](../architecture/knowledge-engine/ake1s-spike.md), F7) resolved
+every read-side question over existing facts by federation, as this record wants. These
+facts alone had nothing to be resolved from. The programme owner decided on 2026-12-08 that
+an exception for them is acceptable in principle. This amendment states it.
+
+**What changes.** "No new store" (Consequences, first bullet) gets **one** exception: the
+*native-assertion store*. It holds exactly four kinds of fact:
+- policies
+- sources, with identity, cursor and freshness
+- assertions, as typed statements with provenance
+- the verification history of those assertions
+
+Nothing else may enter it. The follow-up at the end of the Consequences already named what
+such a store needs: "*a* log, not *the* WAL".
+
+**What does not change, and binds the exception:**
+
+1. **Rule 1 stands.** Assertions are authored or imported content and never enter the
+   workflow WAL. The store has its own append-only journal, its own retention, and
+   erasure by [ADR-0314](0314-portal-personal-data.md)'s destroyable key. No
+   `applyToState` case is added.
+2. **Nothing owned elsewhere is copied in.** An assertion *about* an existing fact names it
+   by its catalogue identity (`kind:identity`, [ADR-0420](0420-one-graph-model-several-projections.md) §3)
+   and holds only the statement. The fact itself stays with its owner and is resolved at
+   read time. A store that copied a capability, a process or a worker would be the second,
+   stale copy this record refused.
+3. **Rule 2 stands.** Assertions are about estate-sized kinds and are T1 content with a
+   stated budget. An assertion about an instance, a job or an incident is refused. Such a
+   fact reaches T1 as a property or stays at T3, as before. An assertion's verification
+   history is read on demand, like T3 lineage.
+4. **Rule 3 stands** for any runtime weight shown on an assertion.
+5. **A derived traversal index is not a store of truth.** AKE1S (F4) measured that
+   resolving the whole graph per request stops being affordable between 10⁴ and 10⁵
+   nodes. An index that is versioned, disposable and rebuilt from the owners, the native
+   store included, is allowed, as the run graph's projection is under
+   [ADR-0404](0404-the-whole-graph-can-be-walked.md). Visibility is applied when it is
+   read, never cached in it ([ADR-0211](0211-panorama-derived-landscape-mesh.md),
+   amendment of 2026-09-10).
+6. **The knowledge engine is optional.** An installation that does not enable it has no
+   such store, and nothing else in Atlas depends on one.
+
+**Open for later records:** the store's format and durability (AKE2), partitioning and
+replication (AKE3, beside [ADR-0175](0175-replicated-partition-cells.md)), and
+authorization during traversal (AKE6). This amendment decides *that* the store exists and
+*what* it may hold, nothing about *how*.
 
 ## Pros and cons of the options
 
