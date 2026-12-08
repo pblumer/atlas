@@ -1,6 +1,6 @@
 # AKE4 — semantic model
 
-Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE4, issue [#1822](https://github.com/pblumer/atlas/issues/1822). This is the companion of the [logical model](logical-model.md) (AKE1). Its decisions are proposed for acceptance in [ADR-draft-knowledge-assertion-model](../../adr/draft-knowledge-assertion-model.md).
+Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE4, issue [#1822](https://github.com/pblumer/atlas/issues/1822). This is the companion of the [logical model](logical-model.md) (AKE1). Its decisions are proposed for acceptance in [ADR-0586](../../adr/0586-knowledge-assertion-model.md).
 
 **Scope:** identity, typed assertions, ontology versions, time, provenance and verification, and sources. The interchange question (RDF and related standards) is assessed in §8 without any commitment to them. **Out of scope:** storage format (AKE2), query syntax (AKE5), enforcement (AKE6).
 
@@ -154,7 +154,7 @@ Each fetch records a cursor and `fetchedAt`. Freshness is `fresh`, `stale` (beyo
 
 ## 9. Decisions proposed for acceptance
 
-These are recorded in [ADR-draft-knowledge-assertion-model](../../adr/draft-knowledge-assertion-model.md):
+These are recorded in [ADR-0586](../../adr/0586-knowledge-assertion-model.md):
 
 1. canonical `kind:identity` with tested resolver mappings
 2. the assertion shape (subject, predicate, object, qualifiers), with no general reification

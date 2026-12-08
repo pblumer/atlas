@@ -1,4 +1,4 @@
-# ADR-DRAFT: The knowledge engine's assertion model — identity, statements, time, provenance and verification
+# ADR-0586: The knowledge engine's assertion model — identity, statements, time, provenance and verification
 
 - **Status:** Proposed
 - **Implementation:** Not started

@@ -117,7 +117,7 @@
       "note": "Approve identity, typed assertions, ontology versions, temporal semantics and provenance; assess RDF/OWL/SHACL compatibility. Reviewed jointly with AKE1.",
       "evidence": [
         "../../architecture/knowledge-engine/semantic-model.md",
-        "../../adr/draft-knowledge-assertion-model.md"
+        "../../adr/0586-knowledge-assertion-model.md"
       ]
     },
     {
