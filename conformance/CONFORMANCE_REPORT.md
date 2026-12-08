@@ -56,7 +56,7 @@ None yet.
 
 ## Unsupported (6)
 
-Refused at deploy with a diagnostic. A refusal is evidence of a truthful diagnostic, never of support.
+Not executed by atlas. The limitations of each row say whether a model using it is refused at deploy with a diagnostic or deploys without one and runs differently from what it states. A refusal is evidence of a truthful diagnostic, never of support.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
