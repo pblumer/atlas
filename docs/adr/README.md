@@ -672,7 +672,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0582](0582-environment-values-conditional-start.md) | A conditional start event reads the environment values the installation holds, and starts once each time its condition becomes true | Accepted | Landed |
 | [0583](0583-repeatable-conditional-events.md) | A non-interrupting conditional boundary event or event subprocess fires once each time its condition becomes true | Accepted | Landed |
 | [0584](0584-knowledge-engine-boundaries.md) | Knowledge Engine boundaries and sources of truth | Accepted | Not started |
-| [0585](0585-refuse-unread-event-forms.md) | Refuse what atlas would pass over: several event definitions on one event, and a receive task that instantiates | Accepted | Landed |
+| [0585](0585-refuse-unread-event-forms.md) | Refuse what atlas would pass over: several event definitions on one event, and a receive task that instantiates | Accepted (amended) | Landed |
 
 ## The two states of a record
 
