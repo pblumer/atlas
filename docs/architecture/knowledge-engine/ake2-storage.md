@@ -7,7 +7,7 @@ Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE2, issue [
 1. the **native-assertion store**, which keeps its own journal and never touches the engine WAL
 2. the **derived traversal index**, which is disposable and filters visibility on read
 
-The decisions are proposed in [ADR-draft-knowledge-store-formats](../../adr/draft-knowledge-store-formats.md).
+The decisions are accepted in [ADR-draft-knowledge-store-formats](../../adr/draft-knowledge-store-formats.md).
 
 ## Setup and reproduction
 

@@ -1,6 +1,6 @@
 # ADR-DRAFT: Knowledge-engine storage — Pebble for native assertions, a CSR snapshot for the traversal index
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-08, by the programme owner's merge of #1836)
 - **Implementation:** Not started
 - **Date:** 2026-12-08
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
