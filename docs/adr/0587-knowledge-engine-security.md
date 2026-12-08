@@ -157,6 +157,23 @@ Nothing is wired to the interface yet. Still to do, each in its own slice:
 - the read and walk audit entry
 - the write rules
 
+**2026-12-09: the adapters for the owned kinds (AKE10 PR 2).** `knowledgeAuthorizer` in package `api` combines one adapter per owned kind with `objectauth.ByKind`. Each adapter delegates to the existing rule:
+- **Applications** and what lives in them (process, definition, class) follow the application's sharing scope, including a machine credential's reach (ADR-0071, ADR-0278, ADR-0410). That replaces `definitionReadable`'s permit-all for knowledge reads (F3). An application without a portable key yet cannot be named and is denied.
+- **Instances** follow ADR-0275 as `instanceAccessFor` applies it (F5).
+- **The register's kinds** (capability, value stream, stage) are readable by any signed-in identity, as their routes have it (F6).
+- **Workers and decisions** follow their routes' roles, never wider (owner decision of 2026-12-08): workers are read by operators, decisions by modelers and operators, and an admin satisfies every role.
+- **Fail closed.** With authentication off every answer is Deny (F4). Only See is answered until writes are governed (PR 9). The asserted kinds have no adapter yet and are denied. An owner store that cannot be read denies the whole batch.
+
+Per-principal resolution with authentication on, which AKE1S left open, measured by `BenchmarkKnowledgeAuthApplications` on an i7-13700H. One batch is 1,000 process objects, judged for a member of a tenth of the applications:
+
+| Applications | Time per batch | Allocations |
+| --- | --- | --- |
+| 1 | ≈0.37 ms | 2,039 |
+| 10 | ≈0.43 ms | 2,138 |
+| 100 | ≈0.95 ms | 3,118 |
+
+That includes one read of the project store per batch. It stays well inside the 22 ms budget.
+
 ## Links
 
 - Builds on ADR-0584, the ADR-0403 amendment, the ADR-0420 amendment (§8) and ADR-0586.

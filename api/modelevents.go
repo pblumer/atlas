@@ -55,6 +55,10 @@ type modelEventFinding struct {
 // §5). Today it admits every signed-in caller, as GET /api/v1/processes/{key}/xml
 // does, so the views aggregate nothing a caller could not read one definition at a
 // time. If definitions become object-gated, this is where, and both narrow together.
+//
+// Knowledge reads do not use it: a traversal asks knowledgeAuthorizer, which judges a
+// process or definition by its application's sharing scope (ADR-0587 §3, baseline F3).
+// The listings here keep the behaviour above until the owner decides otherwise.
 func definitionReadable(_ *httpapi.Principal, _ *deployment) bool { return true }
 
 // newestVersions is the newest deployed version of every process. Runs on the loop.
