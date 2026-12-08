@@ -1,6 +1,6 @@
 # AKE4 — semantic model
 
-Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE4, issue [#1822](https://github.com/pblumer/atlas/issues/1822). This is the companion of the [logical model](logical-model.md) (AKE1). Its decisions are proposed for acceptance in [ADR-0586](../../adr/0586-knowledge-assertion-model.md).
+Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE4, issue [#1822](https://github.com/pblumer/atlas/issues/1822). This is the companion of the [logical model](logical-model.md) (AKE1). Its decisions are accepted in [ADR-0586](../../adr/0586-knowledge-assertion-model.md).
 
 **Scope:** identity, typed assertions, ontology versions, time, provenance and verification, and sources. The interchange question (RDF and related standards) is assessed in §8 without any commitment to them. **Out of scope:** storage format (AKE2), query syntax (AKE5), enforcement (AKE6).
 
@@ -152,7 +152,7 @@ Each fetch records a cursor and `fetchedAt`. Freshness is `fresh`, `stale` (beyo
 
 **Summary:** Atlas's model can be exported losslessly to RDF-star or JSON-LD with PROV and SHACL, except for verification, which needs an Atlas term. No standard is adopted internally, and no conformance is claimed.
 
-## 9. Decisions proposed for acceptance
+## 9. Decisions accepted
 
 These are recorded in [ADR-0586](../../adr/0586-knowledge-assertion-model.md):
 
