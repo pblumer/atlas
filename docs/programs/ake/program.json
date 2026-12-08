@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-08",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "AKE5 (#1841): use cases, the bounded structured query model and authorized traversal over the AKE2 index, with a spike outside the binary and an ADR draft. AKE3 may run beside it.",
+  "next_action": "AKE10 (#1846): the first standalone vertical slice and the dependency-ordered roadmap, for the owner's approval; that approval authorizes production code. AKE3 may run beside it.",
   "slices": [
     {
       "id": "AKE0",
@@ -133,7 +133,7 @@
     {
       "id": "AKE5",
       "title": "Graph Query Engine",
-      "status": "active",
+      "status": "complete",
       "owner": "pblumer",
       "depends_on": [
         "AKE2",
@@ -146,7 +146,7 @@
       "prs": [
         1843
       ],
-      "note": "Approve the bounded structured query model and single-node traversal with authorization at every step; distributed traversal follows AKE3. Decide a textual language only with use cases.",
+      "note": "Accepted by the owner (pblumer) on 2026-12-08. Evidence: ake5-query.md (six use cases for the first slice, none needing a textual language; spike on branch spike/ake5 at db46b350d, not merged: every walk use case under 120 us p99 at 1M nodes including one batched authorization per frontier, the estimate never under-estimated in 64,000 walks but 87-90 % of its refusals at a 100-visit budget were false) and ADR-0589: a structured query as data, the hard visit cap and a deadline as the guarantee with partial answers marked, refusal only above ten times the cap, validAt on asserted edges with non-asserted elements marked as current, knownAt reserved. Residual: the default cap of 10,000 is extrapolated, not measured (ADR-0589's open question, AKE10); the deadline path, concurrent writers and HTTP/MCP shapes are not built.",
       "evidence": [
         "../../architecture/knowledge-engine/ake5-query.md",
         "../../adr/0589-knowledge-query-model.md"
@@ -216,16 +216,24 @@
     {
       "id": "AKE10",
       "title": "First vertical slice and implementation roadmap",
-      "status": "planned",
+      "status": "active",
       "owner": "pblumer",
       "depends_on": [
         "AKE2",
         "AKE5",
         "AKE6"
       ],
-      "issues": [],
-      "prs": [],
-      "note": "Owner approves the first standalone, optional vertical slice (native assertions with provenance, read-only projections, bounded authorized traversal, human verification through BPMN) with recovery and security tests, plus the dependency-ordered roadmap; no automatic production authorization."
+      "issues": [
+        1846
+      ],
+      "prs": [
+        1848
+      ],
+      "note": "Owner approves the first standalone, optional vertical slice (native assertions with provenance, read-only projections, bounded authorized traversal, human verification through BPMN) with recovery and security tests, plus the dependency-ordered roadmap; no automatic production authorization.",
+      "evidence": [
+        "../../architecture/knowledge-engine/ake10-first-slice.md",
+        "../../adr/draft-knowledge-engine-first-slice.md"
+      ]
     }
   ]
 }
