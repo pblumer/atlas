@@ -166,7 +166,7 @@ That is two orders of magnitude below the 22 ms budget. What this does **not** m
 
 **Still open:** per-principal resolution with authentication on, which AKE1S left open. It needs the real adapters, so it is measured in their slice.
 
-- **Code follow-ups**, each its own issue and slice, after the interface is accepted:
+- **Code follow-ups.** None of these has a caller until the engine exists: the routes that F5 and F6 name are already behind the operator role or readable by any signed-in identity by design, and `definitionReadable` (F3) admits every signed-in caller on purpose (ADR-0447 §5). So they are built with their first caller in AKE10's first slice, not ahead of it (owner acceptance of AKE6, 2026-12-08):
   - adapters for the existing rules, fixing F3, F5 and F6
   - refusing to activate the knowledge engine with authentication off (F4)
   - the read and walk audit entry
