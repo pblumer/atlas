@@ -1,4 +1,4 @@
-# ADR-DRAFT: Refuse what atlas would pass over: several event definitions on one event, and a receive task that instantiates
+# ADR-0585: Refuse what atlas would pass over: several event definitions on one event, and a receive task that instantiates
 
 - **Status:** Proposed
 - **Implementation:** Not started
