@@ -44,7 +44,7 @@ The axes are separate; a row can sit on several. None of them is a specification
 | --- | --- |
 | Registered scenario sample (golden trace and replay projection) | 51 |
 | At least one linked test function (package or CON2/CON3 oracle) | 67 |
-| Restart while the instance waits, then driven on ([CON3 inventory](#restart-inventory-con3)) | 50 |
+| Restart while the instance waits, then driven on ([CON3 inventory](#restart-inventory-con3)) | 51 |
 | Independent reference engine (bpmn-engine) | 9 |
 | Row reviewed against the specification by a listed reviewer | 0 |
 
@@ -53,7 +53,7 @@ The axes are separate; a row can sit on several. None of them is a specification
 Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every process-execution row that is implemented or partial is filed once. A row is under waits when the element it describes can hold a running instance between steps, so that a node can stop while the instance waits there; it is under noWait when what it describes is decided within one step, with the reason. For a waiting row, continues lists tests that close the engine while an instance waits at that element, open it again from the same log and then drive the instance on to an observable result; checkpoints names rows of the restart table in conformance/recovery_midflight_test.go that do the same and also compare the waiting state with the live one. restores lists tests that restart and check the restored state but do not drive the instance on. A waiting row with neither continues nor checkpoints is a gap and says why in its note. The filing was made by reading each test, not by its name; it is one reader's reading.
 
 - Rows in scope: **84**; **60** can hold a waiting instance, **24** decide within one step.
-- Waiting rows with a restart that drives the instance on: **50**; without one: **10**, of which **1** have a restart test that checks the restored state only.
+- Waiting rows with a restart that drives the instance on: **51**; without one: **9**, of which **1** have a restart test that checks the restored state only.
 
 | Family | Waits when | Rows | Driven on after a restart | Rows without |
 | --- | --- | --- | --- | --- |
@@ -71,13 +71,13 @@ Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every proces
 | `scope` | a sub-process or called process holds its inner tokens while its children wait | 3 | 3 | — |
 | `event-subprocess` | an event subprocess is armed in its scope, or one of its runs is active | 4 | 2 | EVT-06, EVT-32 |
 | `transaction-cancel` | a transaction is being cancelled and waits for its compensation | 3 | 3 | — |
-| `compensation` | completed activities are remembered as compensable, or a throw waits for its handlers | 5 | 4 | EVT-40 |
+| `compensation` | completed activities are remembered as compensable, or a throw waits for its handlers | 5 | 5 | — |
 | `ad-hoc` | an ad-hoc sub-process holds its started and pending inner activities | 3 | 2 | ACT-13 |
 | `loop` | a multi-instance or standard loop is between iterations | 4 | 3 | ACT-18 |
 | `variables` | variables written before the restart are read after it | 2 | 2 | — |
 | `data-objects` | data object values and states written before the restart are read after it | 4 | 4 | — |
 
-### Waiting rows without a restart that drives the instance on (10)
+### Waiting rows without a restart that drives the instance on (9)
 
 | ID | Candidate | Family | Restored-state test | What is missing |
 | --- | --- | --- | --- | --- |
@@ -90,7 +90,6 @@ Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every proces
 | EVT-04 | Signal Start | process-start | no | no restart of a deployed signal start followed by a broadcast |
 | EVT-06 | Conditional/Error/Escalation Start in event subprocess | event-subprocess, conditional | no | no restart while a conditional, error or escalation event-subprocess start is armed; the error and escalation forms fire within the step that throws, so the open part is the conditional start |
 | EVT-32 | Event Subprocess Conditional non-interrupting repeat | event-subprocess, conditional | no | no restart while a non-interrupting conditional event-subprocess start is armed |
-| EVT-40 | End Compensation | compensation | no | no restart while a compensation end event waits for its handlers (TestCON2CompensationEndEventWaitsForItsHandlers runs without one) |
 
 ### Waiting rows and their restart evidence
 
@@ -139,6 +138,7 @@ Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every proces
 | EVT-29 | transaction-cancel | `TestTransactionCancelRecovers` | transaction-cancel |
 | EVT-31 | event-subprocess, message-subscription, signal-subscription | `TestEventSubprocessRecovers`, `TestEventSubprocessNonInterruptingRecovers`, `TestSignalEventSubprocessNonInterruptingRecovers` | event-subprocess-concurrent-runs |
 | EVT-39 | transaction-cancel | `TestCancelEndInEventSubprocessRecovers` | transaction-cancel-event-subprocess |
+| EVT-40 | compensation | `TestCON3CompensationEndEventWaitSurvivesARestart`, `TestCON3CompensationEndEventRestartBetweenHandlers`, `TestCON3CompensationEndEventWithActivityRefSurvivesARestart` | — |
 | EVT-43 | message-buffer, message-subscription | `TestTheMessageBufferRecovers`, `TestInboundDeliveryIdempotentAcrossRestart`, `TestCorrelationKeyAndPayloadRecover` | — |
 | EVT-44 | timer | `TestTimerCatchEventRecovers`, `TestBoundaryTimerCycleRecovers`, `TestEventGatewayRecovers` | timer-catch |
 | DATA-01 | data-objects | `TestCON3DataObjectAndItsStateSurviveARestart` | — |

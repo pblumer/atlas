@@ -715,10 +715,13 @@
       "families": [
         "compensation"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_compensation_test.go:TestCON3CompensationEndEventWaitSurvivesARestart",
+        "conformance/recovery_compensation_test.go:TestCON3CompensationEndEventRestartBetweenHandlers",
+        "conformance/recovery_compensation_test.go:TestCON3CompensationEndEventWithActivityRefSurvivesARestart"
+      ],
       "checkpoints": [],
-      "restores": [],
-      "note": "no restart while a compensation end event waits for its handlers (TestCON2CompensationEndEventWaitsForItsHandlers runs without one)"
+      "restores": []
     },
     {
       "row": "EVT-43",
