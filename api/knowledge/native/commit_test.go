@@ -238,7 +238,9 @@ func TestGroupCommitCoalescesConcurrentWriters(t *testing.T) {
 			errs <- err
 		}()
 	}
-	// Unblock first commit after allowing concurrent writers to enqueue.
+	// Unblock the first commit only once all other writers are queued, so they
+	// form one group whatever the machine's speed.
+	waitQueued(t, s, writers-1)
 	close(gate)
 
 	for i := 0; i < writers; i++ {
@@ -246,8 +248,8 @@ func TestGroupCommitCoalescesConcurrentWriters(t *testing.T) {
 			t.Fatalf("writer %d failed: %v", i, err)
 		}
 	}
-	if got := db.syncCommits.Load(); got >= writers {
-		t.Fatalf("expected group commit coalescing (< %d Sync commits), got %d", writers, got)
+	if got := db.syncCommits.Load(); got != 2 {
+		t.Fatalf("Sync commits = %d, want 2: the first writer's and one for the %d queued behind it", got, writers-1)
 	}
 }
 
@@ -335,10 +337,7 @@ func TestGroupCommitOverlayAcrossCoalescedRequests(t *testing.T) {
 		})
 		r5 <- err
 	}()
-	deadline := time.Now().Add(2 * time.Second)
-	for len(s2.writer.ch) < 5 && time.Now().Before(deadline) {
-		time.Sleep(100 * time.Microsecond)
-	}
+	waitQueued(t, s2, 5)
 	close(slow.gate)
 	if err := <-firstDone; err != nil {
 		t.Fatalf("firstDone: %v", err)
@@ -497,10 +496,7 @@ func TestGroupFailsWholeWhenARequestFailsAfterStaging(t *testing.T) {
 		_, err := s.Write(context.Background(), testAssertion("capability:bad", "governs", "capability:x"))
 		bad <- err
 	}()
-	deadline := time.Now().Add(2 * time.Second)
-	for len(s.writer.ch) < 2 && time.Now().Before(deadline) {
-		time.Sleep(100 * time.Microsecond)
-	}
+	waitQueued(t, s, 2)
 	commitsBefore := db.syncCommits.Load()
 	close(slow.gate)
 	if err := <-first; err != nil {
@@ -670,5 +666,18 @@ func TestAsOfSurfacesAnIteratorErrorWhenNothingMatches(t *testing.T) {
 	db.mu.Unlock()
 	if _, ok, err := s.AsOf("capability:a", "requires", 1); err == nil || ok {
 		t.Fatalf("AsOf = %v, %v; want the iterator's error", ok, err)
+	}
+}
+
+// waitQueued waits until n requests are queued behind the group in flight, and
+// fails the test rather than going on with fewer.
+func waitQueued(t *testing.T, s *Store, n int) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for len(s.writer.ch) < n {
+		if time.Now().After(deadline) {
+			t.Fatalf("only %d of %d requests queued", len(s.writer.ch), n)
+		}
+		time.Sleep(100 * time.Microsecond)
 	}
 }
