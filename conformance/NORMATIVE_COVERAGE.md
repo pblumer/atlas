@@ -10,8 +10,8 @@ The legacy [scenario-local report](COVERAGE.md) remains a different measure.
 
 ## Provisional inventory
 
-- Candidate requirements: **105**; implementation provisionally **56** implemented, **37** partial, **6** unsupported, **6** unknown.
-- Evidence levels: **51** scenario samples, **33** package tests, **21** unverified.
+- Candidate requirements: **105**; implementation provisionally **56** implemented, **36** partial, **7** unsupported, **6** unknown.
+- Evidence levels: **51** scenario samples, **43** package tests, **11** unverified.
 - Rows reviewed by a listed reviewer against the specification: **0** of 105. A review accepts a row's classification, limitations and evidence as stated; it is not a pass and does not approve the denominator.
 - Event-position cells: **63 legal**, **41 spec-illegal**, not a normative support denominator.
 - Workflow Control-Flow Patterns: **43** inventoried; **9** registered; **0 independently verified WCP semantics**. WCP is not OMG conformance.
@@ -54,7 +54,7 @@ of any row: rows stay `provisional` until a listed reviewer reads them against t
 | ACT-03 | Service Task; worker job completion | 13.3 | process-execution | required | implemented | sample-tested | provisional |
 | ACT-04 | Script Task; FEEL execution and script errors | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-05 | Business Rule Task; local/remote DMN | 13.3 | process-execution | required | implemented | package-tested | provisional |
-| ACT-06 | Send Task; message kind and worker kind | 13.3 | process-execution | required | implemented | unverified | provisional |
+| ACT-06 | Send Task; message kind and worker kind | 13.3 | process-execution | required | implemented | package-tested | provisional |
 | ACT-07 | Receive Task; correlation and boundaries | 13.3 | process-execution | required | implemented | sample-tested | provisional |
 | ACT-08 | Embedded Subprocess and nested scope | 13.3 | process-execution | required | implemented | sample-tested | provisional |
 | ACT-09 | Event Subprocess: interrupting / non-interrupting | 13.3 | process-execution | required | partial | sample-tested | provisional |
@@ -70,27 +70,27 @@ of any row: rows stay `provisional` until a listed reviewer reads them against t
 | ACT-19 | Activity I/O mappings and variable scope | 13.3 | process-execution | required | partial | package-tested | provisional |
 | ACT-20 | Compensation handler selection/reverse completion order | 13.3 | process-execution | required | partial | sample-tested | provisional |
 | ACT-21 | Activity lifecycle, boundary interruption, nested termination | 13.3 | process-execution | required | partial | sample-tested | provisional |
-| ACT-22 | Receive Task with instantiate=true | 13.2 | process-execution | required | unsupported | unverified | provisional |
+| ACT-22 | Receive Task with instantiate=true | 13.2 | process-execution | required | unsupported | package-tested | provisional |
 | EVT-01 | None Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-02 | Message Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-03 | Timer Start: date, duration, cycle | 13.5 | process-execution | required | partial | sample-tested | provisional |
 | EVT-04 | Signal Start | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-05 | Process-root Conditional Start | 13.2 | process-execution | required | partial | sample-tested | provisional |
 | EVT-06 | Conditional/Error/Escalation Start in event subprocess | 13.5 | process-execution | required | implemented | package-tested | provisional |
-| EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | process-execution | required | unsupported | unverified | provisional |
+| EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | process-execution | required | unsupported | package-tested | provisional |
 | EVT-08 | Intermediate Message Catch | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-09 | Intermediate Timer Catch | 13.5 | process-execution | required | partial | sample-tested | provisional |
 | EVT-10 | Intermediate Signal Catch | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-11 | Intermediate Conditional Catch | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | EVT-12 | Intermediate Link Catch | 13.5 | process-execution | required | implemented | package-tested | provisional |
-| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | 13.5 | process-execution | required | unsupported | unverified | provisional |
+| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | 13.5 | process-execution | required | unsupported | package-tested | provisional |
 | EVT-14 | Intermediate None Throw | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | EVT-15 | Intermediate Message Throw | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | EVT-16 | Intermediate Signal Throw | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-17 | Intermediate Escalation Throw | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | EVT-18 | Intermediate Compensation Throw | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-19 | Intermediate Link Throw | 13.5 | process-execution | required | implemented | package-tested | provisional |
-| EVT-20 | Intermediate Multiple Throw | 13.5 | process-execution | required | unsupported | unverified | provisional |
+| EVT-20 | Intermediate Multiple Throw | 13.5 | process-execution | required | unsupported | package-tested | provisional |
 | EVT-21 | Boundary Timer interrupting | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-22 | Boundary Timer non-interrupting, recurring | 13.5 | process-execution | required | partial | package-tested | provisional |
 | EVT-23 | Boundary Message interrupting/non | 13.5 | process-execution | required | partial | sample-tested | provisional |
@@ -100,7 +100,7 @@ of any row: rows stay `provisional` until a listed reviewer reads them against t
 | EVT-27 | Boundary Conditional interrupting/non, repeatability | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-28 | Boundary Compensation | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-29 | Boundary Cancel on Transaction | 13.5 | process-execution | required | implemented | sample-tested | provisional |
-| EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | process-execution | required | unsupported | unverified | provisional |
+| EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | process-execution | required | unsupported | package-tested | provisional |
 | EVT-31 | Event Subprocess message/timer/signal start, both modes | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-32 | Event Subprocess Conditional non-interrupting repeat | 13.5 | process-execution | required | implemented | sample-tested | provisional |
 | EVT-33 | End None | 13.5 | process-execution | required | implemented | sample-tested | provisional |
@@ -110,8 +110,8 @@ of any row: rows stay `provisional` until a listed reviewer reads them against t
 | EVT-37 | End Signal | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | EVT-38 | End Terminate | 13.5.4 | process-execution | required | implemented | package-tested | provisional |
 | EVT-39 | End Cancel in Transaction | 13.5 | process-execution | required | implemented | sample-tested | provisional |
-| EVT-40 | End Compensation | 13.5 | process-execution | required | implemented | unverified | provisional |
-| EVT-41 | End Multiple | 13.5 | process-execution | required | unsupported | unverified | provisional |
+| EVT-40 | End Compensation | 13.5 | process-execution | required | implemented | package-tested | provisional |
+| EVT-41 | End Multiple | 13.5 | process-execution | required | unsupported | package-tested | provisional |
 | EVT-42 | Error and escalation propagation across scopes/call activity | 13.5 | process-execution | required | implemented | package-tested | provisional |
 | EVT-43 | Message delivery, correlation, deduplication and races | 13.5 | process-execution | required | partial | sample-tested | provisional |
 | EVT-44 | Timer events across restart / cancelled losing waits | 13.5 | process-execution | required | implemented | package-tested | provisional |
@@ -120,8 +120,8 @@ of any row: rows stay `provisional` until a listed reviewer reads them against t
 | DATA-03 | Field-level DataObject writes | 10.4 | process-execution | required | implemented | sample-tested | provisional |
 | DATA-04 | DataInput/DataOutput and Associations | 10.4 | process-execution | required | partial | sample-tested | provisional |
 | DATA-05 | Assignment/transformation and item definition | 10.4 | process-execution | required | partial | sample-tested | provisional |
-| DATA-06 | DataStore/DataStoreReference metadata | 10.4 | process-execution | required | partial | unverified | provisional |
-| DATA-07 | DataStore runtime reads/writes | 10.4 | process-execution | required | partial | unverified | provisional |
+| DATA-06 | DataStore/DataStoreReference metadata | 10.4 | process-execution | required | partial | package-tested | provisional |
+| DATA-07 | DataStore runtime reads/writes | 10.4 | process-execution | required | unsupported | package-tested | provisional |
 | DATA-08 | Property, variables and scope propagation | 10.4 | process-execution | required | partial | package-tested | provisional |
 | DATA-09 | Group, TextAnnotation, Association | 10.4 | process-modeling | out-of-scope | unknown | unverified | provisional |
 | COLL-01 | Collaboration with multiple pools/participants | 9.3 | process-import | required | implemented | unverified | provisional |
@@ -149,12 +149,13 @@ None yet.
 
 ## Known unsupported candidates
 
-- **ACT-22** Receive Task with instantiate=true — The attribute instantiate of a receive task, with which the task creates the process instance when its message arrives, is not read: xmlReceiveTask in compiler/parse.go has no field for it, and nothing in the compiler or the engine names it. A model that sets it deploys without a diagnostic, and the receive task behaves as an ordinary one that waits once an instance has reached it; a matching message does not create an instance. Supported instead: a message start event. Classified 2026-12-07 from the code; no test pins either behaviour.
-- **EVT-07** Multiple Start / Parallel Multiple Start — Several event definitions on one start event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
-- **EVT-13** Intermediate Multiple/Parallel Multiple Catch — Several event definitions on one intermediate catch event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
-- **EVT-20** Intermediate Multiple Throw — Several event definitions on one intermediate throw event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
-- **EVT-30** Boundary Multiple/Parallel Multiple — Several event definitions on one boundary event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
-- **EVT-41** End Multiple — Several event definitions on one end event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.
+- **ACT-22** Receive Task with instantiate=true — The attribute instantiate of a receive task, with which the task creates the process instance when its message arrives, is not run. Since ADR-0585 a receive task marked instantiate="true" is refused at deploy and in the Modeler's validation with rule receive-task.instantiate, anchored to the task; instantiate="false" is the default and is accepted. A definition stored before the rule reloads with the problem logged and runs as it always has: the task is an ordinary receive task that waits once an instance has reached it, and a matching message creates nothing (ADR-0177, ADR-0393). Supported instead: a message start event. The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.
+- **EVT-07** Multiple Start / Parallel Multiple Start — Several event definitions on one start event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind; parallelMultiple="true" is refused even with one definition. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.
+- **EVT-13** Intermediate Multiple/Parallel Multiple Catch — Several event definitions on one intermediate catch event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind; parallelMultiple="true" is refused even with one definition. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.
+- **EVT-20** Intermediate Multiple Throw — Several event definitions on one intermediate throw event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.
+- **EVT-30** Boundary Multiple/Parallel Multiple — Several event definitions on one boundary event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind; parallelMultiple="true" is refused even with one definition. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.
+- **EVT-41** End Multiple — Several event definitions on one end event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.
+- **DATA-07** DataStore runtime reads/writes — atlas does not read from or write to a data store while a process runs. A data input or output association to or from a data store reference is refused at deploy and in the Modeler's validation (rule compile, anchored to the activity), with a message that says so and points at a task that reads or writes the data instead; until 2026-12-08 the message said only that the reference was neither a data object nor a data object reference. An association to a store reference drawn inside a subprocess is refused as well, with that older message, because such a reference is not read (DATA-06). Classified 2026-12-08 from a probe; the earlier entry ("runtime read pending, writes refused") was wrong about reads. The refusal is evidence of a truthful diagnostic, not of support.
 
 A negative compile/test case proves a diagnostic only, not execution support.
 

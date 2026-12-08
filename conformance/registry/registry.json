@@ -137,7 +137,7 @@
       "scenarioIds": [
         "inclusive-gateway"
       ],
-      "limitations": "`inclusive-gateway`; ADR-0033 limits cycles. Since ADR-0551 part 1 a parked join is re-checked when a token leaves its instance (Table 13.3 states activation as a condition on the tokens), so a branch that ends elsewhere or is interrupted no longer hangs it; a hang that predates the upgrade with nothing else live is not released automatically. Since ADR-0572 the join fires by the Table 13.3 path rule: a token blocks only if it can reach an incoming flow without a token and none with one (CON2 oracles in both variants, CON3 restart). CON4 (2026-12-04): the reference bpmn-engine 26.0.6 does not use the path rule; it waits until no activity upstream of the join is running and joins all tokens in one firing. It agrees with atlas on `inclusive-gateway` and on a control model, and differs where a waiting token can also reach an occupied flow. The differential test pins both sides; the reference is no independent oracle for Table 13.3 there. Wording check (2026-12-04, ADR-0572): Table 13.3 (p. 436) read verbatim in formal/2013-12-09; the rule and the consumption of one token per flow are as atlas applies them. Counting a live element instance as a token is an interpretation: the text speaks of tokens on sequence flows. The paths are formed by sequence flow, so the text gives no path through a boundary event; atlas nevertheless waits for a boundary event armed on a waiting activity, because the armed event is a live element instance on its own node (third interpretation, kept by the owner's decision of 2026-12-04, CON2 oracles; corrected 2026-12-04, earlier wording said the opposite). The table's sentences on the outgoing flows are covered by CON2 split oracles: every true condition gets a token, the default if and only if none is true, a condition on the default is ignored (Table 10.124), a flow without a condition keeps the default out (§8.4.13). Without a route atlas raises an incident where the table says exception (DEV-02). Measured once on 2026-12-04 (ADR-0572): Camunda 7.24.0, Zeebe 8.9.31, Flowable 8.0.0 and jBPM 7.74.1 do not use the path rule either; all five other engines differ from atlas. Flowable gives bpmn-engine's counts in every model, Camunda 7 and jBPM differ from those in the cyclic model only. The rule of each of the four was also read in its source. On the boundary model bpmn-engine, Camunda 7, Flowable and jBPM fire while the task waits; Zeebe waits like atlas and does not end when the task completes.",
+      "limitations": "`inclusive-gateway`; ADR-0033 limits cycles. Since ADR-0551 part 1 a parked join is re-checked when a token leaves its instance (Table 13.3 states activation as a condition on the tokens), so a branch that ends elsewhere or is interrupted no longer hangs it; a hang that predates the upgrade with nothing else live is not released automatically. Since ADR-0572 the join fires by the Table 13.3 path rule: a token blocks only if it can reach an incoming flow without a token and none with one (CON2 oracles in both variants, CON3 restart). CON4 (2026-12-04): the reference bpmn-engine 26.0.6 does not use the path rule; it waits until no activity upstream of the join is running and joins all tokens in one firing. It agrees with atlas on `inclusive-gateway` and on a control model, and differs where a waiting token can also reach an occupied flow. The differential test pins both sides; the reference is no independent oracle for Table 13.3 there. Wording check (2026-12-04, ADR-0572): Table 13.3 (p. 436) read verbatim in formal/2013-12-09; the rule and the consumption of one token per flow are as atlas applies them. Counting a live element instance as a token is an interpretation: the text speaks of tokens on sequence flows. The paths are formed by sequence flow, so the text gives no path through a boundary event; atlas nevertheless waits for a boundary event armed on a waiting activity, because the armed event is a live element instance on its own node (third interpretation, kept by the owner's decision of 2026-12-04, CON2 oracles; corrected 2026-12-04, earlier wording said the opposite). The table's sentences on the outgoing flows are covered by CON2 split oracles: every true condition gets a token, the default if and only if none is true, a condition on the default is ignored (Table 10.124), a flow without a condition keeps the default out (\u00a78.4.13). Without a route atlas raises an incident where the table says exception (DEV-02). Measured once on 2026-12-04 (ADR-0572): Camunda 7.24.0, Zeebe 8.9.31, Flowable 8.0.0 and jBPM 7.74.1 do not use the path rule either; all five other engines differ from atlas. Flowable gives bpmn-engine's counts in every model, Camunda 7 and jBPM differ from those in the cyclic model only. The rule of each of the four was also read in its source. On the boundary model bpmn-engine, Camunda 7, Flowable and jBPM fire while the task waits; Zeebe waits like atlas and does not end when the task completes.",
       "reviewState": "provisional"
     },
     {
@@ -269,7 +269,7 @@
         "conformance/normative_complex_test.go:TestCON3ComplexGatewayRecoversWaitingForReset"
       ],
       "scenarioIds": [],
-      "limitations": "Runs both phases of Table 13.5 since ADR-0551 part 2: activation over `activationCount`/`activatedFlows`, reset by the inclusive-join rule over per-flow reach sets, outgoing flows evaluated with `waitingForStart`. Follows Table 13.5 where §10.6.5 contradicts it (a reset may produce tokens). A gateway without an activation condition is refused (`complex.activation-condition`), stricter than the optional attribute. The token simulation does not model it. WCP-9/28/30/31 have own oracles, not independent pattern verification.",
+      "limitations": "Runs both phases of Table 13.5 since ADR-0551 part 2: activation over `activationCount`/`activatedFlows`, reset by the inclusive-join rule over per-flow reach sets, outgoing flows evaluated with `waitingForStart`. Follows Table 13.5 where \u00a710.6.5 contradicts it (a reset may produce tokens). A gateway without an activation condition is refused (`complex.activation-condition`), stricter than the optional attribute. The token simulation does not model it. WCP-9/28/30/31 have own oracles, not independent pattern verification.",
       "reviewState": "provisional"
     },
     {
@@ -358,8 +358,9 @@
       "implementation": "implemented",
       "verification": "package-tested",
       "sourceRefs": [
-        "compiler/validation.go",
-        "compiler/process.go"
+        "compiler/process.go",
+        "compiler/unreadforms.go",
+        "compiler/validation.go"
       ],
       "testRefs": [
         "conformance/normative_diagnostics_test.go:TestCON2InvalidModelsHaveLocatedDiagnostics",
@@ -368,10 +369,13 @@
         "conformance/normative_diagnostics_test.go:TestCON2ForbiddenFlowShapesReloadUnchanged",
         "compiler/forbidden_flow_shapes_test.go:TestGatewayDefaultMustBeItsOwnOutgoingFlow",
         "compiler/forbidden_flow_shapes_test.go:TestReloadKeepsForbiddenShapesAsCompiled",
-        "compiler/elementerror_test.go:TestValidateModelAnchorsElementLocalFaults"
+        "compiler/elementerror_test.go:TestValidateModelAnchorsElementLocalFaults",
+        "conformance/normative_unread_forms_test.go:TestCON2UnreadFormsReloadUnchanged",
+        "api/unreadforms_test.go:TestStoredUnreadFormReloadsAndRunsAsBefore",
+        "api/unreadforms_test.go:TestDeployRefusesUnreadForms"
       ],
       "scenarioIds": [],
-      "limitations": "`compiler/validation.go`, `compiler/elementerror.go`. CON2 pins 12 located stage-5 diagnostics, including the four sequence-flow shapes ADR-0547 refuses (stored definitions reload unchanged per ADR-0177/ADR-0393), 10 element-local refusals that carry rule \"compile\" and their element (ADR-0547 part 2), and 2 non-blocking warnings. Remaining: Worker Type configuration errors and process-level faults are unanchored; further forbidden shapes may surface in the CON0 per-clause review.",
+      "limitations": "`compiler/validation.go`, `compiler/elementerror.go`. CON2 pins 24 located stage-5 diagnostics, including the four sequence-flow shapes ADR-0547 refuses and the twelve event and receive-task forms ADR-0585 refuses (stored definitions reload unchanged per ADR-0177/ADR-0393), 12 element-local refusals (two of them the data-store associations of DATA-07) that carry rule \"compile\" and their element (ADR-0547 part 2), and 2 non-blocking warnings. Remaining: Worker Type configuration errors and process-level faults are unanchored; further forbidden shapes may surface in the CON0 per-clause review. An event that refers to an event definition with eventDefinitionRef is refused at deploy with rule event.definition-ref (ADR-0585, amendment of 2026-12-08): atlas reads only definitions written inside the event, so a start, intermediate throw or end event with a reference alone ran as a none event, and any event with a reference beside its own definition ran without the referenced one; a catch or boundary event with a reference alone was already refused for having no trigger atlas runs. No other row names this form.",
       "reviewState": "provisional"
     },
     {
@@ -523,14 +527,27 @@
       "clause": "13.3",
       "applicability": "required",
       "implementation": "implemented",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
+        "compiler/parse.go",
         "compiler/scope_compile.go",
+        "docs/adr/0112-send-tasks.md",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "engine/send_task_test.go:TestSendTaskCreatesJobAndCompletes",
+        "engine/send_task_test.go:TestSendTaskExhaustedRaisesIncident",
+        "engine/send_task_test.go:TestSendTaskRetryBackoff",
+        "engine/send_task_test.go:TestSendTaskBoundaryTimeout",
+        "engine/send_task_test.go:TestSendTaskMessageKindCorrelates",
+        "engine/send_task_test.go:TestSendTaskOperationRefCorrelates",
+        "engine/send_task_test.go:TestSendTaskRecovers",
+        "compiler/send_task_test.go:TestParseSendTaskMessageKind",
+        "compiler/send_task_test.go:TestParseSendTaskOperationRef",
+        "compiler/send_task_test.go:TestParseSendTaskMessageBoundaryRejected"
+      ],
       "scenarioIds": [],
-      "limitations": "`compiler/scope_compile.go`",
+      "limitations": "A send task runs in one of two kinds, chosen by what the model gives it (ADR-0112). With a zeebe:taskDefinition or a connector extension it is a job, run like a service task: it creates a job, waits for a worker, retries with backoff, raises an incident when its retries are exhausted, hosts boundary events and recovers from the log. With messageRef, or operationRef naming an operation's inMessageRef, it sends the message and completes at once, correlating it like a message throw event. Not run: an operation's outMessageRef (a reply), which would need response correlation; a boundary event on a message-kind send task is refused at deploy. The message carries the instance's variables; a data input of the task is not what fills it (ioSpecification is not read, see ACT-19).",
       "reviewState": "provisional"
     },
     {
@@ -884,13 +901,22 @@
       "clause": "13.2",
       "applicability": "required",
       "implementation": "unsupported",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
-        "compiler/parse.go"
+        "compiler/parse.go",
+        "compiler/unreadforms.go",
+        "compiler/validation.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/normative_diagnostics_test.go:TestCON2InvalidModelsHaveLocatedDiagnostics",
+        "conformance/normative_unread_forms_test.go:TestCON2UnreadFormsReloadUnchanged",
+        "compiler/unreadforms_test.go:TestParseRefusesWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestValidateModelReportsWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestReloadKeepsWhatAtlasWouldPassOver",
+        "api/unreadforms_test.go:TestDeployRefusesUnreadForms"
+      ],
       "scenarioIds": [],
-      "limitations": "The attribute instantiate of a receive task, with which the task creates the process instance when its message arrives, is not read: xmlReceiveTask in compiler/parse.go has no field for it, and nothing in the compiler or the engine names it. A model that sets it deploys without a diagnostic, and the receive task behaves as an ordinary one that waits once an instance has reached it; a matching message does not create an instance. Supported instead: a message start event. Classified 2026-12-07 from the code; no test pins either behaviour.",
+      "limitations": "The attribute instantiate of a receive task, with which the task creates the process instance when its message arrives, is not run. Since ADR-0585 a receive task marked instantiate=\"true\" is refused at deploy and in the Modeler's validation with rule receive-task.instantiate, anchored to the task; instantiate=\"false\" is the default and is accepted. A definition stored before the rule reloads with the problem logged and runs as it always has: the task is an ordinary receive task that waits once an instance has reached it, and a matching message creates nothing (ADR-0177, ADR-0393). Supported instead: a message start event. The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.",
       "reviewState": "provisional"
     },
     {
@@ -1039,15 +1065,25 @@
       "clause": "13.2",
       "applicability": "required",
       "implementation": "unsupported",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
-        "compiler/scope_compile.go",
         "compiler/parse.go",
+        "compiler/scope_compile.go",
+        "compiler/unreadforms.go",
+        "compiler/validation.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/normative_diagnostics_test.go:TestCON2InvalidModelsHaveLocatedDiagnostics",
+        "conformance/normative_unread_forms_test.go:TestCON2UnreadFormsReloadUnchanged",
+        "compiler/unreadforms_test.go:TestParseRefusesWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestValidateModelReportsWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestReloadKeepsWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestUnreadFormsDoNotChangeTheCompiledGraph",
+        "compiler/unreadforms_test.go:TestParseRefusesWhatAtlasWouldPassOverInsideASubprocess"
+      ],
       "scenarioIds": [],
-      "limitations": "Several event definitions on one start event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.",
+      "limitations": "Several event definitions on one start event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind; parallelMultiple=\"true\" is refused even with one definition. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.",
       "reviewState": "provisional"
     },
     {
@@ -1154,15 +1190,23 @@
       "clause": "13.5",
       "applicability": "required",
       "implementation": "unsupported",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
-        "compiler/scope_compile.go",
         "compiler/parse.go",
+        "compiler/scope_compile.go",
+        "compiler/unreadforms.go",
+        "compiler/validation.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/normative_diagnostics_test.go:TestCON2InvalidModelsHaveLocatedDiagnostics",
+        "conformance/normative_unread_forms_test.go:TestCON2UnreadFormsReloadUnchanged",
+        "compiler/unreadforms_test.go:TestParseRefusesWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestValidateModelReportsWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestReloadKeepsWhatAtlasWouldPassOver"
+      ],
       "scenarioIds": [],
-      "limitations": "Several event definitions on one intermediate catch event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.",
+      "limitations": "Several event definitions on one intermediate catch event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind; parallelMultiple=\"true\" is refused even with one definition. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.",
       "reviewState": "provisional"
     },
     {
@@ -1290,15 +1334,23 @@
       "clause": "13.5",
       "applicability": "required",
       "implementation": "unsupported",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
-        "compiler/scope_compile.go",
         "compiler/parse.go",
+        "compiler/scope_compile.go",
+        "compiler/unreadforms.go",
+        "compiler/validation.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/normative_diagnostics_test.go:TestCON2InvalidModelsHaveLocatedDiagnostics",
+        "conformance/normative_unread_forms_test.go:TestCON2UnreadFormsReloadUnchanged",
+        "compiler/unreadforms_test.go:TestParseRefusesWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestValidateModelReportsWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestReloadKeepsWhatAtlasWouldPassOver"
+      ],
       "scenarioIds": [],
-      "limitations": "Several event definitions on one intermediate throw event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.",
+      "limitations": "Several event definitions on one intermediate throw event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.",
       "reviewState": "provisional"
     },
     {
@@ -1451,7 +1503,7 @@
       "scenarioIds": [
         "boundary-conditional-repeating"
       ],
-      "limitations": "Interrupting: the first write of an instance variable that makes the condition true interrupts the host and takes the boundary's flow (ADR-0137). Non-interrupting: the boundary stays armed while its host runs and fires once each time its condition becomes true, after it was false in between; a latch on the armed element instance (`ConditionMet`, written as a `ConditionLatched` event) records what the condition was when last evaluated, so a restart neither fires twice nor misses the next false→true (ADR-0583). The false-then-true rule is stated by the standard for the top-level conditional start (Table 10.84) and applied here by analogy. A condition is evaluated when the host is armed and on every write of an instance variable, never on a clock tick: a condition that reads `now()` fires at the next write after it became true.",
+      "limitations": "Interrupting: the first write of an instance variable that makes the condition true interrupts the host and takes the boundary's flow (ADR-0137). Non-interrupting: the boundary stays armed while its host runs and fires once each time its condition becomes true, after it was false in between; a latch on the armed element instance (`ConditionMet`, written as a `ConditionLatched` event) records what the condition was when last evaluated, so a restart neither fires twice nor misses the next false\u2192true (ADR-0583). The false-then-true rule is stated by the standard for the top-level conditional start (Table 10.84) and applied here by analogy. A condition is evaluated when the host is armed and on every write of an instance variable, never on a clock tick: a condition that reads `now()` fires at the next write after it became true.",
       "reviewState": "provisional"
     },
     {
@@ -1499,15 +1551,23 @@
       "clause": "13.5",
       "applicability": "required",
       "implementation": "unsupported",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
-        "compiler/scope_compile.go",
         "compiler/parse.go",
+        "compiler/scope_compile.go",
+        "compiler/unreadforms.go",
+        "compiler/validation.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/normative_diagnostics_test.go:TestCON2InvalidModelsHaveLocatedDiagnostics",
+        "conformance/normative_unread_forms_test.go:TestCON2UnreadFormsReloadUnchanged",
+        "compiler/unreadforms_test.go:TestParseRefusesWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestValidateModelReportsWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestReloadKeepsWhatAtlasWouldPassOver"
+      ],
       "scenarioIds": [],
-      "limitations": "Several event definitions on one boundary event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.",
+      "limitations": "Several event definitions on one boundary event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind; parallelMultiple=\"true\" is refused even with one definition. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.",
       "reviewState": "provisional"
     },
     {
@@ -1708,14 +1768,21 @@
       "clause": "13.5",
       "applicability": "required",
       "implementation": "implemented",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
         "compiler/scope_compile.go",
+        "docs/adr/0103-compensation.md",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/normative_events_oracles_test.go:TestCON2CompensationEndEventWaitsForItsHandlers",
+        "engine/compensation_test.go:TestCompensationEndEvent",
+        "engine/compensation_test.go:TestCompensateBroadcastReverseOrder",
+        "compiler/compensation_test.go:TestParseCompensationEndEvent",
+        "compiler/compensation_test.go:TestCompensationEndEventUnknownActivityRef"
+      ],
       "scenarioIds": [],
-      "limitations": "`ROADMAP.md`",
+      "limitations": "A compensation end event compensates the completed compensable activities of its scope, or with activityRef only that activity, and ends the scope once their handlers have finished (waitForCompletion, default true; ADR-0103, ADR-0508). Without activityRef the handlers are activated in reverse completion order and then run side by side: atlas does not wait for one handler to finish before it starts the next. ADR-0103 describes this ordering in two ways (activation order in its status note, sequential execution in its phase plan); the CON2 oracle pins what runs. Whether clause 13.5 requires sequential execution has not been read against the text. Compensation data and compensation across a call activity are not run (ADR-0103).",
       "reviewState": "provisional"
     },
     {
@@ -1725,15 +1792,24 @@
       "clause": "13.5",
       "applicability": "required",
       "implementation": "unsupported",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
-        "compiler/scope_compile.go",
         "compiler/parse.go",
+        "compiler/scope_compile.go",
+        "compiler/unreadforms.go",
+        "compiler/validation.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/normative_diagnostics_test.go:TestCON2InvalidModelsHaveLocatedDiagnostics",
+        "conformance/normative_unread_forms_test.go:TestCON2UnreadFormsReloadUnchanged",
+        "compiler/unreadforms_test.go:TestParseRefusesWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestValidateModelReportsWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestReloadKeepsWhatAtlasWouldPassOver",
+        "compiler/unreadforms_test.go:TestParseRefusesWhatAtlasWouldPassOverInsideASubprocess"
+      ],
       "scenarioIds": [],
-      "limitations": "Several event definitions on one end event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07.",
+      "limitations": "Several event definitions on one end event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585.",
       "reviewState": "provisional"
     },
     {
@@ -1924,13 +2000,16 @@
       "clause": "10.4",
       "applicability": "required",
       "implementation": "partial",
-      "verification": "unverified",
+      "verification": "package-tested",
       "sourceRefs": [
         "compiler/parse.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "compiler/dataobject_test.go:TestDataStoreReferencesCompile",
+        "compiler/dataobject_test.go:TestDataStoreDeduplicatesByName"
+      ],
       "scenarioIds": [],
-      "limitations": "declarative layer in ROADMAP",
+      "limitations": "A <dataStore> at the definitions level and a <dataStoreReference> in a process compile into the process's list of data stores, named by the store's own name (the reference's name only when it points at no store), and two references to one store are folded into one; the application's information model and release architecture read the stores by that name. Not read: the store's capacity, isUnlimited and itemSubjectRef, and a data state on a store reference; a dataStoreReference drawn inside a subprocess is not read at all. What a process does with a store at run time is DATA-07.",
       "reviewState": "provisional"
     },
     {
@@ -1939,14 +2018,17 @@
       "conformanceClass": "process-execution",
       "clause": "10.4",
       "applicability": "required",
-      "implementation": "partial",
-      "verification": "unverified",
+      "implementation": "unsupported",
+      "verification": "package-tested",
       "sourceRefs": [
         "compiler/parse.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "compiler/dataobject_test.go:TestDataAssociationWithADataStoreIsRefused",
+        "conformance/normative_diagnostics_test.go:TestCON2ElementLocalFaultsCarryTheirElement"
+      ],
       "scenarioIds": [],
-      "limitations": "runtime read pending, writes refused",
+      "limitations": "atlas does not read from or write to a data store while a process runs. A data input or output association to or from a data store reference is refused at deploy and in the Modeler's validation (rule compile, anchored to the activity), with a message that says so and points at a task that reads or writes the data instead; until 2026-12-08 the message said only that the reference was neither a data object nor a data object reference. An association to a store reference drawn inside a subprocess is refused as well, with that older message, because such a reference is not read (DATA-06). Classified 2026-12-08 from a probe; the earlier entry (\"runtime read pending, writes refused\") was wrong about reads. The refusal is evidence of a truthful diagnostic, not of support.",
       "reviewState": "provisional"
     },
     {
@@ -2207,7 +2289,7 @@
     },
     {
       "id": "MODEL-08",
-      "title": "Activity/process lifecycle and token semantics (OMG §13)",
+      "title": "Activity/process lifecycle and token semantics (OMG \u00a713)",
       "conformanceClass": "process-execution",
       "clause": "13.1",
       "applicability": "required",

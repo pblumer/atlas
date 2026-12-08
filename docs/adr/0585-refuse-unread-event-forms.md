@@ -1,10 +1,10 @@
 # ADR-0585: Refuse what atlas would pass over: several event definitions on one event, and a receive task that instantiates
 
-- **Status:** Proposed
-- **Implementation:** Not started
+- **Status:** Accepted (amended 2026-12-08: a third rule for `eventDefinitionRef`, see the amendment below)
+- **Implementation:** Landed
 - **Date:** 2026-12-08
 - **Deciders:** Patrick Blumer (programme owner, BPMN conformance)
-- **Open question:** how many definitions stored on running servers (atlas.blumer.cloud) carry one of the refused forms. The repository's own corpus (331 `.bpmn` files, scanned 2026-12-08) carries none, and nothing in the Modeler offers them, so the expected number is zero; it decides only the wording of the release note, not the decision, because a reload stays tolerant either way. Also open: whether an `eventDefinitionRef` (a reference to an event definition declared at the root of the document) should be counted and refused by the same rule; today it is not read at all, and that case is not part of this record.
+- **Open question:** how many definitions stored on running servers (atlas.blumer.cloud) carry one of the refused forms. The repository's own corpus (331 `.bpmn` files, scanned 2026-12-08) carries none, and nothing in the Modeler offers them, so the expected number is zero; it decides only the wording of the release note, not the decision, because a reload stays tolerant either way. The question whether `eventDefinitionRef` belongs to the same family is decided in the amendment.
 - **Question checked:** 2026-12
 
 ## Context and problem statement
@@ -187,6 +187,53 @@ One vertical PR after acceptance: the record in the compile, the two rules in
 register rows, reload tests in `compiler`, `conformance` and `api`, a sentence in the handbook where it
 describes receive tasks and events, and a CHANGELOG entry under *Changed*. No Modeler code change is expected: the
 Problems panel renders server problems generically, and both slugs are anchored to an element.
+
+## Amendment (2026-12-08): a third rule for `eventDefinitionRef`
+
+Decided by the programme owner on 2026-12-08, before the implementation, as the follow-up above
+proposed.
+
+**Context.** BPMN lets an event name an event definition declared at the root of the document
+with an `eventDefinitionRef` child instead of writing it inside the event. atlas has no field for
+it; the reference is never read. Checked on the implementation branch with the compiler on
+2026-12-08, the effect depends on where the reference stands:
+
+- a start, intermediate throw or end event with a reference and no definition of its own compiles
+  as a *none* event and deploys without a word: a start event that states a timer starts at once,
+  an end event that states a signal throws nothing;
+- any event with a reference beside a definition of its own compiles with its own definition and
+  ignores the referenced one, again without a word;
+- an intermediate catch or boundary event with a reference alone is already refused, by the
+  element-local check that it carries no trigger atlas runs. That message does not mention the
+  reference; this amendment leaves it as it is. (The follow-up above said "runs today as a none
+  event" for every event; for these two positions that was not accurate.)
+
+**Decision.** A third stage-5 rule, on the same terms as the other two:
+
+| Rule slug | Element | Fires when |
+| --- | --- | --- |
+| `event.definition-ref` | the event | a start, intermediate catch, intermediate throw, boundary or end event carries one or more `eventDefinitionRef` children |
+
+It is `SeverityError`, raised in `compiler.Validate`, recorded at compile time by the same token
+walk that counts the definitions, and reported on reload like the other two. The message tells the
+author to write the definition inside the event. A reference is counted apart from the
+definitions written inside the event, so it does not change which models count as "one
+definition" for `event.multiple-definitions`: an event with one definition and one reference
+gets `event.definition-ref` only. An event with two definitions and a reference gets both rules.
+
+**Register.** No row names this form. It is recorded in the limitations and evidence of FLOW-14
+(model validation), as a validation fact, not as a new row: the CON0 row set is frozen.
+
+## Implementation notes (2026-12-08)
+
+- `compiler/unreadforms.go`: the token walk (`elementUnreadForms`), the compile-time record
+  (`recordUnreadForms`, read by stage 5 only) and the three checks (`checkUnreadForms`).
+  The walk counts direct children in the BPMN namespace (or none) whose local name ends in
+  `EventDefinition`, and `eventDefinitionRef` children apart; a child in a foreign namespace, or
+  inside `extensionElements`, is not counted. `parallelMultiple` and `instantiate` are read
+  case-insensitively, as `true` with surrounding space trimmed.
+- The compiled process is unchanged; `TestUnreadFormsDoNotChangeTheCompiledGraph` and the reload
+  tests in `compiler`, `conformance` and `api` pin that a stored definition runs as before.
 
 ## Links
 

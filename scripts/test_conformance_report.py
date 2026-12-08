@@ -94,5 +94,12 @@ class ConformanceReportTests(unittest.TestCase):
             self.assertIn(f"| {ident} |", text)
 
 
+    def test_restart_inventory_is_rendered_with_its_gaps(self):
+        text = report.render(self.data, self.manifest, self.facts)
+        gaps = registry.restart_gaps(self.facts["restart"])
+        self.assertIn(f"### Waiting rows without a restart that drives the instance on ({len(gaps)})", text)
+        for w in gaps:
+            self.assertIn(f"| {w['row']} |", text)
+
 if __name__ == "__main__":
     unittest.main()

@@ -30,6 +30,15 @@ _Changed_ / _Removed_ for each version.
   amendment of 2026-12-07). Register row ACT-13 is classified as implemented, package-tested.
 
 ### Changed
+- **A data association to or from a data store says why it is refused.** atlas does not read
+  from or write to a data store while a process runs; it keeps the store as a name for the
+  application's information model. Such an association was already refused at deploy, but the
+  message said only that the reference was neither a data object nor a data object reference.
+  It now says that atlas does not read or write data stores and points at a task that reads or
+  writes the data instead. No model that deployed before is refused now. The conformance
+  register records data-store reads and writes (DATA-07) as unsupported, refused with this
+  diagnostic, and links tests for the send task (ACT-06), the compensation end event (EVT-40)
+  and data-store metadata (DATA-06), which had none.
 - **A non-interrupting conditional boundary event or event subprocess fires each time its
   condition becomes true again.** It used to fire once and then stay silent while its host
   activity or scope kept running. Now it stays armed and fires once per false→true of its
@@ -41,6 +50,20 @@ _Changed_ / _Removed_ for each version.
   The conformance suite gains two scenarios and a driver step that sets a process variable
   (TCK action `setVariable`); register rows EVT-27 and EVT-32 are implemented
   ([ADR-0583](docs/adr/0583-repeatable-conditional-events.md)).
+- **A deploy refuses three model forms that atlas used to accept without a word and then ran
+  differently from what they state.** An event with more than one event definition, or marked
+  `parallelMultiple="true"`, is refused with rule `event.multiple-definitions`: atlas used to
+  keep one definition and drop the others. A receive task marked `instantiate="true"` is refused
+  with rule `receive-task.instantiate`: it used to wait as an ordinary receive task, and a
+  matching message created no instance. An event that refers to an event definition with
+  `eventDefinitionRef` is refused with rule `event.definition-ref`: the reference used to be
+  ignored, so a start, throw or end event with a reference alone ran as a none event. **A model
+  that deployed before may now be refused on its next deploy**; the message names what to model
+  instead. The Modeler's Problems panel shows the same findings. A definition already stored
+  reloads after an upgrade and runs exactly as before, with the finding logged as
+  `deployment.reloaded_with_problems`. Register rows ACT-22, EVT-07, EVT-13, EVT-20, EVT-30 and
+  EVT-41 stay unsupported and now carry CON2 negative fixtures
+  ([ADR-0585](docs/adr/0585-refuse-unread-event-forms.md)).
 
 ## [0.33.0] — 2026-12-07
 

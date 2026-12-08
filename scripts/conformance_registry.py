@@ -14,6 +14,8 @@ from collections import Counter
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "conformance" / "registry" / "registry.json"
 REPORT = ROOT / "conformance" / "NORMATIVE_COVERAGE.md"
+RESTART = ROOT / "conformance" / "registry" / "restart.json"
+RESTART_TABLE = "conformance/recovery_midflight_test.go"
 BASELINE = {"FLOW": 16, "ACT": 22, "EVT": 44, "DATA": 9, "COLL": 6, "MODEL": 8}
 EXPECTED = {f"{prefix}-{index:02d}" for prefix, n in BASELINE.items() for index in range(1, n + 1)}
 POSITIONS = ("top-start", "event-subprocess-start-interrupting", "event-subprocess-start-noninterrupting",
@@ -24,7 +26,7 @@ LEGALITY = {"None": "10000011", "Message": "11111111", "Timer": "11111100",
             "Compensation": "01001011", "Conditional": "11111100", "Link": "00010010",
             "Signal": "11111111", "Terminate": "00000001", "Multiple": "11111111",
             "Parallel Multiple": "11111100"}
-UNSUPPORTED: set[str] = {"ACT-22", "EVT-07", "EVT-13", "EVT-20", "EVT-30", "EVT-41"}
+UNSUPPORTED: set[str] = {"ACT-22", "DATA-07", "EVT-07", "EVT-13", "EVT-20", "EVT-30", "EVT-41"}
 IMPL = {"implemented", "partial", "unsupported", "unknown"}
 VERIFY = {"sample-tested", "package-tested", "unverified"}
 CLASSES = {"process-execution", "process-import", "process-modeling", "choreography-modeling", "bpel-execution"}
@@ -46,6 +48,73 @@ def source_file(path: str) -> Path:
     target = (ROOT / path).resolve()
     need(target.is_relative_to(ROOT) and target.is_file(), f"missing/outside repo: {path}")
     return target
+
+
+def check_test_ref(ident: str, ref: object) -> None:
+    need(isinstance(ref, str) and ref.count(":") == 1, f"{ident}: malformed test reference {ref}")
+    path, name = ref.split(":", 1)
+    need(re.fullmatch(r"Test\w+", name) is not None and f"func {name}(" in source_file(path).read_text(encoding="utf-8"),
+         f"{ident}: missing test {ref}")
+
+
+def restart_scope(data: dict) -> set:
+    """The rows the restart inventory must file: process execution, implemented or partial."""
+    return {r["id"] for r in data["requirements"]
+            if r["conformanceClass"] == "process-execution" and r["implementation"] in {"implemented", "partial"}}
+
+
+def restart_checkpoints() -> set:
+    table = source_file(RESTART_TABLE).read_text(encoding="utf-8")
+    return set(re.findall(r'^\s*\{"([a-z0-9-]+)", \d+, "[a-z]+"\},', table, re.M))
+
+
+def validate_restart(data: dict, restart: dict) -> None:
+    """CON3 inventory: every row in scope is filed once, as waiting or not, with checked evidence."""
+    need(isinstance(restart, dict) and restart.get("schemaVersion") == 1, "restart: schemaVersion must be 1")
+    need(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(restart.get("reviewedOn", ""))) is not None,
+         "restart: reviewedOn must be a date")
+    need(isinstance(restart.get("method"), str) and restart["method"].strip(), "restart: method absent")
+    families = restart.get("families", [])
+    ids = [f.get("id") for f in families]
+    need(bool(ids) and len(ids) == len(set(ids)), "restart: family ids missing or duplicate")
+    for f in families:
+        need(isinstance(f.get("waitsAt"), str) and f["waitsAt"].strip(), f"restart: family {f.get('id')} says nothing")
+    checkpoints = restart_checkpoints()
+    scope = restart_scope(data)
+    filed: list = []
+    used: set = set()
+    for w in restart.get("waits", []):
+        row = w.get("row")
+        ident = f"restart {row}"
+        need(row in scope, f"{ident}: not a process-execution row that is implemented or partial")
+        filed.append(row)
+        fams = w.get("families", [])
+        need(isinstance(fams, list) and fams and len(fams) == len(set(fams)) and set(fams) <= set(ids),
+             f"{ident}: families missing, duplicate or unknown")
+        used |= set(fams)
+        lists = {k: w.get(k, []) for k in ("continues", "restores", "checkpoints")}
+        for k, refs in lists.items():
+            need(isinstance(refs, list) and len(refs) == len(set(refs)), f"{ident}: {k} not a list of distinct entries")
+        for ref in lists["continues"] + lists["restores"]:
+            check_test_ref(ident, ref)
+        need(not set(lists["continues"]) & set(lists["restores"]), f"{ident}: a test both continues and only restores")
+        unknown = set(lists["checkpoints"]) - checkpoints
+        need(not unknown, f"{ident}: no such checkpoint in {RESTART_TABLE}: {sorted(unknown)}")
+        if not lists["continues"] and not lists["checkpoints"]:
+            need(isinstance(w.get("note"), str) and w["note"].strip(), f"{ident}: a gap must say what is missing")
+    for n in restart.get("noWait", []):
+        row = n.get("row")
+        need(row in scope, f"restart {row}: not a process-execution row that is implemented or partial")
+        need(isinstance(n.get("why"), str) and n["why"].strip(), f"restart {row}: no reason it holds no wait")
+        filed.append(row)
+    twice = sorted({r for r in filed if filed.count(r) > 1})
+    need(not twice, f"restart: rows filed more than once: {twice}")
+    need(set(filed) == scope, f"restart: rows not filed: {sorted(scope - set(filed))}")
+    need(used == set(ids), f"restart: families no row uses: {sorted(set(ids) - used)}")
+
+
+def restart_gaps(restart: dict) -> list:
+    return [w for w in restart["waits"] if not w["continues"] and not w["checkpoints"]]
 
 
 def validate(data: dict) -> None:
@@ -84,10 +153,7 @@ def validate(data: dict) -> None:
         tests = item.get("testRefs", [])
         need(isinstance(tests, list), f"{ident}: testRefs not a list")
         for ref in tests:
-            need(isinstance(ref, str) and ref.count(":") == 1, f"{ident}: malformed test reference {ref}")
-            path, name = ref.split(":", 1)
-            need(re.fullmatch(r"Test\w+", name) is not None and f"func {name}(" in source_file(path).read_text(encoding="utf-8"),
-                 f"{ident}: missing test {ref}")
+            check_test_ref(ident, ref)
         links = item.get("scenarioIds", [])
         need(isinstance(links, list) and len(links) == len(set(links)) and set(links) <= scenarios,
              f"{ident}: missing/duplicate scenario reference")
@@ -350,6 +416,7 @@ def main() -> int:
             validate(data)
             REGISTRY.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         validate(data)
+        validate_restart(data, json.loads(RESTART.read_text(encoding="utf-8")))
         report = render(data)
         if opts.check:
             current = REPORT.read_text(encoding="utf-8") if REPORT.is_file() else ""

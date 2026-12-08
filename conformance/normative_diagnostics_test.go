@@ -76,6 +76,8 @@ func TestCON2InvalidModelsHaveLocatedDiagnostics(t *testing.T) {
 		{"default-flow-not-outgoing", compiler.RuleGatewayDefaultNotOutgoing, "gw", con2DefaultNotOutgoing()},
 		{"default-naming-another-gateways-flow", compiler.RuleGatewayDefaultNotOutgoing, "gw1", con2ForeignDefault()},
 	}
+	// ADR-0585: the event and receive-task forms atlas used to pass over without a word.
+	cases = append(cases, con2UnreadFormCases()...)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := compiler.Parse(defKey, 1, bytes.NewReader(tc.xml))
@@ -91,6 +93,15 @@ func TestCON2InvalidModelsHaveLocatedDiagnostics(t *testing.T) {
 			}
 		})
 	}
+}
+
+// con2DataStore is s → w → e, where the script task w carries assoc and the process
+// draws a reference Ref to the data store Orders.
+func con2DataStore(assoc string) []byte {
+	return con2Defs(`<dataStore id="St" name="Orders"/>`,
+		`<dataStoreReference id="Ref" dataStoreRef="St"/><startEvent id="s"/>`+
+			`<scriptTask id="w"><extensionElements><zeebe:script expression="= 1" resultVariable="x"/></extensionElements>`+
+			assoc+`</scriptTask><endEvent id="e"/>`+con2Flow("f1", "s", "w")+con2Flow("f2", "w", "e"))
 }
 
 func con2HasProblem(problems []compiler.Problem, rule, element string, severity compiler.Severity) bool {
@@ -127,6 +138,10 @@ func TestCON2ElementLocalFaultsCarryTheirElement(t *testing.T) {
 			`<startEvent id="s"/><exclusiveGateway id="gw" default="d"/><endEvent id="e"/><endEvent id="e2"/>`+
 				F("f1", "s", "gw")+F("d", "gw", "e2")+
 				`<sequenceFlow id="c" sourceRef="gw" targetRef="e"><conditionExpression>= (((</conditionExpression></sequenceFlow>`)},
+		// DATA-07: atlas reads and writes no data store while a process runs; an
+		// association to or from one is refused, anchored to the activity.
+		{"data-store-write", `"w"`, con2DataStore(`<dataOutputAssociation id="o"><targetRef>Ref</targetRef></dataOutputAssociation>`)},
+		{"data-store-read", `"w"`, con2DataStore(`<dataInputAssociation id="i"><sourceRef>Ref</sourceRef><targetRef>in</targetRef></dataInputAssociation>`)},
 	}
 	// The registered negative fixtures belong to the same group.
 	mentions := map[string]string{

@@ -182,7 +182,7 @@ func connectorAuth(taskID, kind, authType, username, apiKeyName, secret string) 
 // (<zeebe:taskDefinition type="..." retries="..."/>), the de-facto standard for
 // executable BPMN.
 func Parse(key uint64, version int32, r io.Reader) (*CompiledProcess, error) {
-	defs, docs, agentParams, order, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, forms, err := decodeDefinitions(r)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +190,7 @@ func Parse(key uint64, version int32, r io.Reader) (*CompiledProcess, error) {
 		return nil, fmt.Errorf("compiler: no <process> element in definitions")
 	}
 	g := strictFEEL // a deploy: a call that can only be null is refused (ADR-0388)
-	return compileProcess(key, version, defs.Processes[0], buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, order, g)
+	return compileProcess(key, version, defs.Processes[0], buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, order, forms, g)
 }
 
 // Deployable is one executable process compiled from a model, plus the display
@@ -212,7 +212,7 @@ type Deployable struct {
 // so a caller assigning keys sequentially advances its counter by len(result). It
 // errors only if the model has no executable process at all.
 func ParseAll(baseKey uint64, version int32, r io.Reader) ([]Deployable, error) {
-	defs, docs, agentParams, order, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, forms, err := decodeDefinitions(r)
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +231,7 @@ func ParseAll(baseKey uint64, version int32, r io.Reader) ([]Deployable, error) 
 		if !declaresSomethingToRun(&proc) {
 			continue // black-box pool: nothing to run
 		}
-		cp, err := compileProcess(baseKey+uint64(len(out)), version, proc, resolve, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, order, g)
+		cp, err := compileProcess(baseKey+uint64(len(out)), version, proc, resolve, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, order, forms, g)
 		if err != nil {
 			return nil, err
 		}
@@ -298,7 +298,7 @@ func ReloadNamed(key uint64, version int32, r io.Reader, processId string) (*Com
 // the deploy-time validation gate applies: it does on the deploy path, and it does
 // not on the reload path, where the definition was gated once already.
 func parseNamed(key uint64, version int32, r io.Reader, processId string, gated bool) (*CompiledProcess, []Problem, error) {
-	defs, docs, agentParams, order, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, forms, err := decodeDefinitions(r)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -315,7 +315,7 @@ func parseNamed(key uint64, version int32, r io.Reader, processId string, gated 
 		if proc.Id != processId {
 			continue
 		}
-		cp, err := compileProcess(key, version, proc, buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, order, g)
+		cp, err := compileProcess(key, version, proc, buildMessageResolver(defs, g), buildSignalResolver(defs), buildErrorResolver(defs), buildEscalationResolver(defs), buildOperationResolver(defs), buildItemTypeResolver(defs), buildDataStoreResolver(defs), docs, agentParams, order, forms, g)
 		if err == nil {
 			// A tolerant gate may have kept something today's compiler refuses; that is
 			// drift to report, not a reason to withhold the definition.
@@ -347,16 +347,16 @@ const nsBPMN = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 // It also returns the order in which the elements appear in the document
 // (elementOrder), which the typed structs lose: they collect each element type into
 // its own slice.
-func decodeDefinitions(r io.Reader) (xmlDefinitions, map[string]string, map[string][]xmlAgentParam, map[string]int, error) {
+func decodeDefinitions(r io.Reader) (xmlDefinitions, map[string]string, map[string][]xmlAgentParam, map[string]int, map[string]formShape, error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
-		return xmlDefinitions{}, nil, nil, nil, fmt.Errorf("compiler: read BPMN: %w", err)
+		return xmlDefinitions{}, nil, nil, nil, nil, fmt.Errorf("compiler: read BPMN: %w", err)
 	}
 	var defs xmlDefinitions
 	if err := xml.Unmarshal(data, &defs); err != nil {
-		return xmlDefinitions{}, nil, nil, nil, fmt.Errorf("compiler: parse BPMN: %w", err)
+		return xmlDefinitions{}, nil, nil, nil, nil, fmt.Errorf("compiler: parse BPMN: %w", err)
 	}
-	return defs, elementDocumentation(data), elementAgentParams(data), elementOrder(data), nil
+	return defs, elementDocumentation(data), elementAgentParams(data), elementOrder(data), elementUnreadForms(data), nil
 }
 
 // elementOrder numbers the elements that carry an id in the order their start tags
@@ -643,7 +643,7 @@ func buildEscalationResolver(defs xmlDefinitions) func(ownerId, escalationRef st
 // resolveError (shared across a collaboration's processes). docs is the model-wide
 // element-id → <bpmn:documentation> index (elementDocumentation), likewise shared: it is
 // keyed by BPMN element id, and this process only ever looks up its own.
-func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage func(ownerId, messageRef string) (string, *expr.Compiled, error), resolveSignal func(ownerId, signalRef string) (string, error), resolveError func(ownerId, errorRef string) (string, error), resolveEscalation func(ownerId, escalationRef string) (string, error), resolveOperation func(ownerId, operationRef string) (string, error), resolveItemType func(string) string, resolveDataStore func(ref, ownName string) string, docs map[string]string, agentParams map[string][]xmlAgentParam, order map[string]int, g *feelGate) (*CompiledProcess, error) {
+func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage func(ownerId, messageRef string) (string, *expr.Compiled, error), resolveSignal func(ownerId, signalRef string) (string, error), resolveError func(ownerId, errorRef string) (string, error), resolveEscalation func(ownerId, escalationRef string) (string, error), resolveOperation func(ownerId, operationRef string) (string, error), resolveItemType func(string) string, resolveDataStore func(ref, ownName string) string, docs map[string]string, agentParams map[string][]xmlAgentParam, order map[string]int, forms map[string]formShape, g *feelGate) (*CompiledProcess, error) {
 	b := NewBuilder(key, proc.Id, version)
 	b.SetDocumentOrder(order)
 	b.setFeelGate(g)
@@ -824,6 +824,10 @@ func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage f
 	if walkErr != nil {
 		return nil, walkErr
 	}
+	// What the model states and the typed decode cannot see: several definitions on one
+	// event, parallelMultiple, an eventDefinitionRef, an instantiating receive task.
+	// Recorded for stage 5 only; the nodes above are compiled exactly as before (ADR-0585).
+	b.recordUnreadForms(forms, ids)
 
 	// A process without a start event starts at its activities without an incoming
 	// flow, but only when it says it is one to run (declaresSomethingToRun). ParseAll
@@ -927,6 +931,13 @@ func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage f
 	for _, ref := range proc.DataObjectReferences {
 		refs[ref.Id] = ref
 	}
+	// The data store references of this process. A data association to or from one is
+	// refused like any other unresolvable reference, but with a message that says why:
+	// atlas keeps a data store as a name, not as data a task can read or write.
+	storeRefs := make(map[string]bool, len(proc.DataStoreReferences))
+	for _, ref := range proc.DataStoreReferences {
+		storeRefs[ref.Id] = true
+	}
 	// resolveDataTarget maps an association's ref to the data-object name it reads or
 	// writes and the data state it moves the object into. A reference whose declaration
 	// is gone resolves to its own name, matching the object seeded for it above.
@@ -943,6 +954,9 @@ func compileProcess(key uint64, version int32, proc xmlProcess, resolveMessage f
 		}
 		if name, ok := objName[ref]; ok {
 			return name, "", nil // names the object directly; no state change
+		}
+		if storeRefs[ref] {
+			return "", "", elementErrorf(ownerId, "compiler: data association on %q names the data store reference %q; atlas does not read from or write to a data store while a process runs (it keeps the store as a name for the application's information model). Read or write the data with a task, such as a service or connector task, instead", ownerId, ref)
 		}
 		return "", "", elementErrorf(ownerId, "compiler: data association on %q names %q, which is neither a data object nor a data object reference", ownerId, ref)
 	}

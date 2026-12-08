@@ -221,6 +221,18 @@ const (
 	// diagram says. A deploy refuses it; a definition already deployed with one is
 	// brought back on reload and keeps the behaviour it had (ADR-0177, ADR-0393, #804).
 	RuleEventGatewayKind = "event-gateway.kind"
+	// RuleEventMultipleDefinitions refuses an event that carries more than one event
+	// definition, or is marked parallelMultiple="true": a Multiple or Parallel Multiple
+	// event, of which atlas would run only one definition (ADR-0585).
+	RuleEventMultipleDefinitions = "event.multiple-definitions"
+	// RuleReceiveTaskInstantiate refuses a receive task marked instantiate="true", which
+	// BPMN lets create the process instance and atlas runs as an ordinary receive task
+	// (ADR-0585).
+	RuleReceiveTaskInstantiate = "receive-task.instantiate"
+	// RuleEventDefinitionRef refuses an event that refers to an event definition with
+	// eventDefinitionRef, which atlas does not read, so the event would run without the
+	// trigger or result it names (ADR-0585, amendment of 2026-12-08).
+	RuleEventDefinitionRef = "event.definition-ref"
 
 	// The wizard rules (ADR-0449). A wizard is an embedded subprocess marked
 	// atlas:wizard: one sitting of one filler, walked user task by user task.
@@ -390,6 +402,7 @@ func Validate(cp *CompiledProcess) []Problem {
 	ps = append(ps, checkTimerStartSchedules(cp)...)
 	ps = append(ps, checkConditionalStarts(cp)...)
 	ps = append(ps, checkEventGatewayKinds(cp)...)
+	ps = append(ps, checkUnreadForms(cp)...)
 	ps = append(ps, checkLoopBounds(cp)...)
 	ps = append(ps, checkLoopCounterMappings(cp)...)
 	ps = append(ps, checkDottedTargets(cp)...)
@@ -703,7 +716,7 @@ func HasErrors(ps []Problem) bool {
 // Problem, not an error — but the signature keeps an error so a future source
 // that does I/O can report a read failure distinctly from a modeling one.
 func ValidateModel(r io.Reader) ([]Problem, error) {
-	defs, docs, agentParams, order, err := decodeDefinitions(r)
+	defs, docs, agentParams, order, forms, err := decodeDefinitions(r)
 	if err != nil {
 		return []Problem{{Severity: SeverityError, Rule: RuleParse, Message: err.Error()}}, nil
 	}
@@ -725,7 +738,7 @@ func ValidateModel(r io.Reader) ([]Problem, error) {
 		// The key is irrelevant to a dry run — the compiled process is inspected and
 		// discarded, never registered — so a per-pool ordinal keeps it deterministic
 		// without touching the server's key counter.
-		cp, cerr := compileProcess(uint64(executable), 1, proc, resolveMsg, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, order, g)
+		cp, cerr := compileProcess(uint64(executable), 1, proc, resolveMsg, resolveSig, resolveErr, resolveEsc, resolveOp, resolveItem, resolveStore, docs, agentParams, order, forms, g)
 		executable++
 		if cerr != nil {
 			// A graph-level failure carries its element-anchored Problems; hand them

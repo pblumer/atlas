@@ -32,7 +32,7 @@ Each class is its own denominator. Rows outside `process-execution` and `process
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `bpel-execution` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
 | `choreography-modeling` | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 |
-| `process-execution` | 91 | 53 | 32 | 6 | 0 | 51 | 30 | 10 |
+| `process-execution` | 91 | 53 | 31 | 7 | 0 | 51 | 40 | 0 |
 | `process-import` | 8 | 3 | 5 | 0 | 0 | 0 | 3 | 5 |
 | `process-modeling` | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 4 |
 
@@ -43,10 +43,138 @@ The axes are separate; a row can sit on several. None of them is a specification
 | Evidence | Rows |
 | --- | --- |
 | Registered scenario sample (golden trace and replay projection) | 51 |
-| At least one linked test function (package or CON2/CON3 oracle) | 54 |
-| Mid-flight restart from the WAL into a fresh store | 7 |
+| At least one linked test function (package or CON2/CON3 oracle) | 64 |
+| Restart while the instance waits, then driven on ([CON3 inventory](#restart-inventory-con3)) | 46 |
 | Independent reference engine (bpmn-engine) | 9 |
 | Row reviewed against the specification by a listed reviewer | 0 |
+
+## Restart inventory (CON3)
+
+Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every process-execution row that is implemented or partial is filed once. A row is under waits when the element it describes can hold a running instance between steps, so that a node can stop while the instance waits there; it is under noWait when what it describes is decided within one step, with the reason. For a waiting row, continues lists tests that close the engine while an instance waits at that element, open it again from the same log and then drive the instance on to an observable result; checkpoints names rows of the restart table in conformance/recovery_midflight_test.go that do the same and also compare the waiting state with the live one. restores lists tests that restart and check the restored state but do not drive the instance on. A waiting row with neither continues nor checkpoints is a gap and says why in its note. The filing was made by reading each test, not by its name; it is one reader's reading.
+
+- Rows in scope: **84**; **60** can hold a waiting instance, **24** decide within one step.
+- Waiting rows with a restart that drives the instance on: **46**; without one: **14**, of which **4** have a restart test that checks the restored state only.
+
+| Family | Waits when | Rows | Driven on after a restart | Rows without |
+| --- | --- | --- | --- | --- |
+| `job` | an activity waits for a worker to complete its job | 5 | 4 | ACT-05 |
+| `user-task` | a user task waits for a person | 1 | 1 | — |
+| `message-subscription` | an element waits for a message (catch event, receive task, boundary event, event-subprocess start) | 5 | 5 | — |
+| `message-buffer` | a published message waits for its catcher, or a delivery is remembered for deduplication | 1 | 1 | — |
+| `timer` | an armed timer waits for its due time | 6 | 6 | — |
+| `signal-subscription` | an element waits for a signal | 3 | 3 | — |
+| `conditional` | a conditional trigger waits for its condition, with its latch | 5 | 3 | EVT-06, EVT-32 |
+| `event-gateway` | an event-based gateway waits for the first of its events | 1 | 1 | — |
+| `process-start` | a deployed process waits at its start triggers for a new instance | 6 | 5 | EVT-04 |
+| `join` | a gateway holds the tokens that have arrived and waits for the rest | 4 | 3 | FLOW-06 |
+| `incident` | an element is parked on an incident and waits for an operator | 4 | 2 | FLOW-13, ACT-04 |
+| `scope` | a sub-process or called process holds its inner tokens while its children wait | 3 | 3 | — |
+| `event-subprocess` | an event subprocess is armed in its scope, or one of its runs is active | 4 | 2 | EVT-06, EVT-32 |
+| `transaction-cancel` | a transaction is being cancelled and waits for its compensation | 3 | 3 | — |
+| `compensation` | completed activities are remembered as compensable, or a throw waits for its handlers | 5 | 4 | EVT-40 |
+| `ad-hoc` | an ad-hoc sub-process holds its started and pending inner activities | 3 | 2 | ACT-13 |
+| `loop` | a multi-instance or standard loop is between iterations | 4 | 3 | ACT-18 |
+| `variables` | variables written before the restart are read after it | 2 | 2 | — |
+| `data-objects` | data object values and states written before the restart are read after it | 4 | 0 | DATA-01, DATA-02, DATA-03, DATA-04 |
+
+### Waiting rows without a restart that drives the instance on (14)
+
+| ID | Candidate | Family | Restored-state test | What is missing |
+| --- | --- | --- | --- | --- |
+| FLOW-06 | Cyclic or unstructured inclusive join | join | no | no restart while an inclusive join in a cycle waits |
+| FLOW-13 | Gateway default-flow and no-match failure | incident | no | no restart while an exclusive or inclusive gateway without a route is parked on its incident |
+| ACT-04 | Script Task; FEEL execution and script errors | incident | no | an inline FEEL script runs within one step; the wait is the incident a failing script raises, and no restart holds one. A job-kind script task (ADR-0047) has TestScriptJobTaskRecoversAcrossRestart, filed under ACT-03's family |
+| ACT-05 | Business Rule Task; local/remote DMN | job | yes | the remote kind waits on a job; the restart test checks the job is restored, but does not complete it |
+| ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | ad-hoc | no | no restart of an ad-hoc sub-process with a completion condition |
+| ACT-18 | MI completionCondition and ordered outputCollection | loop | no | the restart tests of both loop kinds run without a completion condition or an output collection |
+| EVT-04 | Signal Start | process-start | no | no restart of a deployed signal start followed by a broadcast |
+| EVT-06 | Conditional/Error/Escalation Start in event subprocess | event-subprocess, conditional | no | no restart while a conditional, error or escalation event-subprocess start is armed; the error and escalation forms fire within the step that throws, so the open part is the conditional start |
+| EVT-32 | Event Subprocess Conditional non-interrupting repeat | event-subprocess, conditional | no | no restart while a non-interrupting conditional event-subprocess start is armed |
+| EVT-40 | End Compensation | compensation | no | no restart while a compensation end event waits for its handlers (TestCON2CompensationEndEventWaitsForItsHandlers runs without one) |
+| DATA-01 | DataObject/Reference/DataState | data-objects | yes | the restart test checks the restored data object and its state history, but no element reads it after the restart |
+| DATA-02 | Collection DataObject | data-objects | no | no restart with a collection data object |
+| DATA-03 | Field-level DataObject writes | data-objects | yes | the restart test checks the restored field write, but no element reads it after the restart |
+| DATA-04 | DataInput/DataOutput and Associations | data-objects | yes | the restart tests check what the associations wrote or read before the restart; no association runs after it |
+
+### Waiting rows and their restart evidence
+
+| ID | Family | Driven on after a restart | Restart-table checkpoints |
+| --- | --- | --- | --- |
+| FLOW-04 | join | `TestParallelJoinRecovers` | — |
+| FLOW-05 | join | `TestInclusiveJoinRecovers`, `TestCON3InclusiveJoinRecoversWithABranchParked`, `TestCON3InclusiveJoinRecoversUnderThePathRule` | — |
+| FLOW-07 | event-gateway | `TestEventGatewayRecovers` | event-gateway-message |
+| FLOW-08 | process-start | `TestParallelStartInstanceRecovers` | — |
+| FLOW-09 | process-start | `TestStartGatewayInstanceRecovers` | — |
+| FLOW-10 | join | `TestComplexGatewayWaitingForResetSurvivesARestart`, `TestCON3ComplexGatewayRecoversWaitingForReset` | — |
+| FLOW-11 | incident | `TestActivityWithoutRouteSurvivesRestart` | — |
+| FLOW-12 | incident | `TestRunawayLoopIncidentRecovers` | — |
+| ACT-02 | user-task | `TestUserTaskRecovers` | — |
+| ACT-03 | job | `TestRecoverAcrossRestart`, `TestLinkGotoAcrossJobRecovers` | service-task |
+| ACT-06 | job | `TestSendTaskRecovers` | — |
+| ACT-07 | message-subscription | `TestReceiveTaskRecovers` | — |
+| ACT-08 | scope | `TestSubProcessParksAndRecovers`, `TestTerminateEndRecovers` | — |
+| ACT-09 | event-subprocess | `TestEventSubprocessRecovers`, `TestEventSubprocessNonInterruptingRecovers`, `TestEventSubprocessSubprocessInterruptRecovers`, `TestRearmedTriggerRecovers` | event-subprocess-concurrent-runs |
+| ACT-10 | transaction-cancel, compensation | `TestTransactionCancelRecovers`, `TestCancelEndInEventSubprocessRecovers` | transaction-cancel, transaction-cancel-event-subprocess |
+| ACT-11 | ad-hoc | `TestAdHocRecovers`, `TestAdHocMultiInstanceRecovers` | — |
+| ACT-12 | ad-hoc | `TestSequentialAdHocRecovers` | — |
+| ACT-14 | scope | `TestCallActivityRecovers`, `TestChildErrorCallerRecovers` | — |
+| ACT-15 | loop | `TestStandardLoopRecovers` | — |
+| ACT-16 | loop | `TestMultiInstanceRecovers` | — |
+| ACT-17 | loop | `TestMultiInstanceSequentialRecovers` | multi-instance-sequential |
+| ACT-19 | variables | `TestEventSubprocessIOMappingRunsWithTheHandler` | — |
+| ACT-20 | compensation | `TestCompensationThrowWaitRecovers`, `TestCompensableIndexSurvivesRecovery` | compensation, compensation-event-subprocess |
+| ACT-21 | scope, timer | `TestSubProcessBoundaryInterruptsAfterRecovery`, `TestBoundaryTimerRecovers` | — |
+| EVT-02 | process-start | `TestMessageStartSupersedeRecovers`, `TestSingletonMessageStartRecovery` | — |
+| EVT-03 | process-start, timer | `TestTimerStartArmedTimerRecovers`, `TestTimerStartDateDoesNotRefireAfterRestart` | — |
+| EVT-05 | process-start, conditional | `TestEnvironmentValuesAndLatchesSurviveARestart` | — |
+| EVT-08 | message-subscription | `TestMessageSubscriptionRecovers`, `TestCorrelationKeyAndPayloadRecover` | message-catch |
+| EVT-09 | timer | `TestTimerCatchEventRecovers` | timer-catch |
+| EVT-10 | signal-subscription | `TestSignalSubscriptionRecovers` | — |
+| EVT-11 | conditional | `TestConditionalCatchRecovers` | — |
+| EVT-18 | compensation | `TestCompensationThrowWaitRecovers` | — |
+| EVT-21 | timer | `TestBoundaryTimerRecovers`, `TestSubProcessBoundaryInterruptsAfterRecovery` | — |
+| EVT-22 | timer | `TestBoundaryTimerCycleRecovers` | — |
+| EVT-23 | message-subscription | `TestBoundaryMessageNonInterruptingRepeats` | boundary-message-noninterrupting |
+| EVT-24 | signal-subscription | `TestSignalBoundaryRecovers` | — |
+| EVT-25 | job | `TestErrorBoundaryRecovers`, `TestWorkerErrorRecovers` | — |
+| EVT-26 | job | `TestEscalationBoundaryRecovers` | — |
+| EVT-27 | conditional | `TestConditionalBoundaryLatchSurvivesRecovery`, `TestConditionalBoundaryLatchClearedBeforeRestartFiresAfter` | — |
+| EVT-28 | compensation | `TestCompensableIndexSurvivesRecovery` | — |
+| EVT-29 | transaction-cancel | `TestTransactionCancelRecovers` | transaction-cancel |
+| EVT-31 | event-subprocess, message-subscription, signal-subscription | `TestEventSubprocessRecovers`, `TestEventSubprocessNonInterruptingRecovers`, `TestSignalEventSubprocessNonInterruptingRecovers` | event-subprocess-concurrent-runs |
+| EVT-39 | transaction-cancel | `TestCancelEndInEventSubprocessRecovers` | transaction-cancel-event-subprocess |
+| EVT-43 | message-buffer, message-subscription | `TestTheMessageBufferRecovers`, `TestInboundDeliveryIdempotentAcrossRestart`, `TestCorrelationKeyAndPayloadRecover` | — |
+| EVT-44 | timer | `TestTimerCatchEventRecovers`, `TestBoundaryTimerCycleRecovers`, `TestEventGatewayRecovers` | timer-catch |
+| DATA-08 | variables | `TestConstantsHoldAgainstLaterWritesAndRecover` | — |
+
+### Rows that hold no wait
+
+| ID | Why |
+| --- | --- |
+| FLOW-01 | creating an instance and passing a none start or end event happens within one step; what the instance then waits at is filed under that element's row |
+| FLOW-02 | a sequence flow's condition and default are decided within the step that leaves the element |
+| FLOW-03 | an exclusive choice is decided and a simple merge passes a token on within one step; the no-route wait is FLOW-13 |
+| FLOW-14 | model validation runs at deploy, not while a process runs |
+| FLOW-15 | uncontrolled flow passes each arriving token on within one step |
+| FLOW-16 | completion is decided within the step that consumes the last token |
+| ACT-01 | an abstract or manual task passes its token on within one step |
+| EVT-01 | a none start creates its token within the creating step |
+| EVT-12 | a link catch is entered within the step of its link throw |
+| EVT-14 | a none throw passes its token on within one step |
+| EVT-15 | a message throw delivers within one step; a message that waits for its catcher is EVT-43 |
+| EVT-16 | a signal throw broadcasts within one step |
+| EVT-17 | an escalation throw is caught or dropped within one step |
+| EVT-19 | a link throw jumps to its catch within one step |
+| EVT-33 | a none end consumes its token within one step |
+| EVT-34 | a message end delivers within one step; a message that waits for its catcher is EVT-43 |
+| EVT-35 | an error end is caught, or raises its incident, within one step; the incident is the incident family |
+| EVT-36 | an escalation end is caught or dropped within one step |
+| EVT-37 | a signal end broadcasts within one step |
+| EVT-38 | a terminate end ends its scope within one step |
+| EVT-42 | propagation is decided within the step that throws; the waits it crosses are ACT-08 and ACT-14 |
+| DATA-05 | an assignment or transformation is evaluated within the step that runs it |
+| DATA-06 | a data store is metadata only and holds no runtime state |
+| MODEL-08 | a cross-cutting row; its waits are filed under ACT-20, ACT-21 and FLOW-11 |
 
 ## Reviewed rows
 
@@ -54,20 +182,21 @@ A reviewer listed in the register has read the row against the cited text and ac
 
 None yet.
 
-## Unsupported (6)
+## Unsupported (7)
 
 Not executed by atlas. The limitations of each row say whether a model using it is refused at deploy with a diagnostic or deploys without one and runs differently from what it states. A refusal is evidence of a truthful diagnostic, never of support.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
-| ACT-22 | Receive Task with instantiate=true | 13.2 | The attribute instantiate of a receive task, with which the task creates the process instance when its message arrives, is not read: xmlReceiveTask in compiler/parse.go has no field for it, and nothing in the compiler or the engine names it. A model that sets it deploys without a diagnostic, and the receive task behaves as an ordinary one that waits once an instance has reached it; a matching message does not create an instance. Supported instead: a message start event. Classified 2026-12-07 from the code; no test pins either behaviour. |
-| EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | Several event definitions on one start event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
-| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | 13.5 | Several event definitions on one intermediate catch event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
-| EVT-20 | Intermediate Multiple Throw | 13.5 | Several event definitions on one intermediate throw event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
-| EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | Several event definitions on one boundary event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic; parallelMultiple is never read. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
-| EVT-41 | End Multiple | 13.5 | Several event definitions on one end event are not supported, and not refused: the parser keeps one of them by a fixed order of kinds and drops the others without a diagnostic. A probe on 2026-12-07 compiled such models with no error and no warning (deploy path and modeller validation). The kept definition then runs as an ordinary event of its kind, so the model executes differently from what it states. A deploy rule that refuses more than one definition would turn this into an explicit refusal; it is not part of this classification. Classified 2026-12-07. |
+| ACT-22 | Receive Task with instantiate=true | 13.2 | The attribute instantiate of a receive task, with which the task creates the process instance when its message arrives, is not run. Since ADR-0585 a receive task marked instantiate="true" is refused at deploy and in the Modeler's validation with rule receive-task.instantiate, anchored to the task; instantiate="false" is the default and is accepted. A definition stored before the rule reloads with the problem logged and runs as it always has: the task is an ordinary receive task that waits once an instance has reached it, and a matching message creates nothing (ADR-0177, ADR-0393). Supported instead: a message start event. The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585. |
+| EVT-07 | Multiple Start / Parallel Multiple Start | 13.2 | Several event definitions on one start event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind; parallelMultiple="true" is refused even with one definition. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585. |
+| EVT-13 | Intermediate Multiple/Parallel Multiple Catch | 13.5 | Several event definitions on one intermediate catch event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind; parallelMultiple="true" is refused even with one definition. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585. |
+| EVT-20 | Intermediate Multiple Throw | 13.5 | Several event definitions on one intermediate throw event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585. |
+| EVT-30 | Boundary Multiple/Parallel Multiple | 13.5 | Several event definitions on one boundary event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind; parallelMultiple="true" is refused even with one definition. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585. |
+| EVT-41 | End Multiple | 13.5 | Several event definitions on one end event are not supported. Since ADR-0585 such a model is refused at deploy and in the Modeler's validation with rule event.multiple-definitions, anchored to the event, for two definitions of different kinds and for two of one kind. A definition stored before the rule reloads with the problem logged and runs as it always has: the compile keeps one definition by a fixed order of kinds and drops the others, and merges two of one kind attribute by attribute, the later one winning (ADR-0177, ADR-0393). The refusal is evidence of a truthful diagnostic, not of support. Classified 2026-12-07; refused since ADR-0585. |
+| DATA-07 | DataStore runtime reads/writes | 10.4 | atlas does not read from or write to a data store while a process runs. A data input or output association to or from a data store reference is refused at deploy and in the Modeler's validation (rule compile, anchored to the activity), with a message that says so and points at a task that reads or writes the data instead; until 2026-12-08 the message said only that the reference was neither a data object nor a data object reference. An association to a store reference drawn inside a subprocess is refused as well, with that older message, because such a reference is not read (DATA-06). Classified 2026-12-08 from a probe; the earlier entry ("runtime read pending, writes refused") was wrong about reads. The refusal is evidence of a truthful diagnostic, not of support. |
 
-## Partially supported (37)
+## Partially supported (36)
 
 Some variants run; the limitations say which do not.
 
@@ -101,8 +230,7 @@ Some variants run; the limitations say which do not.
 | EVT-43 | Message delivery, correlation, deduplication and races | 13.5 | A message is correlated by name and a correlation key and taken by one subscriber; a message id is taken once; a message published before its subscriber waits in a buffer for its time to live; an event-based gateway takes one buffered message; all of it recovers. Correlation uses atlas's Zeebe extension (zeebe:subscription correlationKey); the BPMN correlation model (correlationKey with correlationProperty and correlationPropertyRetrievalExpression) is not read, so a model that correlates only that way is not correlated. Buffering, time to live and message ids are atlas extensions, not BPMN requirements. Classified 2026-12-07. |
 | DATA-04 | DataInput/DataOutput and Associations | 10.4 | Data input and output associations between activities and data objects are read and executed, also after a restart (ADR-0058/0059; scenarios). Partial because the activity's own data interface is not: ioSpecification with dataInput, dataOutput, inputSet and outputSet is read nowhere in the compiler or the engine and is ignored without a diagnostic, so an association that targets a dataInput rather than a data object has nothing to bind to. Data stores are row DATA-07. Classified 2026-12-07. |
 | DATA-05 | Assignment/transformation and item definition | 10.4 | Assignments (from/to) inside a data association are executed as FEEL, several on one association in order, with a target path into a field (ADR-0060). An itemDefinition is resolved for its type name. Partial because the association's transformation element is not read and is ignored without a diagnostic, and expressionLanguage is not read: every expression is taken as FEEL whatever the model declares. Classified 2026-12-07. |
-| DATA-06 | DataStore/DataStoreReference metadata | 10.4 | declarative layer in ROADMAP |
-| DATA-07 | DataStore runtime reads/writes | 10.4 | runtime read pending, writes refused |
+| DATA-06 | DataStore/DataStoreReference metadata | 10.4 | A <dataStore> at the definitions level and a <dataStoreReference> in a process compile into the process's list of data stores, named by the store's own name (the reference's name only when it points at no store), and two references to one store are folded into one; the application's information model and release architecture read the stores by that name. Not read: the store's capacity, isUnlimited and itemSubjectRef, and a data state on a store reference; a dataStoreReference drawn inside a subprocess is not read at all. What a process does with a store at run time is DATA-07. |
 | DATA-08 | Property, variables and scope propagation | 10.4 | Variables live in scopes along the instance's scope chain: a read resolves outward, a write updates the nearest scope that defines the name, an input mapping writes the activity's local scope (engine tests). That is atlas's variable model, following Zeebe. Partial because BPMN properties (<property> on a process or an activity) are read nowhere and are ignored without a diagnostic. Classified 2026-12-07. |
 | COLL-03 | Message flow and runtime message relationships | 9.3 | message-flow validation outstanding |
 | COLL-05 | Collaboration import, atomic multi-process deployment | 2.3.2 | roadmap gap |
@@ -111,14 +239,12 @@ Some variants run; the limitations say which do not.
 | MODEL-03 | XML export/foreign namespaces and extensions | 2.3.2 | The server keeps the deployed document as it was received, and a layout transplant keeps diagram extensions such as colours. Whether the modeller keeps foreign namespaces and extensions through an edit and a save is not tested. The row joins export and extension handling; splitting it is the owner's decision. Classified 2026-12-07. |
 | MODEL-08 | Activity/process lifecycle and token semantics (OMG §13) | 13.1 | A cross-cutting row for the token and lifecycle semantics of clause 13. Its parts are classified under their own rows: flow and completion FLOW-01, FLOW-11, FLOW-12, FLOW-15, FLOW-16; activity lifecycle ACT-21; compensation ACT-20. It is partial because some of those are (ACT-21: a failing activity raises an incident instead of reaching Failed; FLOW-11: startQuantity and completionQuantity are not read). The tests named here are a sample, not the evidence for the whole row. Classified 2026-12-07. |
 
-## Implemented but without runnable evidence (5)
+## Implemented but without runnable evidence (3)
 
 Code exists; no test in this repository shows the variant running. Not a pass.
 
 | ID | Candidate | Section | Limitations |
 | --- | --- | --- | --- |
-| ACT-06 | Send Task; message kind and worker kind | 13.3 | `compiler/scope_compile.go` |
-| EVT-40 | End Compensation | 13.5 | `ROADMAP.md` |
 | COLL-01 | Collaboration with multiple pools/participants | 9.3 | `ROADMAP.md` Milestone 3 |
 | COLL-02 | Black-box participants | 9.3 | `ROADMAP.md` |
 | COLL-04 | Lane/childLaneSet and flowNodeRef | 9.3 | ADR-0121 Layer A |
