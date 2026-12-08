@@ -149,7 +149,7 @@
       "note": "Approve the bounded structured query model and single-node traversal with authorization at every step; distributed traversal follows AKE3. Decide a textual language only with use cases.",
       "evidence": [
         "../../architecture/knowledge-engine/ake5-query.md",
-        "../../adr/draft-knowledge-query-model.md"
+        "../../adr/0589-knowledge-query-model.md"
       ]
     },
     {

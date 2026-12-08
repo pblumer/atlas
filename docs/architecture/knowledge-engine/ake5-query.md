@@ -8,7 +8,7 @@ Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE5, issue [
 - [ADR-0587](../../adr/0587-knowledge-engine-security.md) and `api/objectauth`: one batched, fail-closed decision per frontier, and audit by digest
 - [ADR-0588](../../adr/0588-knowledge-store-formats.md): a CSR snapshot plus a delta as the derived index, the start-aware estimate and a hard visit cap
 
-It decides the query model for the **standalone, single-node** path. Distributed traversal follows AKE3. The decisions are proposed in [ADR-draft-knowledge-query-model](../../adr/draft-knowledge-query-model.md).
+It decides the query model for the **standalone, single-node** path. Distributed traversal follows AKE3. The decisions are proposed in [ADR-0589](../../adr/0589-knowledge-query-model.md).
 
 ## 1. Use cases for AKE10's first slice
 
