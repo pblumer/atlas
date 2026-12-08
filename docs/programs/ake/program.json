@@ -87,7 +87,9 @@
       "issues": [
         1832
       ],
-      "prs": [],
+      "prs": [
+        1836
+      ],
       "note": "Scoped by ADR-0584 and the ADR-0403 amendment: only the native-assertion store (own journal, never the WAL) and the disposable derived traversal index are built. Compare formats with reproducible experiments (seeded 1k-1M estates); approve the standalone single-node format only after measurements. The format must keep a partition seam for AKE3.",
       "evidence": [
         "../../architecture/knowledge-engine/ake2-storage.md",
