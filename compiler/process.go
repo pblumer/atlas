@@ -1878,6 +1878,7 @@ type CompiledProcess struct {
 	conditionalStarts   []ConditionalStartDetail // conditional start events at the root (ADR-0582)
 	defaultDeclarations []defaultDeclaration     // which gateway declared which flow its default; read by stage 5 only (ADR-0547)
 	eventGatewayKinds   []eventGatewayKind       // event-based gateways of a kind atlas does not run; read by stage 5 only
+	unreadForms         []unreadForm             // Multiple events, referenced definitions, instantiating receive tasks; read by stage 5 only (ADR-0585)
 	startGateways       []int32                  // event-based gateways that start the process; their targets are start events
 	parallelStartGate   bool                     // the starting gateway is of the Parallel kind
 	parallelStarts      []int32                  // the message start events behind a Parallel starting gateway

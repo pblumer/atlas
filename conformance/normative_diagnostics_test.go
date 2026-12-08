@@ -76,6 +76,8 @@ func TestCON2InvalidModelsHaveLocatedDiagnostics(t *testing.T) {
 		{"default-flow-not-outgoing", compiler.RuleGatewayDefaultNotOutgoing, "gw", con2DefaultNotOutgoing()},
 		{"default-naming-another-gateways-flow", compiler.RuleGatewayDefaultNotOutgoing, "gw1", con2ForeignDefault()},
 	}
+	// ADR-0585: the event and receive-task forms atlas used to pass over without a word.
+	cases = append(cases, con2UnreadFormCases()...)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := compiler.Parse(defKey, 1, bytes.NewReader(tc.xml))
