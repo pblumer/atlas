@@ -247,3 +247,63 @@ func TestActionsHaveNames(t *testing.T) {
 		}
 	}
 }
+
+func TestAnUnknownActionNamesItsNumber(t *testing.T) {
+	if got := objectauth.Action(200).String(); got != "action(200)" {
+		t.Fatalf("Action(200).String() = %q, want %q", got, "action(200)")
+	}
+}
+
+func TestDecisionsHaveNames(t *testing.T) {
+	if objectauth.Allow.String() != "Allow" || objectauth.Deny.String() != "Deny" {
+		t.Fatalf("names: Allow=%q Deny=%q", objectauth.Allow, objectauth.Deny)
+	}
+}
+
+func TestIntersectOfOneIsThatOne(t *testing.T) {
+	out := make([]objectauth.Decision, 2)
+	if err := objectauth.Check(context.Background(), objectauth.Intersect(allowIDs{"b": true}), alice, objectauth.See, objs("a", "b"), out); err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if out[0] != objectauth.Deny || out[1] != objectauth.Allow {
+		t.Fatalf("out = %v, want [Deny Allow]", out)
+	}
+}
+
+func TestIntersectFailsClosedWhenTheFirstFails(t *testing.T) {
+	second := &allowAll{}
+	out := make([]objectauth.Decision, 2)
+	if err := objectauth.Check(context.Background(), objectauth.Intersect(failing{}, second), alice, objectauth.See, objs("a", "b"), out); err == nil {
+		t.Fatal("Intersect hid the first authorizer's error")
+	}
+	allDenied(t, out)
+	if second.calls != 0 {
+		t.Fatalf("second authorizer asked %d times after the first failed", second.calls)
+	}
+}
+
+func TestByKindAsksOnceForAFrontierOfOneKind(t *testing.T) {
+	procs := &allowAll{}
+	az := objectauth.ByKind(map[string]objectauth.Authorizer{"process": procs})
+	out := make([]objectauth.Decision, 3)
+	if err := objectauth.Check(context.Background(), az, alice, objectauth.See, objs("a", "b", "c"), out); err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	for i, d := range out {
+		if d != objectauth.Allow {
+			t.Fatalf("out[%d] = %v, want Allow", i, d)
+		}
+	}
+	if procs.calls != 1 {
+		t.Fatalf("process authorizer asked %d times, want once", procs.calls)
+	}
+}
+
+func TestByKindDeniesAFrontierOfAnUnknownKind(t *testing.T) {
+	az := objectauth.ByKind(map[string]objectauth.Authorizer{"worker": &allowAll{}})
+	out := make([]objectauth.Decision, 2)
+	if err := objectauth.Check(context.Background(), az, alice, objectauth.See, objs("a", "b"), out); err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	allDenied(t, out)
+}
