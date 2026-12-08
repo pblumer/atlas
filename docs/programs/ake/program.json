@@ -22,7 +22,8 @@
         1816,
         1817,
         1818,
-        1819
+        1819,
+        1820
       ],
       "note": "Accepted by the owner (pblumer) on 2026-12-08. Evidence: the repository baseline (code, test and doc findings F1-F10; race tests of rungraph, dmn, api/infomodel, api/panorama, checkpoint and mcp passing at fadc9f332), the corrected boundary record ADR-0584, and the owner's answers to all four baseline questions. Residual work is tracked as F3-F10 in the baseline, owned by AKE1/AKE2/AKE4/AKE6/AKE8 or outside AKE (F7).",
       "evidence": [
