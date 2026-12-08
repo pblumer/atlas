@@ -2000,7 +2000,7 @@ for the derived whole-instance mesh above them.
   rebuildable in-memory projection of the whole graph (`rungraph/`), named apart from the
   starmap and with a stated scope; the record is partly built.
 - 🔲 **One graph model, several projections**
-  ([ADR-0420](docs/adr/0420-one-graph-model-several-projections.md), proposed).
+  ([ADR-0420](docs/adr/0420-one-graph-model-several-projections.md), accepted 2026-12-08 as the knowledge engine's read model; not started).
 
 ## Milestone A — Modeler & authoring experience 🚧
 
@@ -2619,7 +2619,7 @@ Milestone P** or duplicate Level-5 integration capabilities in `api/capability`.
   Still open: that publication, the two codes, verified and withdrawn states,
   and the account/contact/entry claims.
 - 🔲 **CDA4 — Cross-layer technical capability graph (T3).**
-  Extend proposed [ADR-0420](docs/adr/0420-one-graph-model-several-projections.md)
+  Amend accepted [ADR-0420](docs/adr/0420-one-graph-model-several-projections.md)
   with stable technical capability and Worker operation nodes, authored
   versus derived provenance, a bounded off-loop query and source-specific
   authorization. Depends on CDA2/CDA3 and acceptance of the graph model;

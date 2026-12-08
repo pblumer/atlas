@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-08",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "Owner (pblumer): review the AKE1S findings (docs/architecture/knowledge-engine/ake1s-spike.md): federation carries every read-side question over existing facts once identity is normative; a native store is needed only for policies, sources, assertions and verification state. Accept AKE1S or ask for more evidence; then the joint AKE1/AKE4 review (#1822) drafts the ADR-0420 and ADR-0403 amendments from these findings.",
+  "next_action": "AKE1S accepted 2026-12-08. Owner (pblumer): review the ADR changes for #1822 (ADR-0403 amendment for the native-assertion store, ADR-0420 accepted as read model with its amendment, ADR-0584 accepted); merging that PR is the acceptance. Then #1822 continues with the logical model (AKE1) and the semantic model (AKE4) documents. WIP: AKE1/AKE4 only.",
   "slices": [
     {
       "id": "AKE0",
@@ -42,13 +42,15 @@
       "issues": [
         1822
       ],
-      "prs": [],
+      "prs": [
+        1827
+      ],
       "note": "Review scope, user outcomes, source-of-truth boundaries and initial logical model in one design review together with AKE4; counts as one WIP slot. Owner decision 2026-12-08: AKE adopts ADR-0420 as its read model; AKE1 drafts an ADR-0420 amendment adding native assertions as a fourth layer and the ADR-0403 amendment, both for owner acceptance."
     },
     {
       "id": "AKE1S",
       "title": "Read-only federated projection spike",
-      "status": "active",
+      "status": "complete",
       "owner": "pblumer",
       "depends_on": [
         "AKE0"
@@ -58,9 +60,10 @@
       ],
       "prs": [
         1825,
-        1826
+        1826,
+        1827
       ],
-      "note": "Throwaway research code outside the shipped binary: a prototype of ADR-0420's catalogue and bounded traversal across existing owned graphs (Panorama mesh, information model, run graph, capabilities) without a new store, to give AKE1/AKE4 and ADR-0420 measured evidence. Not integrated into the server.",
+      "note": "Accepted by the owner (pblumer) on 2026-12-08. Evidence: the findings document (F1-F7, two runs: examples/m365-dienste on a local server and seeded synthetic estates of 1k/10k/100k nodes) and the spike code on branch spike/ake1s (23e7320a1, not merged, AGENTS.md spike exception). Residual: opaque passage was withdrawn rather than prototyped; per-principal resolution with auth on is AKE6's to test.",
       "evidence": [
         "../../architecture/knowledge-engine/ake1s-spike.md"
       ]
@@ -101,7 +104,9 @@
       "issues": [
         1822
       ],
-      "prs": [],
+      "prs": [
+        1827
+      ],
       "note": "Approve identity, typed assertions, ontology versions, temporal semantics and provenance; assess RDF/OWL/SHACL compatibility. Reviewed jointly with AKE1."
     },
     {

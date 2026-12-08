@@ -44,7 +44,7 @@ database is introduced.
 | Technical claims in manifests (T0) | [PR #1343](https://github.com/pblumer/atlas/pull/1343) merged; [ADR-0480](../adr/0480-technical-capability-contract.md) (Accepted/Partial); `workertype/capability.go`, `workertype/manifest.go` | **CDA0 complete** (ADR-0480 accepted 2026-10-26); claims stay descriptive |
 | Semantic contract envelope (T1a) | [PR #1346](https://github.com/pblumer/atlas/pull/1346) merged; [ADR-0485](../adr/0485-technical-capability-semantics.md) Accepted/Partial | **CDA1 complete** (accepted 2026-10-26 with a reservation: `v1alpha1` fields may change until the first published contract); **not conformance** |
 | Canonical conformance and publication | [ADR-0483](../adr/0483-technical-capability-conformance-governance.md) (Accepted/Partial); [PR #1357](https://github.com/pblumer/atlas/pull/1357), [PR #1360](https://github.com/pblumer/atlas/pull/1360) and [PR #1388](https://github.com/pblumer/atlas/pull/1388) merged | Offline schema validation, contract and implementation digests on main; evidence records and their CI gate in review (PR #1401); no published contract, no record, no withdrawal code |
-| Single cross-layer query model | [ADR-0420](../adr/0420-one-graph-model-several-projections.md) (Proposed/Not started) | Not implemented. Previous **Milestone P is complete only for its original scope**, not this follow-on |
+| Single cross-layer query model | [ADR-0420](../adr/0420-one-graph-model-several-projections.md) (Accepted 2026-12-08 as AKE's read model, CDA extension still proposed / Not started) | Not implemented. Previous **Milestone P is complete only for its original scope**, not this follow-on |
 | Governed external action execution | [ADR-0475](../adr/0475-identity-aware-worker-execution.md) (Proposed/Partial) | Supervised delegated SharePoint example exists; do **not** assume equivalent enforcement for all Worker Types |
 | Capability-based BPMN routing | [Binding and routing draft](../adr/0482-capability-aware-binding-and-routing.md) | Proposed decision; **no runtime feature yet** |
 
@@ -110,7 +110,7 @@ discovery and authorization.
 | [ADR-0480 — Operation-level descriptive claims](../adr/0480-technical-capability-contract.md) | **Accepted** (2026-10-26) / Partial | CDA0 (done) |
 | [ADR-0485 — Semantic envelope](../adr/0485-technical-capability-semantics.md) | **Accepted** (2026-10-26, `v1alpha1` fields provisional) / Partial | CDA1 (done) |
 | [ADR-0483](../adr/0483-technical-capability-conformance-governance.md) | **Accepted** / Partial: PR #1357, PR #1360, PR #1388 and the evidence records (PR #1401) merged | CDA2, then trusted CDA3 |
-| [ADR-0420 — One graph](../adr/0420-one-graph-model-several-projections.md) | Proposed / Not started | CDA4. Must explicitly cover technical capability nodes, operation edges, visibility and provenance before acceptance |
+| [ADR-0420 — One graph](../adr/0420-one-graph-model-several-projections.md) | Accepted (amended 2026-12-08) / Not started; its CDA extension section stays proposed | CDA4. Must explicitly cover technical capability nodes, operation edges, visibility and provenance before acceptance |
 | [ADR-0475 — Identity-aware Worker authorization](../adr/0475-identity-aware-worker-execution.md) | Proposed / Partial | CDA7 provider-specific governed action |
 | [ADR-0482](../adr/0482-capability-aware-binding-and-routing.md) | Proposed / Not started | CDA6 validation and CDA7 execution |
 | [ADR-0492](../adr/0492-controlled-worker-rebinding.md) | Proposed / Not started | Design compatibility in CDA6; CDA8 implementation only after acceptance, reviewed event/recovery design and CDA7 |
@@ -137,7 +137,8 @@ implemented merely because Panorama already has a starmap.
    suites are Go code run in process against fakes, and renewal rewrites the
    record in place. Still open: revalidation of opt-in live tests and
    withdrawal semantics; no third-party trust without ADR-0208.
-3. **Graph provenance.** Update proposed ADR-0420 before accepting it:
+3. **Graph provenance.** ADR-0420 was accepted on 2026-12-08 as the knowledge engine's
+   read model (programme AKE), without its CDA extension section. CDA4 amends it to add:
    namespaced `technical-capability` and `worker-type-operation`
    nodes, `declares` vs `verified-by` distinctions, and how a BPMN
    task references a specific operation. Preserve "stop at restricted"

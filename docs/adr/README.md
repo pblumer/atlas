@@ -490,7 +490,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0400](0400-an-edge-that-was-taken-is-not-an-edge-that-was-declared.md) | An edge that was taken is not an edge that was declared | Accepted | Partial |
 | [0401](0401-graph-identity-across-several-logs.md) | What a node is called when there is more than one log | Accepted | Partial |
 | [0402](0402-one-estate-several-nodes.md) | One estate, several nodes — a starmap stitched from subgraphs | Accepted (amended) | Landed |
-| [0403](0403-the-estate-graph-is-derived-from-the-log.md) | The estate graph is derived from the log, never the log from the graph | Accepted | Landed |
+| [0403](0403-the-estate-graph-is-derived-from-the-log.md) | The estate graph is derived from the log, never the log from the graph | Accepted (amended) | Landed |
 | [0404](0404-the-whole-graph-can-be-walked.md) | The whole graph can be walked, in a projection with a stated scope | Accepted | Partial |
 | [0405](0405-a-decision-is-shown-rather-than-described.md) | A decision is shown, not described | Accepted | Landed |
 | [0406](0406-decision-service-is-drawn-around-its-members.md) | A decision service is drawn, and drawn around its members | Accepted | Landed |
@@ -507,7 +507,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0417](0417-the-shop-and-tasks-are-one-column-wide-on-a-narrow-screen.md) | The shop and Tasks are one column wide on a narrow screen | Accepted | Landed |
 | [0418](0418-a-withdrawn-ordered-right-goes-back-through-its-order.md) | A withdrawn ordered right goes back through its order | Accepted | Landed |
 | [0419](0419-a-declared-type-is-honoured-at-the-decision-boundary.md) | A declared type is honoured at the decision boundary | Accepted | Landed |
-| [0420](0420-one-graph-model-several-projections.md) | One graph model, several projections, and a successor view built beside the starmap | Proposed | Not started |
+| [0420](0420-one-graph-model-several-projections.md) | One graph model, several projections, and a successor view built beside the starmap | Accepted (amended) | Not started |
 | [0421](0421-a-task-is-listed-to-whoever-it-was-addressed-to.md) | A task is listed to whoever it was addressed to | Accepted | Landed |
 | [0422](0422-who-decided-is-recorded.md) | Who decided is recorded, on the task, the order and the right | Accepted | Landed |
 | [0423](0423-a-business-rule-task-chooses-its-decision-version.md) | A business rule task follows the newest decision when it runs, or the version it names | Accepted | Landed |
@@ -671,7 +671,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0581](0581-ready-made-looks.md) | Ready-made looks are token-only palettes, chosen for the organisation | Proposed | Partial |
 | [0582](0582-environment-values-conditional-start.md) | A conditional start event reads the environment values the installation holds, and starts once each time its condition becomes true | Accepted | Landed |
 | [0583](0583-repeatable-conditional-events.md) | A non-interrupting conditional boundary event or event subprocess fires once each time its condition becomes true | Accepted | Landed |
-| [0584](0584-knowledge-engine-boundaries.md) | Knowledge Engine boundaries and sources of truth | Proposed | Not started |
+| [0584](0584-knowledge-engine-boundaries.md) | Knowledge Engine boundaries and sources of truth | Accepted | Not started |
 
 ## The two states of a record
 

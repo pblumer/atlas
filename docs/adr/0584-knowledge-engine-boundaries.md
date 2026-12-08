@@ -1,16 +1,13 @@
 # ADR-0584: Knowledge Engine boundaries and sources of truth
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-08; option 3, scoped by the AKE1S findings, with ADR-0403's amendment and ADR-0420's acceptance of the same day)
 - **Implementation:** Not started
 - **Date:** 2026-12-07
 - **Deciders:** atlas maintainers
-- **Open question:** what the ADR-0403 amendment for native assertions has to say.
-  Option 3 adds a store that ADR-0403 (Accepted) rejected for the estate graph. On
-  2026-12-08 the programme owner (pblumer) answered that amending ADR-0403 is acceptable in
-  principle. The amendment is a separate record, drafted in AKE1/AKE4. The read-only
-  projection spike AKE1S measures how much of the target demonstration option 1
-  (federation only) carries, which bounds what the native store must hold. Storage
-  format, replication, transactions and authorization stay open for later records.
+- **Open question:** the native-assertion store's format, durability, partitioning and
+  authorization during traversal. ADR-0403's amendment decides that the store exists and
+  what it may hold; how it is built is for the records of AKE2 (storage), AKE3
+  (distribution) and AKE6 (security).
 - **Question checked:** 2026-12
 
 ## Context and problem statement
@@ -29,7 +26,25 @@ Preserve source ownership, workflow WAL contract, visibility, optional standalon
 
 ## Decision outcome
 
-Propose option 3 for maintainer review. Existing authoritative stores and graph tiers remain unchanged. Native assertions require a separately designed durable partition boundary; no workflow WAL mutations. Storage format, replication, transactions and authorization details require later ADRs. AKE does not implement or supersede ADR-0403/0420 by this proposal. Accepting option 3 requires a separate, explicit amendment of ADR-0403 that names the native-assertion store as the exception and keeps its three rules for the workflow graph tiers; until then only option 1 may be built.
+Chosen: **option 3**, scoped by the AKE1S spike ([findings](../architecture/knowledge-engine/ake1s-spike.md)).
+
+- **Read side: federation.** Every fact an existing store owns stays there and is
+  resolved at read time through [ADR-0420](0420-one-graph-model-several-projections.md)'s
+  catalogue, accepted as AKE's read model on 2026-12-08. The spike answered every read-side
+  question over existing facts this way (F7).
+- **Native assertions: their own store.** Policies, sources (with cursor and freshness),
+  assertions with provenance, and their verification history are the only facts no store
+  owns. They get the native-assertion store that
+  [ADR-0403](0403-the-estate-graph-is-derived-from-the-log.md)'s amendment of 2026-12-08
+  allows. It has its own journal, never the workflow WAL. It copies nothing owned
+  elsewhere. It holds no assertion about population-sized kinds.
+- **Indexes are disposable.** A derived traversal index, needed above about 10⁴ nodes
+  (F4), is versioned, rebuilt from the owners, and never a source of truth.
+- **Optional activation.** An installation without the knowledge engine has neither the
+  store nor the index.
+
+Storage format, replication, transactions and authorization during traversal are for later
+records (see the open question).
 
 ### Consequences
 

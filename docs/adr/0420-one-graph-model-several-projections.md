@@ -1,6 +1,6 @@
 # ADR-0420: One graph model, several projections, and a successor view built beside the starmap
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-08, as the knowledge engine's read model; amended the same day: a fourth layer, normative identity, server-side resolution, estimation from degree statistics, and no opaque passage — see the amendment below)
 - **Implementation:** Not started
 - **Date:** 2026-09-28
 - **Deciders:** Atlas maintainers
@@ -13,7 +13,7 @@
   form from the start; the draft PR #911 carried a parser and evaluator for one
   (`api/panorama/query_*.go` on its branch), which is where a textual front-end would
   begin.
-- **Question checked:** 2026-09
+- **Question checked:** 2026-12
 
 ## Context and problem statement
 
@@ -404,6 +404,89 @@ selection or authorization is part of the graph.
   "estate-sized, walk it whole" assumption in §5 needs its own budget; the stability
   of BPMN element ids (ADR-0407); an optional graph exporter if external analysis is
   asked for; and the estate reader of ADR-0402's open question.
+
+## Amendment (2026-12-08): accepted as the knowledge engine's read model
+
+The programme owner decided on 2026-12-08 that the knowledge engine (programme AKE,
+[ADR-0584](0584-knowledge-engine-boundaries.md)) builds its read side on this record, so
+that AKE and the CDA programme's graph slices share one graph contract. The record is
+accepted with the changes below. They come from the AKE1S spike, which prototyped §1–§3,
+§6 and §8 against a local server and synthetic estates
+([findings](../architecture/knowledge-engine/ake1s-spike.md)). Implementation has not
+started. The build order below §9 is unchanged, except where this amendment says
+otherwise.
+
+**§2 — a fourth layer: asserted.** Beside modeled, derived and observed, a node or an
+edge may be **asserted**: a statement held by the native-assertion store that
+[ADR-0403](0403-the-estate-graph-is-derived-from-the-log.md)'s amendment of the same day
+allows. The kinds are policy, source and assertion, plus the edges `governs`,
+`derived-from` and `about`.
+- **Provenance** gains three words for it: **imported** (from a named source),
+  **asserted** (by a person) and **hypothesized** (by an agent).
+- **Verification** is a separate, mandatory attribute of every asserted fact: unverified,
+  verified, disputed, rejected or superseded. It is never folded into provenance. A
+  proposal by an agent starts unverified, and only a person, through an authorized
+  workflow, verifies it.
+- The rule of §2 applies unchanged. Where an assertion disagrees with a derived or
+  modeled fact, both stay, and the disagreement is a finding.
+
+**§3 — identity is normative and tested.** AKE1S found that the surfaces' own ids do not
+meet:
+- the mesh names an application by its hex id and a process by its deployment key
+- the register names them by portable key and `processId`
+- only the application registry joins the two
+
+Without that join, every realization looked undeployed and the answer did not say it was
+wrong (F1). The mesh also encodes resolution state in an id (`unresolved:worker:x` versus
+`worker:x`, F2). Therefore:
+- Every catalogue kind declares **one** `kind:identity`.
+- Every resolver maps its surface's local ids onto it.
+- Resolution state (unresolved, restricted) is an attribute, never part of an id.
+- §1's Go test is extended: every kind's resolver round-trips the ids of every surface
+  that names that kind.
+
+**§5 — resolution runs in the server, against the owning stores.** It never runs
+through a response shaped for a view:
+- the mesh collapses to application clusters above its 400-node budget (ADR-0211 §7)
+- the register's list routes carry no realizations
+
+So a federator over today's HTTP routes loses detail at estate scale and needs N+1
+requests (F3). Resolution per request stays the rule while the resolved graph fits its
+budget. AKE1S measured that up to about 10⁴ nodes it fits easily (22 ms), and at 10⁵ it
+does not (184 ms, 177 MB per request; F4). Above that, a **derived traversal index** is
+allowed, under the conditions of ADR-0403's amendment: versioned, disposable, rebuilt
+from the owners, visibility applied when read. Its format is AKE2's decision.
+
+**§6 — estimation costs O(steps).** In the spike, an estimate that scanned the edges took
+97–99 % of query time, and on skewed data it overstated the visits 5–7× (F5).
+- Per-kind degree statistics (mean and a high percentile) are maintained with the
+  resolved graph or the index.
+- The estimate reads only those statistics.
+- The warning and refusal thresholds are set against the high percentile, so that a
+  skewed estate is not refused answers it could afford.
+
+**§8 — opaque passage is withdrawn.** Issue #887 required that a hidden node is never a
+bridge, and the note above left the conflict open. It is settled in #887's favour:
+- **Stop** is the only mode.
+- The walk does not continue through a restricted node, and the answer names every
+  place it stopped.
+
+AKE1S confirmed that such an answer never reads as "no impact" (F6). Whether some
+passage mode is ever offered again is a question for the knowledge engine's security
+slice (AKE6), and needs a record of its own.
+
+**§9 — "no new store" is narrowed.** The resolved model still copies nothing. The asserted
+layer is read from the native-assertion store, which ADR-0403's amendment allows for
+asserted facts only. No other layer is persisted. "No graph database dependency" is
+unchanged.
+
+**The proposed CDA extension stays proposed.** The section "Proposed CDA extension"
+(`technical-capability` and `worker-type-operation` nodes) is **not** accepted by this
+amendment. The CDA programme's open decision 3 still applies to it: namespaced kinds,
+`declares` versus `verified-by`, and how a task references an operation. Settling it is
+now an amendment of an accepted record, not a condition of its acceptance. The §8 change
+above keeps CDA's requirement to stop at restricted nodes by default without hidden-node
+counts.
 
 ## Pros and cons of the options
 
