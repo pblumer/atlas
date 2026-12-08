@@ -151,7 +151,11 @@
         1833
       ],
       "prs": [],
-      "note": "Approve threat model, authorization during traversal, tenant isolation, retention and agent trust for the standalone path; extend to partitions with AKE3. Security is a cross-cutting requirement from AKE0. Owner decision 2026-12-08: AKE6 owns the shared object-authorization interface (\"may principal P see object O\"), published in an interface-only PR before AKE5, with IAE's authz PDP pluggable behind it."
+      "note": "Approve threat model, authorization during traversal, tenant isolation, retention and agent trust for the standalone path; extend to partitions with AKE3. Security is a cross-cutting requirement from AKE0. Owner decision 2026-12-08: AKE6 owns the shared object-authorization interface (\"may principal P see object O\"), published in an interface-only PR before AKE5, with IAE's authz PDP pluggable behind it.",
+      "evidence": [
+        "../../architecture/knowledge-engine/ake6-security.md",
+        "../../adr/draft-knowledge-engine-security.md"
+      ]
     },
     {
       "id": "AKE7",
