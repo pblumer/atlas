@@ -1,0 +1,129 @@
+# ADR-DRAFT: The knowledge engine's assertion model — identity, statements, time, provenance and verification
+
+- **Status:** Proposed
+- **Implementation:** Not started
+- **Date:** 2026-12-08
+- **Deciders:** Atlas maintainers (programme owner: pblumer)
+- **Open question:** whether installation-defined predicates need a review workflow of their own,
+  or whether the modeler role that writes them is enough. The answer depends on who extends the
+  ontology in practice, and nobody does yet.
+- **Question checked:** 2026-12
+
+## Context and problem statement
+
+[ADR-0584](0584-knowledge-engine-boundaries.md) gives the knowledge engine a native-assertion
+store. [ADR-0403](0403-the-estate-graph-is-derived-from-the-log.md)'s amendment of 2026-12-08
+allows that store. [ADR-0420](0420-one-graph-model-several-projections.md), accepted and
+amended the same day, is the read model it plugs into, with an asserted layer and normative
+identity. None of them says what an assertion *is*: how it names what it talks about, how it
+changes over time, how a statement an agent proposed differs from one a person verified, and
+how a source's data enters without duplicates. The AKE1S spike
+([findings](../architecture/knowledge-engine/ake1s-spike.md)) showed that identity left to each
+surface fails silently. The semantic model
+([semantic-model.md](../architecture/knowledge-engine/semantic-model.md)) works the answer out
+in full. This record takes its decisions.
+
+## Decision drivers
+
+- **Identity must join across surfaces, or answers are silently wrong** (AKE1S F1).
+- **AI proposals are not verified facts.** Only a person verifies, through an authorized
+  workflow (programme charter).
+- **Corrections must be auditable.** Nothing is overwritten.
+- **Atlas's invariants apply.** Facts carry their keys and timestamps (ADR-0001); nothing is
+  added to the WAL or `applyToState`.
+- **Standards are useful for exchange, but no semantics may be imported that Atlas cannot
+  enforce.** OWL's open world conflicts with "undeclared is refused".
+- **One maintainer.** The model must be small enough to build and test in a first slice.
+
+## Considered options
+
+1. **RDF-native.** Triples with OWL semantics and SHACL validation inside Atlas.
+2. **Property graph with free-form labels.** Any node, edge or property, schema optional.
+3. **Typed statements against a declared, versioned ontology**, with canonical identity,
+   bitemporal validity, separate provenance and verification, and standards as export
+   mappings.
+
+## Decision outcome
+
+Chosen: **option 3.** Seven points; [semantic-model.md](../architecture/knowledge-engine/semantic-model.md)
+§1–§8 holds the detail.
+
+1. **Canonical identity.** Every kind has one `kind:identity`. Owned kinds reuse their owner's
+   portable key, as listed in §1 of the semantic model. Native kinds get UUIDv7 ids minted by the
+   store. Resolution state is an attribute, never part of an id. Every resolver has a round-trip
+   test.
+2. **The statement shape.** An assertion has a subject, a predicate and an object (a node id or a
+   typed literal), plus qualifiers, valid time, provenance, verification and the ontology version.
+   N-ary roles use qualifiers, or a declared node kind. There is no general reification; an
+   assertion about an assertion uses `about`. Owned facts and population-sized subjects cannot be
+   asserted.
+3. **A versioned ontology, extensible only in the asserted layer.**
+   - The ontology is ADR-0420's catalogue, plus asserted kinds, predicates (with allowed
+     subject/object pairs and cardinality), literal types and qualifiers.
+   - An installation may add asserted predicates as versioned records. It cannot change built-ins.
+   - Anything undeclared is refused.
+   - The version is `<builtin>.<installation>`. Each assertion keeps the version it was written
+     against. Migration is explicit supersession.
+4. **Bitemporal, with corrections as supersession.**
+   - Recorded time is written into the fact by the store and never edited.
+   - Valid time is `[from, to)` as claimed.
+   - A correction is a new assertion that supersedes the old one.
+   - Only erasure (ADR-0314) removes content.
+5. **Provenance and verification are separate axes.**
+   - Provenance (`asserted`, `imported`, `hypothesized`, `inferred` reserved) is set by the
+     server from the authenticated principal, never from the payload.
+   - Verification is one of `unverified`, `verified`, `disputed`, `rejected`, `superseded`.
+     `verified` is reachable only by completing a task in an authorized BPMN process.
+   - An agent can never verify.
+6. **Idempotent ingestion.**
+   - Sources are declared with an expected refresh interval.
+   - Items are keyed by `(source, source-item-id, content digest)`.
+   - Stale and failed sources mark their facts rather than dropping them.
+   - Ingested content is stored and shown as data, never interpreted as instructions.
+7. **Standards are export mappings.** Atlas maps to RDF(-star), JSON-LD, PROV-O, and SHACL shapes
+   generated from the ontology. Verification is an Atlas term. Nothing is adopted internally, no
+   reasoning is performed, and no conformance is claimed.
+
+### Consequences
+
+- **Positive:** every answer can say what each fact is, where it came from, whether a person
+  confirmed it and when it held. Agents can contribute without being able to establish facts.
+- **Positive:** the identity table makes the CDA programme's graph slices and AKE use the same
+  names.
+- **Negative:** installation-defined predicates are a schema-management surface, with the open
+  question above.
+- **Negative:** export to RDF needs RDF-star or named graphs to keep qualifiers and valid time,
+  and not every consumer supports them.
+- **Negative:** bitemporal reads add a dimension to every query that AKE5 has to bound.
+- **Follow-ups:**
+  - AKE2: how the journal, supersession chains and valid-time indexes are stored
+  - AKE5: the "as known at" query
+  - AKE6: who may extend the ontology and verify, and where in IAE the verification task is
+    authorized
+  - AKE8: the source adapters
+
+## Pros and cons of the options
+
+### Option 1 — RDF-native
+- Good: standard model, query language and validation on day one.
+- Bad: open-world OWL semantics contradict "undeclared is refused". Triple-level identity does not
+  match Atlas's owned portable keys. An RDF store or library is a new dependency against
+  ADR-0010/0011. And verification still needs an extension.
+
+### Option 2 — free-form property graph
+- Good: the least design up front.
+- Bad: it is exactly how each surface came to invent its own vocabulary (ADR-0420's context).
+  Forbidden edges cannot be refused, and identity is left to whoever writes first.
+
+### Option 3 — typed statements against a declared ontology (chosen)
+- Good: enforceable, testable, small, and exportable to the standards where they fit.
+- Bad: Atlas maintains its own ontology mechanism and export mappings.
+
+## Links
+
+- Builds on ADR-0584, ADR-0403 (amendment of 2026-12-08) and ADR-0420 (accepted and amended
+  2026-12-08).
+- Identity: ADR-0401 for runtime entities, ADR-0222 for renames.
+- Facts carry their keys and times: ADR-0001. Erasure: ADR-0314. Agents act as their caller:
+  ADR-0196.
+- Programme AKE, slices AKE1/AKE4, issue #1822; [logical model](../architecture/knowledge-engine/logical-model.md).
