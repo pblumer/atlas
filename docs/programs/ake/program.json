@@ -57,7 +57,8 @@
         1823
       ],
       "prs": [
-        1825
+        1825,
+        1826
       ],
       "note": "Throwaway research code outside the shipped binary: a prototype of ADR-0420's catalogue and bounded traversal across existing owned graphs (Panorama mesh, information model, run graph, capabilities) without a new store, to give AKE1/AKE4 and ADR-0420 measured evidence. Not integrated into the server.",
       "evidence": [
