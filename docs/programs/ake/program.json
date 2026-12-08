@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-08",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "AKE2 (#1832, storage: native-assertion store and derived traversal index) and AKE6 (#1833, threat model and the object-authorization interface) are active, WIP limit two. AKE6 publishes the interface-only PR before AKE5 starts.",
+  "next_action": "AKE6 (#1833): the interface-only objectauth PR with a benchmark, then the owner accepts AKE6. After that AKE5 (bounded query) can start; AKE3 may run beside it.",
   "slices": [
     {
       "id": "AKE0",
@@ -78,7 +78,7 @@
     {
       "id": "AKE2",
       "title": "Physical Graph Storage Engine",
-      "status": "active",
+      "status": "complete",
       "owner": "pblumer",
       "depends_on": [
         "AKE1",
@@ -90,7 +90,7 @@
       "prs": [
         1836
       ],
-      "note": "Scoped by ADR-0584 and the ADR-0403 amendment: only the native-assertion store (own journal, never the WAL) and the disposable derived traversal index are built. Compare formats with reproducible experiments (seeded 1k-1M estates); approve the standalone single-node format only after measurements. The format must keep a partition seam for AKE3.",
+      "note": "Accepted by the owner (pblumer) on 2026-12-08. Evidence: ake2-storage.md (seeded 1k-1M estates on NVMe, spike branch spike/ake2 at 017e50ada, not merged) and ADR-0588: a dedicated Pebble instance as the native-assertion store with group commit, a CSR snapshot plus adjacency delta as the derived traversal index, refusal on the start-aware estimate with a hard visit cap for AKE5, and the subject's canonical id as AKE3's partition key. Residuals: group commit, reads under concurrent writes, a kill -9 crash test and deep call chains were not measured; ADR-0588's open question (persist the index snapshot or always rebuild) stays open.",
       "evidence": [
         "../../architecture/knowledge-engine/ake2-storage.md",
         "../../adr/0588-knowledge-store-formats.md"
