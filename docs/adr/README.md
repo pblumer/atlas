@@ -507,7 +507,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0417](0417-the-shop-and-tasks-are-one-column-wide-on-a-narrow-screen.md) | The shop and Tasks are one column wide on a narrow screen | Accepted | Landed |
 | [0418](0418-a-withdrawn-ordered-right-goes-back-through-its-order.md) | A withdrawn ordered right goes back through its order | Accepted | Landed |
 | [0419](0419-a-declared-type-is-honoured-at-the-decision-boundary.md) | A declared type is honoured at the decision boundary | Accepted | Landed |
-| [0420](0420-one-graph-model-several-projections.md) | One graph model, several projections, and a successor view built beside the starmap | Accepted (amended) | Not started |
+| [0420](0420-one-graph-model-several-projections.md) | One graph model, several projections, and a successor view built beside the starmap | Accepted (amended) | Partial |
 | [0421](0421-a-task-is-listed-to-whoever-it-was-addressed-to.md) | A task is listed to whoever it was addressed to | Accepted | Landed |
 | [0422](0422-who-decided-is-recorded.md) | Who decided is recorded, on the task, the order and the right | Accepted | Landed |
 | [0423](0423-a-business-rule-task-chooses-its-decision-version.md) | A business rule task follows the newest decision when it runs, or the version it names | Accepted | Landed |
@@ -673,10 +673,11 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0583](0583-repeatable-conditional-events.md) | A non-interrupting conditional boundary event or event subprocess fires once each time its condition becomes true | Accepted | Landed |
 | [0584](0584-knowledge-engine-boundaries.md) | Knowledge Engine boundaries and sources of truth | Accepted | Not started |
 | [0585](0585-refuse-unread-event-forms.md) | Refuse what atlas would pass over: several event definitions on one event, and a receive task that instantiates | Accepted (amended) | Landed |
-| [0586](0586-knowledge-assertion-model.md) | The knowledge engine's assertion model — identity, statements, time, provenance and verification | Accepted | Not started |
+| [0586](0586-knowledge-assertion-model.md) | The knowledge engine's assertion model — identity, statements, time, provenance and verification | Accepted | Partial |
 | [0587](0587-knowledge-engine-security.md) | Knowledge engine security — one object-authorization interface, stop-only walks, governed writes | Accepted (2026-12-08, by the programme owner's merge of #1835) | Partial |
-| [0588](0588-knowledge-store-formats.md) | Knowledge-engine storage — Pebble for native assertions, a CSR snapshot for the traversal index | Accepted (2026-12-08, by the programme owner's merge of #1836) | Not started |
+| [0588](0588-knowledge-store-formats.md) | Knowledge-engine storage — Pebble for native assertions, a CSR snapshot for the traversal index | Accepted (2026-12-08, by the programme owner's merge of #1836) | Partial |
 | [0589](0589-knowledge-query-model.md) | Knowledge query — a structured, capped walk authorized once per frontier | Accepted (2026-12-08, by the programme owner's merge of #1843) | Not started |
+| [0590](0590-knowledge-engine-first-slice.md) | Knowledge engine first slice — activation, package placement, verification process and file import | Accepted | Not started |
 
 ## The two states of a record
 

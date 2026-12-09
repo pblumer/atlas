@@ -1,7 +1,7 @@
 # ADR-0588: Knowledge-engine storage — Pebble for native assertions, a CSR snapshot for the traversal index
 
 - **Status:** Accepted (2026-12-08, by the programme owner's merge of #1836)
-- **Implementation:** Not started
+- **Implementation:** Partial
 - **Date:** 2026-12-08
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
 - **Open question:** whether the traversal index should persist its CSR snapshot to shorten
@@ -135,6 +135,60 @@ Chosen: **option 1 for the native store and option 5 for the traversal index.**
 ### Option 5 — CSR snapshot plus delta (chosen for the index)
 - Good: the smallest, fastest index; a rebuild is cheap.
 - Bad: two structures (snapshot and delta) and a swap protocol.
+
+## As built
+
+**2026-12-08: the native-assertion store (AKE10 PR 3).** Package `api/knowledge/native` builds decision 1 on a dedicated Pebble instance in a directory of its own. It imports `api/graphmodel`, but not `api`, `engine` or `state`, and nothing in the server uses it yet.
+- **Key families.** The primary record (`a`) and the secondary families:
+  - subject (`s`)
+  - predicate + object (`o`)
+  - valid interval (`v`)
+  - successor (`x`)
+  - verification history (`r`)
+  - idempotency and job keys (`k`)
+  - source items (`i`)
+  - metadata (`m`)
+
+  Every scan family except `o` leads with the subject or the assertion id, which keeps the partition seam of §5.
+- **Canonical ids.** The subject, an object that names a node, and a container must be canonical `kind:identity` ids, spelled exactly as `graphmodel` formats them. The subject is the partition key, so the store refuses any other spelling.
+- **Group commit.** One writer goroutine coalesces concurrent assertion and verification writes into one batch, committed with `pebble.Sync`. Readers see only durable writes. If a request fails after it has staged part of itself into the shared batch, the whole group fails and nothing of it is written.
+- **The store sets the recorded time, never the caller.** It is monotonic across restarts. Assertion and verification ids are minted UUIDv7.
+- **Supersession** marks the old statement `superseded` and records its successor. A superseded statement takes no further verdict.
+- **Idempotency** by `(source, item, digest)` and by `IdempotencyKey`. A verification is idempotent by its `JobKey`.
+- **Reads:** by id, by subject, by predicate + object, as of a valid time (`[from, to)`), the supersession chain, and the verification history.
+- **Recovery test.** A subprocess is killed at random points during group commit, and the reopened store must hold every acknowledged write with consistent secondary families. It runs on Linux and Windows. Coverage is 100% of statements, with Pebble behind a narrow interface so every error path has a test double.
+
+**Not built then:** the traversal index and its delta (PR 5), activation (PR 7), and erasure and retention (PR 13). The open question on persisting the snapshot is untouched.
+
+**2026-12-09: the traversal index (AKE10 PR 5).** Package `api/knowledge/index` builds decision 3 and ADR-0589 §5–§7. It imports `api/graphmodel` and `api/knowledge/native`, but not `api`, `engine` or `state`, and nothing in the server uses it yet.
+- **Sources.** A snapshot is built from the owners and the native store.
+  - The owners enter through a small `Source` interface that enumerates nodes and edges. The resolvers in package `api` implement it next to `graphmodel.Resolver`, which has no enumeration.
+  - The native store enters through `ScanAll`.
+  - An owner's edge of an undeclared kind or a forbidden pair fails the build.
+- **Statements the index cannot hold are counted, not fatal.** These are a statement whose predicate is no asserted edge kind (an extension's edge), one with an unparsable id, and one with a pair its predicate does not join. They appear in the statistics as `Skipped`. A literal is not an edge.
+- **Nodes and edges.**
+  - A node something names and no owner reported is `unresolved`. For an asserted kind it is `resolved`, because the native store holds it by being named.
+  - A superseding statement also gets a `supersedes` edge between the two assertions.
+  - Nodes are numbered in the order of their canonical ids. Edges are ordered by node, kind, target and statement, and exact duplicates are dropped, so two builds of one estate are equal.
+- **Filter attributes** of an asserted edge: verification, valid interval, recorded time and superseded-at. An owner's edge carries none.
+- **Delta.**
+  - Native writes and verdicts are recorded after their durable commit, through `Assert` and `Verify`. They append to an append-only delta.
+  - A pin captures the delta's slices and reads them without a lock. It takes the read lock only to find the newest element of a chain.
+  - A rebuild notes the change log's length before it reads, and replays every later change onto the new snapshot. A replay of a change the snapshot already holds changes nothing.
+  - One rebuild runs at a time. A failed rebuild leaves the old snapshot and its pins in place.
+- **Statistics** per edge kind and direction: nodes, edges, mean and p99 degree, plus nodes per kind. They are never per node (ADR-0587 T3), and they describe the snapshot only.
+- **Search.**
+  - Postings hold lower-cased tokens of the owners' labels and of the identity parts. They are the only text in the index; no label is kept whole.
+  - A prefix with a colon is matched exactly against the sorted canonical ids instead.
+  - Nodes the delta added are found after the next rebuild.
+- **Background rebuild.** `Run` rebuilds on request, after a debounce, and folds a burst of writes into one rebuild. Every native change requests one.
+- **Tests:**
+  - A property test over 40 seeds: an index fed through its delta equals one rebuilt from the same store.
+  - A `-race` test runs pins, writes, verdicts and rebuilds together, and checks that no pinned view changes while it is read.
+  - Coverage is 100% of statements.
+- **Measured:** a build of 107k nodes, 350k owner edges and 50k statements takes about 0.45 s (i7-13700H). That is roughly three times the cost per node of AKE2's spike, which built over bare integers without ids, labels and postings. It is a background rebuild; PR 14 measures it end to end.
+
+**Not built:** wiring the index to the store and the owners (PR 7), and the walk itself (PR 6).
 
 ## Links
 

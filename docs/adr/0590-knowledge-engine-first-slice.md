@@ -1,16 +1,13 @@
-# ADR-DRAFT: Knowledge engine first slice — activation, package placement, verification process and file import
+# ADR-0590: Knowledge engine first slice — activation, package placement, verification process and file import
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-08, by the programme owner's decision after the merge of #1848)
 - **Implementation:** Not started
 - **Date:** 2026-12-08
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
-- **Open question:** five questions for the owner, each with a recommendation, in
-  [ake10-first-slice.md](../architecture/knowledge-engine/ake10-first-slice.md) §9:
-  - the activation flag
-  - the format of the file import
-  - who owns the verification process
-  - how owner changes reach the index (and ADR-0588's snapshot question)
-  - the cap gate
+- **Open question:** whether the default visit cap of 10,000 meets its gate (p99 under 50 ms
+  on the deep estate) and how long the index rebuild takes at start; PR 14 of
+  [ake10-first-slice.md](../architecture/knowledge-engine/ake10-first-slice.md) measures both.
+  The owner answered the five questions of §9 on 2026-12-08 as recommended.
 - **Question checked:** 2026-12
 
 ## Context and problem statement

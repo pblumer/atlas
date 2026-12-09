@@ -1,7 +1,7 @@
 # ADR-0586: The knowledge engine's assertion model — identity, statements, time, provenance and verification
 
 - **Status:** Accepted (2026-12-08, by the programme owner's merge of #1828)
-- **Implementation:** Not started
+- **Implementation:** Partial
 - **Date:** 2026-12-08
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
 - **Open question:** whether installation-defined predicates need a review workflow of their own,
@@ -118,6 +118,32 @@ Chosen: **option 3.** Seven points; [semantic-model.md](../architecture/knowledg
 ### Option 3 — typed statements against a declared ontology (chosen)
 - Good: enforceable, testable, small, and exportable to the standards where they fit.
 - Bad: Atlas maintains its own ontology mechanism and export mappings.
+
+## As built
+
+**2026-12-09: the vocabulary (AKE10 PR 4).** Package `api/knowledge/ontology` builds §3. It imports `api/graphmodel`, but not `api`, `engine` or `state`, and nothing in the server uses it yet.
+- **Built-in vocabulary, version 1.0.**
+  - The edge predicates are the asserted edge kinds of the catalogue (`governs`, `derived-from`, `about`, `supersedes`), with the catalogue's own pairs and cardinality, so the two cannot drift. A test holds them together.
+  - `governs` takes the qualifiers `scope`, `article` and `severity`.
+  - `supersedes` is a system predicate: the native store writes it as a supersession (§4), and no statement may.
+  - The properties are `label` (string, on policies and sources) and `document` (a docstore reference by digest, on policies).
+  - Built-in statements are verified by the candidate group `knowledge-verifiers`.
+- **`Validate`** refuses:
+  - an undeclared predicate or qualifier
+  - an id that is not canonical
+  - an edge given a literal, or a property given a node
+  - a kind pair the predicate does not join, which covers the charter's "forbidden edge or property"
+  - a value that is not of its literal type (string, number, boolean, date, ISO 8601 duration, absolute URI, `sha256:` document reference)
+  - a second live statement under a 0..1 predicate
+
+  A valid statement returns the version it is written against.
+- **Extensions** (ADR-0587 §4 answers this record's open question):
+  - An extension is proposed by one administrator. It is used only once a second administrator has verified it.
+  - It may only add namespaces with candidate groups, and predicates named `<namespace>.<name>` whose subjects are asserted kinds.
+  - It can neither redeclare a built-in or a catalogue edge kind, nor add to a built-in namespace. Each applied extension moves the installation version by one.
+  - A predicate may be flagged as personal data (ADR-0314) or as self-verifying.
+
+**Not yet:** an extension record is a value here. Storing it in the native store comes with the governed writes (PR 9), and the HTTP surface with the read and write routes.
 
 ## Links
 

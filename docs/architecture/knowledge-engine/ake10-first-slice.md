@@ -2,7 +2,7 @@
 
 Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE10, issue [#1846](https://github.com/pblumer/atlas/issues/1846). Depends on AKE2 ([ADR-0588](../../adr/0588-knowledge-store-formats.md)), AKE5 ([ADR-0589](../../adr/0589-knowledge-query-model.md)) and AKE6 ([ADR-0587](../../adr/0587-knowledge-engine-security.md)), all complete.
 
-The programme plan says that **no production code is written until the owner approves this slice**. This document asks for that approval. It is a plan, not an implementation. Approving it authorizes the pull requests in §7, in their order, one at a time. It does not authorize anything after the first slice (§8). Decisions that no accepted record covers yet are proposed in [ADR-draft-knowledge-engine-first-slice](../../adr/draft-knowledge-engine-first-slice.md).
+The programme plan says that **no production code is written until the owner approves this slice**. This document asks for that approval. It is a plan, not an implementation. Approving it authorizes the pull requests in §7, in their order, one at a time. It does not authorize anything after the first slice (§8). Decisions that no accepted record covers yet are proposed in [ADR-0590](../../adr/0590-knowledge-engine-first-slice.md).
 
 **Records this slice implements:**
 - [ADR-0584](../../adr/0584-knowledge-engine-boundaries.md): boundaries
@@ -532,23 +532,25 @@ Each later slice needs its own approval. None is authorized by approving this on
 
   **Gate:** AKE3, AKE7 and AKE8. It gates enterprise claims, not the first slice.
 
-## 9. Open questions for the owner
+## 9. Owner decisions (2026-12-08)
+
+The owner accepted all five recommendations on 2026-12-08 and approved AKE10, which authorizes the production code of the first slice, PR by PR as §7 orders it.
 
 1. **The activation flag.** The options are a dedicated `--knowledge` flag, which is off by default and refused with `--auth=false`, or an entry in a general feature list.
 
-   **Recommendation:** `--knowledge` with `ATLAS_KNOWLEDGE=1`. It matches `--vault` and `--user-provisioning`, it can be checked by itself against `--auth`, and turning it off is one flag.
+   **Decision (as recommended):** `--knowledge` with `ATLAS_KNOWLEDGE=1`. It matches `--vault` and `--user-provisioning`, it can be checked by itself against `--auth`, and turning it off is one flag.
 2. **The format of the one file import.** The options are JSON Lines in the assertion API's shape, CSV, or ArchiMate exchange.
 
-   **Recommendation:** JSON Lines. It is the same shape as `POST /assertions`, so there is a single validation path, and it carries typed literals and qualifiers, which CSV cannot do without a schema. CSV and ArchiMate can follow as AKE8 adapters.
+   **Decision (as recommended):** JSON Lines. It is the same shape as `POST /assertions`, so there is a single validation path, and it carries typed literals and qualifiers, which CSV cannot do without a schema. CSV and ArchiMate can follow as AKE8 adapters.
 3. **Who owns the verification process.** It can be one shipped system process in the protected system project, or installations can model their own processes around the built-in task.
 
-   **Recommendation:** ship one system process in the first slice, so that separation of duties and the candidate groups are enforced in one place that installations cannot edit. Installation-authored processes that use the task can come later, once there is a need.
+   **Decision (as recommended):** ship one system process in the first slice, so that separation of duties and the candidate groups are enforced in one place that installations cannot edit. Installation-authored processes that use the task can come later, once there is a need.
 4. **How owner changes reach the index, and ADR-0588's open question.** Native writes go into the delta. For changes in the owned layers (deployments, the capability register), the options are a delta feed per owner, or marking the snapshot stale and rebuilding it in the background, debounced. Separately, the snapshot can be persisted or always rebuilt.
 
-   **Recommendation:** a debounced background rebuild on owner change, with answers that carry the snapshot's age, and always rebuilding at start. A rebuild takes 1.3 s at 10⁶ nodes, and owner changes are rare compared with queries. PR 14 measures the real numbers, and a per-owner delta or a persisted snapshot follows only if they require it.
+   **Decision (as recommended):** a debounced background rebuild on owner change, with answers that carry the snapshot's age, and always rebuilding at start. A rebuild takes 1.3 s at 10⁶ nodes, and owner changes are rare compared with queries. PR 14 measures the real numbers, and a per-owner delta or a persisted snapshot follows only if they require it.
 5. **The cap gate.** PR 14 tests whether the default cap of 10,000 holds a p99 under 50 ms on the deep estate.
 
-   **Recommendation:** use that gate. If it fails, lower the default to the largest cap that meets 50 ms, and amend ADR-0589. The cap is an installation setting either way.
+   **Decision (as recommended):** use that gate. If it fails, lower the default to the largest cap that meets 50 ms, and amend ADR-0589. The cap is an installation setting either way.
 
 ## 10. Residuals and risks
 
