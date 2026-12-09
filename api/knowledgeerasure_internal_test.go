@@ -172,6 +172,12 @@ func keErase(t *testing.T, srv *Server, subject string) {
 	}
 }
 
+// keGone reports a read of an erased statement: no value, and marked erased, or
+// purged once the purge the erasure asked for has run.
+func keGone(v statementView) bool {
+	return v.Literal == nil && v.Object == "" && (v.Erased || v.Purged)
+}
+
 // keIndexed reports whether the index holds the statement id as a node.
 func keIndexed(t *testing.T, srv *Server, id string) bool {
 	t.Helper()
@@ -246,7 +252,7 @@ func TestKnowledgePersonalDataIsErasedByTheSubjectsKey(t *testing.T) {
 
 	keErase(t, srv, "P-1")
 	for _, id := range []string{ida.ID, idaNew.ID} {
-		if code, v := keRead(t, srv, id); code != http.StatusOK || v.Literal != nil || !v.Erased || v.DataSubject != "P-1" {
+		if code, v := keRead(t, srv, id); code != http.StatusOK || !keGone(v) || (v.Erased && v.DataSubject != "P-1") {
 			t.Fatalf("erased read %s: %d %+v", id, code, v)
 		}
 	}
@@ -264,7 +270,7 @@ func TestKnowledgePersonalDataIsErasedByTheSubjectsKey(t *testing.T) {
 	// reads, and the index is built without the erased statements.
 	stop()
 	again2, _ := keOpen(t, dir)
-	if code, v := keRead(t, again2, idaNew.ID); code != http.StatusOK || !v.Erased || v.Literal != nil {
+	if code, v := keRead(t, again2, idaNew.ID); code != http.StatusOK || !keGone(v) {
 		t.Fatalf("after reopen, erased: %d %+v", code, v)
 	}
 	if code, v := keRead(t, again2, jon.ID); code != http.StatusOK || v.Literal == nil || v.Literal.Content != "Jon" {
@@ -386,7 +392,7 @@ func TestKnowledgeImportedPersonalDataIsErasable(t *testing.T) {
 		t.Fatalf("read: %d %+v", code, v)
 	}
 	keErase(t, srv, "P-5")
-	if code, v := keRead(t, srv, id.String()); code != http.StatusOK || !v.Erased || v.Literal != nil {
+	if code, v := keRead(t, srv, id.String()); code != http.StatusOK || !keGone(v) {
 		t.Fatalf("erased: %d %+v", code, v)
 	}
 }

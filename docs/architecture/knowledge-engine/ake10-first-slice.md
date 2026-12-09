@@ -499,7 +499,7 @@ Implementation prompts follow. Each is meant to be handed to one agent or contri
   - the index no longer has the edges
 - **Done:** ADR-0314's erasure tests cover the knowledge store.
 - **Coverage note:** the key-store error paths need doubles.
-- **As cut (owner's decision, 2026-12-09):** PR 13 builds erasure by key destruction. Retention per kind and the optional delete range with a forced compaction move to PR 13b, because removing records touches idempotency keys, supersession chains and the rebuild.
+- **As cut (owner's decision, 2026-12-09):** PR 13 builds erasure by key destruction. Retention per kind and the optional delete range with a forced compaction move to PR 13b, because removing records touches idempotency keys, supersession chains and the rebuild. PR 13b purges to tombstones instead, which keep every key that points at a statement valid (ADR-0587, As built).
 
 ### PR 14 — The demonstration as an end-to-end test, the measurements, As built
 

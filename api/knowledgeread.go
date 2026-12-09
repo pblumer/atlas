@@ -159,13 +159,16 @@ type statementView struct {
 	Literal   *literalView `json:"literal,omitempty"`
 	// DataSubject is whose personal data the value is; Erased says their key is
 	// gone and the value with it (ADR-0587 §7).
-	DataSubject string            `json:"dataSubject,omitempty"`
-	Erased      bool              `json:"erased,omitempty"`
-	Container   string            `json:"container,omitempty"`
-	Qualifiers  map[string]string `json:"qualifiers,omitempty"`
-	ValidFrom   time.Time         `json:"validFrom"`
-	ValidTo     *time.Time        `json:"validTo,omitempty"` // absent while open
-	RecordedAt  time.Time         `json:"recordedAt"`
+	DataSubject string `json:"dataSubject,omitempty"`
+	Erased      bool   `json:"erased,omitempty"`
+	// Purged says retention or erasure removed what the statement said; what it
+	// was stays (AKE10 PR 13b).
+	Purged     bool              `json:"purged,omitempty"`
+	Container  string            `json:"container,omitempty"`
+	Qualifiers map[string]string `json:"qualifiers,omitempty"`
+	ValidFrom  time.Time         `json:"validFrom"`
+	ValidTo    *time.Time        `json:"validTo,omitempty"` // absent while open
+	RecordedAt time.Time         `json:"recordedAt"`
 
 	By              string `json:"by,omitempty"`
 	ActingFor       string `json:"actingFor,omitempty"`
@@ -318,9 +321,12 @@ func statementViewOf(ctx context.Context, az objectauth.Authorizer, who *httpapi
 		OntologyVersion: a.OntologyVersion, ContentDigest: a.ContentDigest,
 		Supersedes: []string{}, Restricted: []string{}, Verifications: []verificationView{},
 	}
-	if a.Literal {
+	switch {
+	case a.Purged():
+		v.Purged = true
+	case a.Literal:
 		v.Literal = &literalView{Type: a.LiteralType, Content: a.Object}
-	} else {
+	default:
 		v.Object = a.Object
 	}
 	if a.ValidTo != native.OpenValidTo {

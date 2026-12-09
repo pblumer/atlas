@@ -202,6 +202,13 @@ Chosen: **option 1 for the native store and option 5 for the traversal index.**
 - **Replay is unchanged.** Destroying the key in ADR-0314's vault erases the value in the journal, in checkpoints and in backups, and replay reads the same bytes as before.
 - **Not built.** The optional delete range with a forced compaction is not built. It moves to PR 13b with retention (ADR-0587, As built of PR 13).
 
+**2026-12-09: purging (AKE10 PR 13b), decision 2.**
+- **Tombstones instead of removed records.** Records are rewritten in place, as a verification already rewrites them. An empty object marks a tombstone, which no write can produce, so the record format is unchanged.
+- **Purge.** `Store.Purge(ids)` rewrites the records through the single writer and deletes their object-index keys. The batch interface gained `Delete` for that.
+- **Compaction.** `Purge` then runs `Compact` over the record family (`a`) and the object family (`o`). The removed bytes leave the SSTables, not only the view. That is the forced compaction this decision names, applied to the purged families.
+- **Keys left alone.** The subject, valid-time, supersession, idempotency, source-item and verification families keep their keys, so nothing that points at a purged statement dangles.
+- **Retirement time.** `Store.RetiredAt` says when a statement retired: its successor's recording time, or the rejection's.
+
 ## Links
 
 - Implements the storage half of [ADR-0584](0584-knowledge-engine-boundaries.md) and of the

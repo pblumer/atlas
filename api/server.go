@@ -1012,6 +1012,9 @@ type Server struct {
 	// knowledgeProposalQuota is the installation's proposals per person and hour
 	// (WithKnowledgeProposalQuota); nil means knowledge.DefaultProposalQuota.
 	knowledgeProposalQuota *int
+	// knowledgeRetention is how long a retired knowledge statement is kept, by
+	// the kind of its subject; a kind not named is kept (AKE10 PR 13b).
+	knowledgeRetention map[string]time.Duration
 	// knowledgeNow is the quota's clock; nil means time.Now. Tests set it.
 	knowledgeNow func() time.Time
 	// knowledgeProposals is the proposal quota, built once on first use.

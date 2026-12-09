@@ -194,6 +194,7 @@ func TestStatementsTheIndexCannotHold(t *testing.T) {
 		stmt(6, pol, "supersedes", pol, 6),    // the store's own predicate
 		stmt(7, pol, "governs", capOne, 7),    // fine
 		stmt(8, "nope", "governs", capOne, 8), // unparsable subject
+		stmt(9, pol, "governs", "", 9),        // a tombstone: no edge, not skipped
 	}
 	p := pin(t, built(t, nil, &st))
 	if s := p.Stats(); s.Skipped != 6 {

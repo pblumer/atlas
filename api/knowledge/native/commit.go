@@ -21,11 +21,13 @@ type pebbleDB interface {
 	NewIter(o *pebble.IterOptions) (pebbleIter, error)
 	Metrics() *pebble.Metrics
 	Checkpoint(dir string) error
+	Compact(start, end []byte, parallelize bool) error
 	Close() error
 }
 
 type pebbleBatch interface {
 	Set(key, value []byte, opts *pebble.WriteOptions) error
+	Delete(key []byte, opts *pebble.WriteOptions) error
 	Commit(opts *pebble.WriteOptions) error
 	Close() error
 }
@@ -49,6 +51,7 @@ const (
 	opVerification
 	opProposeExtension
 	opDecideExtension
+	opPurge
 )
 
 type writeRequest struct {
@@ -58,6 +61,7 @@ type writeRequest struct {
 	verif      VerificationWrite
 	proposal   ExtensionProposal
 	decision   ExtensionDecision
+	purge      []ID
 	reply      chan writeReply
 }
 
@@ -65,6 +69,7 @@ type writeReply struct {
 	assertions []WriteResult
 	verif      VerificationResult
 	ext        ExtensionResult
+	purged     int
 	err        error
 }
 
@@ -166,6 +171,9 @@ func (w *groupWriter) applyGroup(group []writeRequest) {
 			replies[i].ext, changed, replies[i].err = w.prepareProposal(staged, overlay, req.proposal)
 		case opDecideExtension:
 			replies[i].ext, changed, replies[i].err = w.prepareDecision(staged, overlay, req.decision)
+		case opPurge:
+			replies[i].purged, replies[i].err = w.preparePurge(staged, overlay, req.purge)
+			changed = replies[i].purged > 0
 		}
 		if replies[i].err == nil && changed {
 			pendingWrites = true
@@ -205,6 +213,11 @@ type stagingBatch struct {
 func (b *stagingBatch) Set(key, value []byte, opts *pebble.WriteOptions) error {
 	b.sets++
 	return b.pebbleBatch.Set(key, value, opts)
+}
+
+func (b *stagingBatch) Delete(key []byte, opts *pebble.WriteOptions) error {
+	b.sets++
+	return b.pebbleBatch.Delete(key, opts)
 }
 
 func (w *groupWriter) nextRecordedAt() int64 {

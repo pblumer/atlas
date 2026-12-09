@@ -68,10 +68,12 @@ func (s *Server) openKnowledge() error {
 	}
 	dir := filepath.Join(s.dataDir, knowledgeDir)
 	svc, err := knowledge.Open(knowledge.Config{
-		Dir:     dir,
-		Sources: s.knowledgeSources(),
-		OnError: s.knowledgeFailed,
-		Erased:  s.knowledgeErased,
+		Dir:       dir,
+		Sources:   s.knowledgeSources(),
+		OnError:   s.knowledgeFailed,
+		Erased:    s.knowledgeErased,
+		Retention: s.knowledgeRetention,
+		OnPurged:  knowledgePurged,
 		OnReady: func() {
 			logging.Info(logging.KnowledgeIndexReady, "knowledge index built; the knowledge routes answer")
 		},

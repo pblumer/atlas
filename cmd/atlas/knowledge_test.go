@@ -60,3 +60,16 @@ func TestServeRefusesANegativeProposalQuota(t *testing.T) {
 		t.Errorf("the refused start created the data directory: %v", err)
 	}
 }
+
+// A retention that names no kind of the store, or no duration, stops the start
+// before anything is opened.
+func TestServeRefusesAnUnreadableKnowledgeRetention(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "data")
+	err := runServe([]string{"--data-dir", dir, "--knowledge-retention=process=24h"})
+	if err == nil || !strings.Contains(err.Error(), "--knowledge-retention") {
+		t.Fatalf("a bad retention: %v", err)
+	}
+	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the refused start created the data directory: %v", err)
+	}
+}
