@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"sync"
 
 	"github.com/pblumer/atlas/api/graphmodel"
 	"github.com/pblumer/atlas/api/httpapi"
@@ -12,8 +13,14 @@ import (
 
 // knowledgeAuthorizer answers "may this principal see these objects" for every kind
 // the server owns, so a knowledge traversal asks the same rule each area's routes
-// already apply, and never a new one (ADR-0587 §3, ADR-0420). It is built per call
-// and holds no state of its own.
+// already apply, and never a new one (ADR-0587 §3, ADR-0420).
+//
+// It is built per request, and reads the applications once for it (AKE10 PR 14a):
+// every batch of the request, whatever the depth of the walk, decides against the
+// same read, so a walk costs one read of the projects rather than one per frontier.
+// The next request reads them again, so a membership revoked between two requests
+// holds from the second (AKE10 §6 "revoked permission"). It must not outlive the
+// request it was built for.
 //
 // It fails closed beyond what objectauth.Check already guarantees:
 //   - With authentication off it denies everything. Every object check would pass
@@ -26,9 +33,11 @@ import (
 //
 // It reads owner stores through the run loop, so it must not be called on it.
 func (s *Server) knowledgeAuthorizer() objectauth.Authorizer {
-	apps := knowledgeAppAuth{s}
+	projects := &knowledgeProjects{s: s}
+	apps := knowledgeAppAuth{s, projects}
 	signedIn := knowledgeRoleAuth{s, nil}
-	return objectauth.ByKind(map[string]objectauth.Authorizer{
+	native := &knowledgeNativeAuth{s: s, projects: projects}
+	az := objectauth.ByKind(map[string]objectauth.Authorizer{
 		// ADR-0071, ADR-0278: an application's sharing scope governs what is in it.
 		// This replaces definitionReadable's permit-all for knowledge reads only
 		// (baseline F3); the definition listings keep ADR-0447 §5's behaviour.
@@ -49,10 +58,36 @@ func (s *Server) knowledgeAuthorizer() objectauth.Authorizer {
 		"decision": knowledgeRoleAuth{s, []string{RoleModeler, RoleOperator}},
 		// The native store's own objects (AKE6 §4): their container's scope, and for
 		// a statement both its ends.
-		"assertion": knowledgeNativeAuth{s: s},
-		"policy":    knowledgeNativeAuth{s: s},
-		"source":    knowledgeNativeAuth{s: s},
+		"assertion": native,
+		"policy":    native,
+		"source":    native,
 	})
+	// A statement's ends are decided by this same authorizer, and so against the
+	// same read of the applications.
+	native.az = az
+	return az
+}
+
+// knowledgeProjects is one request's read of the applications by key, made on its
+// first use. A nil one reads every time.
+type knowledgeProjects struct {
+	s     *Server
+	once  sync.Once
+	byKey map[string]project
+	err   error
+}
+
+// get answers the applications by key, read through the run loop.
+func (r *knowledgeProjects) get(s *Server) (map[string]project, error) {
+	read := func() (byKey map[string]project, err error) {
+		s.do(func() { byKey, err = s.projectsByKey() })
+		return byKey, err
+	}
+	if r == nil {
+		return read()
+	}
+	r.once.Do(func() { r.byKey, r.err = read() })
+	return r.byKey, r.err
 }
 
 // knowledgeAnswers reports whether an adapter answers at all for this call: only See,
@@ -68,18 +103,17 @@ func (s *Server) knowledgeAnswers(a objectauth.Action, out []objectauth.Decision
 // knowledgeAppAuth answers for an application and the kinds that live in one, by the
 // application's sharing scope. The application is named by its portable key, the
 // first part of every one of these identities (semantic model §1).
-type knowledgeAppAuth struct{ s *Server }
+type knowledgeAppAuth struct {
+	s        *Server
+	projects *knowledgeProjects
+}
 
 func (k knowledgeAppAuth) Decide(_ context.Context, p *httpapi.Principal, a objectauth.Action, objs []objectauth.Object, out []objectauth.Decision) error {
 	if !k.s.knowledgeAnswers(a, out) {
 		return nil
 	}
-	var (
-		byKey map[string]project
-		err   error
-	)
-	// One read of the projects per batch, whatever its size (AKE1S F3).
-	k.s.do(func() { byKey, err = k.s.projectsByKey() })
+	// One read of the projects per request, whatever the batches (AKE1S F3).
+	byKey, err := k.projects.get(k.s)
 	if err != nil {
 		clear(out)
 		return err
