@@ -1,7 +1,7 @@
 # ADR-0589: Knowledge query — a structured, capped walk authorized once per frontier
 
 - **Status:** Accepted (2026-12-08, by the programme owner's merge of #1843)
-- **Implementation:** Not started
+- **Implementation:** Partial
 - **Date:** 2026-12-08
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
 - **Open question:** whether the default visit cap of 10,000 holds. It is extrapolated from
@@ -154,6 +154,60 @@ walk is cheap.
 
 - Good: bounded work, informative partial answers, few refusals.
 - Bad: callers have to handle `partial`.
+
+## As built
+
+**2026-12-09: the walk and the search (AKE10 PR 6).** Package `api/knowledge/query` builds decisions 1–4 and 7, and the digest of decision 8, over a pinned view of the index of ADR-0588. It imports `api/graphmodel`, `api/knowledge/index`, `api/knowledge/native` and `api/objectauth`, but not `api`, `engine` or `state`. Nothing in the server uses it yet: the routes and their audit lines are PR 8.
+- **The query** is the JSON of [ake5-query.md](../architecture/knowledge-engine/ake5-query.md) §2.
+  - Shape limits: 1–64 start ids, 1–8 steps, depth 1–16.
+  - Edge and result kinds are checked against the catalogue. Directions are `out`, `in` and `both`.
+  - `knownAt` is refused as reserved.
+  - The bounds can only lower the installation's ceilings: a higher value is lowered to the ceiling, not refused. The defaults are a visit cap of 10,000 and a deadline of one second.
+- **One batch per level.** Each level collects the edges the time and verification filters admit, then asks `objectauth.Check(See)` once for every node and **statement** among them that is not yet decided. An asserted edge is walked only when its statement is visible as well as its far end (ADR-0587 §3). Without an authorizer for `assertion`, which arrives with native-object visibility in PR 9, every asserted edge stops.
+- **Stop-only placeholders.**
+  - A placeholder names the visible node, the edge kind and the direction. It is one per such triple, however many hidden nodes stand behind it.
+  - A test checks that adding hidden nodes leaves nodes, placeholders and visits unchanged. The estimate does change, because the statistics describe the whole estate, per kind (ADR-0587 T3).
+- **Starts.** One unknown or hidden start makes the whole query "not found", decided in one batch before the walk.
+- **What is counted.** `visits` counts only edges whose both ends and statement the caller may see, and the visit cap counts the same thing. A walk's work beyond visible edges, which is placeholders and hidden candidates, is bounded by the deadline. It is checked once per level, with an injected clock.
+- **The estimate** is taken after the first level. It is that level's visible visits, plus the statistics' estimate of the rest from the visible frontier. That estimate is the sum of the mean degrees of the step's kinds in its directions, applied per level and never above the estate's size. Above ten times the cap the query is refused, unless the first level already hit the cap.
+- **Time and verification.**
+  - `validAt` filters asserted edges only.
+  - With a `validAt` before now, nodes and edges of the other layers carry `current: true`.
+  - `default` walks verified, unverified and disputed statements. `verifiedOnly` walks only verified ones. `includeRetired` adds rejected and superseded ones.
+- **Search** prefix-matches name and identity tokens, or a canonical id when the query has a colon.
+  - It decides candidates in batches of 64 until the limit, which defaults to 20 and is at most 100.
+  - Hidden hits are neither returned nor counted.
+- **Digests.** `Digest` hashes a canonical form of the query: start, edge and result kinds sorted and made distinct, times in UTC, and the deadline as Go formats it. `SearchDigest` does the same for a search.
+- **Tests:**
+  - every refusal of the plan
+  - the cap, the deadline and the refusal
+  - hidden starts, nodes and statements
+  - fail-closed on every batch
+  - the modes and `validAt`
+  - a pinned read across a write and a verdict
+  - search batching
+  - digest stability
+  - the property test *batched equals naive*: 60 random estates with delta writes and verdicts, 25 queries each, compared with a walk that decides one object at a time
+  - 100 % statement coverage
+- **First numbers (deep-estate benchmark).** These are p50 / p99 in µs. The estate:
+  - call chains 8–12 deep
+  - 20 policies governing 500 capabilities and processes each
+  - the visit cap at 10,000
+  - the stand-in authorizer of ADR-0071's shape, with the principal in 1 or 100 of 100 projects
+  - an i7-13700H, one run of 2,000 queries per row
+
+  | Shape | 10⁵, 1 project | 10⁵, 100 projects | 10⁶, 1 project | 10⁶, 100 projects | Visible visits at 10⁶, 100 projects |
+  | --- | --- | --- | --- | --- | --- |
+  | impact: worker ← uses ← calls×12 → realizes ← needs/governs | 23 / 146 | 330 / 1,272 | 21 / 65 | 333 / 995 | 316 |
+  | chain: process → calls×12 → uses/realizes ← governs | 1 / 59 | 57 / 201 | 1 / 74 | 59 / 191 | 42 |
+  | policy: governs (verified) ← realizes ← contains | 1,045 / 3,424 | 2,111 / 6,440 | 1,284 / 3,999 | 3,061 / 8,459 | 2,813 |
+  | wide: governs ← realizes → uses → calls×2 | 1,408 / 4,334 | 7,689 / 17,710 | 1,721 / 4,273 | 9,365 / 21,544 | 8,435 |
+  | refused after the first hop | 357 / 1,414 | 369 / 1,307 | 433 / 1,553 | 421 / 1,511 | — |
+
+  - **The widest walk.** It reaches 8,435 visible visits with p99 21.5 ms at 10⁶ nodes. By extrapolation that is under AKE10 §6's gate of 50 ms for a walk capped at 10,000, because no shape of this estate is both above the cap and under the refusal. The refusal turns the wider shapes away after their first hop, in under 2 ms.
+  - **Per visit,** the cost is about 1.1 µs, twice the spike's 0.5 µs. The owners' ids are materialised for the authorizer and the answer, and pins read the delta. With few visible projects, most of a walk's work is spent on hidden candidates, which `visits` does not count.
+  - **Real adapters.** These numbers use the stand-in authorizer. PR 14 measures with the real adapters.
+- **Not built then:** the routes, the audit lines and the reading of full records for returned statements (PR 8), and the authorizer for `assertion` (PR 9).
 
 ## Links
 
