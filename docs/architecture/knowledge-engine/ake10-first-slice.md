@@ -514,6 +514,7 @@ Implementation prompts follow. Each is meant to be handed to one agent or contri
 - **As cut (2026-12-09):**
   - **Fix first.** The measurement with the real adapters failed the gate, because every frontier batch read the project store again, not because of the cap. The owner chose to fix that first, in PR 14a (#1872): one read per request, and one lookup per object in a batch. PR 14 then added the demonstration and the remaining measurements. The demonstration is an external test, `api/knowledge_e2e_test.go`, so that it reaches the server only over HTTP and MCP.
   - **Rows not met as planned.** "Stale source" is not built, because the slice has no source that refreshes. "Conflicting claims" is held through verification and supersession, not reported as a finding. ADR-0590's As built section maps every row to its test.
+  - **Accepted** by the programme owner on 2026-12-09.
 
 ## 8. After the first slice
 

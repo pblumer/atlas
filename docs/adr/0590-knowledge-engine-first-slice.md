@@ -200,10 +200,8 @@ Chosen: **option 3.**
   | Group commit throughput | `native.BenchmarkGroupCommit`, in ADR-0588's As built section |
 
 - **User documentation.** [docs/knowledge-engine.md](../knowledge-engine.md).
-- **Open for the owner.**
-  - Whether to keep an index of the applications across requests, to remove the floor at 10⁶ nodes (ADR-0589).
-  - The two rows *as cut* above: stale sources, and disagreements as findings.
-  - The acceptance of the slice.
+- **Accepted.** The programme owner accepted AKE10's first slice on 2026-12-09, with the two rows *as cut* above: stale sources, and disagreements as findings. Both stay with the slices that bring a refreshing source and findings.
+- **Open:** whether to keep an index of the applications across requests, to remove the floor at 10⁶ nodes (ADR-0589).
 
 ## Links
 
