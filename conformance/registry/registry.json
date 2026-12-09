@@ -712,7 +712,9 @@
         "engine/adhoc_completion_once_test.go:TestAdHocConditionTrueOnTheLastOfTwoCompletesOnce",
         "engine/adhoc_completion_once_test.go:TestAdHocConditionTrueStartsNoInnerSuccessor",
         "engine/adhoc_completion_once_test.go:TestAdHocConditionTrueWithoutCancelStartsNoInnerSuccessor",
-        "engine/adhoc_completion_once_test.go:TestAdHocConditionTrueOnItsOnlyActivityWithSuccessorCompletesOnce"
+        "engine/adhoc_completion_once_test.go:TestAdHocConditionTrueOnItsOnlyActivityWithSuccessorCompletesOnce",
+        "conformance/recovery_loops_test.go:TestCON3AdHocCompletionConditionAfterARestart",
+        "conformance/recovery_loops_test.go:TestCON3AdHocCompletionConditionWithoutCancelAfterARestart"
       ],
       "scenarioIds": [],
       "limitations": "The completion condition is evaluated after each completion of an inner activity (clause 13.3.5); a condition that errors counts as false. When it holds, no further inner activity starts (a completed activity's inner successor is dropped), running activities are cancelled unless cancelRemainingInstances is false (Table 10.22), and the container completes once (ADR-0138, amendment of 2026-12-07). Open: with cancelRemainingInstances false, a later completion that makes the condition false again lets that activity's successor run; whether the first true should latch is not decided. No conformance scenario yet.",
@@ -815,7 +817,9 @@
         "engine/multiinstance_test.go:TestMultiInstanceOutputCollection",
         "engine/multiinstance_test.go:TestMultiInstanceOutputCollectionAfterGateway",
         "engine/multiinstance_test.go:TestMultiInstanceRecovers",
-        "engine/multiinstance_test.go:TestMultiInstanceSequentialRecovers"
+        "engine/multiinstance_test.go:TestMultiInstanceSequentialRecovers",
+        "conformance/recovery_loops_test.go:TestCON3LoopCompletionConditionAfterARestart",
+        "conformance/recovery_loops_test.go:TestCON3LoopCompletionConditionAcrossARestart"
       ],
       "scenarioIds": [
         "multi-instance",
@@ -995,7 +999,9 @@
         "compiler/scope_compile.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "conformance/recovery_starts_test.go:TestCON3SignalStartSurvivesARestart"
+      ],
       "scenarioIds": [
         "signal-start"
       ],
@@ -1059,7 +1065,8 @@
         "engine/error_phase3_test.go:TestErrorEventSubprocessHandlesScopeError",
         "engine/error_phase3_test.go:TestErrorEventSubprocessAtRoot",
         "engine/escalation_test.go:TestEscalationNonInterruptingEventSubprocessAtRoot",
-        "engine/conditional_test.go:TestConditionalEventSubInterrupting"
+        "engine/conditional_test.go:TestConditionalEventSubInterrupting",
+        "conformance/recovery_starts_test.go:TestCON3InterruptingConditionalEventSubprocessSurvivesARestart"
       ],
       "scenarioIds": [],
       "limitations": "Conditional, error and escalation starts of an event subprocess run, interrupting and (for conditional and escalation) non-interrupting, at the root and inside a sub-process (engine tests; the repeating conditional form is EVT-32). An error start marked isInterrupting=\"false\" is run as interrupting without a diagnostic (compiler/scope_compile.go). As I read the event-subprocess start table, an error start is allowed only as interrupting, so this accepts a model the standard does not allow instead of refusing it; that reading was not re-checked against the text for this row. Classified 2026-12-07.",
@@ -1625,7 +1632,9 @@
       "testRefs": [
         "engine/conditional_test.go:TestConditionalEventSubNonInterrupting",
         "engine/conditional_repeat_test.go:TestConditionalEventSubNonInterruptingFiresOncePerFalseToTrue",
-        "engine/conditional_repeat_test.go:TestConditionalEventSubNonInterruptingTrueAtArmThenRepeats"
+        "engine/conditional_repeat_test.go:TestConditionalEventSubNonInterruptingTrueAtArmThenRepeats",
+        "conformance/recovery_starts_test.go:TestCON3RepeatingConditionalEventSubprocessSurvivesARestart",
+        "conformance/recovery_starts_test.go:TestCON3RepeatingConditionalEventSubprocessLatchSurvivesARestart"
       ],
       "scenarioIds": [
         "event-subprocess-conditional-repeating"

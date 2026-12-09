@@ -43,8 +43,8 @@ The axes are separate; a row can sit on several. None of them is a specification
 | Evidence | Rows |
 | --- | --- |
 | Registered scenario sample (golden trace and replay projection) | 51 |
-| At least one linked test function (package or CON2/CON3 oracle) | 68 |
-| Restart while the instance waits, then driven on ([CON3 inventory](#restart-inventory-con3)) | 55 |
+| At least one linked test function (package or CON2/CON3 oracle) | 69 |
+| Restart while the instance waits, then driven on ([CON3 inventory](#restart-inventory-con3)) | 60 |
 | Independent reference engine (bpmn-engine) | 9 |
 | Row reviewed against the specification by a listed reviewer | 0 |
 
@@ -53,7 +53,7 @@ The axes are separate; a row can sit on several. None of them is a specification
 Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every process-execution row that is implemented or partial is filed once. A row is under waits when the element it describes can hold a running instance between steps, so that a node can stop while the instance waits there; it is under noWait when what it describes is decided within one step, with the reason. For a waiting row, continues lists tests that close the engine while an instance waits at that element, open it again from the same log and then drive the instance on to an observable result; checkpoints names rows of the restart table in conformance/recovery_midflight_test.go that do the same and also compare the waiting state with the live one. restores lists tests that restart and check the restored state but do not drive the instance on. A waiting row with neither continues nor checkpoints is a gap and says why in its note. The filing was made by reading each test, not by its name; it is one reader's reading.
 
 - Rows in scope: **84**; **60** can hold a waiting instance, **24** decide within one step.
-- Waiting rows with a restart that drives the instance on: **55**; without one: **5**, of which **0** have a restart test that checks the restored state only.
+- Waiting rows with a restart that drives the instance on: **60**; without one: **0**, of which **0** have a restart test that checks the restored state only.
 
 | Family | Waits when | Rows | Driven on after a restart | Rows without |
 | --- | --- | --- | --- | --- |
@@ -63,89 +63,88 @@ Read from [restart.json](registry/restart.json) (filed 2026-12-08). Every proces
 | `message-buffer` | a published message waits for its catcher, or a delivery is remembered for deduplication | 1 | 1 | — |
 | `timer` | an armed timer waits for its due time | 6 | 6 | — |
 | `signal-subscription` | an element waits for a signal | 3 | 3 | — |
-| `conditional` | a conditional trigger waits for its condition, with its latch | 5 | 3 | EVT-06, EVT-32 |
+| `conditional` | a conditional trigger waits for its condition, with its latch | 5 | 5 | — |
 | `event-gateway` | an event-based gateway waits for the first of its events | 1 | 1 | — |
-| `process-start` | a deployed process waits at its start triggers for a new instance | 6 | 5 | EVT-04 |
+| `process-start` | a deployed process waits at its start triggers for a new instance | 6 | 6 | — |
 | `join` | a gateway holds the tokens that have arrived and waits for the rest | 4 | 4 | — |
 | `incident` | an element is parked on an incident and waits for an operator | 4 | 4 | — |
 | `scope` | a sub-process or called process holds its inner tokens while its children wait | 3 | 3 | — |
-| `event-subprocess` | an event subprocess is armed in its scope, or one of its runs is active | 4 | 2 | EVT-06, EVT-32 |
+| `event-subprocess` | an event subprocess is armed in its scope, or one of its runs is active | 4 | 4 | — |
 | `transaction-cancel` | a transaction is being cancelled and waits for its compensation | 3 | 3 | — |
 | `compensation` | completed activities are remembered as compensable, or a throw waits for its handlers | 5 | 5 | — |
-| `ad-hoc` | an ad-hoc sub-process holds its started and pending inner activities | 3 | 2 | ACT-13 |
-| `loop` | a multi-instance or standard loop is between iterations | 4 | 3 | ACT-18 |
+| `ad-hoc` | an ad-hoc sub-process holds its started and pending inner activities | 3 | 3 | — |
+| `loop` | a multi-instance or standard loop is between iterations | 4 | 4 | — |
 | `variables` | variables written before the restart are read after it | 2 | 2 | — |
 | `data-objects` | data object values and states written before the restart are read after it | 4 | 4 | — |
 
-### Waiting rows without a restart that drives the instance on (5)
+### Waiting rows without a restart that drives the instance on (0)
 
-| ID | Candidate | Family | Restored-state test | What is missing |
-| --- | --- | --- | --- | --- |
-| ACT-13 | Ad-hoc completionCondition/cancelRemainingInstances | ad-hoc | no | no restart of an ad-hoc sub-process with a completion condition |
-| ACT-18 | MI completionCondition and ordered outputCollection | loop | no | the restart tests of both loop kinds run without a completion condition or an output collection |
-| EVT-04 | Signal Start | process-start | no | no restart of a deployed signal start followed by a broadcast |
-| EVT-06 | Conditional/Error/Escalation Start in event subprocess | event-subprocess, conditional | no | no restart while a conditional, error or escalation event-subprocess start is armed; the error and escalation forms fire within the step that throws, so the open part is the conditional start |
-| EVT-32 | Event Subprocess Conditional non-interrupting repeat | event-subprocess, conditional | no | no restart while a non-interrupting conditional event-subprocess start is armed |
+None: every waiting row has a restart that drives the instance on.
 
 ### Waiting rows and their restart evidence
 
-| ID | Family | Driven on after a restart | Restart-table checkpoints |
-| --- | --- | --- | --- |
-| FLOW-04 | join | `TestParallelJoinRecovers` | — |
-| FLOW-05 | join | `TestInclusiveJoinRecovers`, `TestCON3InclusiveJoinRecoversWithABranchParked`, `TestCON3InclusiveJoinRecoversUnderThePathRule` | — |
-| FLOW-06 | join | `TestCON3CyclicInclusiveJoinWaitSurvivesARestart`, `TestCON3CyclicInclusiveJoinWaitSurvivesARestartInTheSecondRound` | — |
-| FLOW-07 | event-gateway | `TestEventGatewayRecovers` | event-gateway-message |
-| FLOW-08 | process-start | `TestParallelStartInstanceRecovers` | — |
-| FLOW-09 | process-start | `TestStartGatewayInstanceRecovers` | — |
-| FLOW-10 | join | `TestComplexGatewayWaitingForResetSurvivesARestart`, `TestCON3ComplexGatewayRecoversWaitingForReset` | — |
-| FLOW-11 | incident | `TestActivityWithoutRouteSurvivesRestart` | — |
-| FLOW-12 | incident | `TestRunawayLoopIncidentRecovers` | — |
-| FLOW-13 | incident | `TestCON3UnroutableExclusiveGatewaySurvivesARestart`, `TestCON3UnroutableInclusiveGatewaySurvivesARestart` | — |
-| ACT-02 | user-task | `TestUserTaskRecovers` | — |
-| ACT-03 | job | `TestRecoverAcrossRestart`, `TestLinkGotoAcrossJobRecovers` | service-task |
-| ACT-04 | incident | `TestParkedScriptTaskSurvivesARestartAndLeavesByItsBoundary` | — |
-| ACT-05 | job | `TestBusinessRuleTaskRecovers` | — |
-| ACT-06 | job | `TestSendTaskRecovers` | — |
-| ACT-07 | message-subscription | `TestReceiveTaskRecovers` | — |
-| ACT-08 | scope | `TestSubProcessParksAndRecovers`, `TestTerminateEndRecovers` | — |
-| ACT-09 | event-subprocess | `TestEventSubprocessRecovers`, `TestEventSubprocessNonInterruptingRecovers`, `TestEventSubprocessSubprocessInterruptRecovers`, `TestRearmedTriggerRecovers` | event-subprocess-concurrent-runs |
-| ACT-10 | transaction-cancel, compensation | `TestTransactionCancelRecovers`, `TestCancelEndInEventSubprocessRecovers` | transaction-cancel, transaction-cancel-event-subprocess |
-| ACT-11 | ad-hoc | `TestAdHocRecovers`, `TestAdHocMultiInstanceRecovers` | — |
-| ACT-12 | ad-hoc | `TestSequentialAdHocRecovers` | — |
-| ACT-14 | scope | `TestCallActivityRecovers`, `TestChildErrorCallerRecovers` | — |
-| ACT-15 | loop | `TestStandardLoopRecovers` | — |
-| ACT-16 | loop | `TestMultiInstanceRecovers` | — |
-| ACT-17 | loop | `TestMultiInstanceSequentialRecovers` | multi-instance-sequential |
-| ACT-19 | variables | `TestEventSubprocessIOMappingRunsWithTheHandler` | — |
-| ACT-20 | compensation | `TestCompensationThrowWaitRecovers`, `TestCompensableIndexSurvivesRecovery` | compensation, compensation-event-subprocess |
-| ACT-21 | scope, timer | `TestSubProcessBoundaryInterruptsAfterRecovery`, `TestBoundaryTimerRecovers` | — |
-| EVT-02 | process-start | `TestMessageStartSupersedeRecovers`, `TestSingletonMessageStartRecovery` | — |
-| EVT-03 | process-start, timer | `TestTimerStartArmedTimerRecovers`, `TestTimerStartDateDoesNotRefireAfterRestart` | — |
-| EVT-05 | process-start, conditional | `TestEnvironmentValuesAndLatchesSurviveARestart` | — |
-| EVT-08 | message-subscription | `TestMessageSubscriptionRecovers`, `TestCorrelationKeyAndPayloadRecover` | message-catch |
-| EVT-09 | timer | `TestTimerCatchEventRecovers` | timer-catch |
-| EVT-10 | signal-subscription | `TestSignalSubscriptionRecovers` | — |
-| EVT-11 | conditional | `TestConditionalCatchRecovers` | — |
-| EVT-18 | compensation | `TestCompensationThrowWaitRecovers` | — |
-| EVT-21 | timer | `TestBoundaryTimerRecovers`, `TestSubProcessBoundaryInterruptsAfterRecovery` | — |
-| EVT-22 | timer | `TestBoundaryTimerCycleRecovers` | — |
-| EVT-23 | message-subscription | `TestBoundaryMessageNonInterruptingRepeats` | boundary-message-noninterrupting |
-| EVT-24 | signal-subscription | `TestSignalBoundaryRecovers` | — |
-| EVT-25 | job | `TestErrorBoundaryRecovers`, `TestWorkerErrorRecovers` | — |
-| EVT-26 | job | `TestEscalationBoundaryRecovers` | — |
-| EVT-27 | conditional | `TestConditionalBoundaryLatchSurvivesRecovery`, `TestConditionalBoundaryLatchClearedBeforeRestartFiresAfter` | — |
-| EVT-28 | compensation | `TestCompensableIndexSurvivesRecovery` | — |
-| EVT-29 | transaction-cancel | `TestTransactionCancelRecovers` | transaction-cancel |
-| EVT-31 | event-subprocess, message-subscription, signal-subscription | `TestEventSubprocessRecovers`, `TestEventSubprocessNonInterruptingRecovers`, `TestSignalEventSubprocessNonInterruptingRecovers` | event-subprocess-concurrent-runs |
-| EVT-39 | transaction-cancel | `TestCancelEndInEventSubprocessRecovers` | transaction-cancel-event-subprocess |
-| EVT-40 | compensation | `TestCON3CompensationEndEventWaitSurvivesARestart`, `TestCON3CompensationEndEventRestartBetweenHandlers`, `TestCON3CompensationEndEventWithActivityRefSurvivesARestart` | — |
-| EVT-43 | message-buffer, message-subscription | `TestTheMessageBufferRecovers`, `TestInboundDeliveryIdempotentAcrossRestart`, `TestCorrelationKeyAndPayloadRecover` | — |
-| EVT-44 | timer | `TestTimerCatchEventRecovers`, `TestBoundaryTimerCycleRecovers`, `TestEventGatewayRecovers` | timer-catch |
-| DATA-01 | data-objects | `TestCON3DataObjectAndItsStateSurviveARestart` | — |
-| DATA-02 | data-objects | `TestCON3CollectionDataObjectSurvivesARestart` | — |
-| DATA-03 | data-objects | `TestCON3FieldWritesAccrueAcrossARestart` | — |
-| DATA-04 | data-objects | `TestCON3DataObjectAndItsStateSurviveARestart`, `TestCON3FieldWritesAccrueAcrossARestart` | — |
-| DATA-08 | variables | `TestConstantsHoldAgainstLaterWritesAndRecover` | — |
+| ID | Family | Driven on after a restart | Restart-table checkpoints | Note |
+| --- | --- | --- | --- | --- |
+| FLOW-04 | join | `TestParallelJoinRecovers` | — | — |
+| FLOW-05 | join | `TestInclusiveJoinRecovers`, `TestCON3InclusiveJoinRecoversWithABranchParked`, `TestCON3InclusiveJoinRecoversUnderThePathRule` | — | — |
+| FLOW-06 | join | `TestCON3CyclicInclusiveJoinWaitSurvivesARestart`, `TestCON3CyclicInclusiveJoinWaitSurvivesARestartInTheSecondRound` | — | — |
+| FLOW-07 | event-gateway | `TestEventGatewayRecovers` | event-gateway-message | — |
+| FLOW-08 | process-start | `TestParallelStartInstanceRecovers` | — | — |
+| FLOW-09 | process-start | `TestStartGatewayInstanceRecovers` | — | — |
+| FLOW-10 | join | `TestComplexGatewayWaitingForResetSurvivesARestart`, `TestCON3ComplexGatewayRecoversWaitingForReset` | — | — |
+| FLOW-11 | incident | `TestActivityWithoutRouteSurvivesRestart` | — | — |
+| FLOW-12 | incident | `TestRunawayLoopIncidentRecovers` | — | the wait is the loop-budget incident; the cycle itself holds no state |
+| FLOW-13 | incident | `TestCON3UnroutableExclusiveGatewaySurvivesARestart`, `TestCON3UnroutableInclusiveGatewaySurvivesARestart` | — | — |
+| ACT-02 | user-task | `TestUserTaskRecovers` | — | — |
+| ACT-03 | job | `TestRecoverAcrossRestart`, `TestLinkGotoAcrossJobRecovers` | service-task | — |
+| ACT-04 | incident | `TestParkedScriptTaskSurvivesARestartAndLeavesByItsBoundary` | — | an inline FEEL script runs within one step, and a script that fails to evaluate yields null without an incident; the one wait is a result past the variable budget, which parks the task with a VariableTooLarge incident (ADR-0294). Resolving that incident does not resume the task (#1123, open), so the restart case leaves by an interrupting boundary timer. A job-kind script task (ADR-0047) has TestScriptJobTaskRecoversAcrossRestart, filed under ACT-03's family |
+| ACT-05 | job | `TestBusinessRuleTaskRecovers` | — | — |
+| ACT-06 | job | `TestSendTaskRecovers` | — | — |
+| ACT-07 | message-subscription | `TestReceiveTaskRecovers` | — | — |
+| ACT-08 | scope | `TestSubProcessParksAndRecovers`, `TestTerminateEndRecovers` | — | — |
+| ACT-09 | event-subprocess | `TestEventSubprocessRecovers`, `TestEventSubprocessNonInterruptingRecovers`, `TestEventSubprocessSubprocessInterruptRecovers`, `TestRearmedTriggerRecovers` | event-subprocess-concurrent-runs | — |
+| ACT-10 | transaction-cancel, compensation | `TestTransactionCancelRecovers`, `TestCancelEndInEventSubprocessRecovers` | transaction-cancel, transaction-cancel-event-subprocess | — |
+| ACT-11 | ad-hoc | `TestAdHocRecovers`, `TestAdHocMultiInstanceRecovers` | — | — |
+| ACT-12 | ad-hoc | `TestSequentialAdHocRecovers` | — | — |
+| ACT-13 | ad-hoc | `TestCON3AdHocCompletionConditionAfterARestart`, `TestCON3AdHocCompletionConditionWithoutCancelAfterARestart` | — | — |
+| ACT-14 | scope | `TestCallActivityRecovers`, `TestChildErrorCallerRecovers` | — | — |
+| ACT-15 | loop | `TestStandardLoopRecovers` | — | — |
+| ACT-16 | loop | `TestMultiInstanceRecovers` | — | — |
+| ACT-17 | loop | `TestMultiInstanceSequentialRecovers` | multi-instance-sequential | — |
+| ACT-18 | loop | `TestCON3LoopCompletionConditionAfterARestart`, `TestCON3LoopCompletionConditionAcrossARestart` | — | — |
+| ACT-19 | variables | `TestEventSubprocessIOMappingRunsWithTheHandler` | — | — |
+| ACT-20 | compensation | `TestCompensationThrowWaitRecovers`, `TestCompensableIndexSurvivesRecovery` | compensation, compensation-event-subprocess | — |
+| ACT-21 | scope, timer | `TestSubProcessBoundaryInterruptsAfterRecovery`, `TestBoundaryTimerRecovers` | — | — |
+| EVT-02 | process-start | `TestMessageStartSupersedeRecovers`, `TestSingletonMessageStartRecovery` | — | — |
+| EVT-03 | process-start, timer | `TestTimerStartArmedTimerRecovers`, `TestTimerStartDateDoesNotRefireAfterRestart` | — | — |
+| EVT-04 | process-start | `TestCON3SignalStartSurvivesARestart` | — | — |
+| EVT-05 | process-start, conditional | `TestEnvironmentValuesAndLatchesSurviveARestart` | — | — |
+| EVT-06 | event-subprocess, conditional | `TestCON3InterruptingConditionalEventSubprocessSurvivesARestart` | — | the error and escalation starts fire within the step that throws, so the restart case covers the conditional start |
+| EVT-08 | message-subscription | `TestMessageSubscriptionRecovers`, `TestCorrelationKeyAndPayloadRecover` | message-catch | — |
+| EVT-09 | timer | `TestTimerCatchEventRecovers` | timer-catch | — |
+| EVT-10 | signal-subscription | `TestSignalSubscriptionRecovers` | — | — |
+| EVT-11 | conditional | `TestConditionalCatchRecovers` | — | — |
+| EVT-18 | compensation | `TestCompensationThrowWaitRecovers` | — | — |
+| EVT-21 | timer | `TestBoundaryTimerRecovers`, `TestSubProcessBoundaryInterruptsAfterRecovery` | — | — |
+| EVT-22 | timer | `TestBoundaryTimerCycleRecovers` | — | — |
+| EVT-23 | message-subscription | `TestBoundaryMessageNonInterruptingRepeats` | boundary-message-noninterrupting | — |
+| EVT-24 | signal-subscription | `TestSignalBoundaryRecovers` | — | — |
+| EVT-25 | job | `TestErrorBoundaryRecovers`, `TestWorkerErrorRecovers` | — | — |
+| EVT-26 | job | `TestEscalationBoundaryRecovers` | — | — |
+| EVT-27 | conditional | `TestConditionalBoundaryLatchSurvivesRecovery`, `TestConditionalBoundaryLatchClearedBeforeRestartFiresAfter` | — | — |
+| EVT-28 | compensation | `TestCompensableIndexSurvivesRecovery` | — | — |
+| EVT-29 | transaction-cancel | `TestTransactionCancelRecovers` | transaction-cancel | — |
+| EVT-31 | event-subprocess, message-subscription, signal-subscription | `TestEventSubprocessRecovers`, `TestEventSubprocessNonInterruptingRecovers`, `TestSignalEventSubprocessNonInterruptingRecovers` | event-subprocess-concurrent-runs | — |
+| EVT-32 | event-subprocess, conditional | `TestCON3RepeatingConditionalEventSubprocessSurvivesARestart`, `TestCON3RepeatingConditionalEventSubprocessLatchSurvivesARestart` | — | — |
+| EVT-39 | transaction-cancel | `TestCancelEndInEventSubprocessRecovers` | transaction-cancel-event-subprocess | — |
+| EVT-40 | compensation | `TestCON3CompensationEndEventWaitSurvivesARestart`, `TestCON3CompensationEndEventRestartBetweenHandlers`, `TestCON3CompensationEndEventWithActivityRefSurvivesARestart` | — | — |
+| EVT-43 | message-buffer, message-subscription | `TestTheMessageBufferRecovers`, `TestInboundDeliveryIdempotentAcrossRestart`, `TestCorrelationKeyAndPayloadRecover` | — | — |
+| EVT-44 | timer | `TestTimerCatchEventRecovers`, `TestBoundaryTimerCycleRecovers`, `TestEventGatewayRecovers` | timer-catch | — |
+| DATA-01 | data-objects | `TestCON3DataObjectAndItsStateSurviveARestart` | — | — |
+| DATA-02 | data-objects | `TestCON3CollectionDataObjectSurvivesARestart` | — | — |
+| DATA-03 | data-objects | `TestCON3FieldWritesAccrueAcrossARestart` | — | — |
+| DATA-04 | data-objects | `TestCON3DataObjectAndItsStateSurviveARestart`, `TestCON3FieldWritesAccrueAcrossARestart` | — | — |
+| DATA-08 | variables | `TestConstantsHoldAgainstLaterWritesAndRecover` | — | — |
 
 ### Rows that hold no wait
 

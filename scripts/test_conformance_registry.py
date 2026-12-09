@@ -271,9 +271,12 @@ class ConformanceRegistryTests(unittest.TestCase):
         self.assert_restart_invalid(altered, "no such checkpoint")
 
     def test_a_restart_gap_must_say_what_is_missing(self):
+        # The inventory may have no gap left, so the test makes one: a row without a
+        # continuing test or checkpoint, and without a note.
         altered = self.restart()
-        gap = next(w for w in altered["waits"] if not w["continues"] and not w["checkpoints"])
-        del gap["note"]
+        gap = altered["waits"][0]
+        gap["continues"], gap["checkpoints"] = [], []
+        gap.pop("note", None)
         self.assert_restart_invalid(altered, "a gap must say what is missing")
 
     def test_a_restart_family_must_be_known_and_used(self):

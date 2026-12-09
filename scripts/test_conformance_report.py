@@ -101,5 +101,21 @@ class ConformanceReportTests(unittest.TestCase):
         for w in gaps:
             self.assertIn(f"| {w['row']} |", text)
 
+    def test_restart_gaps_and_notes_are_rendered(self):
+        # Without a gap the section says so; with one, the row and its note are listed,
+        # and a covered row's note stays visible in the evidence table.
+        facts = deepcopy(self.facts)
+        waits = facts["restart"]["waits"]
+        waits[0]["continues"], waits[0]["checkpoints"], waits[0]["note"] = [], [], "made-up gap"
+        waits[1]["note"] = "made-up remark"
+        text = "\n".join(report.restart_section(self.data, facts["restart"]))
+        self.assertIn(f"| {waits[0]['row']} |", text)
+        self.assertIn("made-up gap", text)
+        self.assertIn("made-up remark", text)
+        self.assertNotIn("None: every waiting row", text)
+        for w in waits:
+            w["continues"] = w["continues"] or ["engine/x_test.go:TestX"]
+        self.assertIn("None: every waiting row", "\n".join(report.restart_section(self.data, facts["restart"])))
+
 if __name__ == "__main__":
     unittest.main()
