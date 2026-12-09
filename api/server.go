@@ -2610,6 +2610,11 @@ func New(proc *engine.Processor, store *state.Store, dataDir string, opts ...Opt
 	// User-provisioning worker (ADR-0123), opt-in. The handler mutates the
 	// run-loop-owned user store, so it is a closure over s and runs on the loop (the
 	// server drives jobs synchronously); it is gated at runtime to the system project.
+	// The knowledge engine's verification task (AKE10 PR 10), only with --knowledge.
+	// Off the loop: it asks the loop for the verifier and the owners' rules.
+	if s.knowledgeOn {
+		s.jobRunner.HandleOffLoop(compiler.KnowledgeVerifyJobTypeIndex, s.knowledgeVerifyHandler)
+	}
 	if s.userProvisioning {
 		s.jobRunner.Handle(compiler.UserConnectorJobTypeIndex, func(rd state.Reader) job.Handler { return s.userConnectorHandler(rd) })
 	}

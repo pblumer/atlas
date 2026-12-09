@@ -6243,6 +6243,10 @@ func (s *Server) handleCompleteTask(w http.ResponseWriter, r *http.Request) {
 	if s.refuseOwnOrderApproval(w, r, key) {
 		return
 	}
+	// Nor does an agent verify a knowledge statement (ADR-0587 §5).
+	if s.refuseAgentVerification(w, r, key) {
+		return
+	}
 	// A directory field's value is the business decision, so it is checked before it
 	// becomes one: its shape, and by default the directory once more
 	// (ADR-0473). Off the run loop; a form without such a

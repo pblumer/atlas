@@ -213,6 +213,17 @@ That includes one read of the project store per batch. It stays well inside the 
 - **Audit.** Each refusal for provenance, the ontology, a hidden end, the container, an agent asserting, the quota or a missing person writes one `knowledge.refused` line at WARN, never with the statement.
 - **Not here:** ontology extensions (writes validate against the built-in vocabulary), the verification task (PR 10) and imports (PR 11).
 
+**2026-12-09: verification through the built-in task (AKE10 PR 10).** Decision 5 for statements:
+- **The system process `atlas-knowledge-verification`** is embedded and filed into the protected system project only with `--knowledge` (ADR-0122). It has a user task for the candidate groups the vocabulary names for the predicate (`knowledge-verifiers` for the built-in one), with a form for verified, rejected or disputed and a reason. Then comes the service task `io.atlas.knowledge.verify`.
+  - The task passes on only the decision, the reason and `completedBy`, which the server sets and a form cannot (ADR-0068).
+  - Every proposal starts one instance after its write. A proposal whose instance cannot start stays unverified and is logged as `knowledge.verification_not_started`.
+- **The handler** runs in process, off the run loop, and only with `--knowledge`. It answers only the system process's own deployment, so a model somebody else deployed with the job type is no way around the task.
+- **Separation of duties.** The verifier must be named, must not be the author or the person an agent acted for, must have an account, and must be able to see the statement. A check that fails raises the BPMN error `knowledge-verifier-refused`, which the process catches to offer the task again. Nothing is recorded until a permitted person decides.
+- **Agents never verify.** An agent's completion of a verification task is refused with 403 `agents_do_not_verify` before anything happens, and audited.
+- **Durable, idempotent, then visible.** The decision is written to the native store with the verifier, the reason and the deciding instance, idempotently by job key, and only then is the job completed. A run that died after the write finds its record and completes, leaving exactly one record (tested with a store that fails after the write). The index learns the verdict after the write, so `verifiedOnly` includes a verified statement and never a rejected one.
+- **I1–I6 untouched:** no record type, no `applyToState` case, no change to `engine/`.
+- **Not here:** ontology extensions verified by a second administrator. Their records, routes and task follow in their own pull request.
+
 ## Links
 
 - Builds on ADR-0584, the ADR-0403 amendment, the ADR-0420 amendment (§8) and ADR-0586.

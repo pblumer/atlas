@@ -1,0 +1,32 @@
+{
+  "type": "default",
+  "id": "knowledge-pruefen",
+  "components": [
+    {
+      "type": "text",
+      "text": "# Aussage prüfen\n\nJemand hat eine Aussage für die Wissensdatenbank vorgeschlagen. Prüfe sie und halte fest, ob sie stimmt. Wer sie geschrieben hat oder für wen sie vorgeschlagen wurde, kann sie nicht selbst prüfen."
+    },
+    {
+      "key": "aussage",
+      "type": "textarea",
+      "label": "Aussage",
+      "disabled": true
+    },
+    {
+      "key": "entscheidung",
+      "type": "radio",
+      "label": "Entscheidung",
+      "values": [
+        { "label": "Geprüft: die Aussage stimmt", "value": "verified" },
+        { "label": "Abgelehnt: die Aussage stimmt nicht", "value": "rejected" },
+        { "label": "Umstritten", "value": "disputed" }
+      ],
+      "validate": { "required": true }
+    },
+    {
+      "key": "begruendung",
+      "type": "textarea",
+      "label": "Begründung"
+    }
+  ]
+}
