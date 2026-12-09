@@ -191,6 +191,28 @@ That includes one read of the project store per batch. It stays well inside the 
   - A literal is returned as `{type, content}`, marked as content (T7).
 - **Until PR 9,** `assertion`, `policy` and `source` have no adapter. Every point read therefore answers 404, and every asserted edge stops a walk: fail closed.
 
+**2026-12-09: governed writes and native-object visibility (AKE10 PR 9).** `POST /api/v1/knowledge/assertions` and `POST /api/v1/knowledge/proposals` implement decisions 3–4, and the native kinds get their adapter:
+- **Visibility of native objects (§4),** in `knowledgeNativeAuth`, with ADR-0071's scopes and nothing new:
+  - A statement's container is an application, written `application:<key>`, or empty for the ungrouped scope of the person it was written by or for, like a draft.
+  - A statement is visible when its container, its subject and its node object all are. The ends are decided in one batch through the whole authorizer, so a statement about a statement recurses, bounded at depth 8.
+  - A policy or a source is visible with the container of the first statement about it, the one that brought it into being. One no statement is about is unknown and denied.
+  - This replaces PR 8's "every point read answers 404": the read routes and the walk now show native objects to those who may see them.
+- **Who may write (§5).**
+  - Asserting needs `modeler`, editor on the container and sight of both ends.
+  - Proposing needs sight of the container and both ends, and counts against a per-person quota per sliding hour (`--knowledge-proposal-quota`, default 50, in memory). An agent's proposal counts against the person it acts for.
+  - An agent never asserts (403 `agents_only_propose`), and a credential that names no person writes nothing.
+  - The container defaults to the subject's application, or the container of the statement that brought a native subject into being, else ungrouped. `"container":"ungrouped"` asks for the writer's own scope.
+- **Provenance from the principal (T4).** `by`, `actingFor`, `provenance`, `verification` and the store's own fields are refused in a payload (422 `forged_provenance`) and audited. Asserted statements are `asserted`, proposals `hypothesized`, both `unverified`: verified is reached only through the verification task (PR 10). An agent's statement is by `client:<id>`, acting for its person.
+- **The order of checks** keeps refusals from leaking:
+  - the shape of the statement first
+  - then sight of both ends and of the replaced statement: a hidden one answers the same 404 as an unknown one
+  - then the ontology, whose cardinality check reveals whether the subject already has such a statement
+  - then the container, then the quota
+- **Retries.** An `Idempotency-Key` header, scoped to the person, makes a retry answer the first write with 200, and the same key for a different statement is 409. Unstated `validFrom` and `validTo` are open, so a retry says exactly what the first write did.
+- **Durable, then visible.** The statement is committed to the native store and only then added to the index delta, so the writer's next query sees it (tested).
+- **Audit.** Each refusal for provenance, the ontology, a hidden end, the container, an agent asserting, the quota or a missing person writes one `knowledge.refused` line at WARN, never with the statement.
+- **Not here:** ontology extensions (writes validate against the built-in vocabulary), the verification task (PR 10) and imports (PR 11).
+
 ## Links
 
 - Builds on ADR-0584, the ADR-0403 amendment, the ADR-0420 amendment (§8) and ADR-0586.

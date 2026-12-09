@@ -353,7 +353,7 @@ func serveAllForTest(ctx context.Context, addr, dataDir string, tlsCfg tlsConfig
 		true,  // catalogue
 		true,  // cataloguePurge
 		true,  // mcpShop
-		false, // knowledge
+		knowledgeConfig{},
 		logging.FormatText, logging.DefaultLevel, tracing.Config{}, superviseFlag{}, nil, nil,
 		api.DefaultSupervisedWorkerMaxJobs,
 		true, // inProcessConnectors: no worker subprocesses out of a test binary

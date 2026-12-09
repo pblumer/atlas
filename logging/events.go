@@ -115,6 +115,10 @@ var (
 	KnowledgeQuery  = newEvent("knowledge.query")
 	KnowledgeSearch = newEvent("knowledge.search")
 	KnowledgeRead   = newEvent("knowledge.read")
+	// KnowledgeRefused is a knowledge write refused for a reason worth an audit
+	// trail (ADR-0587 §6): forged provenance, an ontology violation, a hidden end,
+	// a container the writer may not file into, an agent asserting, or the quota.
+	KnowledgeRefused = newEvent("knowledge.refused")
 	// The operator-supplied certificate, where this server terminates TLS itself
 	// (ADR-0191). ServerTLSReloaded is one line per renewal picked up without a
 	// restart; ServerTLSReloadFailed is the pair that changed on disk and could not

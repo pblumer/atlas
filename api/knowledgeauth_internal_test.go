@@ -154,13 +154,13 @@ func TestKnowledgeAuthMixedBatchAnswersInInputOrder(t *testing.T) {
 		obj("worker", "w"), obj("application", "orders"), obj("capability", "c"),
 		obj("application", "billing"), obj("assertion", "01890a5d-ac96-774b-bcce-b302099a8057"),
 	)
-	// No authorizer answers for asserted kinds yet (ADR-0587 §4 comes with the
-	// native store's adapter), so they are denied.
+	// A statement the engine does not hold (here there is no engine at all) is
+	// denied (ADR-0587 §4).
 	kaWant(t, "mixed", got, false, true, true, false, false)
 }
 
 // TestKnowledgeAuthFailsClosed: with authentication off nothing is visible (F4,
-// ADR-0587 T12); only See is answered until writes are governed (PR 9); an owner
+// ADR-0587 T12); only See is answered, writes having rules of their own; an owner
 // store that cannot be read denies the whole batch.
 func TestKnowledgeAuthFailsClosed(t *testing.T) {
 	srv := knowledgeAuthFixture(t)

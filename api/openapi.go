@@ -660,6 +660,22 @@ func (s *Server) apiRoutes() []apiRoute {
 		{"GET", "/api/v1/knowledge/assertions/{id}", s.handleKnowledgeAssertion, apiOp{
 			summary: "One knowledge statement (U5): the record with its provenance and verification, the statements it replaced and the one that replaced it, its source and its verification history with the deciding process instance. A literal is marked as content. 404 for a hidden or unknown statement", tag: knowledgeRouteTag, role: roleAny,
 			resp: jsonBody("The statement", tObject())}},
+		{"POST", "/api/v1/knowledge/assertions", s.handleKnowledgeAssert, apiOp{
+			summary: "Assert a knowledge statement as a person (AKE6 §5): validated against the ontology, filed into a container you may edit (the subject's application by default, else your own ungrouped scope), about ends you may see. It starts unverified. Who wrote it and how come from your sign-in: a payload naming them is refused (422 forged_provenance) and audited. Agents propose instead (403 agents_only_propose). An Idempotency-Key header, scoped to you, makes a retry answer the first write (200); the same key for a different statement is 409 write_conflict. Unstated validFrom and validTo are open. 201 when written", tag: knowledgeRouteTag, role: RoleModeler,
+			req: jsonBody("The statement", schemaObj(map[string]any{
+				"mint": tString(), "subject": tString(), "predicate": tString(), "object": tString(),
+				"literal": tObject(), "qualifiers": tObject(), "validFrom": tString(), "validTo": tString(),
+				"container": tString(), "supersedes": tString(),
+			}, "predicate")),
+			resp: jsonBody("The written statement's id, container, provenance and verification", tObject())}},
+		{"POST", "/api/v1/knowledge/proposals", s.handleKnowledgeProposal, apiOp{
+			summary: "Propose a knowledge statement (provenance hypothesized), as any signed-in person or an agent acting for one: the same checks as an assertion, except that seeing the container is enough, and a per-person quota per hour (429 proposal_quota with Retry-After). It starts unverified and is verified through the verification task", tag: knowledgeRouteTag, role: roleAny,
+			req: jsonBody("The statement", schemaObj(map[string]any{
+				"mint": tString(), "subject": tString(), "predicate": tString(), "object": tString(),
+				"literal": tObject(), "qualifiers": tObject(), "validFrom": tString(), "validTo": tString(),
+				"container": tString(), "supersedes": tString(),
+			}, "predicate")),
+			resp: jsonBody("The proposed statement's id, container, provenance and verification", tObject())}},
 		{"GET", "/api/v1/workers", s.handleWorkers, apiOp{
 			summary: "The Workers view: every job type with its queue depth, in-flight count and incidents, every worker seen this run (ADR-0157), and every target whose jobs a circuit breaker is holding back (ADR-0340)", tag: "Incidents", role: RoleOperator,
 			resp: jsonBody("Workers and job-type queues", tObject())}},
