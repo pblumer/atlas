@@ -9,22 +9,17 @@ import (
 	"github.com/pblumer/atlas/api/graphmodel"
 )
 
-// pendingResolvers is every declared kind that has no resolver yet. The guard below
-// holds the catalogue and the registered resolvers to it in both directions; each
-// later PR that registers a resolver removes its kind here (ADR-0420 §1, AKE10 PR 1).
-var pendingResolvers = []string{
-	"application", "process", "definition", "worker", "decision",
-	"capability", "valuestream", "stage", "class",
-	"policy", "source", "assertion",
-}
-
-// TestEveryKindHasAResolverOrIsPending is ADR-0420 §1's guard: every declared kind
-// has a resolver, or is named as pending, and nothing is both.
-func TestEveryKindHasAResolverOrIsPending(t *testing.T) {
-	var reg graphmodel.Registry // the server registers none yet
-	missing := reg.Missing()
-	if !slices.Equal(missing, sortedCopy(pendingResolvers)) {
-		t.Fatalf("kinds without a resolver = %q, pending list = %q", missing, sortedCopy(pendingResolvers))
+// TestAnEmptyRegistryMissesEveryKind: Missing names every declared kind, sorted, until
+// a resolver registers it. ADR-0420 §1's guard over the server's resolvers lives in
+// package api, which registers them (AKE10 PR 2).
+func TestAnEmptyRegistryMissesEveryKind(t *testing.T) {
+	var reg graphmodel.Registry
+	var all []string
+	for _, k := range graphmodel.Kinds() {
+		all = append(all, k.Name)
+	}
+	if missing := reg.Missing(); !slices.Equal(missing, sortedCopy(all)) {
+		t.Fatalf("Missing = %q, want %q", missing, sortedCopy(all))
 	}
 }
 

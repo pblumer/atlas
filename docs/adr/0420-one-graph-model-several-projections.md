@@ -526,7 +526,23 @@ counts.
 - `ID`, which is comparable, and `Parse`/`New`. They refuse an undeclared kind, an identity off its kind's grammar, a resolution state spelled into an id (amendment §3) and the reserved `<tenant>~` prefix. Minted ids must be lowercase UUIDv7.
 - the `Resolver` interface (batched `Resolve`, `Neighbours` per direction), and a `Registry` whose `Missing` drives §1's guard test. No resolver is registered yet, so every kind is still on the test's pending list, which later PRs empty.
 
-Not built: resolvers, traversal, the query endpoint and the successor view. Nothing in the server uses the package yet.
+Not built then: resolvers, traversal, the query endpoint and the successor view. Nothing in the server used the package yet.
+
+**2026-12-09: the owners' resolvers (AKE10 PR 2, second half).** `ownedResolver` in package `api` resolves the nine owned kinds. It reads every owner in one run-loop turn per call and answers from that picture. The walk runs on the index (ADR-0588 §3), so a call here is a rebuild or a single lookup. It also implements the index's `Source`.
+- **Applications** come from the project store, by portable key, and the system application answers to `system`. An application with no key yet cannot be named by a canonical id. A read must not mint a key (`applicationKeyFor` saves one), so that application and what lives in it are left out. This is the same rule the authorizer applies.
+- **Processes and definitions** come from the deployment registry: one process node per process id at its current version, and one definition per version. Edges: `contains` (application → process) and `version-of`.
+  - A deactivated process (ADR-0119) is still held, so it stays resolved.
+- **`calls`** come from the current version's call activities, resolved through the call-override store as at runtime (pin, redirect, disable). A target nobody deployed is named under the caller's application key, and the index keeps it as unresolved.
+- **`uses`** come from the current version's worker references (by configured name, as realizations name workers) and its business rule tasks' decision ids.
+- **Workers** come from the worker configuration, by name. **Decisions** come from the deployed decisions.
+- **The register** supplies capabilities, value streams and stages, including realizations bundles brought. Edges: `requires`, `realizes` (process or worker; the provenance is `taken` when a bundle brought it, `authored` otherwise), `has-stage` and `needs`.
+- **Classes** come from the application's information models, with `contains` (application → class).
+- **Naming and failures.**
+  - A thing its kind's grammar cannot name, such as a worker named with a space, is no node. An edge to or from it is dropped with it.
+  - An owner store that cannot be read fails the whole call.
+- **The guard test moved to package `api`.** It registers the resolver and holds the kinds still without one to `assertion`, `policy` and `source`, the native store's. The server registers the resolver on activation (PR 7).
+
+**Edge kinds that are new against the landscape mesh:** `version-of` and application → class `contains`. The mesh has neither: it shows one node per process, and classes are not part of it. Both are read from where the catalogue says.
 
 ## Links
 
