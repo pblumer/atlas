@@ -644,6 +644,22 @@ func (s *Server) apiRoutes() []apiRoute {
 		{"POST", "/api/v1/workers/{id}/restart", s.handleRestartWorker, apiOp{
 			summary: "Restart a worker process this server supervises (ADR-0157); 409 when it supervises none", tag: "Incidents", role: RoleOperator,
 			resp: jsonBody("The worker that is restarting", tObject())}},
+		// The knowledge engine's reads (AKE10 PR 8, ADR-0589 §8). Offered only with
+		// --knowledge; every one answers 503 knowledge_index_building until the index
+		// is built.
+		{"POST", "/api/v1/knowledge/query", s.handleKnowledgeQuery, apiOp{
+			summary: "A structured walk over the knowledge graph (ADR-0589): start ids, typed steps, result kinds, validAt and a verification mode. Every level is authorized for the caller; what they may not see past becomes a restricted placeholder. 404 for a hidden or unknown start, 422 invalid_query or query_too_large, 503 with no body when authorization fails; a bound that ends the walk answers partial", tag: knowledgeRouteTag, role: roleAny,
+			req: jsonBody("The query", schemaObj(map[string]any{
+				"start": tStrings(), "steps": tArray(), "result": tObject(), "time": tObject(),
+				"verification": tString(), "bounds": tObject(),
+			}, "start", "steps")),
+			resp: jsonBody("Reached nodes with the edge that reached each, restricted placeholders, visits, the estimate and partial", tObject())}},
+		{"GET", "/api/v1/knowledge/search", s.handleKnowledgeSearch, apiOp{
+			summary: "Find knowledge-graph nodes by a name or identity token prefix (?q=), or by a canonical id prefix when q has a colon; ?kind= keeps one node kind, ?limit= bounds the hits (default 20, at most 100). Hidden nodes are neither returned nor counted", tag: knowledgeRouteTag, role: roleAny,
+			resp: jsonBody("The visible hits", schemaObj(map[string]any{"hits": tArray()}, "hits"))}},
+		{"GET", "/api/v1/knowledge/assertions/{id}", s.handleKnowledgeAssertion, apiOp{
+			summary: "One knowledge statement (U5): the record with its provenance and verification, the statements it replaced and the one that replaced it, its source and its verification history with the deciding process instance. A literal is marked as content. 404 for a hidden or unknown statement", tag: knowledgeRouteTag, role: roleAny,
+			resp: jsonBody("The statement", tObject())}},
 		{"GET", "/api/v1/workers", s.handleWorkers, apiOp{
 			summary: "The Workers view: every job type with its queue depth, in-flight count and incidents, every worker seen this run (ADR-0157), and every target whose jobs a circuit breaker is holding back (ADR-0340)", tag: "Incidents", role: RoleOperator,
 			resp: jsonBody("Workers and job-type queues", tObject())}},

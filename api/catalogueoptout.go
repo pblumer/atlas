@@ -50,14 +50,17 @@ func WithoutCatalogue() Option { return func(s *Server) { s.catalogueOff = true 
 // one place the decision is applied, because the table is the one place the mux, the
 // OpenAPI document and the node descriptor read the surface from.
 func (s *Server) offeredRoutes(all []apiRoute) []apiRoute {
-	if !s.catalogueOff {
+	if !s.catalogueOff && s.knowledgeOn {
 		return all
 	}
 	out := make([]apiRoute, 0, len(all))
 	for _, r := range all {
-		if !catalogueRoute(r) {
-			out = append(out, r)
+		// The knowledge engine is off by default, and off means absent (ADR-0584):
+		// its routes are neither mounted nor described.
+		if (s.catalogueOff && catalogueRoute(r)) || (!s.knowledgeOn && r.op.tag == knowledgeRouteTag) {
+			continue
 		}
+		out = append(out, r)
 	}
 	return out
 }

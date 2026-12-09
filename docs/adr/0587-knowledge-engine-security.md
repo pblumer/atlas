@@ -174,6 +174,23 @@ Per-principal resolution with authentication on, which AKE1S left open, measured
 
 That includes one read of the project store per batch. It stays well inside the 22 ms budget.
 
+**2026-12-09: the read routes and their audit (AKE10 PR 8).** `POST /api/v1/knowledge/query`, `GET /api/v1/knowledge/search` and `GET /api/v1/knowledge/assertions/{id}` implement decisions 2 and 5–6 for reads:
+- **Off means absent.** The routes are offered, mounted and described in the OpenAPI document only with `--knowledge`.
+- **Each request asks `knowledgeAuthorizer`, per request.** Nothing is cached, so a role revoked between two requests takes effect on the second (tested).
+- **One audit line per request,** `knowledge.query`, `knowledge.search` or `knowledge.read`, through `audit()`:
+  - the actor and the client a delegated credential acts through
+  - the digest, start ids, step count, counts and status
+  - never a returned id or text (tested)
+- **The status codes.**
+  - A hidden or unknown start or statement answers one identical 404.
+  - An authorization failure answers 503 with no body.
+  - A malformed or unknown JSON field is 422 `invalid_query`, so a payload with fields the query does not have is refused.
+- **The point read** decides the statement first. It then decides its source, the statements it replaced and the one that replaced it, in one batch.
+  - The replaced chain stops at the first hidden statement.
+  - Whatever is hidden is named only in `restricted`.
+  - A literal is returned as `{type, content}`, marked as content (T7).
+- **Until PR 9,** `assertion`, `policy` and `source` have no adapter. Every point read therefore answers 404, and every asserted edge stops a walk: fail closed.
+
 ## Links
 
 - Builds on ADR-0584, the ADR-0403 amendment, the ADR-0420 amendment (§8) and ADR-0586.

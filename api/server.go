@@ -55,6 +55,7 @@ import (
 	"github.com/pblumer/atlas/api/identity"
 	"github.com/pblumer/atlas/api/infomodel"
 	"github.com/pblumer/atlas/api/knowledge"
+	"github.com/pblumer/atlas/api/objectauth"
 	"github.com/pblumer/atlas/api/panorama"
 	"github.com/pblumer/atlas/api/policy"
 	"github.com/pblumer/atlas/api/pubinterface"
@@ -1004,6 +1005,9 @@ type Server struct {
 	knowledgeOn bool
 	// knowledge is the running engine: its store and index. Nil unless knowledgeOn.
 	knowledge *knowledge.Service
+	// knowledgeAuthzOverride replaces the owners' adapters for the knowledge read
+	// routes in tests. Nil in production.
+	knowledgeAuthzOverride objectauth.Authorizer
 	// fullReplayMax is where the Operations replay hands over to the bounded view
 	// (WithFullReplayMaxIterations, replaybound.go); unset means the default.
 	fullReplayMax    int
