@@ -239,7 +239,20 @@ walk is cheap.
   - At 10⁶ nodes it is at the edge: p99 is 38.5 to 54.4 ms, and five of the twelve rows are over 50 ms.
   - The floor there is the request's one read of the 5,000 application files, about 18 ms of every p50, not the walk.
   - The default cap of 10,000 stays, because lowering it does not touch that floor. No walk in this estate came near the cap with the real adapters.
-- **What would close the gap at 10⁶ nodes** is a read of the applications that does not open every file per request: a projects index kept current with every write. That is a cache across requests, which §6's "nothing is cached" rules out today. It is an open decision, not built.
+- **What would close the gap at 10⁶ nodes** is a read of the applications that does not open every file per request: a projects index kept current with every write. That is a cache across requests, which §6's "nothing is cached" rules out today.
+
+**2026-12-09: the projects index, deferred by the owner's decision.** It is not built now.
+- **Why not now.**
+  - The floor depends on the number of applications, not on the size of the graph. It is about 2 ms at 500 applications, and about 18 ms only at 5,000.
+  - The gate is met at 10⁵ nodes, and only the p99 at 10⁶ nodes touches it.
+  - A stale index would show a person what was revoked from them. That security risk outweighs the gain.
+  - The cost is not the knowledge engine's alone: ten routes call `LoadAll` on the project store.
+- **If it is built, then:**
+  - **Where.** In the project store (`sidecar.Store`), for every route, not as a cache of the knowledge engine.
+  - **How it stays current.** It is updated by every write of the store's own, checks cheaply for changes from outside (such as the directory's modification time), and is emptied by a restore.
+  - **What it changes.** "Nothing is cached" then reads "nothing is cached past the visibility check".
+  - **The decision.** It needs an ADR of its own, and tests of revocation over every write path.
+- **When.** When a real installation passes about 1,000 applications, or with AKE3, when several nodes check visibility and how they read it has to be designed anyway.
 
 ## Links
 

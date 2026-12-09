@@ -4,10 +4,10 @@
   "summary": "Open, distributed semantic knowledge for humans and AI agents, alongside deterministic process and decision execution. Evidence first; production code only after the owner approves the first standalone vertical slice (AKE10).",
   "status": "active",
   "owner": "pblumer",
-  "last_reviewed": "2026-12-08",
+  "last_reviewed": "2026-12-09",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "Implement the first slice per ake10-first-slice.md §7, one PR at a time, starting with PR 1 (api/graphmodel: the catalogue and canonical identities). AKE3 may run beside it; AKE7 follows the first slice.",
+  "next_action": "The first slice is built and accepted (2026-12-09). Next, each needing its own approval: AKE7 (atlas integration), whose gate is now met, and AKE3 (distributed architecture), which may run beside it. AKE8 follows AKE7.",
   "slices": [
     {
       "id": "AKE0",
@@ -184,7 +184,7 @@
       ],
       "issues": [],
       "prs": [],
-      "note": "Reconcile Panorama, run graph, BPMN, DMN, CDA and IAE boundaries as implementation slices after the first vertical slice; read-only compatible projections first."
+      "note": "Reconcile Panorama, run graph, BPMN, DMN, CDA and IAE boundaries as implementation slices after the first vertical slice; read-only compatible projections first. Its gate, the accepted first slice, is met since 2026-12-09; it needs its own approval."
     },
     {
       "id": "AKE8",
@@ -227,9 +227,29 @@
         1846
       ],
       "prs": [
-        1848
+        1848,
+        1851,
+        1852,
+        1853,
+        1854,
+        1855,
+        1856,
+        1857,
+        1858,
+        1859,
+        1864,
+        1865,
+        1866,
+        1867,
+        1868,
+        1869,
+        1870,
+        1871,
+        1872,
+        1873,
+        1874
       ],
-      "note": "Approved by the owner (pblumer) on 2026-12-08; this authorizes production code for the first slice. Evidence: ake10-first-slice.md (slice boundary, activation, package plan, target demonstration on one node, HTTP/MCP surface, recovery/security/measurement acceptance tests, 14 ordered implementation PRs with prompts, later slices with gates) and ADR-0590, with the owner's five answers: --knowledge/ATLAS_KNOWLEDGE=1, JSON Lines import in the assertion API's shape, one shipped verification system process, a debounced background index rebuild with the snapshot's age in answers and a rebuild at start, and the cap gate (p99 under 50 ms at 10,000 visits, else lower and amend ADR-0589). Residual: the implementation itself, PR 1 (api/graphmodel) to PR 14 (end-to-end demonstration and measurements).",
+      "note": "Approved by the owner (pblumer) on 2026-12-08; this authorizes production code for the first slice. Evidence: ake10-first-slice.md (slice boundary, activation, package plan, target demonstration on one node, HTTP/MCP surface, recovery/security/measurement acceptance tests, 14 ordered implementation PRs with prompts, later slices with gates) and ADR-0590, with the owner's five answers: --knowledge/ATLAS_KNOWLEDGE=1, JSON Lines import in the assertion API's shape, one shipped verification system process, a debounced background index rebuild with the snapshot's age in answers and a rebuild at start, and the cap gate (p99 under 50 ms at 10,000 visits, else lower and amend ADR-0589). Built from #1852 (PR 1) to #1873 (PR 14), with PR 13b (retention, #1871) and PR 14a (one read of the applications per request, #1872) added on the way, and accepted by the owner on 2026-12-09 (ADR-0590, As built). As cut: stale sources (the only source kind, a file, cannot go stale) and disagreements as findings of their own. Deferred by the owner: a projects index across requests (ADR-0589), until an installation passes about 1,000 applications or AKE3.",
       "evidence": [
         "../../architecture/knowledge-engine/ake10-first-slice.md",
         "../../adr/0590-knowledge-engine-first-slice.md"
