@@ -643,3 +643,23 @@ func TestKnowledgeWriteIsIdempotentByKey(t *testing.T) {
 		t.Fatalf("bob's k1: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+// A batch that names an object more than once (AKE10 PR 14a) looks it up once and
+// answers each place for its own object: dave sees the statement filed in orders,
+// and not alice's ungrouped one, however they are interleaved.
+func TestKnowledgeNativeAuthAnswersRepeatedObjectsInPlace(t *testing.T) {
+	srv := knowledgeWriteFixture(t)
+	shared := kwPolicy(t, srv, "Four eyes", "application:orders")
+	own := kwPolicy(t, srv, "Mine", "ungrouped")
+	a, b := obj("assertion", shared.ID), obj("assertion", own.ID)
+	objs := []objectauth.Object{a, b, a, endObject(own.Subject), b, endObject(shared.Subject), a}
+	out := make([]objectauth.Decision, len(objs))
+	if err := objectauth.Check(context.Background(), srv.knowledgeAuthorizer(), kwDave, objectauth.See, objs, out); err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []bool{true, false, true, false, false, true, true} {
+		if out[i].Allowed() != want {
+			t.Errorf("place %d (%s): %v, want %v", i, objs[i].ID, out[i], want)
+		}
+	}
+}

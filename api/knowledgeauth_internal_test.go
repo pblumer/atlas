@@ -231,14 +231,61 @@ func BenchmarkKnowledgeAuthApplications(b *testing.B) {
 				objs[i] = obj("process", fmt.Sprintf("app-%d/Process_%d", i%apps, i))
 			}
 			out := make([]objectauth.Decision, len(objs))
-			az := srv.knowledgeAuthorizer()
 			b.ReportAllocs()
 			b.ResetTimer()
 			for i := 0; i < b.N; i++ {
-				if err := objectauth.Check(context.Background(), az, kaAlice, objectauth.See, objs, out); err != nil {
+				// An authorizer per request, as the routes build it, so each batch
+				// pays for its read of the projects.
+				if err := objectauth.Check(context.Background(), srv.knowledgeAuthorizer(), kaAlice, objectauth.See, objs, out); err != nil {
 					b.Fatal(err)
 				}
 			}
 		})
+	}
+}
+
+// One authorizer is one request's (AKE10 PR 14a): it reads the applications once,
+// so every batch of a walk decides against that read, and the next request's
+// authorizer reads them again, so a revoked membership holds from there.
+func TestKnowledgeAuthReadsTheApplicationsOncePerRequest(t *testing.T) {
+	srv := knowledgeAuthFixture(t)
+	first := srv.knowledgeAuthorizer()
+	decide := func(az objectauth.Authorizer) bool {
+		out := make([]objectauth.Decision, 1)
+		if err := objectauth.Check(context.Background(), az, kaAlice, objectauth.See, []objectauth.Object{obj("process", "orders/Approve")}, out); err != nil {
+			t.Fatal(err)
+		}
+		return out[0].Allowed()
+	}
+	if !decide(first) {
+		t.Fatal("alice, a viewer of orders, does not see its process")
+	}
+	orders, _, err := srv.projects.Get("p-orders")
+	if err != nil {
+		t.Fatal(err)
+	}
+	orders.Members = nil
+	if err := srv.projects.Save(orders); err != nil {
+		t.Fatal(err)
+	}
+	if !decide(first) {
+		t.Fatal("a later batch of the same request read the applications again")
+	}
+	if decide(srv.knowledgeAuthorizer()) {
+		t.Fatal("the next request does not see the revoked membership")
+	}
+}
+
+// A request whose read of the applications fails fails every batch, not only the
+// first.
+func TestKnowledgeAuthKeepsAFailedReadForTheRequest(t *testing.T) {
+	srv := knowledgeAuthFixture(t)
+	az := srv.knowledgeAuthorizer()
+	srv.projects = brokenStore(newProjectStore(filepath.Join(t.TempDir(), "gone")))
+	for range 2 {
+		out := []objectauth.Decision{objectauth.Allow}
+		if err := objectauth.Check(context.Background(), az, kaAlice, objectauth.See, []objectauth.Object{obj("process", "orders/Approve")}, out); err == nil || out[0].Allowed() {
+			t.Fatalf("a failed read answered %v, %v", out[0], err)
+		}
 	}
 }

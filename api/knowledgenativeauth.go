@@ -60,6 +60,10 @@ func statementOwner(a native.Assertion) string {
 type knowledgeNativeAuth struct {
 	s  *Server
 	st nativeRecords
+	// projects is the request's read of the applications, and az the authorizer
+	// the ends are decided by; nil reads them anew and asks knowledgeAuthz.
+	projects *knowledgeProjects
+	az       objectauth.Authorizer
 }
 
 // nativeNeed is what one native object's visibility rests on.
@@ -85,35 +89,43 @@ func (k knowledgeNativeAuth) Decide(ctx context.Context, p *httpapi.Principal, a
 		st = k.s.knowledge.Store()
 	}
 	needs := make([]nativeNeed, len(objs))
+	endsAt := make([]int, len(objs)) // where each object's ends start in ends
 	var ends []objectauth.Object
+	// An object named twice in a batch is looked up once (AKE10 PR 14a): a policy's
+	// statements all name it as their subject, so a batch of 500 of them names it
+	// 500 times, and each lookup scans every statement about it.
+	looked := make(map[objectauth.Object]int, len(objs))
 	for i, o := range objs {
+		if j, ok := looked[o]; ok {
+			needs[i], endsAt[i] = needs[j], endsAt[j]
+			continue
+		}
 		n, err := nativeNeedOf(st, o)
 		if err != nil {
 			return err
 		}
-		needs[i] = n
+		looked[o] = i
+		needs[i], endsAt[i] = n, len(ends)
 		ends = append(ends, n.ends...)
 	}
-	var (
-		byKey map[string]project
-		err   error
-	)
-	k.s.do(func() { byKey, err = k.s.projectsByKey() })
+	byKey, err := k.projects.get(k.s)
 	if err != nil {
 		return err
 	}
 	// Every statement's ends in one batch, through the whole authorizer: an end may
 	// be an owner's object, a policy or another statement.
+	az := k.az
+	if az == nil {
+		az = k.s.knowledgeAuthz()
+	}
 	seen := make([]objectauth.Decision, len(ends))
-	if err := objectauth.Check(context.WithValue(ctx, knowledgeDepthKey{}, depth+1), k.s.knowledgeAuthz(), p, objectauth.See, ends, seen); err != nil {
+	if err := objectauth.Check(context.WithValue(ctx, knowledgeDepthKey{}, depth+1), az, p, objectauth.See, ends, seen); err != nil {
 		return err
 	}
-	j := 0
 	for i, n := range needs {
 		ok := n.known && scopeRank(k.s.containerRole(p, n.container, n.owner, byKey)) >= scopeRank(ScopeRoleViewer)
-		for range n.ends {
-			ok = ok && seen[j].Allowed()
-			j++
+		for _, d := range seen[endsAt[i] : endsAt[i]+len(n.ends)] {
+			ok = ok && d.Allowed()
 		}
 		if ok {
 			out[i] = objectauth.Allow

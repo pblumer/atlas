@@ -268,6 +268,18 @@ That includes one read of the project store per batch. It stays well inside the 
   - `native/erasure_test.go`: purge, `RetiredAt`, and the failure paths through the store's double.
   - `knowledge/service_test.go`: retention, erasure and the purge loop.
 
+**2026-12-09: one read of the applications per request (AKE10 PR 14a).** The §6 measurement with the real adapters failed its gate. Every frontier batch read the whole project store again, so a walk of 40 visits at 10⁶ nodes, with 5,000 applications, took 250 ms. ADR-0589's As built section has the numbers.
+- **Per request.**
+  - `knowledgeAuthorizer` builds, with each authorizer, one read of the applications by key, made at its first use (`knowledgeProjects`).
+  - The application adapter and the native adapter decide against that read, at every depth of the walk and in every recursion into a statement's ends. The recursion now goes through the same authorizer.
+  - The routes and the verification job build one authorizer per request. The next request reads again, so a membership revoked between two requests holds from the second, as §6 "revoked permission" requires. A failed read fails every batch of the request.
+- **Per batch.** The native adapter looks up each distinct object of a batch once. A policy's statements all name it as their subject, so a batch of 500 of them used to scan the policy's 500 statements 500 times. Each place in the batch still gets the answer for its own object.
+- **Per-principal resolution (AKE1S, AKE6 residual).** `BenchmarkKnowledgeAuthApplications`, one batch of 1,000 process objects including the request's read of the projects: 0.30 ms over 1 application, 0.35 ms over 10, 0.78 ms over 100.
+- **Tests.**
+  - `TestKnowledgeAuthReadsTheApplicationsOncePerRequest`: a revocation is not seen by the request already running, and is seen by the next.
+  - `TestKnowledgeAuthKeepsAFailedReadForTheRequest`.
+  - `TestKnowledgeNativeAuthAnswersRepeatedObjectsInPlace`: a batch with interleaved repeats of a visible and a hidden statement and their policies.
+
 ## Links
 
 - Builds on ADR-0584, the ADR-0403 amendment, the ADR-0420 amendment (§8) and ADR-0586.

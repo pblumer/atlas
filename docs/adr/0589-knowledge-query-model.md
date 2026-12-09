@@ -209,6 +209,38 @@ walk is cheap.
   - **Real adapters.** These numbers use the stand-in authorizer. PR 14 measures with the real adapters.
 - **Not built then:** the routes, the audit lines and the reading of full records for returned statements (PR 8), and the authorizer for `assertion` (PR 9).
 
+**2026-12-09: the default cap with the real adapters (AKE10 PR 14a, §6 measurement).**
+- **The benchmark.** `BenchmarkKnowledgeDeepEstate` in `api/knowledgebench_internal_test.go`.
+  - It uses the deep estate of the first numbers: the same seed and shapes, at 10⁵ and 10⁶ nodes, with 500 and 5,000 applications.
+  - Its statements are in a real native store. Its applications are in the project store, with the walker a member of 1, 10 or 100 of them.
+  - Every frontier is decided by `knowledgeAuthorizer`, with one authorizer per query as the routes build it.
+  - The machine is an i7-13700H, idle, with 300 queries per row. Numbers are p50 / p99 in ms.
+- **What the first measurement found.** The gate failed, and not because of the cap: a walk of about 40 visits took 250 ms at 10⁶ nodes.
+  - Every frontier batch read the whole project store again, which is one file per application.
+  - Every policy in a batch of its statements was looked up once per statement, each time scanning every statement about it.
+  - Lowering the cap would have changed neither.
+- **The fix.** It is recorded in ADR-0587's As built section.
+  - An authorizer reads the applications once, for the request it serves.
+  - A batch looks each object up once.
+
+  | Shape | 10⁵, before | 10⁵, after | 10⁶, before | 10⁶, after | Visible visits at 10⁶, 100 projects |
+  | --- | --- | --- | --- | --- | --- |
+  | impact, 1 project | 1.7 / 28.7 | 1.7 / 4.8 | 18.6 / 200.6 | 18.2 / 48.3 | 0.2 |
+  | impact, 100 projects | 24.3 / 38.4 | 2.9 / 7.8 | 19.1 / 294.3 | 18.0 / 44.4 | 5 |
+  | chain, 1 project | 25.1 / 38.5 | 2.3 / 7.6 | 251.5 / 340.9 | 18.2 / 51.6 | 41 |
+  | chain, 100 projects | 24.7 / 39.1 | 2.3 / 6.8 | 237.8 / 332.7 | 18.3 / 46.4 | 39 |
+  | policy (verified), 1 project | 28.9 / 43.8 | 4.7 / 10.7 | 137.3 / 193.4 | 21.5 / 38.8 | 188 |
+  | policy (verified), 100 projects | 30.0 / 43.7 | 4.9 / 11.6 | 142.7 / 190.9 | 21.5 / 45.9 | 241 |
+  | wide, 1 project | 36.4 / 51.2 | 5.7 / 11.8 | 154.3 / 220.1 | 22.6 / 53.0 | 252 |
+  | wide, 100 projects | 38.7 / 58.0 | 6.7 / 16.0 | 162.9 / 222.0 | 23.1 / 51.7 | 417 |
+
+- **The gate.**
+  - At 10⁵ nodes it is met with room to spare: every p99 is at most 16 ms.
+  - At 10⁶ nodes it is at the edge: p99 is 38.5 to 54.4 ms, and five of the twelve rows are over 50 ms.
+  - The floor there is the request's one read of the 5,000 application files, about 18 ms of every p50, not the walk.
+  - The default cap of 10,000 stays, because lowering it does not touch that floor. No walk in this estate came near the cap with the real adapters.
+- **What would close the gap at 10⁶ nodes** is a read of the applications that does not open every file per request: a projects index kept current with every write. That is a cache across requests, which §6's "nothing is cached" rules out today. It is an open decision, not built.
+
 ## Links
 
 - [ake5-query.md](../architecture/knowledge-engine/ake5-query.md), issue #1841, spike
