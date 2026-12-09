@@ -478,6 +478,9 @@ func (r *realPebbleDB) Metrics() *pebble.Metrics { return r.db.Metrics() }
 func (r *realPebbleDB) Checkpoint(dir string) error {
 	return r.db.Checkpoint(dir, pebble.WithFlushedWAL())
 }
+func (r *realPebbleDB) Compact(start, end []byte, parallelize bool) error {
+	return r.db.Compact(start, end, parallelize)
+}
 func (r *realPebbleDB) Close() error { return r.db.Close() }
 
 // SourceItem returns the id of the statement written for item of source, when one

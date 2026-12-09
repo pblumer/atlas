@@ -123,6 +123,10 @@ var (
 	// not be started. The proposal is durable and stays unverified, so it is never
 	// shown as a fact; an operator starts the verification again.
 	KnowledgeVerificationNotStarted = newEvent("knowledge.verification_not_started")
+	// KnowledgePurged is a purge that turned knowledge statements into tombstones:
+	// how many were retired past their kind's retention, and how many an erasure
+	// made unreadable (AKE10 PR 13b). Never what they said.
+	KnowledgePurged = newEvent("knowledge.purged")
 	// The operator-supplied certificate, where this server terminates TLS itself
 	// (ADR-0191). ServerTLSReloaded is one line per renewal picked up without a
 	// restart; ServerTLSReloadFailed is the pair that changed on disk and could not

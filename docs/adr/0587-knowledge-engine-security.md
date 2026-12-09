@@ -249,6 +249,25 @@ That includes one read of the project store per batch. It stays well inside the 
 - **Tests.** `knowledgeerasure_internal_test.go` covers the §6 row "replay after erasure": write, erase, stop the server, reopen the same directory. The erased statements read erased, another subject's statements read intact, and the rebuilt index lacks the erased statements.
 - **Not built.** Physically removing the records (delete range plus forced compaction, ADR-0588 §2) is not built; key destruction is the erasure, as ADR-0314 decides. Retention per kind is not built either. Both are in a follow-up, PR 13b (owner's decision, 2026-12-09). Removing records touches idempotency keys, supersession chains and the rebuild, and that risk is reviewed on its own.
 
+**2026-12-09: retention and purging (AKE10 PR 13b).** `api/knowledgeretention.go`, with the store and service changes below. The owner chose tombstones over removing whole records.
+- **Retention per kind.** `--knowledge-retention` (`ATLAS_KNOWLEDGE_RETENTION`, `api.WithKnowledgeRetention`) takes `kind=duration` pairs over `policy`, `source` and `assertion`, such as `source=8760h`.
+  - A kind not named is kept. Every kind is kept by default, policies included.
+  - A statement is purged once it has been retired, superseded or rejected, for longer than its kind's retention. Live statements (unverified, verified or disputed) never are.
+  - A bad value stops the start.
+- **A tombstone, not a gap.** A purge removes what the statement said: its object or literal, its qualifiers, its content digest and its object-index key.
+  - What it was stays: id, subject, predicate, who wrote it and when, provenance, verification, the statement it replaced, and its verification history. That history is therefore kept by default, as decision 7 requires.
+  - Every key that points at it still resolves. A chain is still walked, an idempotent retry still answers the first write, and an item imported again is still a duplicate.
+  - The read route shows `purged: true`. The index keeps a tombstone's supersedes edge, but holds no edge for the content it lost.
+- **Bytes leave the files.** After a purge, the store compacts its record and object key families, so the old versions leave the store's files and not only its view. Checkpoints and backups taken earlier keep them; for personal data, only destroying the key reaches those.
+- **Erasure purges too.** An erasure asks for a purge. The erased person's statements become tombstones whatever their kind's retention, so their ciphertext leaves the files. That is the optional delete range with a forced compaction of decision 2 in ADR-0588. A purged personal statement stays out of the index, as no data subject can be told for it any more.
+- **When purges run.** The service purges on request, and every hour (`knowledge.DefaultPurgeInterval`) while any kind has a retention.
+  - Each purge that changed something logs `knowledge.purged` with the counts, never the content.
+  - A failed purge is reported as a failed build is (`knowledge.index_build_failed`), and the next one tries again.
+- **Tests.**
+  - `api/knowledgeretention_internal_test.go`: the tombstone over the route, the live statement and its chain, an erasure that purges without anyone calling `Purge`, and the parsing of the setting.
+  - `native/erasure_test.go`: purge, `RetiredAt`, and the failure paths through the store's double.
+  - `knowledge/service_test.go`: retention, erasure and the purge loop.
+
 ## Links
 
 - Builds on ADR-0584, the ADR-0403 amendment, the ADR-0420 amendment (§8) and ADR-0586.

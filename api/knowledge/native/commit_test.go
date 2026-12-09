@@ -30,10 +30,13 @@ type fakeDB struct {
 	// batchSetOnKey, if set, fails every Set whose key contains it.
 	batchSetOnKey string
 	// getErrFamily, if set, fails every Get of a key in that key family.
-	getErrFamily byte
-	commitErr    error
-	batchClose   error
-	closeErr     error
+	getErrFamily   byte
+	commitErr      error
+	batchClose     error
+	closeErr       error
+	compactErr     error
+	batchDeleteErr error
+	compactions    atomic.Int64
 }
 
 func newFakeDB() *fakeDB {
@@ -106,6 +109,11 @@ func (f *fakeDB) Metrics() *pebble.Metrics { return &pebble.Metrics{} }
 
 func (f *fakeDB) Checkpoint(string) error { return nil }
 
+func (f *fakeDB) Compact([]byte, []byte, bool) error {
+	f.compactions.Add(1)
+	return f.compactErr
+}
+
 func (f *fakeDB) Close() error { return f.closeErr }
 
 type fakeCloser struct{ err error }
@@ -117,6 +125,7 @@ type fakeBatch struct {
 	setCount int
 	ops      []struct {
 		k, v []byte
+		del  bool
 	}
 }
 
@@ -128,10 +137,24 @@ func (b *fakeBatch) Set(key, value []byte, _ *pebble.WriteOptions) error {
 	if b.db.batchSetErr != nil && (b.db.batchSetAt == 0 || b.setCount == b.db.batchSetAt) {
 		return b.db.batchSetErr
 	}
-	b.ops = append(b.ops, struct{ k, v []byte }{
+	b.ops = append(b.ops, struct {
+		k, v []byte
+		del  bool
+	}{
 		k: append([]byte(nil), key...),
 		v: append([]byte(nil), value...),
 	})
+	return nil
+}
+
+func (b *fakeBatch) Delete(key []byte, _ *pebble.WriteOptions) error {
+	if b.db.batchDeleteErr != nil {
+		return b.db.batchDeleteErr
+	}
+	b.ops = append(b.ops, struct {
+		k, v []byte
+		del  bool
+	}{k: append([]byte(nil), key...), del: true})
 	return nil
 }
 
@@ -145,6 +168,10 @@ func (b *fakeBatch) Commit(opts *pebble.WriteOptions) error {
 	b.db.mu.Lock()
 	defer b.db.mu.Unlock()
 	for _, op := range b.ops {
+		if op.del {
+			delete(b.db.data, string(op.k))
+			continue
+		}
 		b.db.data[string(op.k)] = op.v
 	}
 	b.db.syncCommits.Add(1)

@@ -290,3 +290,104 @@ func TestTheIndexReadsNoErasedStatement(t *testing.T) {
 		t.Fatalf("rebuild = %v, want the filter's error", err)
 	}
 }
+
+const svcPolicy = "policy:01a25acc-37fa-7498-88b4-6ce91c2deb54"
+
+func svcLabel(t *testing.T, svc *Service, text string, supersedes native.ID) native.Assertion {
+	t.Helper()
+	res, err := svc.Store().Write(context.Background(), native.Assertion{Subject: svcPolicy, Predicate: "label", Literal: true, LiteralType: "string",
+		Object: text, ValidTo: native.OpenValidTo, Supersedes: supersedes, Provenance: native.ProvenanceAsserted, By: "u"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.Assertion
+}
+
+// Retention purges what was retired for longer than its kind keeps, and nothing
+// live; erasure purges what Erased reports, whatever its retention.
+func TestPurgeByRetentionAndErasure(t *testing.T) {
+	var erased native.ID
+	svc, err := Open(Config{Dir: filepath.Join(t.TempDir(), "knowledge"),
+		Retention: map[string]time.Duration{"policy": time.Hour},
+		Erased:    func(a native.Assertion) (bool, error) { return a.ID == erased, nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer svc.Close()
+	old := svcLabel(t, svc, "Two eyes", native.ID{})
+	cur := svcLabel(t, svc, "Four eyes", old.ID)
+	ctx := context.Background()
+
+	// Not yet past its retention.
+	if res, err := svc.Purge(ctx, time.Unix(0, cur.RecordedAt).Add(time.Minute)); err != nil || res != (PurgeResult{}) {
+		t.Fatalf("early: %+v %v", res, err)
+	}
+	if res, err := svc.Purge(ctx, time.Unix(0, cur.RecordedAt).Add(2*time.Hour)); err != nil || res != (PurgeResult{Retired: 1}) {
+		t.Fatalf("retired: %+v %v", res, err)
+	}
+	if a, _, _ := svc.Store().Get(old.ID); !a.Purged() {
+		t.Fatal("not purged")
+	}
+	if a, _, _ := svc.Store().Get(cur.ID); a.Purged() {
+		t.Fatal("a live statement purged")
+	}
+	erased = cur.ID
+	if res, err := svc.Purge(ctx, time.Unix(0, cur.RecordedAt)); err != nil || res != (PurgeResult{Erased: 1}) {
+		t.Fatalf("erased: %+v %v", res, err)
+	}
+	// Another kind's retention says nothing about policies.
+	svc.cfg.Retention = map[string]time.Duration{"source": time.Nanosecond}
+	third := svcLabel(t, svc, "Six eyes", native.ID{})
+	svcLabel(t, svc, "Eight eyes", third.ID)
+	if res, err := svc.Purge(ctx, time.Now().Add(time.Hour)); err != nil || res != (PurgeResult{}) {
+		t.Fatalf("other kind: %+v %v", res, err)
+	}
+	boom := errors.New("vault down")
+	svc.cfg.Erased = func(native.Assertion) (bool, error) { return false, boom }
+	if _, err := svc.Purge(ctx, time.Now()); !errors.Is(err, boom) {
+		t.Fatalf("erased error: %v", err)
+	}
+}
+
+// The running service purges on its interval when a kind has a retention, and on
+// request; a failed purge is reported.
+func TestTheServicePurgesOnItsIntervalAndOnRequest(t *testing.T) {
+	purged := make(chan PurgeResult, 4)
+	failed := make(chan error, 4)
+	var mu sync.Mutex
+	var erasedErr error
+	svc, err := Open(Config{Dir: filepath.Join(t.TempDir(), "knowledge"), PurgeInterval: time.Millisecond,
+		Retention: map[string]time.Duration{"policy": time.Nanosecond},
+		Erased: func(native.Assertion) (bool, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			return false, erasedErr
+		},
+		OnPurged: func(r PurgeResult) { purged <- r },
+		OnError:  func(err error) { failed <- err }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer svc.Close()
+	old := svcLabel(t, svc, "Two eyes", native.ID{})
+	svcLabel(t, svc, "Four eyes", old.ID)
+	svc.Start()
+	select {
+	case r := <-purged:
+		if r.Retired != 1 {
+			t.Fatalf("purged %+v", r)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("no purge on the interval")
+	}
+	mu.Lock()
+	erasedErr = errors.New("vault down")
+	mu.Unlock()
+	svc.RequestPurge()
+	svc.RequestPurge() // folds into the pending one
+	select {
+	case <-failed:
+	case <-time.After(10 * time.Second):
+		t.Fatal("a failed purge was not reported")
+	}
+}

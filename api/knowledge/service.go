@@ -20,6 +20,7 @@ package knowledge
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -35,6 +36,8 @@ const (
 	DefaultDebounce = 2 * time.Second
 	// DefaultRetry is how long a failed first build waits before it tries again.
 	DefaultRetry = 5 * time.Second
+	// DefaultPurgeInterval is how often retention purges when any kind has one.
+	DefaultPurgeInterval = time.Hour
 )
 
 // Config is what the service is opened with.
@@ -58,6 +61,23 @@ type Config struct {
 	// The index leaves it out, so a rebuild after an erasure drops its edges. An
 	// error fails the build, which keeps the current snapshot. Nil erases nothing.
 	Erased func(native.Assertion) (bool, error)
+	// Retention is how long a retired statement is kept, by the kind of its
+	// subject: once superseded or rejected for longer, its content is purged and a
+	// tombstone stays (AKE10 PR 13b). A kind not named is kept.
+	Retention map[string]time.Duration
+	// PurgeInterval defaults to DefaultPurgeInterval. Purges run on it only when
+	// Retention names a kind; RequestPurge asks for one at any time.
+	PurgeInterval time.Duration
+	// OnPurged hears every purge that changed something. It may be nil.
+	OnPurged func(PurgeResult)
+}
+
+// PurgeResult is what one purge turned into tombstones.
+type PurgeResult struct {
+	// Retired counts statements retired for longer than their kind's retention.
+	Retired int
+	// Erased counts statements whose value an erasure made unreadable.
+	Erased int
 }
 
 // Service is one running knowledge engine.
@@ -67,6 +87,7 @@ type Service struct {
 	cfg   Config
 	after func(time.Duration) <-chan time.Time
 
+	purges    chan struct{}
 	ready     atomic.Bool
 	startOnce sync.Once
 	cancel    context.CancelFunc
@@ -91,12 +112,16 @@ func Open(cfg Config) (*Service, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
+	if cfg.PurgeInterval <= 0 {
+		cfg.PurgeInterval = DefaultPurgeInterval
+	}
 	return &Service{
-		store: st,
-		index: index.New(cfg.Sources, readable(st.ScanAll, cfg.Erased), cfg.Now),
-		cfg:   cfg,
-		after: time.After,
-		done:  make(chan struct{}),
+		store:  st,
+		index:  index.New(cfg.Sources, readable(st.ScanAll, cfg.Erased), cfg.Now),
+		cfg:    cfg,
+		after:  time.After,
+		done:   make(chan struct{}),
+		purges: make(chan struct{}, 1),
 	}, nil
 }
 
@@ -141,7 +166,88 @@ func (s *Service) run(ctx context.Context) {
 	if s.cfg.OnReady != nil {
 		s.cfg.OnReady()
 	}
+	purging := make(chan struct{})
+	go func() {
+		defer close(purging)
+		s.purgeLoop(ctx)
+	}()
 	s.index.Run(ctx, s.cfg.Debounce, s.report)
+	<-purging
+}
+
+// RequestPurge asks for a purge, as an erasure does. Requests made while one is
+// pending fold into it.
+func (s *Service) RequestPurge() {
+	select {
+	case s.purges <- struct{}{}:
+	default:
+	}
+}
+
+// purgeLoop purges on request, and on the interval when a kind has a retention.
+func (s *Service) purgeLoop(ctx context.Context) {
+	for {
+		var tick <-chan time.Time
+		if len(s.cfg.Retention) > 0 {
+			tick = s.after(s.cfg.PurgeInterval)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.purges:
+		case <-tick:
+		}
+		res, err := s.Purge(ctx, s.cfg.Now())
+		switch {
+		case err != nil:
+			s.report(err)
+		case res != PurgeResult{} && s.cfg.OnPurged != nil:
+			s.cfg.OnPurged(res)
+		}
+	}
+}
+
+// Purge turns into tombstones the statements an erasure made unreadable and those
+// retired for longer than their kind's retention at now, and asks for an index
+// rebuild when it changed anything. Live statements are never purged.
+func (s *Service) Purge(ctx context.Context, now time.Time) (PurgeResult, error) {
+	var (
+		res PurgeResult
+		ids []native.ID
+	)
+	err := s.store.ScanAll(func(a native.Assertion) error {
+		if a.Purged() {
+			return nil
+		}
+		if s.cfg.Erased != nil {
+			gone, err := s.cfg.Erased(a)
+			if err != nil {
+				return err
+			}
+			if gone {
+				ids, res.Erased = append(ids, a.ID), res.Erased+1
+				return nil
+			}
+		}
+		kind, _, _ := strings.Cut(a.Subject, ":")
+		keep, ok := s.cfg.Retention[kind]
+		if !ok {
+			return nil
+		}
+		at, retired, err := s.store.RetiredAt(a)
+		if retired && now.UnixNano()-at >= int64(keep) {
+			ids, res.Retired = append(ids, a.ID), res.Retired+1
+		}
+		return err
+	})
+	if err != nil {
+		return PurgeResult{}, err
+	}
+	n, err := s.store.Purge(ctx, ids)
+	if n > 0 {
+		s.index.RequestRebuild()
+	}
+	return res, err
 }
 
 func (s *Service) report(err error) {

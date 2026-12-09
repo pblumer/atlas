@@ -420,6 +420,7 @@ func runServe(args []string) error {
 			api.DefaultFullReplayMaxIterations, api.DefaultFullReplayMaxIterations))
 	catalogue := fs.Bool("catalogue", catalogueDefault, "serve the shop, the catalogue, the orders and the inventory — their routes, the shop page, their Console menus and MCP tools (ADR-0312); on by default (opt-out), --catalogue=false to switch the whole area off. Nothing stored is removed, deployed processes run unchanged, and turning it back on is a restart (or ATLAS_CATALOGUE=false)")
 	knowledgeOn := fs.Bool("knowledge", knowledgeDefault, "run the knowledge engine (AKE10): a store of assertions about applications, processes, capabilities and policies, with their provenance and verification, kept in <data-dir>/knowledge, and an index over it and the owners' objects that its routes under /api/v1/knowledge/ query. Off by default. It needs --auth: every answer is filtered by who asks, so --knowledge with --auth=false does not start. Turning it off again leaves the directory and its data in place (or ATLAS_KNOWLEDGE=true)")
+	knowledgeRetentionSpec := fs.String("knowledge-retention", os.Getenv("ATLAS_KNOWLEDGE_RETENTION"), "how long a retired knowledge statement (superseded or rejected) is kept before its content is purged and a tombstone stays, by the kind of its subject: comma-separated kind=duration pairs over policy, source and assertion, such as source=8760h,assertion=2160h, or kind=keep. A kind not named is kept, which is every kind's default; live statements are never purged (or ATLAS_KNOWLEDGE_RETENTION)")
 	proposalQuota := fs.Int("knowledge-proposal-quota", envIntOr("ATLAS_KNOWLEDGE_PROPOSAL_QUOTA", knowledge.DefaultProposalQuota), "how many knowledge statements one person, or the agents acting for them, may propose per hour (ADR-0587 T14); asserting is not counted. 0 turns proposals off. The count lives in memory, so a restart resets it (or ATLAS_KNOWLEDGE_PROPOSAL_QUOTA)")
 	metricsOn := fs.Bool("metrics", true, "serve the Prometheus exposition at /metrics (ADR-0142); pass --metrics=false to disable. With --auth on (the default) it sits behind the boundary like every other route: a scraper needs an API token of scope metrics (ADR-0198)")
 	// The read side of the exposition above, and a different server: this is where
@@ -435,6 +436,10 @@ func runServe(args []string) error {
 	}
 	if *proposalQuota < 0 {
 		return fmt.Errorf("--knowledge-proposal-quota=%d: must be 0 or more; 0 turns proposals off", *proposalQuota)
+	}
+	knowledgeRetention, err := api.ParseKnowledgeRetention(*knowledgeRetentionSpec)
+	if err != nil {
+		return fmt.Errorf("--knowledge-retention: %w", err)
 	}
 	if *fullReplayMax < 0 || *fullReplayMax > api.DefaultFullReplayMaxIterations {
 		return fmt.Errorf("--replay-full-max-iterations=%d: must be between 0 and %d — the full replay cannot be raised above its ceiling", *fullReplayMax, api.DefaultFullReplayMaxIterations)
@@ -514,7 +519,7 @@ func runServe(args []string) error {
 		ClientID:     *linkClientID,
 		ClientSecret: *linkClientSecret,
 		Scopes:       *linkScopes,
-	}}, tlsConfig{certFile: *tlsCert, keyFile: *tlsKey, caFile: *tlsCA, redirectAddr: *redirectAddr, hstsMaxAge: *hstsAge}, proxies, *vault, *userProvisioning, enabled, *scriptTimeout, scriptSandbox, osCfg, metricsCfg, retention, storeCfg, *checkpointInterval, *checkpointKeep, *compactWAL, *metricsOn, *catalogue, *cataloguePurge, *mcpShop, knowledgeConfig{on: *knowledgeOn, proposalQuota: *proposalQuota}, logging.Format(*logFormat), logging.Level(*logLevel), trace, supervise, splitList(*offload), splitList(*superviseConnectors), *workerMaxJobs, *inProcess, *history, *historyScope, *publicFormsCORS, budgets, *allowUnsignedWorkerTypes, *fullReplayMax)
+	}}, tlsConfig{certFile: *tlsCert, keyFile: *tlsKey, caFile: *tlsCA, redirectAddr: *redirectAddr, hstsMaxAge: *hstsAge}, proxies, *vault, *userProvisioning, enabled, *scriptTimeout, scriptSandbox, osCfg, metricsCfg, retention, storeCfg, *checkpointInterval, *checkpointKeep, *compactWAL, *metricsOn, *catalogue, *cataloguePurge, *mcpShop, knowledgeConfig{on: *knowledgeOn, proposalQuota: *proposalQuota, retention: knowledgeRetention}, logging.Format(*logFormat), logging.Level(*logLevel), trace, supervise, splitList(*offload), splitList(*superviseConnectors), *workerMaxJobs, *inProcess, *history, *historyScope, *publicFormsCORS, budgets, *allowUnsignedWorkerTypes, *fullReplayMax)
 }
 
 // envOr returns the environment variable's value, or def when it is unset/empty.
@@ -560,10 +565,12 @@ func envIntOr(key string, def int) int {
 // backs switches that turn a part of the server off, where the default is the part
 // staying on — "ATLAS_CATALOGUE=of" must stop the start, not serve the shop to
 // everybody while its operator believes it is gone.
-// knowledgeConfig is the knowledge engine's switch and its proposal quota.
+// knowledgeConfig is the knowledge engine's switch, its proposal quota and its
+// retention.
 type knowledgeConfig struct {
 	on            bool
 	proposalQuota int
+	retention     map[string]time.Duration
 }
 
 // checkKnowledgeAuth refuses the knowledge engine without authentication
@@ -888,7 +895,7 @@ func serve(ctx context.Context, addr, dataDir string, shutdownTimeout time.Durat
 		apiOpts = append(apiOpts, api.WithoutCatalogue())
 	}
 	if knowledgeCfg.on {
-		apiOpts = append(apiOpts, api.WithKnowledge(), api.WithKnowledgeProposalQuota(knowledgeCfg.proposalQuota))
+		apiOpts = append(apiOpts, api.WithKnowledge(), api.WithKnowledgeProposalQuota(knowledgeCfg.proposalQuota), api.WithKnowledgeRetention(knowledgeCfg.retention))
 	}
 	apiOpts = append(apiOpts, api.WithFullReplayMaxIterations(fullReplayMax))
 	// Mirror the durable event log into OpenSearch when configured (ADR-0114).

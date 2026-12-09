@@ -110,11 +110,19 @@ func (s *Server) openPersonal(v *statementView) error {
 	return nil
 }
 
-// knowledgeErased reports a statement whose data subject's key is gone. The index
-// leaves such statements out. Without a vault nothing can be told erased, and the
-// index, which holds no values, keeps them.
+// knowledgeErased reports a statement whose data subject's key is gone, or a
+// personal one purged, whose data subject nobody can tell any more. The index
+// leaves such statements out, and a purge turns the first into the second. Without
+// a vault nothing can be told erased, and the index, which holds no values, keeps
+// them.
 func (s *Server) knowledgeErased(a native.Assertion) (bool, error) {
-	if !a.Literal || s.vault == nil || !s.personalPredicate(a.Predicate) {
+	if !a.Literal || !s.personalPredicate(a.Predicate) {
+		return false, nil
+	}
+	if a.Purged() {
+		return true, nil
+	}
+	if s.vault == nil {
 		return false, nil
 	}
 	env, ok := vault.ParseEnvelope(a.Object)
@@ -126,9 +134,11 @@ func (s *Server) knowledgeErased(a native.Assertion) (bool, error) {
 }
 
 // knowledgeAfterErasure rebuilds the index once a data subject's key is gone, so
-// that their statements' edges leave it.
+// that their statements' edges leave it, and purges their statements, so that the
+// ciphertext leaves the store's files too.
 func (s *Server) knowledgeAfterErasure() {
 	if s.knowledge != nil {
 		s.knowledge.Index().RequestRebuild()
+		s.knowledge.RequestPurge()
 	}
 }

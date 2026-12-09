@@ -185,7 +185,7 @@ func compareEdges(x, y edgeRec) int {
 
 // assertionEdges returns a statement's index edges: its predicate's edge, and a
 // supersedes edge when it replaces another. skipped reports a non-literal statement
-// the index cannot hold.
+// the index cannot hold; a purged one is not that.
 func assertionEdges(a native.Assertion) (es []pendingEdge, skipped bool) {
 	attrs := Attrs{Verification: a.Verification, ValidFrom: a.ValidFrom, ValidTo: a.ValidTo, RecordedAt: a.RecordedAt}
 	self, _ := a.ID.Assertion() // a UUID always formats as a canonical assertion id
@@ -193,7 +193,9 @@ func assertionEdges(a native.Assertion) (es []pendingEdge, skipped bool) {
 		old, _ := a.Supersedes.Assertion()
 		es = append(es, pendingEdge{from: self, to: old, kind: edgeOrd["supersedes"], attrs: attrs, assertion: a.ID})
 	}
-	if a.Literal {
+	// A literal is no edge, and a tombstone no longer says where its edge went: it
+	// keeps only the statement it replaced.
+	if a.Literal || a.Purged() {
 		return es, false
 	}
 	o, ok := edgeOrd[a.Predicate]
