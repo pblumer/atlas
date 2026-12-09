@@ -297,6 +297,9 @@ type infoResp struct {
 	// ADR-0434), so the Console can leave them out
 	// of its menus rather than lead somebody to a view whose every call is a 404.
 	Catalogue bool `json:"catalogue"`
+	// Knowledge reports whether the knowledge engine runs (--knowledge, AKE10), so
+	// the MCP adapter offers its tools only where its routes are served.
+	Knowledge bool `json:"knowledge"`
 	// MCPShop reports whether the shop's customer side — ordering, following and
 	// changing orders, approving, a customer's actions — is offered to agents over
 	// MCP (the --mcp-shop switch, ADR-0550), so an adapter
@@ -820,6 +823,7 @@ func (s *Server) handleInfo(w http.ResponseWriter, _ *http.Request) {
 		Version:                 Version,
 		Docs:                    s.docsEnabled,
 		Catalogue:               !s.catalogueOff,
+		Knowledge:               s.knowledgeOn,
 		MCPShop:                 !s.catalogueOff && !s.mcpShopOff,
 		FullReplayMaxIterations: s.fullReplayMaxIterations(),
 		Revision:                b.Revision,
