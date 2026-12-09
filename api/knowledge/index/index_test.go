@@ -743,23 +743,29 @@ func TestPackageImportsNoServer(t *testing.T) {
 // applications, each calling two others and realizing a capability, plus 50k
 // statements. ADR-0588 §3 measured 1.3 s at 1M nodes.
 func BenchmarkBuild(b *testing.B) {
-	src := &fakeSource{}
-	for i := range 100_000 {
-		p := fmt.Sprintf("process:app%d/P%d", i%1000, i)
-		src.nodes = append(src.nodes, graphmodel.Node{ID: id(p), State: graphmodel.Resolved, Label: fmt.Sprintf("Process %d", i)})
-		src.edges = append(src.edges,
-			e(fmt.Sprintf("application:app%d", i%1000), "contains", p),
-			e(p, "calls", fmt.Sprintf("process:app%d/P%d", (i+1)%100_000%1000, (i+1)%100_000)),
-			e(p, "realizes", fmt.Sprintf("capability:c%d", i%5000)))
-	}
-	st := store{}
-	for i := range 50_000 {
-		st = append(st, stmt(i, fmt.Sprintf("policy:01890a5d-ac96-774b-bcce-%012x", i%2000), "governs", fmt.Sprintf("capability:c%d", i%5000), int64(i)))
-	}
-	b.ResetTimer()
-	for range b.N {
-		if _, err := Build(context.Background(), []Source{src}, st.scan, t0); err != nil {
-			b.Fatal(err)
-		}
+	for _, n := range []int{100_000, 1_000_000} {
+		b.Run(fmt.Sprintf("nodes=%d", n), func(b *testing.B) {
+			src := &fakeSource{}
+			apps, caps := n/100, n/20
+			for i := range n {
+				p := fmt.Sprintf("process:app%d/P%d", i%apps, i)
+				src.nodes = append(src.nodes, graphmodel.Node{ID: id(p), State: graphmodel.Resolved, Label: fmt.Sprintf("Process %d", i)})
+				src.edges = append(src.edges,
+					e(fmt.Sprintf("application:app%d", i%apps), "contains", p),
+					e(p, "calls", fmt.Sprintf("process:app%d/P%d", (i+1)%n%apps, (i+1)%n)),
+					e(p, "realizes", fmt.Sprintf("capability:c%d", i%caps)))
+			}
+			st := store{}
+			for i := range n / 2 {
+				st = append(st, stmt(i, fmt.Sprintf("policy:01890a5d-ac96-774b-bcce-%012x", i%(n/50)), "governs", fmt.Sprintf("capability:c%d", i%caps), int64(i)))
+			}
+			b.ReportAllocs()
+			b.ResetTimer()
+			for range b.N {
+				if _, err := Build(context.Background(), []Source{src}, st.scan, t0); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }

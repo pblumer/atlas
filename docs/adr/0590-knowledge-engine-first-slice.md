@@ -160,6 +160,51 @@ Chosen: **option 3.**
 
 **Not built:** the routes (PR 8 onward), governed writes, the verification task and process, the import, the MCP tools, and erasure.
 
+**2026-12-09: the demonstration, the acceptance tests and the measurements (AKE10 PR 14).**
+- **The demonstration.** `TestKnowledgeDemonstrationEndToEnd` in `api/knowledge_e2e_test.go` runs §4 steps 1 to 6 against one server started with `--knowledge`, authentication and the system processes. Everything goes through HTTP: users, the verifiers' group, the application and its members are made by the administrator's requests, and the process is deployed into the application.
+  - **Step 1, import.** root imports a policy, its `governs` edge and its text. The same file again writes nothing.
+  - **Step 2, associate.** alice asserts a policy of her own. An undeclared pair and forged provenance are refused.
+  - **Step 3, traverse.** dave walks from the process to what governs it.
+  - **Step 4, propose.** root's agent proposes over MCP, with a token root approved.
+  - **Step 5, verify.** carol, in `knowledge-verifiers`, decides through the task: one proposal verified, one rejected, one disputed. dave, outside the group, cannot complete it.
+  - **Step 6, observe.** The verified statement shows carol and the deciding instance. A `verifiedOnly` walk includes it and leaves out the rejected and disputed ones. The imported statement shows its file source.
+  - **Then.** A second label is refused until it supersedes the first. dave is removed from the application, and his next walk answers 404 for the process, exactly as for an unknown one.
+- **§6, row by row.**
+
+  | Row | Test |
+  | --- | --- |
+  | Crash during group commit | `native.TestCrashDuringGroupCommit` (a subprocess killed at random points, reopened and checked) |
+  | Replay after erasure | `TestKnowledgePersonalDataIsErasedByTheSubjectsKey` (erase, close, reopen: unreadable, out of the index, the rest intact) |
+  | Index rebuild | `index.TestRebuildEqualsIncremental`, `TestAWriteDuringTheBuildIsReplayed` |
+  | Verification retry | `TestKnowledgeVerificationRetryWritesOnce` |
+  | I1–I6 intact | Not a rerun with the flag: the flag never reaches `engine`, `state` or the WAL. `TestPackageImportsNoServer` and `TestNoForbiddenImports` keep `api/knowledge` from importing them, no WAL record type or `applyToState` case was added, and the only registry change is the reserved job type 43 |
+  | Off means absent | `TestKnowledgeIsAbsentWithoutTheFlag`, `TestKnowledgeToolsAreOfferedOnlyWithTheEngine`, `TestKnowledgeVerificationProcessOnlyWithTheEngine` |
+  | Forbidden edge or property | `TestKnowledgeWriteValidatesAgainstTheOntology`, `ontology.TestUndeclaredAndMalformedStatementsAreRefused`, the demonstration |
+  | Conflicting claims | The demonstration: a disputed claim stays and is walked marked `disputed`, never as a fact. A second value of a single-valued predicate is refused unless it supersedes the first, which stays in the chain. **As cut:** contradictions are held through verification and supersession. A disagreement is not reported as a finding of its own |
+  | Stale source | **Not built.** The slice's only source kind is a file, `source:file/<sha256>`, which cannot go stale under its digest. Staleness comes with the first source that refreshes |
+  | Duplicate ingestion | `TestKnowledgeImportWritesOnceAndKeepsItsText`, the demonstration |
+  | Revoked permission | `TestKnowledgeQueryFollowsTheOwnersRulesPerRequest`, `TestKnowledgeRevokedPermissionHidesNativeObjects`, `TestKnowledgeAuthReadsTheApplicationsOncePerRequest`, the demonstration |
+  | Rejected AI proposal | `TestKnowledgeRejectedProposalIsNeverAFact`, the demonstration |
+  | An agent cannot verify | `TestKnowledgeAnAgentCannotVerify`, `TestKnowledgeVerifierMustBeSomeoneElseWhoMaySeeIt` |
+  | Forged provenance | `TestKnowledgeWriteRefusesForgedProvenance`, `TestAnAgentProposesKnowledgeOverTheTransport`, the demonstration |
+  | Quota | `TestKnowledgeProposalQuota`, `TestQuotaIsASlidingWindowPerKey` |
+  | Fail closed | `TestKnowledgeAuthFailsClosed`, `TestKnowledgeNativeAuthFailsClosed`, `query.TestAnAuthorizationErrorAnswersNothing`, `TestKnowledgePersonalDataFailsClosed` |
+  | Hidden start, counts, estimate | `query.TestAHiddenStartIsNotFound`, `query.TestTheEstimateCountsTheVisibleFrontierOnly`, `query.TestSearchAuthorizesInBatchesAndNeverCountsHiddenHits` |
+  | Batched equals naive | `query.TestBatchedEqualsNaive` |
+  | F3, F5, F6 | `TestKnowledgeAuthApplicationScopedKinds`, `TestKnowledgeAuthInstancesFollowADR0275`, `TestKnowledgeAuthRegisterKindsAreReadableByAnySignedInIdentity` |
+  | Auth off | `TestKnowledgeIsRefusedWithoutAuth`, `TestServeRefusesKnowledgeWithoutAuth`, `TestCheckKnowledgeAuth` |
+  | Audit | `TestKnowledgeQueryAnswersAndAuditsWithoutContent` |
+  | The default cap | `BenchmarkKnowledgeDeepEstate`. ADR-0589's As built section has the numbers and the gate: met at 10⁵ nodes, at its edge at 10⁶ |
+  | Per-principal resolution | `BenchmarkKnowledgeAuthApplications`, in ADR-0587's As built section |
+  | Index rebuild at start | `index.BenchmarkBuild`, in ADR-0588's As built section |
+  | Group commit throughput | `native.BenchmarkGroupCommit`, in ADR-0588's As built section |
+
+- **User documentation.** [docs/knowledge-engine.md](../knowledge-engine.md).
+- **Open for the owner.**
+  - Whether to keep an index of the applications across requests, to remove the floor at 10⁶ nodes (ADR-0589).
+  - The two rows *as cut* above: stale sources, and disagreements as findings.
+  - The acceptance of the slice.
+
 ## Links
 
 - [ake10-first-slice.md](../architecture/knowledge-engine/ake10-first-slice.md), issue #1846
