@@ -98,6 +98,17 @@ var (
 	// be. A WARN at every start, so an installation upgraded without the flag says so
 	// in the log, and an alert can match it.
 	ServerCataloguePurgeEnabled = newEvent("server.catalogue_purge_enabled")
+	// KnowledgeEnabled is a server started with --knowledge (AKE10): one line at
+	// start naming the store's directory, so the question "where does it keep its
+	// statements" has an answer in the log.
+	KnowledgeEnabled = newEvent("knowledge.enabled")
+	// KnowledgeIndexReady is the first index build finishing: from here on the
+	// knowledge routes answer instead of 503.
+	KnowledgeIndexReady = newEvent("knowledge.index_ready")
+	// KnowledgeIndexBuildFailed is an index build that failed. The first build is
+	// retried, and the routes keep answering 503 until one succeeds; a later one
+	// leaves the previous index in service.
+	KnowledgeIndexBuildFailed = newEvent("knowledge.index_build_failed")
 	// The operator-supplied certificate, where this server terminates TLS itself
 	// (ADR-0191). ServerTLSReloaded is one line per renewal picked up without a
 	// restart; ServerTLSReloadFailed is the pair that changed on disk and could not

@@ -59,6 +59,8 @@ func TestReservedJobTypesMatchTheirIndices(t *testing.T) {
 		CalendarJobType:    CalendarJobTypeIndex,
 		AtlasReportJobType: AtlasReportJobTypeIndex,
 		MCPJobType:         MCPJobTypeIndex,
+
+		KnowledgeVerifyJobType: KnowledgeVerifyJobTypeIndex,
 	}
 
 	reserved := ReservedJobTypes()

@@ -595,6 +595,19 @@ const MCPJobType = "io.atlas.mcp"
 // compiled process: NewBuilder reserves it forty-third, so it is always 42.
 const MCPJobTypeIndex int32 = 42
 
+// KnowledgeVerifyJobType is the reserved job type of the built-in service task that
+// writes a verification verdict to the knowledge engine's native store after the
+// verification user task (AKE10, ADR-0590). The index is reserved now, before the
+// handler exists, so the jobs the verification process will write have a number that
+// no later built-in can take. It is handled only when the server runs with
+// --knowledge; until the handler lands nothing compiles a task that carries it.
+const KnowledgeVerifyJobType = "io.atlas.knowledge.verify"
+
+// KnowledgeVerifyJobTypeIndex is the interned index KnowledgeVerifyJobType is
+// guaranteed to occupy in every compiled process: NewBuilder reserves it forty-fourth,
+// so it is always 43.
+const KnowledgeVerifyJobTypeIndex int32 = 43
+
 // reservedJobTypes is the ordered list of job types Atlas reserves: every builder
 // interns these first, so a reserved name occupies the same index in every compiled
 // process, and the *engine-wide* job-type registry seeds itself from the same list
@@ -652,6 +665,8 @@ var reservedJobTypes = []string{
 	AtlasReportJobType, // 41
 
 	MCPJobType, // 42
+
+	KnowledgeVerifyJobType, // 43
 }
 
 // ReservedJobTypes returns the reserved job-type names in index order, so index i

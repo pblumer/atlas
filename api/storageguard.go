@@ -23,10 +23,11 @@ import (
 // newStorageMonitor builds the monitor over the directories this server writes to.
 // The WAL and the state store are usually on the data directory's file system, and
 // the monitor then reads it once; a volume mounted for either is read on its own,
-// and the tighter one decides.
+// and the tighter one decides. The knowledge store (AKE10) is read the same way: it
+// is a Pebble store of its own, and a volume mounted for it fills on its own.
 func (s *Server) newStorageMonitor() *storage.Monitor {
 	dirs := []string{s.dataDir}
-	for _, sub := range []string{"wal", "state"} {
+	for _, sub := range []string{"wal", "state", knowledgeDir} {
 		dir := filepath.Join(s.dataDir, sub)
 		if info, err := os.Stat(dir); err == nil && info.IsDir() {
 			dirs = append(dirs, dir)

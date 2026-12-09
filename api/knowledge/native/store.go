@@ -437,6 +437,15 @@ func (s *Store) DiskBytes() uint64 {
 	return s.db.Metrics().DiskSpaceUsage()
 }
 
+// Checkpoint writes a consistent copy of the store into dir, which must not exist
+// yet. The copy holds every acknowledged write, because a write is acknowledged
+// only after its commit synced the log, and the checkpoint flushes that log into
+// the copy. It is how a whole-instance snapshot carries the store (ADR-0282): a
+// plain file walk of an open Pebble directory can catch a compaction halfway.
+func (s *Store) Checkpoint(dir string) error {
+	return s.db.Checkpoint(dir)
+}
+
 // LastRecordedAt returns the highest store-assigned RecordedAt timestamp.
 func (s *Store) LastRecordedAt() int64 {
 	return s.lastRecordedAt.Load()
@@ -466,4 +475,7 @@ func (r *realPebbleDB) NewIter(o *pebble.IterOptions) (pebbleIter, error) {
 	return r.db.NewIter(o)
 }
 func (r *realPebbleDB) Metrics() *pebble.Metrics { return r.db.Metrics() }
-func (r *realPebbleDB) Close() error             { return r.db.Close() }
+func (r *realPebbleDB) Checkpoint(dir string) error {
+	return r.db.Checkpoint(dir, pebble.WithFlushedWAL())
+}
+func (r *realPebbleDB) Close() error { return r.db.Close() }

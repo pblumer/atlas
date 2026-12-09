@@ -20,6 +20,7 @@ type pebbleDB interface {
 	NewBatch() pebbleBatch
 	NewIter(o *pebble.IterOptions) (pebbleIter, error)
 	Metrics() *pebble.Metrics
+	Checkpoint(dir string) error
 	Close() error
 }
 

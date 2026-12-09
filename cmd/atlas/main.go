@@ -377,6 +377,12 @@ func runServe(args []string) error {
 	if err != nil {
 		return err
 	}
+	// The knowledge engine (AKE10): off by default, and read as strictly as the
+	// catalogue's switch, so a typo does not turn on a store nobody asked for.
+	knowledgeDefault, err := envSwitch("ATLAS_KNOWLEDGE", false)
+	if err != nil {
+		return err
+	}
 	// Deleting a catalogue or a product for good (ADR-0469): on by
 	// default, like the switch above, so a development installation needs nothing; a
 	// production installation whose orders and holds are evidence switches it off.
@@ -412,6 +418,7 @@ func runServe(args []string) error {
 		fmt.Sprintf("the largest multi-instance body the Operations replay still loads in full, with every step and token of every iteration; an instance with a larger one, or with more than four times this across its bodies, opens in the bounded view with the Multi-Instance Explorer (ADR-0517). 0 to %d, default %d, which is also the ceiling: the full timeline grows with the square of the iteration count. Lower it where iterations run many steps each — a multi-instance subprocess — so a few hundred of them already make the full history slow (or ATLAS_REPLAY_FULL_MAX_ITERATIONS)",
 			api.DefaultFullReplayMaxIterations, api.DefaultFullReplayMaxIterations))
 	catalogue := fs.Bool("catalogue", catalogueDefault, "serve the shop, the catalogue, the orders and the inventory — their routes, the shop page, their Console menus and MCP tools (ADR-0312); on by default (opt-out), --catalogue=false to switch the whole area off. Nothing stored is removed, deployed processes run unchanged, and turning it back on is a restart (or ATLAS_CATALOGUE=false)")
+	knowledgeOn := fs.Bool("knowledge", knowledgeDefault, "run the knowledge engine (AKE10): a store of assertions about applications, processes, capabilities and policies, with their provenance and verification, kept in <data-dir>/knowledge, and an index over it and the owners' objects that its routes under /api/v1/knowledge/ query. Off by default. It needs --auth: every answer is filtered by who asks, so --knowledge with --auth=false does not start. Turning it off again leaves the directory and its data in place (or ATLAS_KNOWLEDGE=true)")
 	metricsOn := fs.Bool("metrics", true, "serve the Prometheus exposition at /metrics (ADR-0142); pass --metrics=false to disable. With --auth on (the default) it sits behind the boundary like every other route: a scraper needs an API token of scope metrics (ADR-0198)")
 	// The read side of the exposition above, and a different server: this is where
 	// somebody else keeps what they scraped. Panorama queries it for a node's recent
@@ -419,6 +426,9 @@ func runServe(args []string) error {
 	metricsURL := fs.String("metrics-url", os.Getenv("ATLAS_METRICS_URL"), "base URL of a Prometheus-compatible store to read node history from for Panorama's architecture views (ADR-0189); empty disables it, and the metrics half of every answer then reports itself not-configured. Read-only and unrelated to --metrics, which is what this server exposes. Credentials come from ATLAS_METRICS_USERNAME/ATLAS_METRICS_PASSWORD")
 	metricsInstance := fs.String("metrics-instance", os.Getenv("ATLAS_METRICS_INSTANCE"), "how this node appears in --metrics-url's `instance` label, e.g. atlas-01.internal. Atlas cannot derive it: a scrape target is your configuration, and guessing would answer about a different process while looking exactly like an answer about this one. Left empty, a Panorama element bound to this server's own runtime reports itself unidentifiable and says why")
 	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if err := checkKnowledgeAuth(*knowledgeOn, *auth); err != nil {
 		return err
 	}
 	if *fullReplayMax < 0 || *fullReplayMax > api.DefaultFullReplayMaxIterations {
@@ -499,7 +509,7 @@ func runServe(args []string) error {
 		ClientID:     *linkClientID,
 		ClientSecret: *linkClientSecret,
 		Scopes:       *linkScopes,
-	}}, tlsConfig{certFile: *tlsCert, keyFile: *tlsKey, caFile: *tlsCA, redirectAddr: *redirectAddr, hstsMaxAge: *hstsAge}, proxies, *vault, *userProvisioning, enabled, *scriptTimeout, scriptSandbox, osCfg, metricsCfg, retention, storeCfg, *checkpointInterval, *checkpointKeep, *compactWAL, *metricsOn, *catalogue, *cataloguePurge, *mcpShop, logging.Format(*logFormat), logging.Level(*logLevel), trace, supervise, splitList(*offload), splitList(*superviseConnectors), *workerMaxJobs, *inProcess, *history, *historyScope, *publicFormsCORS, budgets, *allowUnsignedWorkerTypes, *fullReplayMax)
+	}}, tlsConfig{certFile: *tlsCert, keyFile: *tlsKey, caFile: *tlsCA, redirectAddr: *redirectAddr, hstsMaxAge: *hstsAge}, proxies, *vault, *userProvisioning, enabled, *scriptTimeout, scriptSandbox, osCfg, metricsCfg, retention, storeCfg, *checkpointInterval, *checkpointKeep, *compactWAL, *metricsOn, *catalogue, *cataloguePurge, *mcpShop, *knowledgeOn, logging.Format(*logFormat), logging.Level(*logLevel), trace, supervise, splitList(*offload), splitList(*superviseConnectors), *workerMaxJobs, *inProcess, *history, *historyScope, *publicFormsCORS, budgets, *allowUnsignedWorkerTypes, *fullReplayMax)
 }
 
 // envOr returns the environment variable's value, or def when it is unset/empty.
@@ -545,6 +555,17 @@ func envIntOr(key string, def int) int {
 // backs switches that turn a part of the server off, where the default is the part
 // staying on — "ATLAS_CATALOGUE=of" must stop the start, not serve the shop to
 // everybody while its operator believes it is gone.
+// checkKnowledgeAuth refuses the knowledge engine without authentication
+// (ADR-0587 §6, baseline F4), before anything is opened. It is checked here, where
+// both flags are known, so the operator reads one line naming both; api.New repeats
+// the check for an embedder.
+func checkKnowledgeAuth(knowledge, auth bool) error {
+	if knowledge && !auth {
+		return errors.New("--knowledge needs --auth: the knowledge engine filters every answer by who asks, and with --auth=false nobody asks; drop --auth=false or --knowledge")
+	}
+	return nil
+}
+
 func envSwitch(key string, def bool) (bool, error) {
 	v := strings.TrimSpace(os.Getenv(key))
 	if v == "" {
@@ -659,7 +680,7 @@ func (c storeConfig) options() []state.Option {
 	}
 }
 
-func serve(ctx context.Context, addr, dataDir string, shutdownTimeout time.Duration, docs, auth bool, oauth oauthConfig, tlsCfg tlsConfig, proxies trustedproxy.Set, vault, userProvisioning bool, scriptLangs map[string]bool, scriptTimeout time.Duration, scriptSandbox script.SandboxMode, osExport opensearch.Config, metricsQuery promquery.Config, retention retentionConfig, storeCfg storeConfig, checkpointInterval time.Duration, checkpointKeep int, compactWAL, metricsOn, catalogue, cataloguePurge, mcpShop bool, logFormat logging.Format, logLevel logging.Level, traceCfg tracing.Config, supervise superviseFlag, offloadKinds, superviseConnectors []string, workerMaxJobs int, inProcessConnectors bool, historyConnector, historyScope, publicFormsCORS string, budgets limits.Limits, allowUnsignedWorkerTypes bool, fullReplayMax int) error {
+func serve(ctx context.Context, addr, dataDir string, shutdownTimeout time.Duration, docs, auth bool, oauth oauthConfig, tlsCfg tlsConfig, proxies trustedproxy.Set, vault, userProvisioning bool, scriptLangs map[string]bool, scriptTimeout time.Duration, scriptSandbox script.SandboxMode, osExport opensearch.Config, metricsQuery promquery.Config, retention retentionConfig, storeCfg storeConfig, checkpointInterval time.Duration, checkpointKeep int, compactWAL, metricsOn, catalogue, cataloguePurge, mcpShop, knowledgeOn bool, logFormat logging.Format, logLevel logging.Level, traceCfg tracing.Config, supervise superviseFlag, offloadKinds, superviseConnectors []string, workerMaxJobs int, inProcessConnectors bool, historyConnector, historyScope, publicFormsCORS string, budgets limits.Limits, allowUnsignedWorkerTypes bool, fullReplayMax int) error {
 	// Tee the process log into a bounded in-memory buffer, exposed at
 	// GET /api/v1/logs, so an operator can read recent server logs from the web UI
 	// without shell access. Set before the first log line so startup is captured.
@@ -854,6 +875,9 @@ func serve(ctx context.Context, addr, dataDir string, shutdownTimeout time.Durat
 	}
 	if !catalogue {
 		apiOpts = append(apiOpts, api.WithoutCatalogue())
+	}
+	if knowledgeOn {
+		apiOpts = append(apiOpts, api.WithKnowledge())
 	}
 	apiOpts = append(apiOpts, api.WithFullReplayMaxIterations(fullReplayMax))
 	// Mirror the durable event log into OpenSearch when configured (ADR-0114).

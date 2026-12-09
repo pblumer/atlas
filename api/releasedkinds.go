@@ -150,6 +150,8 @@ var releasedKinds = []releasedKind{
 		Manifest: "connector/atlasreport/manifest.json"},
 	{JobType: compiler.MCPJobType, Slug: "mcp-worker", Class: classConnector, Package: "atlas.mcp",
 		Manifest: "connector/mcptool/manifest.json"},
+	{JobType: compiler.KnowledgeVerifyJobType, ADR: 590, Class: classEngine,
+		Why: "the knowledge engine's own verification step, run by the built-in system process after its user task; an author never configures it"},
 }
 
 // kindsWithoutManifest are the connector kinds released before every new built-in
