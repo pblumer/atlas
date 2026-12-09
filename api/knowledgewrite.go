@@ -43,8 +43,8 @@ var knowledgeProvenanceFields = []string{
 	"ontologyVersion", "contentDigest", "source", "sourceItem", "idempotencyKey",
 }
 
-// knowledgeVocabulary is the ontology writes are validated against: the built-in
-// vocabulary. Installation extensions join it with PR 10.
+// knowledgeVocabulary is the built-in vocabulary. Writes are validated against
+// [Server.vocabulary], which adds the installation's verified extensions.
 var knowledgeVocabulary = ontology.Builtin()
 
 // knowledgeMintID mints a new policy's id. Tests replace it.
@@ -192,7 +192,7 @@ func (s *Server) writeStatement(w http.ResponseWriter, r *http.Request, p *httpa
 
 	// Validated only now: a cardinality refusal tells whether the subject already has
 	// such a statement, which is for those who may see it.
-	version, err := knowledgeVocabulary.Validate(ontology.Statement{
+	version, err := s.vocabulary().Validate(ontology.Statement{
 		Subject: a.Subject, Predicate: a.Predicate, Object: a.Object,
 		Literal: a.Literal, LiteralType: a.LiteralType, Qualifiers: a.Qualifiers,
 	}, liveCounter(st, a.Supersedes, a.IdempotencyKey))

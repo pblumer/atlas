@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"path/filepath"
@@ -76,6 +77,12 @@ func (s *Server) openKnowledge() error {
 	})
 	if err != nil {
 		return err
+	}
+	// The vocabulary the store's statements were written under: the built-in one
+	// with the verified extensions. One that no longer applies stops the start
+	// rather than leave statements under a vocabulary that cannot read them.
+	if err := s.loadVocabulary(svc.Store()); err != nil {
+		return errors.Join(fmt.Errorf("knowledge: the ontology's extensions: %w", err), svc.Close())
 	}
 	s.knowledge = svc
 	logging.Info(logging.KnowledgeEnabled, "knowledge engine enabled", slog.String("dir", dir))

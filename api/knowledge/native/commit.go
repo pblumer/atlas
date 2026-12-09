@@ -47,6 +47,8 @@ type writeOpKind uint8
 const (
 	opAssertions writeOpKind = iota + 1
 	opVerification
+	opProposeExtension
+	opDecideExtension
 )
 
 type writeRequest struct {
@@ -54,12 +56,15 @@ type writeRequest struct {
 	assertions []Assertion
 	supersede  bool
 	verif      VerificationWrite
+	proposal   ExtensionProposal
+	decision   ExtensionDecision
 	reply      chan writeReply
 }
 
 type writeReply struct {
 	assertions []WriteResult
 	verif      VerificationResult
+	ext        ExtensionResult
 	err        error
 }
 
@@ -157,6 +162,10 @@ func (w *groupWriter) applyGroup(group []writeRequest) {
 			replies[i].assertions, changed, replies[i].err = w.prepareAssertions(staged, overlay, req.assertions, req.supersede)
 		case opVerification:
 			replies[i].verif, changed, replies[i].err = w.prepareVerification(staged, overlay, req.verif)
+		case opProposeExtension:
+			replies[i].ext, changed, replies[i].err = w.prepareProposal(staged, overlay, req.proposal)
+		case opDecideExtension:
+			replies[i].ext, changed, replies[i].err = w.prepareDecision(staged, overlay, req.decision)
 		}
 		if replies[i].err == nil && changed {
 			pendingWrites = true

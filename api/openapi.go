@@ -676,6 +676,15 @@ func (s *Server) apiRoutes() []apiRoute {
 				"container": tString(), "supersedes": tString(),
 			}, "predicate")),
 			resp: jsonBody("The proposed statement's id, container, provenance and verification", tObject())}},
+		{"GET", "/api/v1/knowledge/ontology", s.handleKnowledgeOntology, apiOp{
+			summary: "The knowledge ontology (ADR-0586 §3): its version <builtin>.<installation>, every namespace with the groups that verify its statements, every predicate with its kinds, literal type, cardinality and qualifiers, and every installation extension with its review (proposed, verified with its installation number, or rejected). The vocabulary is not secret: any signed-in caller reads it", tag: knowledgeRouteTag, role: roleAny,
+			resp: jsonBody("The vocabulary and its extensions", schemaObj(map[string]any{
+				"version": tString(), "namespaces": tArray(), "predicates": tArray(), "extensions": tArray(),
+			}, "version", "namespaces", "predicates", "extensions"))}},
+		{"POST", "/api/v1/knowledge/ontology/extensions", s.handleKnowledgeExtension, apiOp{
+			summary: "Propose an ontology extension as an administrator (ADR-0587 §4): new namespaces, each with the groups that verify it, and predicates named <namespace>.<name> whose subjects are asserted kinds. It may neither redeclare nor add to anything built in, and must apply to the vocabulary as it stands (422 invalid_extension). It is kept as proposed and starts one instance of atlas-knowledge-verification for the admin group, whose key is verificationInstance; it applies, as the next installation version, only once a second administrator has verified it there. Agents do not extend (403 agents_do_not_extend). An Idempotency-Key header makes a retry answer the first proposal (200). 201 when proposed", tag: knowledgeRouteTag, role: RoleAdmin,
+			req:  jsonBody("The extension", schemaObj(map[string]any{"namespaces": tArray(), "predicates": tArray()})),
+			resp: jsonBody("The proposed extension with its verification instance", tObject())}},
 		{"GET", "/api/v1/workers", s.handleWorkers, apiOp{
 			summary: "The Workers view: every job type with its queue depth, in-flight count and incidents, every worker seen this run (ADR-0157), and every target whose jobs a circuit breaker is holding back (ADR-0340)", tag: "Incidents", role: RoleOperator,
 			resp: jsonBody("Workers and job-type queues", tObject())}},
