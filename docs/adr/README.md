@@ -676,7 +676,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0586](0586-knowledge-assertion-model.md) | The knowledge engine's assertion model — identity, statements, time, provenance and verification | Accepted | Partial |
 | [0587](0587-knowledge-engine-security.md) | Knowledge engine security — one object-authorization interface, stop-only walks, governed writes | Accepted (2026-12-08, by the programme owner's merge of #1835) | Partial |
 | [0588](0588-knowledge-store-formats.md) | Knowledge-engine storage — Pebble for native assertions, a CSR snapshot for the traversal index | Accepted (2026-12-08, by the programme owner's merge of #1836) | Partial |
-| [0589](0589-knowledge-query-model.md) | Knowledge query — a structured, capped walk authorized once per frontier | Accepted (2026-12-08, by the programme owner's merge of #1843) | Not started |
+| [0589](0589-knowledge-query-model.md) | Knowledge query — a structured, capped walk authorized once per frontier | Accepted (2026-12-08, by the programme owner's merge of #1843) | Partial |
 | [0590](0590-knowledge-engine-first-slice.md) | Knowledge engine first slice — activation, package placement, verification process and file import | Accepted | Not started |
 
 ## The two states of a record
