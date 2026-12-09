@@ -209,6 +209,23 @@ Chosen: **option 1 for the native store and option 5 for the traversal index.**
 - **Keys left alone.** The subject, valid-time, supersession, idempotency, source-item and verification families keep their keys, so nothing that points at a purged statement dangles.
 - **Retirement time.** `Store.RetiredAt` says when a statement retired: its successor's recording time, or the rejection's.
 
+**2026-12-09: the measurements of AKE10 §6 (PR 14).**
+- **Index rebuild at start.** `index.BenchmarkBuild` builds from owners held in memory and a statement scan, on an i7-13700H.
+  - 10⁵ processes with 50,000 statements: 0.45 s.
+  - 10⁶ processes (about 1.08 million nodes and 3.5 million edges) with 500,000 statements: 6.7 s and 4.7 GB allocated.
+  - The spike's 1.3 s was for a smaller graph, with fewer edges and statements. A real start adds the owners' own reads.
+  - This is the number the open question waited for. At 10⁶ nodes, start-up takes seconds, not minutes, and the routes answer 503 until then. Persisting the snapshot is still not needed for the slice. The question stays open for AKE3's partitioning.
+- **Group commit throughput.** `native.BenchmarkGroupCommit`: a real Pebble store with `Sync`, on NVMe under btrfs.
+
+  | Concurrent writers | Writes per second |
+  | --- | --- |
+  | 1 | 280 |
+  | 8 | 1,049 |
+  | 64 | 7,188 |
+
+  - On tmpfs, where an fsync costs nothing, the same benchmark reaches 52,840 to 83,062 writes per second, like the spike's 56k.
+  - The commit is bound by fsync, and the group commit spreads one fsync over the writers waiting. There is no gate in the slice.
+
 ## Links
 
 - Implements the storage half of [ADR-0584](0584-knowledge-engine-boundaries.md) and of the
