@@ -83,7 +83,8 @@ func TestBusinessRuleTaskLifecycle(t *testing.T) {
 
 // TestBusinessRuleTaskRecovers is the recovery property for a business rule task:
 // replaying the log into a fresh store rebuilds exactly the waiting-job state the
-// live run produced (invariant I4).
+// live run produced (invariant I4), and completing the recovered job finishes the
+// instance.
 func TestBusinessRuleTaskRecovers(t *testing.T) {
 	dir := t.TempDir()
 	cp, jobType := businessRuleProcess(t)
@@ -118,6 +119,19 @@ func TestBusinessRuleTaskRecovers(t *testing.T) {
 	jobsAfter := activatableJobs(t, h2.store, jobType)
 	if len(jobsAfter) != 1 || jobsAfter[0] != jobsBefore[0] {
 		t.Fatalf("after recovery: jobs = %v, want %v", jobsAfter, jobsBefore)
+	}
+
+	// The recovered job is the one the decision worker completes: the task completes
+	// and the instance finishes on the recovered engine (CON3, ACT-05).
+	p2.CompleteJob(jobsAfter[0], model.VariableValue{Name: "dish", Kind: model.VarString, Text: "Stew"})
+	if err := p2.RunUntilIdle(); err != nil {
+		t.Fatalf("RunUntilIdle after recovery: %v", err)
+	}
+	if pi, ei := counts(t, h2.store); pi != 0 || ei != 0 {
+		t.Fatalf("after completing the recovered job: process=%d element=%d, want 0 and 0", pi, ei)
+	}
+	if left := activatableJobs(t, h2.store, jobType); len(left) != 0 {
+		t.Fatalf("after completing the recovered job: jobs = %v, want none", left)
 	}
 }
 

@@ -110,10 +110,12 @@
       "families": [
         "join"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_gateways_test.go:TestCON3CyclicInclusiveJoinWaitSurvivesARestart",
+        "conformance/recovery_gateways_test.go:TestCON3CyclicInclusiveJoinWaitSurvivesARestartInTheSecondRound"
+      ],
       "checkpoints": [],
-      "restores": [],
-      "note": "no restart while an inclusive join in a cycle waits"
+      "restores": []
     },
     {
       "row": "FLOW-07",
@@ -192,10 +194,12 @@
       "families": [
         "incident"
       ],
-      "continues": [],
+      "continues": [
+        "conformance/recovery_gateways_test.go:TestCON3UnroutableExclusiveGatewaySurvivesARestart",
+        "conformance/recovery_gateways_test.go:TestCON3UnroutableInclusiveGatewaySurvivesARestart"
+      ],
       "checkpoints": [],
-      "restores": [],
-      "note": "no restart while an exclusive or inclusive gateway without a route is parked on its incident"
+      "restores": []
     },
     {
       "row": "ACT-02",
@@ -229,22 +233,23 @@
       "families": [
         "incident"
       ],
-      "continues": [],
+      "continues": [
+        "engine/recovery_script_test.go:TestParkedScriptTaskSurvivesARestartAndLeavesByItsBoundary"
+      ],
       "checkpoints": [],
       "restores": [],
-      "note": "an inline FEEL script runs within one step; the wait is the incident a failing script raises, and no restart holds one. A job-kind script task (ADR-0047) has TestScriptJobTaskRecoversAcrossRestart, filed under ACT-03's family"
+      "note": "an inline FEEL script runs within one step, and a script that fails to evaluate yields null without an incident; the one wait is a result past the variable budget, which parks the task with a VariableTooLarge incident (ADR-0294). Resolving that incident does not resume the task (#1123, open), so the restart case leaves by an interrupting boundary timer. A job-kind script task (ADR-0047) has TestScriptJobTaskRecoversAcrossRestart, filed under ACT-03's family"
     },
     {
       "row": "ACT-05",
       "families": [
         "job"
       ],
-      "continues": [],
-      "checkpoints": [],
-      "restores": [
+      "continues": [
         "engine/behavior_extra_test.go:TestBusinessRuleTaskRecovers"
       ],
-      "note": "the remote kind waits on a job; the restart test checks the job is restored, but does not complete it"
+      "checkpoints": [],
+      "restores": []
     },
     {
       "row": "ACT-06",

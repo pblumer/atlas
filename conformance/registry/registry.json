@@ -157,7 +157,9 @@
         "compiler/parse_test.go:TestInclusiveJoinIncomingReachOnACycle",
         "conformance/normative_joins_test.go:TestCON2InclusiveJoinOnACycleIsNotHeldByALoopTokenThatReturnsToAnOccupiedFlow",
         "conformance/normative_joins_test.go:TestCON2InclusiveJoinsThatWaitForEachOtherDeadlock",
-        "conformance/differential/joinrule_test.go:TestDifferentialInclusiveJoinRule"
+        "conformance/differential/joinrule_test.go:TestDifferentialInclusiveJoinRule",
+        "conformance/recovery_gateways_test.go:TestCON3CyclicInclusiveJoinWaitSurvivesARestart",
+        "conformance/recovery_gateways_test.go:TestCON3CyclicInclusiveJoinWaitSurvivesARestartInTheSecondRound"
       ],
       "scenarioIds": [],
       "limitations": "Since ADR-0572 the join uses Table 13.3's per-flow rule, which is defined on cycles: paths through the join do not count (compiler and CON2 cyclic oracle). Stated limit: two joins that each wait only for the other stop the instance, as the literal formula leaves them (CON2 test). CON4 (2026-12-04): on the cyclic model the reference bpmn-engine 26.0.6 fires the join only after the loop's task has ended; atlas fires at once. Both end with one firing. Measured once on 2026-12-04 (ADR-0572): on the cyclic model Zeebe 8.9.31 fires at once like atlas; Flowable 8.0.0 fires once after the waiting token has ended, like bpmn-engine; Camunda 7.24.0 and jBPM 7.74.1 leave the join's token parked and the instance does not end.",
@@ -341,7 +343,9 @@
         "conformance/normative_inclusive_split_test.go:TestCON2InclusiveSplitWithoutARouteRaisesAnIncident",
         "conformance/normative_complex_test.go:TestCON2ComplexGatewayActivationThatCannotRoute",
         "engine/gatewayroute_test.go:TestExclusiveGatewayNoRouteParksAndResolvesOnce",
-        "engine/gatewayroute_test.go:TestInclusiveSplitNoRouteParksWithIncident"
+        "engine/gatewayroute_test.go:TestInclusiveSplitNoRouteParksWithIncident",
+        "conformance/recovery_gateways_test.go:TestCON3UnroutableExclusiveGatewaySurvivesARestart",
+        "conformance/recovery_gateways_test.go:TestCON3UnroutableInclusiveGatewaySurvivesARestart"
       ],
       "scenarioIds": [
         "exclusive-gateway"
@@ -494,7 +498,9 @@
         "compiler/scope_compile.go",
         "engine/behavior.go"
       ],
-      "testRefs": [],
+      "testRefs": [
+        "engine/recovery_script_test.go:TestParkedScriptTaskSurvivesARestartAndLeavesByItsBoundary"
+      ],
       "scenarioIds": [
         "sequence"
       ],
@@ -514,7 +520,8 @@
         "engine/behavior.go"
       ],
       "testRefs": [
-        "compiler/parse_test.go:TestParseBusinessRuleTask"
+        "compiler/parse_test.go:TestParseBusinessRuleTask",
+        "engine/behavior_extra_test.go:TestBusinessRuleTaskRecovers"
       ],
       "scenarioIds": [],
       "limitations": "`compiler/process.go`, `engine/behavior.go`",
