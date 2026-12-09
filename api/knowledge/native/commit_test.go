@@ -104,6 +104,8 @@ func (f *fakeDB) NewIter(o *pebble.IterOptions) (pebbleIter, error) {
 
 func (f *fakeDB) Metrics() *pebble.Metrics { return &pebble.Metrics{} }
 
+func (f *fakeDB) Checkpoint(string) error { return nil }
+
 func (f *fakeDB) Close() error { return f.closeErr }
 
 type fakeCloser struct{ err error }

@@ -865,6 +865,8 @@ func payloadArmCases(t *testing.T) map[int32]bool {
 
 		"AtlasReportJobTypeIndex": compiler.AtlasReportJobTypeIndex,
 		"MCPJobTypeIndex":         compiler.MCPJobTypeIndex,
+
+		"KnowledgeVerifyJobTypeIndex": compiler.KnowledgeVerifyJobTypeIndex,
 	}
 	if len(indexByConstName) != int(compiler.ReservedJobTypeCount()) {
 		t.Fatalf("this table names %d job-type constants but the compiler reserves %d; "+

@@ -103,17 +103,26 @@ func (s *Server) handleBackupFull(w http.ResponseWriter, r *http.Request) {
 	s.backupsInFlight.Add(1)
 	defer s.backupsInFlight.Add(-1)
 
+	// The knowledge store is copied before anything is sent, so a copy that fails
+	// is still an error status rather than an archive cut short (knowledgebackup.go).
+	fsys, cleanup, err := s.knowledgeSnapshot(os.DirFS(s.dataDir))
+	if err != nil {
+		httpapi.Error(w, http.StatusInternalServerError, "could not copy the knowledge store: "+err.Error())
+		return
+	}
+	defer cleanup()
+
 	w.Header().Set("Content-Type", "application/gzip")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", fullBackupFilename()))
 	// Pick the checkpoint before reading the WAL, so the WAL copy is a superset of the
 	// segments that checkpoint's suffix needs (see the package comment above).
 	// ?documents=true adds the document store, which a snapshot leaves out unless asked:
 	// it can dwarf everything else (storeEntry.optIn).
-	var extra []string
+	extra := []string{knowledgeDir}
 	if v := r.URL.Query().Get("documents"); v == "true" || v == "1" {
-		extra = optInBackupDirs()
+		extra = append(extra, optInBackupDirs()...)
 	}
-	if err := streamFullBackup(w, os.DirFS(s.dataDir), newestVerifiedCheckpoint(s.dataDir), extra...); err != nil {
+	if err := streamFullBackup(w, fsys, newestVerifiedCheckpoint(s.dataDir), extra...); err != nil {
 		logging.Error(logging.FullBackupStreamFailed, "whole-instance snapshot stream failed after the header was sent",
 			slog.String("error", err.Error()))
 	}
@@ -315,6 +324,9 @@ func stageDest(staging, name string) (dest, top string, ok bool, err error) {
 func allowedFullEntry(top string) bool {
 	if top == checkpoint.DirBase {
 		return true // the recovery checkpoint that covers a compacted prefix (ADR-0131)
+	}
+	if top == knowledgeDir {
+		return true // the knowledge store, carried as a checkpoint of its own (knowledgebackup.go)
 	}
 	for _, d := range append(fullBackupDirs(), optInBackupDirs()...) {
 		if d == top {

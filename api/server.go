@@ -54,6 +54,7 @@ import (
 	"github.com/pblumer/atlas/api/httpapi"
 	"github.com/pblumer/atlas/api/identity"
 	"github.com/pblumer/atlas/api/infomodel"
+	"github.com/pblumer/atlas/api/knowledge"
 	"github.com/pblumer/atlas/api/panorama"
 	"github.com/pblumer/atlas/api/policy"
 	"github.com/pblumer/atlas/api/pubinterface"
@@ -998,6 +999,11 @@ type Server struct {
 	// tests build a Server as a literal and expect the whole surface. Set once before
 	// Handler is mounted; read-only thereafter.
 	catalogueOff bool
+	// knowledgeOn is the knowledge engine switched on with --knowledge /
+	// WithKnowledge (AKE10). Off by default; set before New opens anything.
+	knowledgeOn bool
+	// knowledge is the running engine: its store and index. Nil unless knowledgeOn.
+	knowledge *knowledge.Service
 	// fullReplayMax is where the Operations replay hands over to the bounded view
 	// (WithFullReplayMaxIterations, replaybound.go); unset means the default.
 	fullReplayMax    int
@@ -2276,6 +2282,9 @@ func New(proc *engine.Processor, store *state.Store, dataDir string, opts ...Opt
 	for _, opt := range opts {
 		opt(s)
 	}
+	if err := s.openKnowledge(); err != nil {
+		return nil, err
+	}
 	if err := s.openInstalledWorkerTypes(); err != nil {
 		return nil, err
 	}
@@ -2704,6 +2713,10 @@ func New(proc *engine.Processor, store *state.Store, dataDir string, opts ...Opt
 
 	s.wg.Add(3)
 	go s.loop()
+	// The knowledge index reads the owners through the loop, so its first build can
+	// only start now. It runs on a goroutine of its own and never holds the loop for
+	// longer than one read of the owners (AKE10 §2).
+	s.startKnowledge()
 
 	// Supervised workers, if the operator asked for any on the command line, or if the
 	// default opt-out set applies. They stop with the server: the same `atlas worker`
@@ -3885,6 +3898,9 @@ func (s *Server) do(fn func()) { s.runLoop.Do(fn) }
 func (s *Server) Close() {
 	close(s.quit)
 	s.wg.Wait()
+	// The knowledge store is the server's own, unlike the engine's, so Close closes
+	// it: after the loop has stopped, so a build waiting on the loop has given up.
+	s.closeKnowledge()
 	// After the workers have stopped, nothing is borrowing from the pool any more, so
 	// the sockets it is holding can go.
 	if s.ldapPool != nil {
@@ -3945,6 +3961,11 @@ func (s *Server) mountRoutes() (*http.ServeMux, *accessPolicy) {
 		_, _ = w.Write([]byte("ok\n"))
 	})
 	mountFunc(accessPublic, roleAny, "GET /readyz", s.handleReadyz)
+	// The knowledge engine, only when it is on (AKE10): without it the prefix is not
+	// mounted, and answers like any path that never existed.
+	if s.knowledge != nil {
+		mountFunc(accessAuthenticated, roleAny, knowledgePrefix, s.handleKnowledge)
+	}
 
 	// What this server is, as an OAuth protected resource (RFC 9728, ADR-0200).
 	// Public because it is the document a caller reads *after* being refused, to find

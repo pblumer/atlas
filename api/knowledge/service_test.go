@@ -1,0 +1,222 @@
+package knowledge
+
+import (
+	"context"
+	"errors"
+	"go/build"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/pblumer/atlas/api/graphmodel"
+	"github.com/pblumer/atlas/api/knowledge/index"
+)
+
+// source is an owner whose Scan the test steers: each call takes its answer from
+// answers, or blocks until the build is cancelled when block is set.
+type source struct {
+	mu      sync.Mutex
+	answers []error
+	block   bool
+	scans   chan struct{}
+}
+
+func (s *source) Scan(ctx context.Context, node func(graphmodel.Node) error, _ func(graphmodel.Edge) error) error {
+	defer func() {
+		if s.scans != nil {
+			s.scans <- struct{}{}
+		}
+	}()
+	s.mu.Lock()
+	block := s.block
+	var err error
+	if len(s.answers) > 0 {
+		err, s.answers = s.answers[0], s.answers[1:]
+	}
+	s.mu.Unlock()
+	if block {
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	if err != nil {
+		return err
+	}
+	return node(graphmodel.Node{ID: graphmodel.MustParse("capability:c1"), State: graphmodel.Resolved})
+}
+
+func open(t *testing.T, src index.Source, onErr func(error)) *Service {
+	t.Helper()
+	svc, err := Open(Config{Dir: filepath.Join(t.TempDir(), "knowledge"), Sources: []index.Source{src}, OnError: onErr})
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	t.Cleanup(func() { _ = svc.Close() })
+	return svc
+}
+
+func waitReady(t *testing.T, svc *Service) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for !svc.Ready() {
+		if time.Now().After(deadline) {
+			t.Fatal("the index was never built")
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+func TestOpenNamesThePathItCouldNotOpen(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "knowledge")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Open(Config{Dir: file})
+	if err == nil || !strings.Contains(err.Error(), file) {
+		t.Fatalf("Open over a file = %v, want an error naming %s", err, file)
+	}
+}
+
+func TestOpenFillsTheDefaults(t *testing.T) {
+	svc := open(t, &source{}, nil)
+	if svc.cfg.Debounce != DefaultDebounce || svc.cfg.Retry != DefaultRetry || svc.cfg.Now == nil {
+		t.Fatalf("defaults not filled: %+v", svc.cfg)
+	}
+	if svc.Store() == nil || svc.Index() == nil {
+		t.Fatal("no store or index")
+	}
+}
+
+func TestNotReadyUntilBuiltThenServesPins(t *testing.T) {
+	svc := open(t, &source{}, nil)
+	if svc.Ready() {
+		t.Fatal("ready before Start")
+	}
+	if _, err := svc.Index().Pin(); !errors.Is(err, index.ErrNotBuilt) {
+		t.Fatalf("Pin before the build = %v, want ErrNotBuilt", err)
+	}
+	svc.Start()
+	svc.Start() // a second Start does nothing
+	waitReady(t, svc)
+	pin, err := svc.Index().Pin()
+	if err != nil {
+		t.Fatalf("Pin: %v", err)
+	}
+	if _, ok := pin.Lookup(graphmodel.MustParse("capability:c1")); !ok {
+		t.Fatal("the owner's node is not in the index")
+	}
+}
+
+// A failed first build is reported and retried; the service becomes ready once a
+// build succeeds.
+func TestAFailedBuildIsReportedAndRetried(t *testing.T) {
+	boom := errors.New("owner down")
+	src := &source{answers: []error{boom}}
+	var mu sync.Mutex
+	var heard []error
+	svc := open(t, src, func(err error) { mu.Lock(); heard = append(heard, err); mu.Unlock() })
+	tick := make(chan time.Time)
+	svc.after = func(time.Duration) <-chan time.Time { return tick }
+	svc.Start()
+	tick <- time.Time{} // the retry waits for this
+	waitReady(t, svc)
+	mu.Lock()
+	defer mu.Unlock()
+	if len(heard) != 1 || !errors.Is(heard[0], boom) {
+		t.Fatalf("reported %v, want the one failure", heard)
+	}
+}
+
+// Without an OnError, a failure is still retried.
+func TestAFailureWithNobodyListeningIsRetried(t *testing.T) {
+	src := &source{answers: []error{errors.New("owner down")}}
+	svc := open(t, src, nil)
+	tick := make(chan time.Time, 1)
+	tick <- time.Time{}
+	svc.after = func(time.Duration) <-chan time.Time { return tick }
+	svc.Start()
+	waitReady(t, svc)
+}
+
+// Close during the wait between two attempts returns without another attempt.
+func TestCloseDuringTheRetryWait(t *testing.T) {
+	src := &source{answers: []error{errors.New("owner down")}, scans: make(chan struct{}, 4)}
+	svc := open(t, src, nil)
+	svc.after = func(time.Duration) <-chan time.Time { return nil } // never fires
+	svc.Start()
+	<-src.scans
+	if err := svc.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	if svc.Ready() {
+		t.Fatal("ready after a build that never succeeded")
+	}
+}
+
+// Close during a build abandons it: the owner sees the cancellation and Close
+// does not wait for a build that would never end.
+func TestCloseDuringABuildDoesNotBlock(t *testing.T) {
+	src := &source{block: true, scans: make(chan struct{}, 1)}
+	svc := open(t, src, nil)
+	svc.Start()
+	done := make(chan error, 1)
+	go func() { done <- svc.Close() }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("Close: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Close blocked on a build in progress")
+	}
+	<-src.scans
+}
+
+func TestCloseWithoutStartAndTwice(t *testing.T) {
+	svc := open(t, &source{}, nil)
+	if err := svc.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	if err := svc.Close(); err != nil {
+		t.Fatalf("second Close: %v", err)
+	}
+	svc.Start() // after Close: does nothing, and must not panic
+}
+
+// Once built, a write asks for a rebuild, which runs after the debounce.
+func TestAWriteRebuildsAfterTheDebounce(t *testing.T) {
+	src := &source{scans: make(chan struct{}, 4)}
+	readied := make(chan struct{})
+	svc, err := Open(Config{Dir: filepath.Join(t.TempDir(), "knowledge"), Sources: []index.Source{src}, Debounce: time.Millisecond,
+		OnReady: func() { close(readied) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer svc.Close()
+	svc.Start()
+	<-src.scans
+	<-readied
+	waitReady(t, svc)
+	svc.Index().RequestRebuild()
+	select {
+	case <-src.scans:
+	case <-time.After(10 * time.Second):
+		t.Fatal("no rebuild after a request")
+	}
+}
+
+// TestPackageImportsNoServer (ADR-0590 §3).
+func TestPackageImportsNoServer(t *testing.T) {
+	pkg, err := build.Import("github.com/pblumer/atlas/api/knowledge", "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, imp := range pkg.Imports {
+		switch imp {
+		case "github.com/pblumer/atlas/api", "github.com/pblumer/atlas/engine", "github.com/pblumer/atlas/state":
+			t.Fatalf("imports %s", imp)
+		}
+	}
+}

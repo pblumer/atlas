@@ -190,6 +190,13 @@ Chosen: **option 1 for the native store and option 5 for the traversal index.**
 
 **Not built:** wiring the index to the store and the owners (PR 7), and the walk itself (PR 6).
 
+**2026-12-09: activation (AKE10 PR 7).** Package `api/knowledge` holds the service: it opens the store and runs the index. `--knowledge` (`ATLAS_KNOWLEDGE`, `api.WithKnowledge`) turns it on.
+- **Start-up.** `api.New` opens the store in `<data-dir>/knowledge/` once the options are applied, after the engine's recovery. A store that cannot be opened fails the start, and the error names the path. The first build starts once the run loop serves, on a goroutine of its own: the owners' resolver reads them in one loop turn per build. Until the first build succeeds, every path under `/api/v1/knowledge/` answers 503 `knowledge_index_building` with `Retry-After`, and a failed first build is logged and retried. After it, the paths answer 404 until their routes land.
+- **Shutdown.** `Server.Close` closes the store after the run loop has stopped, which in `cmd/atlas` is after the HTTP server drained. A build waiting on the loop then gives up, because a read of the owners on a stopped loop is an error, and the store closes after the build has returned.
+- **Backups.** The store is registered in the store inventory (ADR-0282) as an instance store carried by its own mechanism. A whole-instance snapshot (ADR-0109) takes a Pebble checkpoint of the running store and archives it under `knowledge/`. Walking the files of an open Pebble store is not safe, because a compaction can delete a file the walk has not reached yet. A restore moves the directory into place like any other. A store left by an earlier run with the engine on is closed, and is archived as it is, so turning the engine off does not drop its data from the backups. The portable design-time export does not carry it.
+- **Disk.** The storage guard (ADR-0481) reads `knowledge/` beside `wal/` and `state/`, so a volume mounted for it is watched on its own.
+- **Not done:** a persisted index snapshot. The open question above stands.
+
 ## Links
 
 - Implements the storage half of [ADR-0584](0584-knowledge-engine-boundaries.md) and of the

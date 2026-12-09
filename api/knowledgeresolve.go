@@ -3,6 +3,7 @@ package api
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -93,20 +94,24 @@ func (r ownedResolver) Scan(ctx context.Context, node func(graphmodel.Node) erro
 	return nil
 }
 
+// errServerClosed is a read of the owners asked for while the server shuts down: the
+// run loop no longer takes turns, so there is nothing to read them with.
+var errServerClosed = errors.New("api: the server is shutting down")
+
 // ownedGraph reads the owners in one run-loop turn.
 func (s *Server) ownedGraph(ctx context.Context) (*ownedGraph, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	var g *ownedGraph
-	var err error
+	err := errServerClosed
 	s.do(func() {
 		var f ownedFacts
 		if f, err = s.readOwnedFacts(); err == nil {
 			g = f.graph()
 		}
 	})
-	return g, err
+	return g, err // s.do returns without running fn once the server is closing
 }
 
 // ownedFacts is what the owners hold, already in the vocabulary of canonical ids:

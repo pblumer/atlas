@@ -1,7 +1,7 @@
 # ADR-0590: Knowledge engine first slice — activation, package placement, verification process and file import
 
 - **Status:** Accepted (2026-12-08, by the programme owner's decision after the merge of #1848)
-- **Implementation:** Not started
+- **Implementation:** Partial
 - **Date:** 2026-12-08
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
 - **Open question:** whether the default visit cap of 10,000 meets its gate (p99 under 50 ms
@@ -148,6 +148,17 @@ Chosen: **option 3.**
   - the owners' rules are reused
   - a separate process can host the packages later without rewriting them
 - Bad: two interfaces to keep stable, and one adapter or resolver per owned kind.
+
+## As built
+
+**2026-12-09: activation (AKE10 PR 7).**
+- **The flag.** `atlas serve --knowledge`, or `ATLAS_KNOWLEDGE=true`, read strictly like `ATLAS_CATALOGUE`. It reaches the server as `api.WithKnowledge()`. Without it, no directory is created, no store is opened, and `/api/v1/knowledge/` is not mounted.
+- **Refused with authentication off.** `cmd/atlas` refuses `--knowledge` with `--auth=false` right after parsing the flags, before anything is opened, in one line that names both. `api.New` repeats the check and returns `ErrKnowledgeWithoutAuth`.
+- **The service** is `api/knowledge`. It imports neither `api` nor `engine` nor `state`, and the owners reach it as index sources. Start-up, the 503 while building, shutdown, backups and the disk reserve are recorded in ADR-0588's As built section.
+- **The owners' resolver** is registered as the index's only owner source. A `graphmodel.Registry` is not built yet, because nothing reads one before the point reads of PR 8.
+- **The verification job type** `io.atlas.knowledge.verify` holds reserved index 43, with no handler. Its row in the release registry classes it as the engine's own work.
+
+**Not built:** the routes (PR 8 onward), governed writes, the verification task and process, the import, the MCP tools, and erasure.
 
 ## Links
 
