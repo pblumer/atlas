@@ -17,10 +17,11 @@ Every figure below is read from the [candidate register](registry/registry.json)
 | CON0 | complete | Normative inventory and source-to-evidence audit |
 | CON1 | complete | Machine-readable registry and truthful coverage generator |
 | CON2 | complete | Supported semantics and negative diagnostic fixtures |
-| CON3 | active | Full-state and mid-flight recovery oracles |
+| CON3 | complete | Full-state and mid-flight recovery oracles |
 | CON4 | active | Independent differential validation and portable TCK |
 | CON5 | active | Public normative conformance report and documentation reconciliation |
 | CON6 | active | Close genuine BPMN semantics gaps via ADR-gated slices |
+| CON7 | planned | Full persisted-state recovery equivalence and crash ordering |
 
 A slice is `complete` only when its owner accepts it; green CI is not acceptance.
 
