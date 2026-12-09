@@ -55,6 +55,7 @@ import (
 	"github.com/pblumer/atlas/api/identity"
 	"github.com/pblumer/atlas/api/infomodel"
 	"github.com/pblumer/atlas/api/knowledge"
+	"github.com/pblumer/atlas/api/knowledge/ontology"
 	"github.com/pblumer/atlas/api/objectauth"
 	"github.com/pblumer/atlas/api/panorama"
 	"github.com/pblumer/atlas/api/policy"
@@ -1016,6 +1017,11 @@ type Server struct {
 	// knowledgeProposals is the proposal quota, built once on first use.
 	knowledgeQuotaOnce sync.Once
 	knowledgeProposals *knowledge.Quota
+	// knowledgeVocab is the ontology with the installation's verified extensions,
+	// replaced whole when another is verified; knowledgeExtMu orders those
+	// decisions (ADR-0587 §4).
+	knowledgeVocab atomic.Pointer[ontology.Vocabulary]
+	knowledgeExtMu sync.Mutex
 	// fullReplayMax is where the Operations replay hands over to the bounded view
 	// (WithFullReplayMaxIterations, replaybound.go); unset means the default.
 	fullReplayMax    int

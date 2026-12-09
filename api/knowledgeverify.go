@@ -42,6 +42,7 @@ const (
 // The verification process's variables.
 const (
 	kvAssertion = "assertionId"
+	kvExtension = "extensionId"
 	kvGroups    = "candidateGroups"
 	kvStatement = "aussage"
 	kvDecision  = "entscheidung"
@@ -62,6 +63,12 @@ func (s *Server) knowledgeVerifyHandler(rd state.Reader) job.CompletingHandler {
 
 // knowledgeVerifyStore is what a verification reads and writes of the native store.
 type knowledgeVerifyStore interface {
+	statementVerifyStore
+	knowledgeExtensionStore
+}
+
+// statementVerifyStore is what the verification of a statement reads and writes.
+type statementVerifyStore interface {
 	Get(id native.ID) (native.Assertion, bool, error)
 	RecordVerification(ctx context.Context, w native.VerificationWrite) (native.VerificationResult, error)
 }
@@ -104,11 +111,15 @@ func (s *Server) knowledgeVerify(ctx context.Context, rd state.Reader, j job.Job
 			vars[name] = v.Text
 		}
 	}
+	// The same process verifies statements and ontology extensions (ADR-0587 §4).
+	if _, ok := vars[kvExtension]; ok {
+		return s.decideExtension(ctx, vars, j, st)
+	}
 	return s.decideVerification(ctx, vars, j, st)
 }
 
 // decideVerification decides one verification from the job's variables.
-func (s *Server) decideVerification(ctx context.Context, vars map[string]string, j job.Job, st knowledgeVerifyStore) error {
+func (s *Server) decideVerification(ctx context.Context, vars map[string]string, j job.Job, st statementVerifyStore) error {
 	id, err := native.ParseID(vars[kvAssertion])
 	if err != nil {
 		return fmt.Errorf("%w: %s is not a statement id", errKnowledgeVerify, kvAssertion)
@@ -175,10 +186,21 @@ func knowledgeRefuseVerifier(why string) error {
 // startKnowledgeVerification starts one verification of a, addressed to the groups
 // the vocabulary names for its predicate, and answers the instance's key.
 func (s *Server) startKnowledgeVerification(a native.Assertion) (uint64, error) {
-	groups, err := knowledgeVocabulary.CandidateGroups(a.Predicate)
+	groups, err := s.vocabulary().CandidateGroups(a.Predicate)
 	if err != nil {
 		return 0, err
 	}
+	object := a.Object
+	if a.Literal {
+		object = strconv.Quote(object)
+	}
+	return s.startVerificationProcess(kvAssertion, a.ID.String(), groups, a.Subject+" "+a.Predicate+" "+object)
+}
+
+// startVerificationProcess starts one instance of the verification process for the
+// statement or extension idVar names, addressed to groups and showing text, and
+// answers the instance's key.
+func (s *Server) startVerificationProcess(idVar, id string, groups []string, text string) (uint64, error) {
 	var defKey, inst uint64
 	s.do(func() {
 		if d := s.latestDeploymentOf(knowledgeVerifyProcess); d != nil {
@@ -188,14 +210,10 @@ func (s *Server) startKnowledgeVerification(a native.Assertion) (uint64, error) 
 	if defKey == 0 {
 		return 0, errors.New("the verification process is not deployed")
 	}
-	object := a.Object
-	if a.Literal {
-		object = strconv.Quote(object)
-	}
 	vars := []model.VariableValue{
-		{Name: kvAssertion, Kind: model.VarString, Text: a.ID.String()},
+		{Name: idVar, Kind: model.VarString, Text: id},
 		{Name: kvGroups, Kind: model.VarString, Text: strings.Join(groups, ",")},
-		{Name: kvStatement, Kind: model.VarString, Text: a.Subject + " " + a.Predicate + " " + object},
+		{Name: kvStatement, Kind: model.VarString, Text: text},
 	}
 	s.do(func() { s.proc.CreateInstanceReporting(defKey, &inst, vars...) })
 	// The key is reported once the command has run.

@@ -145,6 +145,11 @@ Chosen: **option 3.** Seven points; [semantic-model.md](../architecture/knowledg
 
 **Not yet:** an extension record is a value here. Storing it in the native store comes with the governed writes (PR 9), and the HTTP surface with the read and write routes.
 
+**2026-12-09: extensions stored, verified and applied (AKE10, follow-up to PR 10).** The "not yet" above is done:
+- **In the native store.** An extension is a record of its own key family (`e`), beside the statements. The store keeps its declaration as opaque bytes, who proposed it, and its decision: verified or rejected, once, by someone other than the proposer (`ErrSameReviewer`), idempotent by the job's key. Each verified extension takes the next installation number from a counter in the same batch, so replaying the verified ones in that order rebuilds the vocabulary.
+- **The declaration's JSON form** (`ontology.ParseExtension`, `Extension.Declaration`) carries namespaces with candidate groups and predicates with kinds, literal type, cardinality and qualifiers. Unknown fields are refused. Personal-data and self-verifying predicates are not offered yet: the first needs the enciphering of PR 13, and the second would let a write skip the verification task.
+- **The server's vocabulary** is the built-in one with the verified extensions applied in installation order. It is rebuilt when the engine opens, and a store whose extensions do not rebuild it (a gap, or one that no longer applies) stops the start, rather than leave statements under a vocabulary that cannot read them. A newly verified extension replaces the vocabulary whole, so a write validates against one version.
+
 ## Links
 
 - Builds on ADR-0584, ADR-0403 (amendment of 2026-12-08) and ADR-0420 (accepted and amended

@@ -18,11 +18,17 @@ const (
 	familyIdempotency     byte = 'k' // k\x00<scope>\x00<key>            -> digestLen(2)+digest+id(16)
 	familySourceItem      byte = 'i' // i\x00<source>\x00<item>          -> digestLen(2)+digest+id(16)
 	familyMeta            byte = 'm' // m\x00<name>                      -> bytes
+	familyExtension       byte = 'e' // e\x00<id>                        -> encoded ExtensionRecord
 
 	idempScopeAssertion    byte = 'a'
 	idempScopeVerification byte = 'v'
+	// The scopes of an extension's proposal and decision keys.
+	idempScopeExtension         byte = 'e'
+	idempScopeExtensionDecision byte = 'd'
 
 	metaLastRecordedAt = "last_recorded_at"
+	// metaInstallation counts the verified extensions.
+	metaInstallation = "installation"
 )
 
 func buildKey(family byte, parts ...[]byte) []byte {

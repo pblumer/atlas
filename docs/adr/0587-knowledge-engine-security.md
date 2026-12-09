@@ -222,7 +222,13 @@ That includes one read of the project store per batch. It stays well inside the 
 - **Agents never verify.** An agent's completion of a verification task is refused with 403 `agents_do_not_verify` before anything happens, and audited.
 - **Durable, idempotent, then visible.** The decision is written to the native store with the verifier, the reason and the deciding instance, idempotently by job key, and only then is the job completed. A run that died after the write finds its record and completes, leaving exactly one record (tested with a store that fails after the write). The index learns the verdict after the write, so `verifiedOnly` includes a verified statement and never a rejected one.
 - **I1–I6 untouched:** no record type, no `applyToState` case, no change to `engine/`.
-- **Not here:** ontology extensions verified by a second administrator. Their records, routes and task follow in their own pull request.
+- **Not here:** ontology extensions verified by a second administrator. Their records, routes and task follow in their own pull request (below).
+
+**2026-12-09: ontology extensions verified by a second administrator (AKE10, follow-up to PR 10).** Decision 4's last point, split out of PR 10:
+- **`POST /api/v1/knowledge/ontology/extensions`** (`admin`). An administrator proposes an extension. It must apply to the vocabulary as it stands (422 `invalid_extension`), is kept as proposed, and starts one instance of `atlas-knowledge-verification` for the group `admin`. Administrators keep every task, so the group needs no members. An agent is refused (403 `agents_do_not_extend`, audited as `agent_extends`), and so is a credential that names no person. An `Idempotency-Key` makes a retry answer the first proposal.
+- **The decision** runs in the same handler as a statement's, chosen by the instance's `extensionId`. It is verified or rejected; disputed is for statements. The verifier must be named, must not be the proposer, must have an account, and must hold `admin`. The extension must still apply, since another verified in the meantime may have taken a name. A check that fails raises `knowledge-verifier-refused`, and the task comes back. A verified extension is recorded first and then applied, under one lock, so two decisions do not both apply to the vocabulary each read. A retry after a run that recorded the decision but did not apply it applies it.
+- **`GET /api/v1/knowledge/ontology`** (any signed-in caller) answers the version, the namespaces with their verifier groups, the predicates, and every extension with its review.
+- Statements of an extension's predicates are verified by its namespace's candidate groups.
 
 ## Links
 
