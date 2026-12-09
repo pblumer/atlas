@@ -116,6 +116,12 @@ func (v *Vocabulary) declare(p Predicate) error {
 	case !p.Edge && (len(p.Objects) != 0 || !p.Literal.valid()):
 		return fmt.Errorf("%w: property %q needs a literal type and no object kinds", ErrInvalidDeclaration, p.Name)
 	}
+	// Only a property's value is enciphered (ADR-0314): an edge's ends are ids the
+	// index walks, a document is enciphered by the docstore or not at all, and a
+	// qualifier is stored as it was written.
+	if p.PersonalData && (p.Edge || p.Literal == DocRef || len(p.Qualifiers) > 0) {
+		return fmt.Errorf("%w: personal-data predicate %q is a property with a value other than a document, and no qualifiers", ErrInvalidDeclaration, p.Name)
+	}
 	for _, k := range p.Objects {
 		if _, ok := graphmodel.KindOf(k); !ok {
 			return fmt.Errorf("%w: %q: object kind %q is undeclared", ErrInvalidDeclaration, p.Name, k)

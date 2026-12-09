@@ -54,6 +54,10 @@ type Config struct {
 	Now func() time.Time
 	// StoreOptions are passed to native.Open.
 	StoreOptions []native.Option
+	// Erased reports a statement whose value erasure made unreadable (ADR-0587 §7).
+	// The index leaves it out, so a rebuild after an erasure drops its edges. An
+	// error fails the build, which keeps the current snapshot. Nil erases nothing.
+	Erased func(native.Assertion) (bool, error)
 }
 
 // Service is one running knowledge engine.
@@ -89,7 +93,7 @@ func Open(cfg Config) (*Service, error) {
 	}
 	return &Service{
 		store: st,
-		index: index.New(cfg.Sources, st.ScanAll, cfg.Now),
+		index: index.New(cfg.Sources, readable(st.ScanAll, cfg.Erased), cfg.Now),
 		cfg:   cfg,
 		after: time.After,
 		done:  make(chan struct{}),
@@ -159,4 +163,20 @@ func (s *Service) Close() error {
 		s.closeErr = s.store.Close()
 	})
 	return s.closeErr
+}
+
+// readable is scan without the statements erased reports.
+func readable(scan index.Assertions, erased func(native.Assertion) (bool, error)) index.Assertions {
+	if erased == nil {
+		return scan
+	}
+	return func(fn func(native.Assertion) error) error {
+		return scan(func(a native.Assertion) error {
+			gone, err := erased(a)
+			if err != nil || gone {
+				return err
+			}
+			return fn(a)
+		})
+	}
 }

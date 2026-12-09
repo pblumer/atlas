@@ -482,3 +482,44 @@ func TestSealBytesRoundTripAndErasure(t *testing.T) {
 		t.Fatalf("after erasure = %v, want ErrErased", err)
 	}
 }
+
+// TestADigestIsBoundToTheSubjectsKey: the same value under the same subject and name
+// digests the same, so a store recognises a repeated write; another name or subject
+// digests differently; and once the key is erased the digest cannot be made again,
+// so a digest kept beside the ciphertext confirms no guess (AKE10, ADR-0314).
+func TestADigestIsBoundToTheSubjectsKey(t *testing.T) {
+	v := newTestVault(t)
+	first, err := v.Digest("P-4711", "hr.contact", []byte("Ida"))
+	if err != nil || len(first) != 32 {
+		t.Fatalf("Digest: %x, %v", first, err)
+	}
+	if has, _ := v.HasDataKey("P-4711"); !has {
+		t.Fatal("a digest made no data key")
+	}
+	again, _ := v.Digest("P-4711", "hr.contact", []byte("Ida"))
+	if string(again) != string(first) {
+		t.Error("the same value digested differently")
+	}
+	for _, other := range [][]string{{"P-0815", "hr.contact"}, {"P-4711", "hr.phone"}} {
+		d, _ := v.Digest(other[0], other[1], []byte("Ida"))
+		if string(d) == string(first) {
+			t.Errorf("%v digested as P-4711/hr.contact did", other)
+		}
+	}
+	if err := v.Erase("P-4711"); err != nil {
+		t.Fatal(err)
+	}
+	after, _ := v.Digest("P-4711", "hr.contact", []byte("Ida"))
+	if string(after) == string(first) {
+		t.Error("after erasure the digest could be made again")
+	}
+	if _, err := v.Digest("", "hr.contact", nil); err == nil {
+		t.Error("Digest accepted an empty data subject")
+	}
+	if _, err := v.Set(DataKeyName("P-9"), "not-a-key"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v.Digest("P-9", "hr.contact", nil); err == nil {
+		t.Error("Digest used a corrupt data key")
+	}
+}

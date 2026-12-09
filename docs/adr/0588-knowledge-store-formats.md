@@ -197,6 +197,11 @@ Chosen: **option 1 for the native store and option 5 for the traversal index.**
 - **Disk.** The storage guard (ADR-0481) reads `knowledge/` beside `wal/` and `state/`, so a volume mounted for it is watched on its own.
 - **Not done:** a persisted index snapshot. The open question above stands.
 
+**2026-12-09: erasure (AKE10 PR 13), decision 2.**
+- **Keys stay out of the store.** The store never holds a key. A personal-data value arrives already enciphered, with a digest keyed by the subject's key (`Assertion.PlainDigest` is what the writer keys). No record format, key family or WAL record changes.
+- **Replay is unchanged.** Destroying the key in ADR-0314's vault erases the value in the journal, in checkpoints and in backups, and replay reads the same bytes as before.
+- **Not built.** The optional delete range with a forced compaction is not built. It moves to PR 13b with retention (ADR-0587, As built of PR 13).
+
 ## Links
 
 - Implements the storage half of [ADR-0584](0584-knowledge-engine-boundaries.md) and of the

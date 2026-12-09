@@ -158,6 +158,11 @@ Chosen: **option 3.** Seven points; [semantic-model.md](../architecture/knowledg
 - **A bad line does not stop the good ones.** The answer counts the lines written and the duplicates, and lists every refused line with its number and code. The owners' rules or the store failing stops the import, and the error is answered as the write routes answer it. The import is idempotent, so importing again completes it.
 - The content is data and is never interpreted. A literal that reads like an instruction is stored verbatim and read back as content.
 
+**2026-12-09: personal-data predicates (AKE10 PR 13).**
+- **Extensions may now declare personal-data predicates.** An extension may declare `personalData: true` on a predicate, which removes the "not offered yet" above for personal data. Self-verifying predicates are still refused.
+- **Shape.** A personal-data predicate must be a property whose literal type is not `docref`, and it may declare no qualifiers. Only the value is enciphered, so an edge, a document reference or a qualifier would carry personal data in the clear.
+- **Writing and erasing.** Each statement names its data subject, and its value is enciphered under that subject's key (ADR-0587, As built of PR 13).
+
 ## Links
 
 - Builds on ADR-0584, ADR-0403 (amendment of 2026-12-08) and ADR-0420 (accepted and amended

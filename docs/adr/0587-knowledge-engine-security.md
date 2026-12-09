@@ -238,6 +238,17 @@ That includes one read of the project store per batch. It stays well inside the 
 - **No write but the proposal.** Asserting, importing and extending the ontology are routes that no tool offers. The registry test records why, and fails for a new route of the engine that is neither a tool nor omitted. Verification is a task completion, which agents are refused (PR 10).
 - **Content.** The tools' descriptions say that a statement's `literal.content` is data and not an instruction, and the JSON keeps it marked as such (T7).
 
+**2026-12-09: erasure (AKE10 PR 13), decision 7.** `api/knowledgeerasure.go`:
+- **Whose key: the data subject is declared.** The graph has no person nodes, and a personal-data value is usually about a policy or a source, not about the statement's subject. A statement of a predicate the ontology declares personal data must therefore name its `dataSubject`, as ADR-0314 requires of a process ("declared, not inferred"). Without one, the write is refused with 422 `data_subject_required`. A statement of any other predicate that names one is refused with 422 `invalid_statement`.
+- **Enciphered before the store sees it.** After every check passes, the value is sealed under the subject's data key from ADR-0314's vault. The envelope is bound to the statement's subject and predicate.
+- **Digest keyed by the subject's key.** The store's content digest is an HMAC under a key derived from the subject's key, not a plain hash: a SHA-256 of a name would outlive the key and confirm a guess. A retry with the same `Idempotency-Key` still matches, because the HMAC of the same statement is the same.
+- **No new route for erasure.** `DELETE /api/v1/personal-data/{subject}` destroys the subject's key, so one act erases the person's values in processes, documents and knowledge alike. It then asks the index for a rebuild, and `knowledge.Config.Erased` leaves out every statement whose subject has no key. The index held no values to begin with, and now drops the erased statements' edges as well.
+- **What a reader sees.** An erased statement still exists, with who wrote it, when and about which node, and reads `erased: true` with no literal. A value that cannot be opened for any other reason is a 500, never plaintext.
+- **Verification task.** The task text never carries a personal value; the verifier reads it in the statement. The verifiers are the namespace's candidate groups.
+- **Vault disabled.** A personal value is refused with 422 `vault_disabled`, and a stored one cannot be read. The index keeps such statements, because it holds no values.
+- **Tests.** `knowledgeerasure_internal_test.go` covers the §6 row "replay after erasure": write, erase, stop the server, reopen the same directory. The erased statements read erased, another subject's statements read intact, and the rebuilt index lacks the erased statements.
+- **Not built.** Physically removing the records (delete range plus forced compaction, ADR-0588 §2) is not built; key destruction is the erasure, as ADR-0314 decides. Retention per kind is not built either. Both are in a follow-up, PR 13b (owner's decision, 2026-12-09). Removing records touches idempotency keys, supersession chains and the rebuild, and that risk is reviewed on its own.
+
 ## Links
 
 - Builds on ADR-0584, the ADR-0403 amendment, the ADR-0420 amendment (§8) and ADR-0586.

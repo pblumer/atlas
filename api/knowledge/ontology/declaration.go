@@ -12,10 +12,10 @@ import (
 )
 
 // The JSON form of an extension: what an administrator proposes and what the
-// native store keeps. It says only what an extension may declare. Personal-data
-// and self-verifying predicates are not offered: statements of the first are
-// enciphered under the subject's key (ADR-0314), which the store does not do yet,
-// and the second would let a write skip the verification task.
+// native store keeps. It says only what an extension may declare. A personal-data
+// predicate is offered: its statements' values are enciphered under their data
+// subject's key (ADR-0314, AKE10 PR 13). A self-verifying one is not, as it would
+// let a write skip the verification task.
 
 type declaration struct {
 	Namespaces []namespaceJSON `json:"namespaces,omitempty"`
@@ -36,6 +36,8 @@ type predicateJSON struct {
 	Literal     LiteralType                 `json:"literal,omitempty"`
 	Cardinality graphmodel.EdgeMultiplicity `json:"cardinality"`
 	Qualifiers  map[string]LiteralType      `json:"qualifiers,omitempty"`
+	// PersonalData declares that the predicate's values are personal data.
+	PersonalData bool `json:"personalData,omitempty"`
 }
 
 // ParseExtension reads an extension's JSON form. It refuses unknown fields and
@@ -59,28 +61,28 @@ func ParseExtension(raw []byte) (Extension, error) {
 		ext.Predicates = append(ext.Predicates, Predicate{
 			Name: p.Name, Namespace: p.Namespace, Edge: p.Edge,
 			Subjects: p.Subjects, Objects: p.Objects, Literal: p.Literal,
-			Cardinality: p.Cardinality, Qualifiers: p.Qualifiers,
+			Cardinality: p.Cardinality, Qualifiers: p.Qualifiers, PersonalData: p.PersonalData,
 		})
 	}
 	return ext, nil
 }
 
 // Declaration returns the extension's JSON form, which [ParseExtension] reads
-// back. It refuses what the form cannot say: personal-data, self-verifying and
-// system predicates.
+// back. It refuses what the form cannot say: self-verifying and system
+// predicates.
 func (e Extension) Declaration() ([]byte, error) {
 	var d declaration
 	for _, ns := range e.Namespaces {
 		d.Namespaces = append(d.Namespaces, namespaceJSON{ns.Name, slices.Clone(ns.CandidateGroups)})
 	}
 	for _, p := range e.Predicates {
-		if p.PersonalData || p.SelfVerify || p.System {
-			return nil, fmt.Errorf("%w: %q: an extension declares no personal-data, self-verifying or system predicate", ErrInvalidDeclaration, p.Name)
+		if p.SelfVerify || p.System {
+			return nil, fmt.Errorf("%w: %q: an extension declares no self-verifying or system predicate", ErrInvalidDeclaration, p.Name)
 		}
 		d.Predicates = append(d.Predicates, predicateJSON{
 			Name: p.Name, Namespace: p.Namespace, Edge: p.Edge,
 			Subjects: p.Subjects, Objects: p.Objects, Literal: p.Literal,
-			Cardinality: p.Cardinality, Qualifiers: p.Qualifiers,
+			Cardinality: p.Cardinality, Qualifiers: p.Qualifiers, PersonalData: p.PersonalData,
 		})
 	}
 	return json.Marshal(d)

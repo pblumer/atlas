@@ -393,6 +393,14 @@ choose, field by field.
   never rotated, because a rotated data key would leave the old ciphertext readable
   under the old one and defeat the purpose.
 
+### As built: the knowledge store (2026-12-09)
+
+The knowledge engine (AKE10 PR 13, ADR-0587 §7) uses this record's mechanism unchanged:
+- **Same subject.** A statement whose predicate is declared personal data names its data subject. Its value is sealed with `Vault.Seal` under that subject's key.
+- **Same erasure.** `DELETE /api/v1/personal-data/{subject}` erases the person's knowledge statements with everything else of theirs, and the knowledge index is rebuilt without them.
+- **New in the vault:** `Vault.Digest`, an HMAC under a key derived from the subject's data key. It lets a store recognise a repeated write without keeping a plain hash that would outlive the key.
+- **Tests.** `api/knowledgeerasure_internal_test.go` runs this record's erasure checks against the knowledge store: unreadable after erasure, also after a restart; other subjects intact; nothing in plaintext.
+
 ## Pros and cons of the options
 
 ### Retention alone

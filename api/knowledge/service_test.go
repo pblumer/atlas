@@ -13,6 +13,7 @@ import (
 
 	"github.com/pblumer/atlas/api/graphmodel"
 	"github.com/pblumer/atlas/api/knowledge/index"
+	"github.com/pblumer/atlas/api/knowledge/native"
 )
 
 // source is an owner whose Scan the test steers: each call takes its answer from
@@ -244,5 +245,48 @@ func TestQuotaIsASlidingWindowPerKey(t *testing.T) {
 	none := NewQuota(0, time.Hour, func() time.Time { return now })
 	if ok, retry := none.Admit("alice"); ok || retry != time.Hour {
 		t.Fatalf("a zero quota: %v %v", ok, retry)
+	}
+}
+
+// TestTheIndexReadsNoErasedStatement: the scan the index builds from leaves out what
+// Erased reports, and an error from it fails the build rather than guess.
+func TestTheIndexReadsNoErasedStatement(t *testing.T) {
+	ids := []native.ID{{1}, {2}, {3}}
+	scan := func(fn func(native.Assertion) error) error {
+		for _, id := range ids {
+			if err := fn(native.Assertion{ID: id}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if got := readable(scan, nil); got == nil {
+		t.Fatal("no scan without Erased")
+	}
+	boom := errors.New("vault down")
+	var seen []native.ID
+	err := readable(scan, func(a native.Assertion) (bool, error) {
+		switch a.ID {
+		case ids[1]:
+			return true, nil
+		case ids[2]:
+			return false, boom
+		}
+		return false, nil
+	})(func(a native.Assertion) error { seen = append(seen, a.ID); return nil })
+	if !errors.Is(err, boom) || len(seen) != 1 || seen[0] != ids[0] {
+		t.Fatalf("seen %v, err %v", seen, err)
+	}
+	// Opened with it, the service's index uses it.
+	svc, err := Open(Config{Dir: filepath.Join(t.TempDir(), "knowledge"), Erased: func(native.Assertion) (bool, error) { return false, boom }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer svc.Close()
+	if _, err := svc.Store().Write(context.Background(), native.Assertion{Subject: "policy:01a25acc-37fa-7498-88b4-6ce91c2deb54", Predicate: "label", Literal: true, LiteralType: "string", Object: "x", ValidTo: native.OpenValidTo, Provenance: native.ProvenanceAsserted, Verification: native.VerificationUnverified, By: "u"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Index().Rebuild(context.Background()); !errors.Is(err, boom) {
+		t.Fatalf("rebuild = %v, want the filter's error", err)
 	}
 }
