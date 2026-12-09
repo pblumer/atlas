@@ -1,15 +1,13 @@
 # ADR-0591: Atlas Graph — the successor view on the knowledge engine, its projection and its observed numbers
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-09, by the programme owner's decision after the merge of #1875)
 - **Implementation:** Not started
 - **Date:** 2026-12-09
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
-- **Open question:** four questions for the owner, each with a recommendation, in
-  [ake7-atlas-graph.md](../architecture/knowledge-engine/ake7-atlas-graph.md) §9:
-  - whether `--knowledge` alone switches the view on
-  - a new renderer, or the starmap's code reused
-  - hidden nodes in a projection: left out or greyed
-  - observed numbers only on request
+- **Open question:** whether the view's opening paint time meets the starmap's in the same
+  browser run (the bar of ADR-0420 §7); PR 3 and PR 8 of
+  [ake7-atlas-graph.md](../architecture/knowledge-engine/ake7-atlas-graph.md) measure it.
+  The owner answered the four questions of §9 on 2026-12-09 as recommended.
 - **Question checked:** 2026-12
 
 ## Context and problem statement

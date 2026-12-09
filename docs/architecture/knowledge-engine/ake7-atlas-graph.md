@@ -8,7 +8,7 @@ It is a plan, not an implementation:
 - **What approval authorizes.** Approving it authorizes the pull requests in §7, in their order, one at a time.
 - **Where the user interface starts.** No user-interface code is written before the owner has approved the mockups (§7, PR 0).
 - **What approval does not authorize.** The later parts of AKE7 in §8.
-- **The decisions.** Decisions no accepted record covers yet are proposed in [ADR-0591](../../adr/0591-atlas-graph-view.md). §9 lists the questions for the owner.
+- **The decisions.** Decisions no earlier record covered are in [ADR-0591](../../adr/0591-atlas-graph-view.md). §9 records the owner's answers.
 
 **Records this part implements:**
 - **ADR-0420:** §2 layers and provenance, §4 numbers as properties, §5 traversal on the server, §7 the successor view and its bar, §8 authorization (stop, no opaque passage, as amended).
@@ -220,22 +220,24 @@ Each needs its own approval. None is authorized by approving this part.
   - What: the whole §7 bar, including the estate view across installations, then the starmap's route pointing at the new view and its code retired in the same change.
   - Gate: parts A and C, and a decision on whether the knowledge engine is on by default. Until it is, the starmap cannot be replaced, because the view exists only with the engine.
 
-## 9. Questions for the owner
+## 9. Owner decisions (2026-12-09)
+
+The owner approved this part on 2026-12-09 and accepted all four recommendations. That authorizes the pull requests of §7 in their order, one at a time, beginning with the mockups of PR 0. No UI code is written before the owner has approved them.
 
 - **Q1. Is the view switched by `--knowledge` alone?**
-  - Proposed: yes. The engine is off by default, so it already is the flag ADR-0420 §7 asks for.
+  - **Decision (as recommended):** yes. The engine is off by default, so it already is the flag ADR-0420 §7 asks for.
   - Alternative: a second switch `--graph-view`, so that an installation can run the engine without offering the view.
 - **Q2. A new renderer, or the starmap's code reused?**
-  - Proposed: a new module written against the projection answer, with the starmap untouched. ADR-0420 §9 allows only fixes to the starmap until the bar is met, and extracting shared code from 6,700 lines would change it.
+  - **Decision (as recommended):** a new module written against the projection answer, with the starmap untouched. ADR-0420 §9 allows only fixes to the starmap until the bar is met, and extracting shared code from 6,700 lines would change it.
   - Cost: some duplication of layout and drawing, until part F retires the starmap.
   - Alternative: extract the layout and the SVG primitives into shared modules first, at the risk of changing the starmap.
 - **Q3. Hidden nodes in the projection: left out, or greyed?**
-  - Proposed: left out and not counted, as the knowledge search does (ADR-0589).
+  - **Decision (as recommended):** left out and not counted, as the knowledge search does (ADR-0589).
   - How it differs from the starmap: the starmap draws a restricted node as a grey placeholder, and that also shows how many hidden nodes there are.
   - In a walk, a stop mark still says where the walk stopped (ADR-0420 §8).
   - Alternative: grey placeholders as in the starmap, which ADR-0589 would then have to allow for projections.
 - **Q4. Observed numbers only on request (`"observed": true`)?**
-  - Proposed: yes, so the knowledge routes stay as fast as measured and agents get numbers only when they ask.
+  - **Decision (as recommended):** yes, so the knowledge routes stay as fast as measured and agents get numbers only when they ask.
   - Alternative: always on in the projection, and on request in the query.
 
 ## 10. Residuals and risks
