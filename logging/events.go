@@ -119,6 +119,10 @@ var (
 	// trail (ADR-0587 §6): forged provenance, an ontology violation, a hidden end,
 	// a container the writer may not file into, an agent asserting, or the quota.
 	KnowledgeRefused = newEvent("knowledge.refused")
+	// KnowledgeVerificationNotStarted is a proposal whose verification process could
+	// not be started. The proposal is durable and stays unverified, so it is never
+	// shown as a fact; an operator starts the verification again.
+	KnowledgeVerificationNotStarted = newEvent("knowledge.verification_not_started")
 	// The operator-supplied certificate, where this server terminates TLS itself
 	// (ADR-0191). ServerTLSReloaded is one line per renewal picked up without a
 	// restart; ServerTLSReloadFailed is the pair that changed on disk and could not

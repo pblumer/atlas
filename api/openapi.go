@@ -669,7 +669,7 @@ func (s *Server) apiRoutes() []apiRoute {
 			}, "predicate")),
 			resp: jsonBody("The written statement's id, container, provenance and verification", tObject())}},
 		{"POST", "/api/v1/knowledge/proposals", s.handleKnowledgeProposal, apiOp{
-			summary: "Propose a knowledge statement (provenance hypothesized), as any signed-in person or an agent acting for one: the same checks as an assertion, except that seeing the container is enough, and a per-person quota per hour (429 proposal_quota with Retry-After). It starts unverified and is verified through the verification task", tag: knowledgeRouteTag, role: roleAny,
+			summary: "Propose a knowledge statement (provenance hypothesized), as any signed-in person or an agent acting for one: the same checks as an assertion, except that seeing the container is enough, and a per-person quota per hour (429 proposal_quota with Retry-After). It starts unverified and starts one instance of the system process atlas-knowledge-verification, whose key is verificationInstance; a person of the predicate's verifier group who neither wrote it nor had an agent propose it decides it there", tag: knowledgeRouteTag, role: roleAny,
 			req: jsonBody("The statement", schemaObj(map[string]any{
 				"mint": tString(), "subject": tString(), "predicate": tString(), "object": tString(),
 				"literal": tObject(), "qualifiers": tObject(), "validFrom": tString(), "validTo": tString(),

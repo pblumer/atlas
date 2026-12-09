@@ -78,6 +78,9 @@ type writeResponse struct {
 	Verification    string `json:"verification"`
 	OntologyVersion string `json:"ontologyVersion"`
 	Created         bool   `json:"created"`
+	// VerificationInstance is the verification process a proposal started, when it
+	// did (AKE10 PR 10).
+	VerificationInstance uint64 `json:"verificationInstance,omitempty"`
 }
 
 // knowledgeWriteMode is the one difference between asserting and proposing.
@@ -249,6 +252,15 @@ func (s *Server) writeStatement(w http.ResponseWriter, r *http.Request, p *httpa
 	if res.Created {
 		s.knowledge.Index().Assert(res.Assertion)
 	}
+	// A proposal goes to people for verification. Starting it is after the write: a
+	// proposal whose process could not start stays unverified, which is never a fact.
+	var inst uint64
+	if res.Created && mode.provenance == native.ProvenanceHypothesized {
+		if inst, err = s.startKnowledgeVerification(res.Assertion); err != nil {
+			logging.Warn(logging.KnowledgeVerificationNotStarted, "a knowledge proposal's verification did not start",
+				slog.String("assertion", res.Assertion.ID.String()), slog.String("error", err.Error()))
+		}
+	}
 	status = http.StatusOK
 	if res.Created {
 		status = http.StatusCreated
@@ -256,7 +268,7 @@ func (s *Server) writeStatement(w http.ResponseWriter, r *http.Request, p *httpa
 	httpapi.JSON(w, status, writeResponse{
 		ID: res.Assertion.ID.String(), Subject: res.Assertion.Subject, Container: res.Assertion.Container,
 		Provenance: res.Assertion.Provenance.String(), Verification: res.Assertion.Verification.String(),
-		OntologyVersion: res.Assertion.OntologyVersion, Created: res.Created,
+		OntologyVersion: res.Assertion.OntologyVersion, Created: res.Created, VerificationInstance: inst,
 	})
 }
 

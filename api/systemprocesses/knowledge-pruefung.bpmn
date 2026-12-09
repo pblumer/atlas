@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_atlas-knowledge-verification"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:error id="Err_Pruefer" name="Prüfer nicht zulässig" errorCode="knowledge-verifier-refused" />
+  <bpmn:process id="atlas-knowledge-verification" name="Wissen: Aussage prüfen" isExecutable="true">
+    <bpmn:documentation>Prüft eine vorgeschlagene Aussage der Wissensdatenbank (ADR-0586 §5, ADR-0587 §5). Nur ein Mensch macht aus einem Vorschlag eine geprüfte Aussage, und nur über diese Aufgabe.
+
+Startvariablen: assertionId, candidateGroups, aussage.
+
+Gestartet wird der Prozess vom Server, sobald jemand eine Aussage vorschlägt. Er ist nur da, wenn die Wissensdatenbank eingeschaltet ist (--knowledge).</bpmn:documentation>
+
+    <bpmn:startEvent id="Start" name="Aussage vorgeschlagen">
+      <bpmn:outgoing>F_Start_Pruefen</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:userTask id="Pruefen" name="Aussage prüfen">
+      <bpmn:documentation>Geht an die Gruppen, die das Vokabular für das Prädikat der Aussage nennt. Wer sie abschliesst, entscheidet: geprüft, abgelehnt oder umstritten.
+
+Nur die Entscheidung, die Begründung und wer entschieden hat, verlassen die Aufgabe (ADR-0068). Wer entschieden hat, setzt der Server beim Abschliessen; ein Formular kann es nicht.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <zeebe:formDefinition formId="knowledge-pruefen" />
+        <zeebe:assignmentDefinition candidateGroups="=candidateGroups" />
+        <zeebe:ioMapping>
+          <zeebe:output source="=entscheidung" target="entscheidung" />
+          <zeebe:output source="=begruendung" target="begruendung" />
+          <zeebe:output source="=completedBy" target="completedBy" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>F_Start_Pruefen</bpmn:incoming>
+      <bpmn:incoming>F_Abgewiesen_Pruefen</bpmn:incoming>
+      <bpmn:outgoing>F_Pruefen_Festhalten</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:serviceTask id="Festhalten" name="Entscheidung festhalten">
+      <bpmn:documentation>Prüft die Funktionstrennung: wer entschieden hat, hat die Aussage weder geschrieben noch ist es die Person, für die ein Agent sie vorgeschlagen hat, und darf sie sehen. Erst dann schreibt der Server die Entscheidung in die Wissensdatenbank, einmal je Job, und schliesst den Job ab.
+
+Ist die Trennung verletzt, kommt die Aufgabe zurück, für jemand anderen.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.atlas.knowledge.verify" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>F_Pruefen_Festhalten</bpmn:incoming>
+      <bpmn:outgoing>F_Festhalten_Ende</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:boundaryEvent id="Abgewiesen" name="Prüfer nicht zulässig" attachedToRef="Festhalten">
+      <bpmn:outgoing>F_Abgewiesen_Pruefen</bpmn:outgoing>
+      <bpmn:errorEventDefinition errorRef="Err_Pruefer" />
+    </bpmn:boundaryEvent>
+
+    <bpmn:endEvent id="Ende" name="Entschieden">
+      <bpmn:incoming>F_Festhalten_Ende</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="F_Start_Pruefen" sourceRef="Start" targetRef="Pruefen" />
+    <bpmn:sequenceFlow id="F_Pruefen_Festhalten" sourceRef="Pruefen" targetRef="Festhalten" />
+    <bpmn:sequenceFlow id="F_Festhalten_Ende" sourceRef="Festhalten" targetRef="Ende" />
+    <bpmn:sequenceFlow id="F_Abgewiesen_Pruefen" sourceRef="Abgewiesen" targetRef="Pruefen" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram">
+    <bpmndi:BPMNPlane id="Plane" bpmnElement="atlas-knowledge-verification">
+      <bpmndi:BPMNShape id="S_Start" bpmnElement="Start">
+        <dc:Bounds x="152" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="128" y="225" width="84" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Pruefen" bpmnElement="Pruefen">
+        <dc:Bounds x="240" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Festhalten" bpmnElement="Festhalten">
+        <dc:Bounds x="400" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Abgewiesen" bpmnElement="Abgewiesen">
+        <dc:Bounds x="432" y="222" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="470" y="262" width="84" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Ende" bpmnElement="Ende">
+        <dc:Bounds x="562" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="549" y="225" width="62" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Start_Pruefen" bpmnElement="F_Start_Pruefen">
+        <di:waypoint x="188" y="200" />
+        <di:waypoint x="240" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Pruefen_Festhalten" bpmnElement="F_Pruefen_Festhalten">
+        <di:waypoint x="340" y="200" />
+        <di:waypoint x="400" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Festhalten_Ende" bpmnElement="F_Festhalten_Ende">
+        <di:waypoint x="500" y="200" />
+        <di:waypoint x="562" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Abgewiesen_Pruefen" bpmnElement="F_Abgewiesen_Pruefen">
+        <di:waypoint x="450" y="258" />
+        <di:waypoint x="450" y="300" />
+        <di:waypoint x="290" y="300" />
+        <di:waypoint x="290" y="240" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -143,7 +143,7 @@ func (s *Server) ensureSystemProcesses(now int64) error {
 	// stay in systemPIDs above, so one an earlier start deployed is still protected
 	// (ADR-0434).
 	for _, f := range forms {
-		if s.catalogueOff && catalogueSystemForms[f.id] {
+		if (s.catalogueOff && catalogueSystemForms[f.id]) || (!s.knowledgeOn && f.id == knowledgeVerifyForm) {
 			continue
 		}
 		if err := s.forms.Save(form{ID: f.id, Name: f.id, ProjectID: systemProjectID, SavedAt: now, Schema: string(f.schema)}); err != nil {
@@ -152,7 +152,7 @@ func (s *Server) ensureSystemProcesses(now int64) error {
 	}
 
 	for _, p := range procs {
-		if s.catalogueOff && catalogueSystemProcesses[p.processID] {
+		if (s.catalogueOff && catalogueSystemProcesses[p.processID]) || (!s.knowledgeOn && p.processID == knowledgeVerifyProcess) {
 			continue
 		}
 		// File the draft under the system project so the Modeler lists it there.
