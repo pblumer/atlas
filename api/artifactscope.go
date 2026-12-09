@@ -77,10 +77,14 @@ func (s *Server) projectsByID() (map[string]project, error) {
 // only the owner has access. A personal artifact is all-or-nothing — its owner is
 // its owner — so this never returns viewer/editor.
 func (s *Server) ungroupedRole(r *http.Request, ownerID string) string {
+	return s.ungroupedRoleFor(httpapi.PrincipalFrom(r.Context()), ownerID)
+}
+
+// ungroupedRoleFor is ungroupedRole for a principal rather than a request.
+func (s *Server) ungroupedRoleFor(pr *httpapi.Principal, ownerID string) string {
 	if !s.authEnabled {
 		return ScopeRoleOwner
 	}
-	pr := httpapi.PrincipalFrom(r.Context())
 	if pr == nil {
 		return ""
 	}

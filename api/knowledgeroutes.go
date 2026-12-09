@@ -42,6 +42,12 @@ var ErrKnowledgeWithoutAuth = errors.New("api: the knowledge engine (WithKnowled
 // it otherwise, with ErrKnowledgeWithoutAuth.
 func WithKnowledge() Option { return func(s *Server) { s.knowledgeOn = true } }
 
+// WithKnowledgeProposalQuota sets how many statements one person, or the agents
+// acting for them, may propose per hour (ADR-0587 T14). Zero turns proposals off.
+func WithKnowledgeProposalQuota(n int) Option {
+	return func(s *Server) { s.knowledgeProposalQuota = &n }
+}
+
 // knowledgeSources are the owners' graphs the index is built from: one resolver
 // for the nine owned kinds. The native store's own kinds come from the store.
 func (s *Server) knowledgeSources() []index.Source {

@@ -1008,6 +1008,14 @@ type Server struct {
 	// knowledgeAuthzOverride replaces the owners' adapters for the knowledge read
 	// routes in tests. Nil in production.
 	knowledgeAuthzOverride objectauth.Authorizer
+	// knowledgeProposalQuota is the installation's proposals per person and hour
+	// (WithKnowledgeProposalQuota); nil means knowledge.DefaultProposalQuota.
+	knowledgeProposalQuota *int
+	// knowledgeNow is the quota's clock; nil means time.Now. Tests set it.
+	knowledgeNow func() time.Time
+	// knowledgeProposals is the proposal quota, built once on first use.
+	knowledgeQuotaOnce sync.Once
+	knowledgeProposals *knowledge.Quota
 	// fullReplayMax is where the Operations replay hands over to the bounded view
 	// (WithFullReplayMaxIterations, replaybound.go); unset means the default.
 	fullReplayMax    int

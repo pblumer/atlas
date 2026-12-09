@@ -220,3 +220,29 @@ func TestPackageImportsNoServer(t *testing.T) {
 		}
 	}
 }
+
+func TestQuotaIsASlidingWindowPerKey(t *testing.T) {
+	now := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
+	q := NewQuota(2, time.Hour, func() time.Time { return now })
+	for i, want := range []bool{true, true, false} {
+		if ok, _ := q.Admit("alice"); ok != want {
+			t.Fatalf("admission %d = %v", i+1, ok)
+		}
+	}
+	if ok, _ := q.Admit("bob"); !ok {
+		t.Fatal("bob shares alice's quota")
+	}
+	now = now.Add(30 * time.Minute)
+	ok, retry := q.Admit("alice")
+	if ok || retry != 30*time.Minute {
+		t.Fatalf("still full: %v, retry after %v", ok, retry)
+	}
+	now = now.Add(30*time.Minute + time.Nanosecond)
+	if ok, _ := q.Admit("alice"); !ok {
+		t.Fatal("the window did not slide")
+	}
+	none := NewQuota(0, time.Hour, func() time.Time { return now })
+	if ok, retry := none.Admit("alice"); ok || retry != time.Hour {
+		t.Fatalf("a zero quota: %v %v", ok, retry)
+	}
+}

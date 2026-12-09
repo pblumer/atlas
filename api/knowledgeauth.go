@@ -19,10 +19,10 @@ import (
 //   - With authentication off it denies everything. Every object check would pass
 //     with no principal to check, so the knowledge engine does not activate then
 //     (ADR-0587 T12, baseline F4), and this adapter does not answer as if it had.
-//   - It answers See only. Writes are governed by their own rules (PR 9 of
-//     ake10-first-slice.md); until then they are denied.
-//   - Kinds held by the native store (policy, source, assertion) have no adapter
-//     here yet, so objectauth.ByKind denies them.
+//   - It answers See only. Writes are decided by the write routes' own rules
+//     (knowledgewrite.go), on top of See.
+//   - Kinds held by the native store (policy, source, assertion) follow AKE6 §4
+//     (knowledgenativeauth.go).
 //
 // It reads owner stores through the run loop, so it must not be called on it.
 func (s *Server) knowledgeAuthorizer() objectauth.Authorizer {
@@ -47,6 +47,11 @@ func (s *Server) knowledgeAuthorizer() objectauth.Authorizer {
 		// operator, GET /decisions is modeler and the deployed decisions operator.
 		"worker":   knowledgeRoleAuth{s, []string{RoleOperator}},
 		"decision": knowledgeRoleAuth{s, []string{RoleModeler, RoleOperator}},
+		// The native store's own objects (AKE6 §4): their container's scope, and for
+		// a statement both its ends.
+		"assertion": knowledgeNativeAuth{s: s},
+		"policy":    knowledgeNativeAuth{s: s},
+		"source":    knowledgeNativeAuth{s: s},
 	})
 }
 

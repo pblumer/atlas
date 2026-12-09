@@ -48,3 +48,15 @@ func TestCheckKnowledgeAuth(t *testing.T) {
 		}
 	}
 }
+
+// A negative proposal quota stops the start before anything is opened.
+func TestServeRefusesANegativeProposalQuota(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "data")
+	err := runServe([]string{"--data-dir", dir, "--knowledge-proposal-quota=-1"})
+	if err == nil || !strings.Contains(err.Error(), "--knowledge-proposal-quota") {
+		t.Fatalf("a negative quota: %v", err)
+	}
+	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the refused start created the data directory: %v", err)
+	}
+}
