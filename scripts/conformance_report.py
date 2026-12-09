@@ -257,18 +257,23 @@ def restart_section(data: dict, restart: dict) -> list:
         missing = [w["row"] for w in rows if w in gaps]
         out.append(f"| `{f['id']}` | {cell(f['waitsAt'])} | {len(rows)} | {len(rows) - len(missing)} | "
                    f"{', '.join(missing) or '—'} |")
-    out += ["", f"### Waiting rows without a restart that drives the instance on ({len(gaps)})", "",
-            "| ID | Candidate | Family | Restored-state test | What is missing |", "| --- | --- | --- | --- | --- |"]
+    out += ["", f"### Waiting rows without a restart that drives the instance on ({len(gaps)})", ""]
+    if gaps:
+        out += ["| ID | Candidate | Family | Restored-state test | What is missing |", "| --- | --- | --- | --- | --- |"]
+    else:
+        out.append("None: every waiting row has a restart that drives the instance on.")
     for w in gaps:
         out.append(f"| {w['row']} | {cell(titles[w['row']])} | {', '.join(w['families'])} | "
                    f"{'yes' if w['restores'] else 'no'} | {cell(w['note'])} |")
     out += ["", "### Waiting rows and their restart evidence", "",
-            "| ID | Family | Driven on after a restart | Restart-table checkpoints |", "| --- | --- | --- | --- |"]
+            "| ID | Family | Driven on after a restart | Restart-table checkpoints | Note |",
+            "| --- | --- | --- | --- | --- |"]
     for w in waits:
         if w in gaps:
             continue
         tests = ", ".join(f"`{ref.split(':')[1]}`" for ref in w["continues"]) or "—"
-        out.append(f"| {w['row']} | {', '.join(w['families'])} | {tests} | {', '.join(w['checkpoints']) or '—'} |")
+        out.append(f"| {w['row']} | {', '.join(w['families'])} | {tests} | {', '.join(w['checkpoints']) or '—'} | "
+                   f"{cell(w.get('note', '')) or '—'} |")
     out += ["", "### Rows that hold no wait", "", "| ID | Why |", "| --- | --- |"]
     out += [f"| {n['row']} | {cell(n['why'])} |" for n in restart["noWait"]]
     return out + [""]
