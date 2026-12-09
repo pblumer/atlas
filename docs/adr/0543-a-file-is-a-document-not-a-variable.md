@@ -338,6 +338,10 @@ cursor over the document, one multi-instance batch per page), which is a separat
   nobody the store knows. Large parsed results (`rows` under the 1 MiB budget) remain the
   open question named under *What this does not solve*.
 
+## As built (kept documents, 2026-12-09)
+
+A document can be **kept** by an owner outside the instances (`Store.Keep`, `Record.KeptFor`). The sweep leaves a kept document whatever its age and instances, and re-checks this under its lock, so a keep that lands while the sweep runs holds. Only the document of an erased data subject goes all the same. The knowledge engine keeps the texts a file import stores (AKE10 PR 11, ADR-0586). Removing them is the engine's retention, which arrives with its erasure and retention slice.
+
 ## Links
 
 - [ADR-0294](0294-a-variable-is-a-record.md) — the variable budget and why a document does

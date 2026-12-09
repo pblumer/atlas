@@ -138,7 +138,7 @@ func TestKnowledgeStartsBuildsAndCloses(t *testing.T) {
 		t.Fatalf("no knowledge directory: %v", err)
 	}
 	mux, _ := srv.mountRoutes()
-	if _, pattern := mux.Handler(httptest.NewRequest(http.MethodPost, "/api/v1/knowledge/imports", nil)); pattern != knowledgePrefix {
+	if _, pattern := mux.Handler(httptest.NewRequest(http.MethodPost, "/api/v1/knowledge/not-a-route", nil)); pattern != knowledgePrefix {
 		t.Fatalf("the knowledge prefix is not mounted: %q", pattern)
 	}
 	if _, pattern := mux.Handler(httptest.NewRequest(http.MethodPost, "/api/v1/knowledge/query", nil)); pattern != "POST /api/v1/knowledge/query" {

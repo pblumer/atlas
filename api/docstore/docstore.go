@@ -104,6 +104,11 @@ type Record struct {
 	// under — SHA256 stays the content's hash, which is what the reference states.
 	Subject string `json:"subject,omitempty"`
 	Blob    string `json:"blob,omitempty"`
+	// KeptFor names the owner that keeps the document regardless of instances: the
+	// knowledge engine keeps the policy text an import stored (AKE10). The sweep
+	// leaves it; only its owner's retention removes it. An erased subject's document
+	// goes all the same.
+	KeptFor string `json:"keptFor,omitempty"`
 }
 
 // blobKey is where a record's bytes are in its backend.
@@ -441,6 +446,25 @@ func (s *Store) Available(ctx context.Context, rec Record) (bool, error) {
 	return true, nil
 }
 
+// Keep marks the document as kept by owner, so the sweep leaves it. Keeping a
+// document that is kept already changes nothing.
+func (s *Store) Keep(id, owner string) error {
+	if owner == "" {
+		return errors.New("docstore: a document is kept by somebody")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec, err := s.Get(id)
+	if err != nil {
+		return err
+	}
+	if rec.KeptFor == owner {
+		return nil
+	}
+	rec.KeptFor = owner
+	return s.write(rec)
+}
+
 // Bind records that the document entered the root instance root. Binding a document
 // to an instance it is already bound to changes nothing.
 func (s *Store) Bind(id string, root uint64) error {
@@ -495,6 +519,8 @@ func (s *Store) Sweep(ctx context.Context, pendingTTL time.Duration, exists func
 		}
 		if erased {
 			remove = true
+		} else if rec.KeptFor != "" {
+			continue
 		} else if rec.Pending() {
 			remove = rec.CreatedAt < cutoff
 		} else {
@@ -518,7 +544,11 @@ func (s *Store) Sweep(ctx context.Context, pendingTTL time.Duration, exists func
 			if erased {
 				return cur.Subject == rec.Subject
 			}
-			// Re-checked under the lock: a bind between the listing and now keeps it.
+			// Re-checked under the lock: a bind or a keep between the listing and now
+			// keeps it.
+			if cur.KeptFor != "" {
+				return false
+			}
 			if rec.Pending() {
 				return cur.Pending()
 			}

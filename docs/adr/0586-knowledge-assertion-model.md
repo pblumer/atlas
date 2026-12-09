@@ -150,6 +150,14 @@ Chosen: **option 3.** Seven points; [semantic-model.md](../architecture/knowledg
 - **The declaration's JSON form** (`ontology.ParseExtension`, `Extension.Declaration`) carries namespaces with candidate groups and predicates with kinds, literal type, cardinality and qualifiers. Unknown fields are refused. Personal-data and self-verifying predicates are not offered yet: the first needs the enciphering of PR 13, and the second would let a write skip the verification task.
 - **The server's vocabulary** is the built-in one with the verified extensions applied in installation order. It is rebuilt when the engine opens, and a store whose extensions do not rebuild it (a gap, or one that no longer applies) stops the start, rather than leave statements under a vocabulary that cannot read them. A newly verified extension replaces the vocabulary whole, so a write validates against one version.
 
+**2026-12-09: the file import (AKE10 PR 11).** `POST /api/v1/knowledge/imports` (`admin`) reads one JSON Lines file (§9 Q2 of the first-slice plan):
+- **One statement per line** in the shape of an assertion, plus `item`, its id unique in the file, and optionally `text`. Each line goes through the same decoding and checks as `POST /api/v1/knowledge/assertions`, and is written as `imported` and `unverified`.
+- **The source.** The file is registered as `source:file/<sha256>` with a `label` (`?name=`). It has no refresh interval, so it is never stale: a file does not change under its digest. Every line's statement names it as its source, keyed by `(source, item)`. Importing the same file again writes nothing and counts the lines as duplicates. A line already in the store is not checked again.
+- **New policies** are named `new:<name>`. The same name in the same file is the same policy, with an id derived from the file's digest and the name, shaped as a UUIDv7, so a second import meets the first one's statements. `mint` is not offered in a file. A policy or source that no statement is about yet is brought into being by its first statement and is visible with that statement's container.
+- **Long text** (`text`) is kept in the document store, marked as kept by the knowledge engine (`KeptFor`), so the document sweep leaves it (ADR-0543). The statement holds the text's digest as a `docref` literal. The text is stored only once its statement has passed its checks.
+- **A bad line does not stop the good ones.** The answer counts the lines written and the duplicates, and lists every refused line with its number and code. The owners' rules or the store failing stops the import, and the error is answered as the write routes answer it. The import is idempotent, so importing again completes it.
+- The content is data and is never interpreted. A literal that reads like an instruction is stored verbatim and read back as content.
+
 ## Links
 
 - Builds on ADR-0584, ADR-0403 (amendment of 2026-12-08) and ADR-0420 (accepted and amended
