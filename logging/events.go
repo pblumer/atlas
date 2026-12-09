@@ -109,6 +109,12 @@ var (
 	// retried, and the routes keep answering 503 until one succeeds; a later one
 	// leaves the previous index in service.
 	KnowledgeIndexBuildFailed = newEvent("knowledge.index_build_failed")
+	// KnowledgeQuery, KnowledgeSearch and KnowledgeRead are the security audit lines
+	// of the knowledge read routes (ADR-0587 §6): one per request, with the caller,
+	// a digest of what was asked, counts and the status, never what was answered.
+	KnowledgeQuery  = newEvent("knowledge.query")
+	KnowledgeSearch = newEvent("knowledge.search")
+	KnowledgeRead   = newEvent("knowledge.read")
 	// The operator-supplied certificate, where this server terminates TLS itself
 	// (ADR-0191). ServerTLSReloaded is one line per renewal picked up without a
 	// restart; ServerTLSReloadFailed is the pair that changed on disk and could not
