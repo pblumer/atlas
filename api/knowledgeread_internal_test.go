@@ -368,7 +368,7 @@ func TestKnowledgeAssertionStatusCodes(t *testing.T) {
 		rec := httptest.NewRecorder()
 		r := httptest.NewRequest(http.MethodGet, "/", nil)
 		r = r.WithContext(httpapi.WithPrincipal(r.Context(), kaAlice))
-		if status := readStatement(rec, r, &krRule{}, recs, f.cur); status != http.StatusInternalServerError || rec.Code != status {
+		if status := readStatement(rec, r, &krRule{}, recs, f.cur, func(*statementView) error { return nil }); status != http.StatusInternalServerError || rec.Code != status {
 			t.Errorf("%+v: %d %d %s", recs, status, rec.Code, rec.Body.String())
 		}
 	}

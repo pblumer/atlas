@@ -71,6 +71,7 @@ func (s *Server) openKnowledge() error {
 		Dir:     dir,
 		Sources: s.knowledgeSources(),
 		OnError: s.knowledgeFailed,
+		Erased:  s.knowledgeErased,
 		OnReady: func() {
 			logging.Info(logging.KnowledgeIndexReady, "knowledge index built; the knowledge routes answer")
 		},

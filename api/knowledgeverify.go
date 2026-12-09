@@ -191,7 +191,12 @@ func (s *Server) startKnowledgeVerification(a native.Assertion) (uint64, error) 
 		return 0, err
 	}
 	object := a.Object
-	if a.Literal {
+	switch {
+	case a.Literal && s.personalPredicate(a.Predicate):
+		// The task is no place for personal data: the verifier reads the value in
+		// the statement, where it is deciphered for whom may see it.
+		object = "(personal data: read the statement)"
+	case a.Literal:
 		object = strconv.Quote(object)
 	}
 	return s.startVerificationProcess(kvAssertion, a.ID.String(), groups, a.Subject+" "+a.Predicate+" "+object)

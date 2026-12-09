@@ -30,7 +30,10 @@ package vault
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hkdf"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -336,6 +339,24 @@ func personalAAD(subject, name string) []byte {
 // edge doing crypto and not the processor path I1 governs; caching would add an
 // invalidation to get wrong on erasure for no measured gain.
 func (v *Vault) dataKeyAEAD(subject string, create bool) (cipher.AEAD, error) {
+	key, err := v.dataKey(subject, create)
+	if err != nil {
+		return nil, err
+	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, fmt.Errorf("vault: data key cipher: %w", err)
+	}
+	aead, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, fmt.Errorf("vault: data key gcm: %w", err)
+	}
+	return aead, nil
+}
+
+// dataKey returns a subject's 32-byte data key, generating and storing it when create
+// is set and none exists. A missing key without create is ErrErased.
+func (v *Vault) dataKey(subject string, create bool) ([]byte, error) {
 	if subject == "" {
 		return nil, fmt.Errorf("vault: no data subject")
 	}
@@ -365,13 +386,23 @@ func (v *Vault) dataKeyAEAD(subject string, create bool) (cipher.AEAD, error) {
 	if err != nil || len(key) != 32 {
 		return nil, fmt.Errorf("vault: data key of subject %q is not 32 bytes", subject)
 	}
-	block, err := aes.NewCipher(key)
+	return key, nil
+}
+
+// Digest answers a keyed digest of data under the subject's data key, creating the
+// key on first use: HMAC-SHA256 under a key HKDF derives from the data key for name.
+// It is what lets a store recognise the same personal value written twice, for
+// idempotency, without keeping a plain hash of it. A plain SHA-256 of a name or an
+// e-mail address outlives the key that enciphered it and confirms a guess; this one
+// is gone with the key, as the value is (ADR-0314, AKE10).
+func (v *Vault) Digest(subject, name string, data []byte) ([]byte, error) {
+	key, err := v.dataKey(subject, true)
 	if err != nil {
-		return nil, fmt.Errorf("vault: data key cipher: %w", err)
+		return nil, err
 	}
-	aead, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, fmt.Errorf("vault: data key gcm: %w", err)
-	}
-	return aead, nil
+	// HKDF fails only for a length past 255 hash sizes; this asks for one.
+	mk, _ := hkdf.Key(sha256.New, key, nil, string(personalAAD(subject, "digest:"+name)), sha256.Size)
+	m := hmac.New(sha256.New, mk)
+	m.Write(data)
+	return m.Sum(nil), nil
 }

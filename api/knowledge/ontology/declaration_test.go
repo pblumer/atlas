@@ -13,7 +13,7 @@ func TestAnExtensionRoundTripsThroughItsDeclaration(t *testing.T) {
 	ext := ontology.Extension{
 		Namespaces: []ontology.Namespace{{Name: "acme", CandidateGroups: []string{"compliance"}}},
 		Predicates: []ontology.Predicate{
-			{Name: "acme.owner", Namespace: "acme", Subjects: []string{"policy"}, Literal: ontology.String, Cardinality: graphmodel.AtMostOne},
+			{Name: "acme.owner", Namespace: "acme", Subjects: []string{"policy"}, Literal: ontology.String, Cardinality: graphmodel.AtMostOne, PersonalData: true},
 			{Name: "acme.covers", Namespace: "acme", Edge: true, Subjects: []string{"policy"}, Objects: []string{"capability"},
 				Cardinality: graphmodel.Many, Qualifiers: map[string]ontology.LiteralType{"since": ontology.Date}},
 		},
@@ -38,7 +38,7 @@ func TestAnExtensionRoundTripsThroughItsDeclaration(t *testing.T) {
 func TestADeclarationSaysOnlyWhatAnExtensionMay(t *testing.T) {
 	for name, raw := range map[string]string{
 		"not JSON":         `{`,
-		"unknown field":    `{"predicates":[{"name":"a.b","personalData":true}]}`,
+		"unknown field":    `{"predicates":[{"name":"a.b","selfVerify":true}]}`,
 		"two objects":      `{} {}`,
 		"trailing garbage": `{} x`,
 		"array":            `[]`,
@@ -48,9 +48,8 @@ func TestADeclarationSaysOnlyWhatAnExtensionMay(t *testing.T) {
 		}
 	}
 	for name, p := range map[string]ontology.Predicate{
-		"personal data": {Name: "a.b", PersonalData: true},
-		"self verify":   {Name: "a.b", SelfVerify: true},
-		"system":        {Name: "a.b", System: true},
+		"self verify": {Name: "a.b", SelfVerify: true},
+		"system":      {Name: "a.b", System: true},
 	} {
 		if _, err := (ontology.Extension{Predicates: []ontology.Predicate{p}}).Declaration(); !errors.Is(err, ontology.ErrInvalidDeclaration) {
 			t.Errorf("%s: %v, want ErrInvalidDeclaration", name, err)

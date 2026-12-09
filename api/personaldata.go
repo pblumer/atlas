@@ -378,6 +378,7 @@ func (s *Server) handleEraseDataSubject(w http.ResponseWriter, r *http.Request) 
 		// nobody can demonstrate is half a control (ADR-0197, ADR-0314).
 		audit(r, logging.PersonalDataErased, "erased a data subject's personal data",
 			slog.String("subject", subject), slog.Bool("hadKey", had))
+		s.knowledgeAfterErasure()
 		httpapi.JSON(w, http.StatusOK, map[string]any{"subject": subject, "erased": had})
 	}
 }

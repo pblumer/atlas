@@ -264,6 +264,13 @@ func TestAnExtensionCannotShadowOrChangeABuiltin(t *testing.T) {
 		{"edge without objects", ontology.Extension{Predicates: []ontology.Predicate{{Name: "acme.rel", Namespace: "acme", Edge: true, Subjects: []string{"policy"}, Cardinality: graphmodel.Many}}, Namespaces: acme}, ontology.ErrInvalidDeclaration},
 		{"property with objects", ontology.Extension{Predicates: []ontology.Predicate{func() ontology.Predicate { p := ok; p.Objects = []string{"policy"}; return p }()}, Namespaces: acme}, ontology.ErrInvalidDeclaration},
 		{"property without a literal type", ontology.Extension{Predicates: []ontology.Predicate{func() ontology.Predicate { p := ok; p.Literal = ""; return p }()}, Namespaces: acme}, ontology.ErrInvalidDeclaration},
+		{"personal-data edge", ontology.Extension{Predicates: []ontology.Predicate{{Name: "acme.rel", Namespace: "acme", Edge: true, Subjects: []string{"policy"}, Objects: []string{"policy"}, Cardinality: graphmodel.Many, PersonalData: true}}, Namespaces: acme}, ontology.ErrInvalidDeclaration},
+		{"personal-data document", ontology.Extension{Predicates: []ontology.Predicate{func() ontology.Predicate { p := ok; p.Literal, p.PersonalData = ontology.DocRef, true; return p }()}, Namespaces: acme}, ontology.ErrInvalidDeclaration},
+		{"personal data with qualifiers", ontology.Extension{Predicates: []ontology.Predicate{func() ontology.Predicate {
+			p := ok
+			p.PersonalData, p.Qualifiers = true, map[string]ontology.LiteralType{"since": ontology.Date}
+			return p
+		}()}, Namespaces: acme}, ontology.ErrInvalidDeclaration},
 		{"unknown cardinality", ontology.Extension{Predicates: []ontology.Predicate{func() ontology.Predicate { p := ok; p.Cardinality = "1..1"; return p }()}, Namespaces: acme}, ontology.ErrInvalidDeclaration},
 		{"system predicate", ontology.Extension{Predicates: []ontology.Predicate{func() ontology.Predicate { p := ok; p.System = true; return p }()}, Namespaces: acme}, ontology.ErrInvalidDeclaration},
 		{"qualifier of no type", ontology.Extension{Predicates: []ontology.Predicate{func() ontology.Predicate {

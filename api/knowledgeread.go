@@ -152,16 +152,20 @@ func (s *Server) handleKnowledgeSearch(w http.ResponseWriter, r *http.Request) {
 
 // statementView is a statement as the point read shows it (U5).
 type statementView struct {
-	ID         string            `json:"id"`
-	Subject    string            `json:"subject"`
-	Predicate  string            `json:"predicate"`
-	Object     string            `json:"object,omitempty"`
-	Literal    *literalView      `json:"literal,omitempty"`
-	Container  string            `json:"container,omitempty"`
-	Qualifiers map[string]string `json:"qualifiers,omitempty"`
-	ValidFrom  time.Time         `json:"validFrom"`
-	ValidTo    *time.Time        `json:"validTo,omitempty"` // absent while open
-	RecordedAt time.Time         `json:"recordedAt"`
+	ID        string       `json:"id"`
+	Subject   string       `json:"subject"`
+	Predicate string       `json:"predicate"`
+	Object    string       `json:"object,omitempty"`
+	Literal   *literalView `json:"literal,omitempty"`
+	// DataSubject is whose personal data the value is; Erased says their key is
+	// gone and the value with it (ADR-0587 §7).
+	DataSubject string            `json:"dataSubject,omitempty"`
+	Erased      bool              `json:"erased,omitempty"`
+	Container   string            `json:"container,omitempty"`
+	Qualifiers  map[string]string `json:"qualifiers,omitempty"`
+	ValidFrom   time.Time         `json:"validFrom"`
+	ValidTo     *time.Time        `json:"validTo,omitempty"` // absent while open
+	RecordedAt  time.Time         `json:"recordedAt"`
 
 	By              string `json:"by,omitempty"`
 	ActingFor       string `json:"actingFor,omitempty"`
@@ -212,11 +216,11 @@ func (s *Server) knowledgeAssertion(w http.ResponseWriter, r *http.Request, raw 
 		httpapi.Error(w, http.StatusNotFound, "not found")
 		return http.StatusNotFound
 	}
-	return readStatement(w, r, s.knowledgeAuthz(), s.knowledge.Store(), id)
+	return readStatement(w, r, s.knowledgeAuthz(), s.knowledge.Store(), id, s.openPersonal)
 }
 
 // readStatement answers the point read of id from st and returns the status.
-func readStatement(w http.ResponseWriter, r *http.Request, az objectauth.Authorizer, st statementRecords, id native.ID) int {
+func readStatement(w http.ResponseWriter, r *http.Request, az objectauth.Authorizer, st statementRecords, id native.ID, open func(*statementView) error) int {
 	ctx, who := r.Context(), httpapi.PrincipalFrom(r.Context())
 	self, err := see(ctx, az, who, objectauth.Object{Kind: "assertion", ID: id.String()})
 	if err != nil {
@@ -227,6 +231,9 @@ func readStatement(w http.ResponseWriter, r *http.Request, az objectauth.Authori
 	if err == nil && found && self[0] {
 		var view statementView
 		if view, err = statementViewOf(ctx, az, who, st, a); err == nil {
+			err = open(&view)
+		}
+		if err == nil {
 			httpapi.JSON(w, http.StatusOK, view)
 			return http.StatusOK
 		}

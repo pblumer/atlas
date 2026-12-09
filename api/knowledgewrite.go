@@ -67,6 +67,9 @@ type writeRequest struct {
 	// writer's own scope. It defaults to the subject's application, else ungrouped.
 	Container  string `json:"container,omitempty"`
 	Supersedes string `json:"supersedes,omitempty"`
+	// DataSubject names whose personal data the value is, for a predicate the
+	// ontology declares personal data, and only for one (ADR-0314).
+	DataSubject string `json:"dataSubject,omitempty"`
 }
 
 // writeResponse is what a write answers.
@@ -273,6 +276,9 @@ func (s *Server) checkStatement(ctx context.Context, p *httpapi.Principal, st kn
 			attrs: []slog.Attr{slog.String("predicate", a.Predicate)}}
 	}
 	a.OntologyVersion = version
+	if refusal := s.checkDataSubject(req, a); refusal != nil {
+		return a, refusal
+	}
 
 	container, status := s.knowledgeContainer(p, st, req, a, mode)
 	switch status {
@@ -296,6 +302,14 @@ func (s *Server) checkStatement(ctx context.Context, p *httpapi.Principal, st kn
 	a.By, a.ActingFor = p.UserID, ""
 	if p.ClientID != "" {
 		a.By, a.ActingFor = "client:"+p.ClientID, p.UserID
+	}
+	// Enciphered last, when the statement is as it will be stored (ADR-0587 §7).
+	if req.DataSubject != "" {
+		sealed, err := s.sealPersonal(req.DataSubject, a)
+		if err != nil {
+			return a, &writeRefusal{status: http.StatusInternalServerError, msg: "the personal value could not be enciphered"}
+		}
+		a = sealed
 	}
 	return a, nil
 }
