@@ -25,6 +25,10 @@ type Tool struct {
 	// TestWithoutCatalogueOffersNoToolOfTheArea fails for a tool of the area that
 	// does not say so.
 	Catalogue bool
+	// Knowledge marks a tool of the knowledge engine (AKE10): only an adapter built
+	// WithKnowledge offers it, because only a server started with --knowledge
+	// serves the route behind it.
+	Knowledge bool
 }
 
 // noArgs is the JSON Schema for a tool that takes no arguments.
@@ -64,6 +68,7 @@ func defaultTools() []Tool {
 	tools = append(tools, catalogTools()...)
 	tools = append(tools, shopTools()...)
 	tools = append(tools, hubTools()...)
+	tools = append(tools, knowledgeTools()...)
 	return append(tools, contentTools()...)
 }
 

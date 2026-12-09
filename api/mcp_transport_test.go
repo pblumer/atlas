@@ -36,6 +36,13 @@ import (
 // API rather than a second way into the engine.
 func newMCPServer(t *testing.T, opts ...api.Option) *httptest.Server {
 	t.Helper()
+	return newMCPServerWith(t, nil, opts...)
+}
+
+// newMCPServerWith is newMCPServer with the adapter built with mcpOpts, for a
+// server whose switches the adapter must mirror.
+func newMCPServerWith(t *testing.T, mcpOpts []mcp.ServerOption, opts ...api.Option) *httptest.Server {
+	t.Helper()
 	t.Setenv("ATLAS_ADMIN_USERNAME", "root")
 	t.Setenv("ATLAS_ADMIN_PASSWORD", "rootpassword")
 
@@ -57,7 +64,7 @@ func newMCPServer(t *testing.T, opts ...api.Option) *httptest.Server {
 	loopback := "http://" + ts.Listener.Addr().String()
 	srv, err := api.New(proc, store, dir, append([]api.Option{
 		api.WithAuth(),
-		api.WithMCP(mcp.NewServer(mcp.NewClient(loopback))),
+		api.WithMCP(mcp.NewServer(mcp.NewClient(loopback), mcpOpts...)),
 	}, opts...)...)
 	if err != nil {
 		t.Fatalf("api.New: %v", err)

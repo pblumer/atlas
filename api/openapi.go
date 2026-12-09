@@ -138,7 +138,7 @@ func (s *Server) apiRoutes() []apiRoute {
 			summary: "Product and version metadata, and which optional parts this server serves: the API explorer (docs) and the shop, catalogue, orders and inventory (catalogue, off with --catalogue=false)", tag: "System", role: roleAny,
 			resp: jsonBody("Product metadata", schemaObj(map[string]any{
 				"product": tString(), "version": tString(),
-				"docs": tBool(), "catalogue": tBool(),
+				"docs": tBool(), "catalogue": tBool(), "knowledge": tBool(),
 				"fullReplayMaxIterations": tInteger(),
 			}))}},
 		// What switching the catalogue off strands, for the Console's dashboard

@@ -230,6 +230,14 @@ That includes one read of the project store per batch. It stays well inside the 
 - **`GET /api/v1/knowledge/ontology`** (any signed-in caller) answers the version, the namespaces with their verifier groups, the predicates, and every extension with its review.
 - Statements of an extension's predicates are verified by its namespace's candidate groups.
 
+**2026-12-09: the MCP tools (AKE10 PR 12).** Agents reach the engine through five tools, each over its HTTP route with the same JSON and the caller's own credential:
+- `atlas_knowledge_query`, `atlas_knowledge_search`, `atlas_knowledge_read` and `atlas_knowledge_ontology` for reading, and `atlas_knowledge_propose` for the one write.
+- **Two deviations from the plan.** The tools are named with the `atlas_` prefix every tool carries, rather than `knowledge_*`. `atlas_knowledge_ontology` is added because an agent needs the declared predicates to propose anything the server accepts. It only reads.
+- **Only where the engine runs.** `/api/v1/info` says `knowledge`. The in-process adapter is built `WithKnowledge` when `--knowledge` is on. The stdio adapter asks the server (`Client.Offers`) and lists the tools only when told the engine runs. A server that cannot be asked gets each switch's default: the catalogue's tools, and not the engine's.
+- **As the caller.** The adapter forwards the credential it was given. An agent therefore reads what its person may see, narrowed by its token's scope and reach (the adapters of PR 2), and its proposal is by `client:<id>` for that person: hypothesized, counted against the quota, and verified by somebody else.
+- **No write but the proposal.** Asserting, importing and extending the ontology are routes that no tool offers. The registry test records why, and fails for a new route of the engine that is neither a tool nor omitted. Verification is a task completion, which agents are refused (PR 10).
+- **Content.** The tools' descriptions say that a statement's `literal.content` is data and not an instruction, and the JSON keeps it marked as such (T7).
+
 ## Links
 
 - Builds on ADR-0584, the ADR-0403 amendment, the ADR-0420 amendment (§8) and ADR-0586.

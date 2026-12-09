@@ -290,28 +290,45 @@ func findingMessages(findings []json.RawMessage) []string {
 
 // CatalogueOffered asks the server whether it serves the shop, the catalogue, the
 // orders and the inventory, which an operator can switch off with --catalogue=false
-// (ADR-0434). It is how the stdio adapter, a
-// separate process that cannot read the server's flags, decides whether to build
-// itself WithoutCatalogue. A server that does not say — one older than the switch —
-// offers it. An error is returned as an error and not read as either answer: the
-// caller cannot tell a server that is down from one that decided.
+// (ADR-0434). It is [Client.Offers]'s first answer.
+func (c *Client) CatalogueOffered() (bool, error) {
+	o, err := c.Offers()
+	return o.Catalogue, err
+}
+
+// Offered is what a server says it serves of the areas an operator switches.
+type Offered struct {
+	// Catalogue: the shop, the catalogue, the orders and the inventory
+	// (--catalogue, on by default).
+	Catalogue bool
+	// Knowledge: the knowledge engine (--knowledge, off by default, AKE10).
+	Knowledge bool
+}
+
+// Offers asks the server what it serves. It is how the stdio adapter, a separate
+// process that cannot read the server's flags, decides which tools to list. A
+// server that does not say — one older than the switch — offers the catalogue and
+// not the knowledge engine, each switch's default. An error is returned as an
+// error and not read as either answer: the caller cannot tell a server that is
+// down from one that decided.
 //
 // It asks with a short deadline of its own rather than the client's thirty seconds.
 // The adapter asks before it reads its first message, and an agent's host waits on
 // that first answer: a server behind a firewall that drops packets would otherwise
 // hold the whole adapter for half a minute to decide which tools to list.
-func (c *Client) CatalogueOffered() (bool, error) {
+func (c *Client) Offers() (Offered, error) {
 	body, err := c.withTimeout(catalogueProbeTimeout).get("/api/v1/info")
 	if err != nil {
-		return false, err
+		return Offered{}, err
 	}
 	var info struct {
 		Catalogue *bool `json:"catalogue"`
+		Knowledge bool  `json:"knowledge"`
 	}
 	if err := json.Unmarshal(body, &info); err != nil {
-		return false, fmt.Errorf("read /api/v1/info: %w", err)
+		return Offered{}, fmt.Errorf("read /api/v1/info: %w", err)
 	}
-	return info.Catalogue == nil || *info.Catalogue, nil
+	return Offered{Catalogue: info.Catalogue == nil || *info.Catalogue, Knowledge: info.Knowledge}, nil
 }
 
 // catalogueProbeTimeout bounds CatalogueOffered.

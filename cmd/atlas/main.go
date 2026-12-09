@@ -1151,6 +1151,9 @@ func serve(ctx context.Context, addr, dataDir string, shutdownTimeout time.Durat
 	if !catalogue {
 		mcpOpts = append(mcpOpts, mcp.WithoutCatalogue())
 	}
+	if knowledgeCfg.on {
+		mcpOpts = append(mcpOpts, mcp.WithKnowledge())
+	}
 	apiOpts = append(apiOpts, api.WithMCP(mcp.NewServer(mcp.NewClient(internal), mcpOpts...)))
 
 	srv, err := api.New(proc, store, dataDir, apiOpts...)
@@ -1307,12 +1310,21 @@ func runMCPOn(args []string, in io.Reader, out io.Writer) error {
 	// (ADR-0434). A server that cannot be asked
 	// yet — an agent's host often starts the adapter before the server is up — gets
 	// the whole list, and its own refusal is what answers a tool it does not serve.
+	//
+	// The knowledge engine is the other way round: off by default, so its tools are
+	// offered only where the server says it runs it (AKE10). A server that cannot
+	// be asked gets the catalogue's tools and not the engine's: each switch's default.
 	var opts []mcp.ServerOption
-	if offered, err := client.CatalogueOffered(); err != nil {
-		logging.Warn(logging.MCPCatalogueUnknown, "could not ask the server whether it serves the catalogue; offering every tool",
+	if offered, err := client.Offers(); err != nil {
+		logging.Warn(logging.MCPCatalogueUnknown, "could not ask the server what it serves; offering every tool but the knowledge engine's",
 			slog.String("error", err.Error()))
-	} else if !offered {
-		opts = append(opts, mcp.WithoutCatalogue())
+	} else {
+		if !offered.Catalogue {
+			opts = append(opts, mcp.WithoutCatalogue())
+		}
+		if offered.Knowledge {
+			opts = append(opts, mcp.WithKnowledge())
+		}
 	}
 	s := mcp.NewServer(client, opts...)
 	return s.Serve(in, out)

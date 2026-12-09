@@ -85,6 +85,7 @@ type ServerOption func(*serverConfig)
 
 type serverConfig struct {
 	withoutCatalogue bool
+	withKnowledge    bool
 }
 
 // WithoutCatalogue builds an adapter for a server that switched the shop, the
@@ -97,6 +98,14 @@ func WithoutCatalogue() ServerOption {
 	return func(c *serverConfig) { c.withoutCatalogue = true }
 }
 
+// WithKnowledge builds an adapter for a server that runs the knowledge engine
+// (--knowledge): it lists and dispatches the tools marked Knowledge. Without it
+// they are not offered, as the engine is off by default and its routes are then
+// not mounted (AKE10 §5).
+func WithKnowledge() ServerOption {
+	return func(c *serverConfig) { c.withKnowledge = true }
+}
+
 // NewServer builds an MCP server that proxies tool calls to the Atlas server
 // reachable through client.
 func NewServer(client *Client, opts ...ServerOption) *Server {
@@ -106,7 +115,7 @@ func NewServer(client *Client, opts ...ServerOption) *Server {
 	}
 	s := &Server{client: client, index: map[string]Tool{}}
 	for _, t := range defaultTools() {
-		if cfg.withoutCatalogue && t.Catalogue {
+		if (cfg.withoutCatalogue && t.Catalogue) || (!cfg.withKnowledge && t.Knowledge) {
 			continue
 		}
 		s.tools = append(s.tools, t)
