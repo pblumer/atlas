@@ -189,7 +189,7 @@
       "note": "Reconcile Panorama, run graph, BPMN, DMN, CDA and IAE boundaries as implementation slices after the first vertical slice; read-only compatible projections first. Its gate, the accepted first slice, is met since 2026-12-09; it needs its own approval.",
       "evidence": [
         "../../architecture/knowledge-engine/ake7-atlas-graph.md",
-        "../../adr/draft-atlas-graph-view.md"
+        "../../adr/0591-atlas-graph-view.md"
       ]
     },
     {

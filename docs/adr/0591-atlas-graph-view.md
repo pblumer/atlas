@@ -1,4 +1,4 @@
-# ADR-DRAFT: Atlas Graph — the successor view on the knowledge engine, its projection and its observed numbers
+# ADR-0591: Atlas Graph — the successor view on the knowledge engine, its projection and its observed numbers
 
 - **Status:** Proposed
 - **Implementation:** Not started

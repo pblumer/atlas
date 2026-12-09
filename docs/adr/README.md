@@ -678,6 +678,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0588](0588-knowledge-store-formats.md) | Knowledge-engine storage — Pebble for native assertions, a CSR snapshot for the traversal index | Accepted (2026-12-08, by the programme owner's merge of #1836) | Partial |
 | [0589](0589-knowledge-query-model.md) | Knowledge query — a structured, capped walk authorized once per frontier | Accepted (2026-12-08, by the programme owner's merge of #1843) | Partial |
 | [0590](0590-knowledge-engine-first-slice.md) | Knowledge engine first slice — activation, package placement, verification process and file import | Accepted | Partial |
+| [0591](0591-atlas-graph-view.md) | Atlas Graph — the successor view on the knowledge engine, its projection and its observed numbers | Proposed | Not started |
 
 ## The two states of a record
 

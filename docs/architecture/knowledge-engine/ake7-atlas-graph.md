@@ -8,7 +8,7 @@ It is a plan, not an implementation:
 - **What approval authorizes.** Approving it authorizes the pull requests in §7, in their order, one at a time.
 - **Where the user interface starts.** No user-interface code is written before the owner has approved the mockups (§7, PR 0).
 - **What approval does not authorize.** The later parts of AKE7 in §8.
-- **The decisions.** Decisions no accepted record covers yet are proposed in [ADR-draft-atlas-graph-view](../../adr/draft-atlas-graph-view.md). §9 lists the questions for the owner.
+- **The decisions.** Decisions no accepted record covers yet are proposed in [ADR-0591](../../adr/0591-atlas-graph-view.md). §9 lists the questions for the owner.
 
 **Records this part implements:**
 - **ADR-0420:** §2 layers and provenance, §4 numbers as properties, §5 traversal on the server, §7 the successor view and its bar, §8 authorization (stop, no opaque passage, as amended).
@@ -42,8 +42,8 @@ It is a plan, not an implementation:
 | --- | --- |
 | A new view, Atlas Graph, at `#/graph`, beside the starmap. The starmap is not changed beyond fixes | ADR-0420 §7, §9 |
 | Offered only when the server runs the knowledge engine (`info.knowledge`). Without it there is no menu entry, and the route says the view is switched off | §9 Q1 |
-| A projection route: the estate at a chosen altitude and with chosen layers, within the 400-node budget, clustered on the server, every node decided by `knowledgeAuthorizer` | new, ADR-draft-atlas-graph-view §1 |
-| Observed numbers on the nodes and edges of an answer: live and completed counts, `taken`, severity. They are read from the counters the mesh already reads, and only for nodes the caller may see | ADR-0420 §4, ADR-draft-atlas-graph-view §2 |
+| A projection route: the estate at a chosen altitude and with chosen layers, within the 400-node budget, clustered on the server, every node decided by `knowledgeAuthorizer` | new, ADR-0591 §1 |
+| Observed numbers on the nodes and edges of an answer: live and completed counts, `taken`, severity. They are read from the counters the mesh already reads, and only for nodes the caller may see | ADR-0420 §4, ADR-0591 §2 |
 | Layers with their own visual grammar: derived, modeled, observed, asserted. Provenance and verification are drawn, never merged | ADR-0420 §2 |
 | Search and filters, through the knowledge search and the projection's filters | ADR-0211 §6 |
 | Impact to a chosen depth as a server query, with stops drawn where the walk stopped, and the partial marker | ADR-0420 §5, §8 |
@@ -68,7 +68,7 @@ It is a plan, not an implementation:
 
 ## 4. The server additions
 
-**The projection route: `POST /api/v1/knowledge/projection`** (ADR-draft-atlas-graph-view §1).
+**The projection route: `POST /api/v1/knowledge/projection`** (ADR-0591 §1).
 - **The request:**
   - layers: derived, modeled, asserted
   - kinds
@@ -87,7 +87,7 @@ It is a plan, not an implementation:
 - **Audit.** The projection is audited like a query: one line in the security audit log, with no content.
 - **MCP.** It is offered as `atlas_knowledge_projection`, because ADR-0420 §6 serves every structural read to agents too.
 
-**Observed numbers** (ADR-draft-atlas-graph-view §2).
+**Observed numbers** (ADR-0591 §2).
 - **Where they appear.** Every answer of the query and the projection gets, for the process, worker and decision nodes in it, an `observed` block with live and completed counts and severity. Edges get `taken` and `takenSince`.
 - **Where they come from.** They are read from the counters `meshstatus.go` and ADR-0400 already read, in one run-loop turn per request. The numbers come only after authorization, for the visible nodes alone.
 - **Opt-in.** `"observed": true` in the request asks for them, so the MCP tools and the existing tests keep their answers unchanged.
