@@ -117,7 +117,8 @@ type Limits struct {
 	// default and the largest Gmail sends through its API.
 	Document int64
 
-	// DataUpload is tabular or scenario data: a CSV, a playground scenario.
+	// DataUpload is tabular or scenario data: a CSV, a playground scenario, a
+	// knowledge import file (JSON Lines).
 	DataUpload int64
 
 	// Import is a document imported from another tool — an information model, a

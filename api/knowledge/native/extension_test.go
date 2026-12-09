@@ -305,3 +305,29 @@ func mustID(t *testing.T) ID {
 	}
 	return id
 }
+
+func TestSourceItemFindsTheStatementOfAnItem(t *testing.T) {
+	s, db := openFakeStore(t)
+	a := testAssertion("policy:01a25acc-37fa-7498-88b4-6ce91c2deb54", "label", "x")
+	a.Literal, a.LiteralType, a.Source, a.SourceItem = true, "string", "source:file/abc", "line-1"
+	res, err := s.Write(context.Background(), a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id, ok, err := s.SourceItem("source:file/abc", "line-1"); err != nil || !ok || id != res.Assertion.ID {
+		t.Fatalf("found: %v %v %v", id, ok, err)
+	}
+	if _, ok, err := s.SourceItem("source:file/abc", "line-2"); ok || err != nil {
+		t.Fatalf("missing: %v %v", ok, err)
+	}
+	db.mu.Lock()
+	db.data[string(keySourceItem("source:file/abc", "bad"))] = []byte{1}
+	db.mu.Unlock()
+	if _, _, err := s.SourceItem("source:file/abc", "bad"); !errors.Is(err, ErrCorrupt) {
+		t.Fatalf("corrupt: %v", err)
+	}
+	db.getErr = errors.New("disk")
+	if _, _, err := s.SourceItem("source:file/abc", "line-1"); err == nil {
+		t.Fatal("get error")
+	}
+}

@@ -153,99 +153,14 @@ func (s *Server) writeStatement(w http.ResponseWriter, r *http.Request, p *httpa
 	if key := r.Header.Get("Idempotency-Key"); key != "" {
 		a.IdempotencyKey = strconv.Itoa(len(p.UserID)) + ":" + p.UserID + ":" + key
 	}
-
-	// Both ends, and the statement replaced, must be visible to the writer.
-	var objs []objectauth.Object
-	if req.Mint == "" {
-		objs = append(objs, endObject(a.Subject))
-	}
-	if !a.Literal {
-		objs = append(objs, endObject(a.Object))
-	}
-	if !a.Supersedes.IsZero() {
-		objs = append(objs, objectauth.Object{Kind: "assertion", ID: a.Supersedes.String()})
-	}
-	visible, err := see(r.Context(), s.knowledgeAuthz(), p, objs...)
-	if err != nil {
-		knowledgeFailedClosed(w)
+	a, refusal := s.checkStatement(r.Context(), p, st, req, a, mode, req.Mint != "")
+	if refusal != nil {
+		refusal.answer(w, r)
 		return
-	}
-	if slices.Contains(visible, false) {
-		knowledgeRefuse(w, r, http.StatusNotFound, "", "hidden", "")
-		return
-	}
-	if !a.Supersedes.IsZero() {
-		old, found, err := st.Get(a.Supersedes)
-		switch {
-		case err != nil:
-			httpapi.Error(w, http.StatusInternalServerError, "the knowledge store could not be read")
-			return
-		case !found || old.Subject != a.Subject || old.Predicate != a.Predicate:
-			knowledgeError(w, http.StatusUnprocessableEntity, "invalid_statement", "a statement replaces one with the same subject and predicate")
-			return
-		}
-		if _, replaced, err := st.Successor(a.Supersedes); err != nil || replaced {
-			knowledgeReplaced(w, err)
-			return
-		}
-	}
-
-	// Validated only now: a cardinality refusal tells whether the subject already has
-	// such a statement, which is for those who may see it.
-	version, err := s.vocabulary().Validate(ontology.Statement{
-		Subject: a.Subject, Predicate: a.Predicate, Object: a.Object,
-		Literal: a.Literal, LiteralType: a.LiteralType, Qualifiers: a.Qualifiers,
-	}, liveCounter(st, a.Supersedes, a.IdempotencyKey))
-	if err != nil {
-		if errors.Is(err, errKnowledgeStore) {
-			httpapi.Error(w, http.StatusInternalServerError, "the knowledge store could not be read")
-			return
-		}
-		knowledgeRefuse(w, r, http.StatusUnprocessableEntity, "invalid_statement", "ontology", err.Error(),
-			slog.String("predicate", a.Predicate))
-		return
-	}
-	a.OntologyVersion = version
-
-	container, status := s.knowledgeContainer(p, st, req, a, mode)
-	if status != 0 {
-		if status == http.StatusInternalServerError {
-			httpapi.Error(w, status, "the knowledge store could not be read")
-			return
-		}
-		knowledgeRefuse(w, r, status, "container_not_writable", "container",
-			"you may not file a statement into that container", slog.String("container", container))
-		return
-	}
-	a.Container = container
-
-	if mode.quota {
-		if ok, retry := s.knowledgeQuota().Admit(p.UserID); !ok {
-			w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(retry.Seconds()))))
-			knowledgeRefuse(w, r, http.StatusTooManyRequests, "proposal_quota", "quota",
-				"the proposal quota is used up; try again later")
-			return
-		}
-	}
-
-	a.Provenance, a.Verification = mode.provenance, native.VerificationUnverified
-	a.By, a.ActingFor = p.UserID, ""
-	if p.ClientID != "" {
-		a.By, a.ActingFor = "client:"+p.ClientID, p.UserID
 	}
 	res, err := st.Write(r.Context(), a)
-	switch {
-	case errors.Is(err, native.ErrConflict) && a.IdempotencyKey != "":
-		knowledgeError(w, http.StatusConflict, "write_conflict", "that Idempotency-Key was used for a different statement, or the statement it replaces was replaced already")
-		return
-	case errors.Is(err, native.ErrConflict), errors.Is(err, native.ErrNotFound):
-		knowledgeReplaced(w, nil)
-		return
-	case errors.Is(err, native.ErrInvalidInput):
-		knowledgeError(w, http.StatusUnprocessableEntity, "invalid_statement", "the store refused the statement's shape")
-		return
-	case err != nil:
-		httpapi.Error(w, http.StatusInternalServerError, "the knowledge store could not be written")
+	if refusal := storeRefusal(err, a.IdempotencyKey != ""); refusal != nil {
+		refusal.answer(w, r)
 		return
 	}
 	// Durable first, then visible (I2, ADR-0589 §6).
@@ -261,7 +176,7 @@ func (s *Server) writeStatement(w http.ResponseWriter, r *http.Request, p *httpa
 				slog.String("assertion", res.Assertion.ID.String()), slog.String("error", err.Error()))
 		}
 	}
-	status = http.StatusOK
+	status := http.StatusOK
 	if res.Created {
 		status = http.StatusCreated
 	}
@@ -272,27 +187,156 @@ func (s *Server) writeStatement(w http.ResponseWriter, r *http.Request, p *httpa
 	})
 }
 
-// knowledgeReplaced answers a supersession of a statement that is replaced already,
-// or 500 when that could not be read.
-func knowledgeReplaced(w http.ResponseWriter, err error) {
-	if err != nil {
-		httpapi.Error(w, http.StatusInternalServerError, "the knowledge store could not be read")
-		return
+// writeRefusal is a write the checks or the store refused: what to answer, and
+// for a reason worth a trail, the knowledge.refused audit line.
+type writeRefusal struct {
+	status            int
+	code, reason, msg string
+	attrs             []slog.Attr
+	retryAfter        time.Duration
+}
+
+// answer writes the refusal as the write routes answer it.
+func (f *writeRefusal) answer(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case f.status == http.StatusServiceUnavailable:
+		knowledgeFailedClosed(w)
+	case f.status == http.StatusInternalServerError:
+		httpapi.Error(w, f.status, f.msg)
+	case f.reason != "":
+		if f.retryAfter > 0 {
+			w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(f.retryAfter.Seconds()))))
+		}
+		knowledgeRefuse(w, r, f.status, f.code, f.reason, f.msg, f.attrs...)
+	default:
+		knowledgeError(w, f.status, f.code, f.msg)
 	}
-	knowledgeError(w, http.StatusConflict, "write_conflict", "the statement it replaces was replaced already")
+}
+
+var (
+	refusedUnreadable = &writeRefusal{status: http.StatusInternalServerError, msg: "the knowledge store could not be read"}
+	refusedReplaced   = &writeRefusal{status: http.StatusConflict, code: "write_conflict", msg: "the statement it replaces was replaced already"}
+)
+
+// checkStatement runs every check of a write on a, in the order that keeps a
+// refusal from telling what the writer may not see, and answers the statement
+// ready to write: its version, container and provenance set. A new subject, one
+// this statement brings into being, has nothing to see yet: it is visible with the
+// container this statement is filed into.
+func (s *Server) checkStatement(ctx context.Context, p *httpapi.Principal, st knowledgeStatementStore, req writeRequest, a native.Assertion, mode knowledgeWriteMode, newSubject bool) (native.Assertion, *writeRefusal) {
+	// Both ends, and the statement replaced, must be visible to the writer.
+	var objs []objectauth.Object
+	if !newSubject {
+		objs = append(objs, endObject(a.Subject))
+	}
+	if !a.Literal {
+		objs = append(objs, endObject(a.Object))
+	}
+	if !a.Supersedes.IsZero() {
+		objs = append(objs, objectauth.Object{Kind: "assertion", ID: a.Supersedes.String()})
+	}
+	visible, err := see(ctx, s.knowledgeAuthz(), p, objs...)
+	if err != nil {
+		return a, &writeRefusal{status: http.StatusServiceUnavailable}
+	}
+	if slices.Contains(visible, false) {
+		return a, &writeRefusal{status: http.StatusNotFound, reason: "hidden"}
+	}
+	if !a.Supersedes.IsZero() {
+		old, found, err := st.Get(a.Supersedes)
+		switch {
+		case err != nil:
+			return a, refusedUnreadable
+		case !found || old.Subject != a.Subject || old.Predicate != a.Predicate:
+			return a, &writeRefusal{status: http.StatusUnprocessableEntity, code: "invalid_statement", msg: "a statement replaces one with the same subject and predicate"}
+		}
+		_, replaced, err := st.Successor(a.Supersedes)
+		switch {
+		case err != nil:
+			return a, refusedUnreadable
+		case replaced:
+			return a, refusedReplaced
+		}
+	}
+
+	// Validated only now: a cardinality refusal tells whether the subject already has
+	// such a statement, which is for those who may see it.
+	version, err := s.vocabulary().Validate(ontology.Statement{
+		Subject: a.Subject, Predicate: a.Predicate, Object: a.Object,
+		Literal: a.Literal, LiteralType: a.LiteralType, Qualifiers: a.Qualifiers,
+	}, liveCounter(st, a.Supersedes, a.IdempotencyKey))
+	if err != nil {
+		if errors.Is(err, errKnowledgeStore) {
+			return a, refusedUnreadable
+		}
+		return a, &writeRefusal{status: http.StatusUnprocessableEntity, code: "invalid_statement", reason: "ontology", msg: err.Error(),
+			attrs: []slog.Attr{slog.String("predicate", a.Predicate)}}
+	}
+	a.OntologyVersion = version
+
+	container, status := s.knowledgeContainer(p, st, req, a, mode)
+	switch status {
+	case 0:
+	case http.StatusInternalServerError:
+		return a, refusedUnreadable
+	default:
+		return a, &writeRefusal{status: status, code: "container_not_writable", reason: "container",
+			msg: "you may not file a statement into that container", attrs: []slog.Attr{slog.String("container", container)}}
+	}
+	a.Container = container
+
+	if mode.quota {
+		if ok, retry := s.knowledgeQuota().Admit(p.UserID); !ok {
+			return a, &writeRefusal{status: http.StatusTooManyRequests, code: "proposal_quota", reason: "quota",
+				msg: "the proposal quota is used up; try again later", retryAfter: retry}
+		}
+	}
+
+	a.Provenance, a.Verification = mode.provenance, native.VerificationUnverified
+	a.By, a.ActingFor = p.UserID, ""
+	if p.ClientID != "" {
+		a.By, a.ActingFor = "client:"+p.ClientID, p.UserID
+	}
+	return a, nil
+}
+
+// storeRefusal is the answer to a write the store refused, or nil when it did not.
+func storeRefusal(err error, keyed bool) *writeRefusal {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, native.ErrConflict) && keyed:
+		return &writeRefusal{status: http.StatusConflict, code: "write_conflict", msg: "that Idempotency-Key was used for a different statement, or the statement it replaces was replaced already"}
+	case errors.Is(err, native.ErrConflict), errors.Is(err, native.ErrNotFound):
+		return refusedReplaced
+	case errors.Is(err, native.ErrInvalidInput):
+		return &writeRefusal{status: http.StatusUnprocessableEntity, code: "invalid_statement", msg: "the store refused the statement's shape"}
+	}
+	return &writeRefusal{status: http.StatusInternalServerError, msg: "the knowledge store could not be written"}
 }
 
 // decodeWriteRequest reads the payload. A provenance field is refused and audited;
 // anything else that is not a statement is refused.
 func decodeWriteRequest(w http.ResponseWriter, r *http.Request, limit int64) (writeRequest, bool) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
-	var fields map[string]json.RawMessage
-	if err == nil {
-		err = json.Unmarshal(body, &fields)
-	}
 	if err != nil {
 		knowledgeError(w, http.StatusUnprocessableEntity, "invalid_statement", "the statement is not a JSON object")
 		return writeRequest{}, false
+	}
+	req, refusal := decodeStatement(body)
+	if refusal != nil {
+		refusal.answer(w, r)
+		return writeRequest{}, false
+	}
+	return req, true
+}
+
+// decodeStatement reads one statement: a JSON object in the shape of a write,
+// without any field the server decides.
+func decodeStatement(body []byte) (writeRequest, *writeRefusal) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(body, &fields); err != nil || fields == nil {
+		return writeRequest{}, &writeRefusal{status: http.StatusUnprocessableEntity, code: "invalid_statement", msg: "the statement is not a JSON object"}
 	}
 	var forged []string
 	for _, f := range knowledgeProvenanceFields {
@@ -301,27 +345,35 @@ func decodeWriteRequest(w http.ResponseWriter, r *http.Request, limit int64) (wr
 		}
 	}
 	if len(forged) > 0 {
-		knowledgeRefuse(w, r, http.StatusUnprocessableEntity, "forged_provenance", "provenance",
-			"who wrote a statement, for whom and how is decided by the server, not the payload: drop "+strings.Join(forged, ", "),
-			slog.String("fields", strings.Join(forged, ",")))
-		return writeRequest{}, false
+		return writeRequest{}, &writeRefusal{status: http.StatusUnprocessableEntity, code: "forged_provenance", reason: "provenance",
+			msg:   "who wrote a statement, for whom and how is decided by the server, not the payload: drop " + strings.Join(forged, ", "),
+			attrs: []slog.Attr{slog.String("fields", strings.Join(forged, ","))}}
 	}
 	var req writeRequest
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
-		knowledgeError(w, http.StatusUnprocessableEntity, "invalid_statement", "the statement does not have the statement's shape: "+err.Error())
-		return writeRequest{}, false
+		return writeRequest{}, &writeRefusal{status: http.StatusUnprocessableEntity, code: "invalid_statement", msg: "the statement does not have the statement's shape: " + err.Error()}
 	}
-	return req, true
+	return req, nil
 }
 
 // statementOf builds the statement the request describes, minting a policy when
-// asked to. It answers 422 itself for a request that cannot be one.
+// asked to. It answers itself for a request that cannot be one.
 func (s *Server) statementOf(w http.ResponseWriter, r *http.Request, req writeRequest) (native.Assertion, bool) {
-	bad := func(msg string) (native.Assertion, bool) {
-		knowledgeError(w, http.StatusUnprocessableEntity, "invalid_statement", msg)
+	a, refusal := buildStatement(req)
+	if refusal != nil {
+		refusal.answer(w, r)
 		return native.Assertion{}, false
+	}
+	return a, true
+}
+
+// buildStatement builds the statement the request describes, minting a policy
+// when asked to.
+func buildStatement(req writeRequest) (native.Assertion, *writeRefusal) {
+	bad := func(msg string) (native.Assertion, *writeRefusal) {
+		return native.Assertion{}, &writeRefusal{status: http.StatusUnprocessableEntity, code: "invalid_statement", msg: msg}
 	}
 	a := native.Assertion{Subject: req.Subject, Predicate: req.Predicate, Object: req.Object, Qualifiers: req.Qualifiers}
 	switch {
@@ -331,8 +383,7 @@ func (s *Server) statementOf(w http.ResponseWriter, r *http.Request, req writeRe
 	default:
 		id, err := knowledgeMintID()
 		if err != nil {
-			httpapi.Error(w, http.StatusInternalServerError, "could not mint a policy id")
-			return native.Assertion{}, false
+			return native.Assertion{}, &writeRefusal{status: http.StatusInternalServerError, msg: "could not mint a policy id"}
 		}
 		a.Subject = "policy:" + id.String()
 	}
@@ -362,7 +413,7 @@ func (s *Server) statementOf(w http.ResponseWriter, r *http.Request, req writeRe
 		}
 		a.Supersedes = id
 	}
-	return a, true
+	return a, nil
 }
 
 // canonicalID reports whether s is a node id spelled as graphmodel spells it.

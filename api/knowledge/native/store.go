@@ -479,3 +479,21 @@ func (r *realPebbleDB) Checkpoint(dir string) error {
 	return r.db.Checkpoint(dir, pebble.WithFlushedWAL())
 }
 func (r *realPebbleDB) Close() error { return r.db.Close() }
+
+// SourceItem returns the id of the statement written for item of source, when one
+// was: an import that meets its item again writes nothing (duplicate ingestion).
+func (s *Store) SourceItem(source, item string) (ID, bool, error) {
+	raw, closer, err := s.db.Get(keySourceItem(source, item))
+	if errors.Is(err, pebble.ErrNotFound) {
+		return ID{}, false, nil
+	}
+	if err != nil {
+		return ID{}, false, err
+	}
+	defer func() { _ = closer.Close() }()
+	_, id, err := decodeIdempotencyValue(raw)
+	if err != nil {
+		return ID{}, false, err
+	}
+	return id, true, nil
+}

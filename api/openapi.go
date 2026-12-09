@@ -676,6 +676,12 @@ func (s *Server) apiRoutes() []apiRoute {
 				"container": tString(), "supersedes": tString(),
 			}, "predicate")),
 			resp: jsonBody("The proposed statement's id, container, provenance and verification", tObject())}},
+		{"POST", "/api/v1/knowledge/imports", s.handleKnowledgeImport, apiOp{
+			summary: "Import one JSON Lines file as an administrator (AKE10 §4): one statement per line in the shape of an assertion, plus an item id unique in the file, and optionally a text, which is kept in the document store and stated by its digest as a docref literal. A new policy is named new:<name>; the same name in the same file is the same policy. The file is registered as source:file/<sha256> (?name= labels it), and each line is checked as an assertion is (?container= files the lines that name none) and written as imported and unverified, keyed by (source, item): the same file imported again writes nothing and counts duplicates. A bad line does not stop the others; refused lists each with its line number. The content is data and is never interpreted. 413 import_too_large over the data upload limit; 201 when anything was written", tag: knowledgeRouteTag, role: RoleAdmin,
+			req: &bodySpec{mediaType: "application/x-ndjson", desc: "The JSON Lines file", schema: tString()},
+			resp: jsonBody("The source, what was written, the duplicates and the refused lines", schemaObj(map[string]any{
+				"source": tString(), "written": tInteger(), "duplicates": tInteger(), "refused": tArray(),
+			}, "source", "written", "duplicates", "refused"))}},
 		{"GET", "/api/v1/knowledge/ontology", s.handleKnowledgeOntology, apiOp{
 			summary: "The knowledge ontology (ADR-0586 §3): its version <builtin>.<installation>, every namespace with the groups that verify its statements, every predicate with its kinds, literal type, cardinality and qualifiers, and every installation extension with its review (proposed, verified with its installation number, or rejected). The vocabulary is not secret: any signed-in caller reads it", tag: knowledgeRouteTag, role: roleAny,
 			resp: jsonBody("The vocabulary and its extensions", schemaObj(map[string]any{
