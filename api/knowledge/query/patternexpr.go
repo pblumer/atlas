@@ -31,8 +31,14 @@ func (e SlotRef) eval(r *rowCtx) any { return r.row[e.Slot] }
 func (e PropOf) eval(r *rowCtx) any {
 	switch v := r.row[e.Slot].(type) {
 	case index.Ref:
+		if observedKey(e.Key) {
+			return r.m.observedNode(v, e.Key)
+		}
 		return r.m.nodeProp(v, e.Key)
 	case relVal:
+		if observedKey(e.Key) {
+			return r.m.taken(v)
+		}
 		return relProp(v, e.Key)
 	}
 	return nil

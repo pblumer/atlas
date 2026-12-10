@@ -60,6 +60,10 @@ type matcher struct {
 	objs  []objectauth.Object
 	asked []target
 
+	observe Observer
+	obsNode map[index.Ref]ObservedNode
+	obsRel  map[relKey]any
+
 	main  *pipe
 	subs  map[*PatternClause]*pipe // the EXISTS pipes, built when first needed
 	sub   func(Exists, []any) bool // decides an EXISTS: exists, or a test's evaluator
@@ -87,7 +91,11 @@ func (e *Engine) Match(ctx context.Context, pin *index.Pin, who *httpapi.Princip
 	if err := validatePattern(q); err != nil {
 		return PatternAnswer{}, err
 	}
+	if e.observe == nil && readsObserved(q) {
+		return PatternAnswer{}, invalid("the query reads an observed property, and this engine has no observed numbers")
+	}
 	m := &matcher{
+		observe: e.observe, obsNode: map[index.Ref]ObservedNode{}, obsRel: map[relKey]any{},
 		ctx: ctx, pin: pin, who: who, az: e.az, q: q, lim: e.limits, now: e.now,
 		p:        plan{validAt: start.UnixNano(), mode: Default},
 		deadline: start.Add(e.limits.Deadline),
@@ -524,6 +532,7 @@ func (m *matcher) present(slots []int) op {
 
 func (m *matcher) filter(w Expr) op {
 	return func(in [][]any, o *outbox) error {
+		m.prefetch([]Expr{w}, in)
 		for _, row := range in {
 			if w.eval(&rowCtx{m: m, row: row}) == true {
 				o.add(row)
@@ -901,6 +910,7 @@ func (m *matcher) stream(pr *ProjectionStep) op {
 	seen := map[string]bool{}
 	skipped, kept := 0, 0
 	return func(in [][]any, o *outbox) error {
+		m.prefetch(columnExprs(pr), in)
 		for _, row := range in {
 			if pr.Limit != nil && kept == *pr.Limit {
 				break
@@ -932,6 +942,7 @@ func (m *matcher) stream(pr *ProjectionStep) op {
 // finish projects all of a barrier's rows: groups and aggregates, DISTINCT, a
 // stable ORDER BY, SKIP, LIMIT, then WITH's WHERE.
 func (m *matcher) finish(pr *ProjectionStep, rows [][]any, agg bool) [][]any {
+	m.prefetch(columnExprs(pr), rows)
 	var out [][]any
 	if agg {
 		out = m.aggregate(pr, rows)
@@ -993,6 +1004,15 @@ func (m *matcher) finish(pr *ProjectionStep, rows [][]any, agg bool) [][]any {
 		}
 	}
 	return kept
+}
+
+// columnExprs are what a projection's columns read.
+func columnExprs(pr *ProjectionStep) []Expr {
+	out := make([]Expr, len(pr.Columns))
+	for i, c := range pr.Columns {
+		out[i] = c.Expr
+	}
+	return out
 }
 
 // projected is row with the projection's columns set, each read from row as it

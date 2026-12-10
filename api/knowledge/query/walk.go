@@ -16,9 +16,10 @@ import (
 // Engine answers queries and searches over pinned views of the index. It holds no
 // state between calls and is safe for concurrent use.
 type Engine struct {
-	az     objectauth.Authorizer
-	limits Limits
-	now    func() time.Time
+	az      objectauth.Authorizer
+	limits  Limits
+	now     func() time.Time
+	observe Observer
 }
 
 // New returns an engine that asks az, bounds queries by limits and reads the clock

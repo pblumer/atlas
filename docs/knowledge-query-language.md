@@ -1,6 +1,6 @@
 # Atlas Graph Query — asking the knowledge graph in a Cypher-like language
 
-> **Status: being built.** Atlas parses the language and runs all of it inside the engine (AKE11 PR 1 to PR 3), except the observed properties. You can send it queries once the route `POST /api/v1/knowledge/cypher` and the MCP tool `atlas_knowledge_cypher` arrive (AKE11 PR 4). This page describes the language that PR settles. The decisions behind it are in [ADR-0592](adr/0592-knowledge-query-language.md).
+> Atlas Graph Query is offered on a server started with `--knowledge`, over `POST /api/v1/knowledge/cypher` and the MCP tool `atlas_knowledge_cypher`. The decisions behind it are in [ADR-0592](adr/0592-knowledge-query-language.md).
 
 Atlas Graph Query asks the [knowledge engine](knowledge-engine.md) questions about its graph. That graph holds applications, processes, workers, decisions, capabilities, value streams, policies and the statements between them.
 
@@ -24,7 +24,7 @@ WHERE NOT EXISTS { MATCH ()-[:realizes]->(c) }
 RETURN c
 ```
 
-Processes governed by a verified policy that use a worker in trouble:
+Processes governed by a verified policy that use a worker in trouble (with `"observed": true`):
 
 ```cypher
 MATCH (pol:policy)-[g:governs]->(p:process)-[:uses]->(w:worker)
@@ -39,6 +39,48 @@ MATCH path = (a:process)-[:calls*1..16]->(b:process)
 WHERE length(path) > 5
 RETURN path LIMIT 20
 ```
+
+## Sending a query
+
+`POST /api/v1/knowledge/cypher` takes the text and, beside it, the values of its parameters:
+
+```json
+{
+  "query": "MATCH (a:application {id: $app})-[:contains]->(p:process) RETURN p.name ORDER BY p.name",
+  "parameters": {"app": "application:orders"},
+  "validAt": "2026-06-30T00:00:00Z",
+  "verification": "verifiedOnly",
+  "observed": false
+}
+```
+
+Only `query` is required:
+- **`parameters`** are never spliced into the text, so a value cannot change the query.
+- **`validAt`** asks about the statements that held at that time.
+- **`verification`** is `verifiedOnly` or `includeRetired`. By default, unverified statements count too.
+
+**The answer:**
+- **`columns`, and `rows`** with one value per column. A node comes as the projection draws it, with its id, kind, label and layer. A relationship comes with its kind, its ends and, for a statement, its id and verification. A path comes with its nodes and relationships.
+- **`graph`**: the distinct nodes and relationships the rows hold, so they can be drawn.
+- **`partial`**: the limit that ended a plain match early, if one did.
+- **`visits`, `scanned` and `indexBuiltAt`**.
+
+**Errors:**
+- **422 `invalid_query`** for a query outside the language, or one that names an undeclared kind, an unbound variable or a missing parameter. The body has the `line`, the `column` and, for a missing feature, its name in `feature`.
+- **422 `query_too_large`** for a text beyond its limits, or a query refused at a limit (see below).
+- **503 with no body** when deciding what you may see fails.
+
+**Observed properties.** With `"observed": true`, a query can read the starmap's numbers, and the answer adds them for the nodes and edges of its graph:
+- `live`, `completed` and `severity` on processes, workers and decisions
+- `taken` on `calls` and `uses` relationships
+
+They are read only for what the query has already matched, so only for what you may see. Without `observed`, using them is an error that says so.
+
+**The vocabulary.** `GET /api/v1/knowledge/schema` lists the node and relationship kinds, the kinds each relationship joins, the properties, the observed properties and the functions.
+
+**Agents** use the MCP tools `atlas_knowledge_cypher` and `atlas_knowledge_schema`. They read as their person.
+
+**Audit.** Each query writes one `knowledge.cypher` line to the audit log: who asked, the SHA-256 of the text and parameters, the clauses it used, the counts and the status. Never the text.
 
 ## You query the graph as you may see it
 

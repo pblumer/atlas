@@ -308,7 +308,8 @@ func FuzzParse(f *testing.F) {
 		f.Add(s)
 	}
 	pin := demo(f)
-	small := query.New(hide{}, query.Limits{VisitCap: 500, ScanCap: 50, RowCap: 5_000, ResultCap: 50, Deadline: time.Second}, time.Now)
+	small := query.New(hide{}, query.Limits{VisitCap: 500, ScanCap: 50, RowCap: 5_000, ResultCap: 50, Deadline: time.Second}, time.Now).
+		WithObserver(func(context.Context, []string, []query.Via) (query.Observed, error) { return query.Observed{}, nil })
 	f.Fuzz(func(t *testing.T, in string) {
 		q, err := Parse(in)
 		if err != nil {
@@ -328,7 +329,7 @@ func FuzzParse(f *testing.F) {
 		}
 		// What parses also compiles, or is refused with a kind and a place; and what
 		// compiles is a valid plan that runs, or is refused at a bound.
-		plan, err := Compile(q, map[string]any{"p": "x"})
+		plan, err := Compile(q, Options{Params: map[string]any{"p": "x"}, Observed: true})
 		if err != nil {
 			var e *Error
 			if !errors.As(err, &e) || e.Kind == nil || e.Pos.Line < 1 {

@@ -172,6 +172,7 @@ New Go code needs about 100% statement coverage.
 
 - **What.** `POST /api/v1/knowledge/cypher`, `GET /api/v1/knowledge/schema`, `atlas_knowledge_cypher` and `knowledge.cypher`, with the docs: the user page and install.md.
 - **Done:** the surface rows of §6, and the target questions end to end.
+- **As done (2026-12-10).** ADR-0592's As built section records it. The schema has an MCP tool of its own, `atlas_knowledge_schema`, so that an agent reads the vocabulary instead of guessing it.
 
 ### PR 5 — One engine: the walk compiled to the pattern plan
 

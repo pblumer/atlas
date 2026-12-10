@@ -118,6 +118,10 @@ var (
 	// KnowledgeProjection is the audit line of one projection (ADR-0591 §1): the
 	// caller, a digest of what was asked, counts and the status, never what it drew.
 	KnowledgeProjection = newEvent("knowledge.projection")
+	// KnowledgeCypher is the audit line of one Atlas Graph Query (ADR-0592 §5): the
+	// caller, the digest of the text and parameters, the clause shape, counts and
+	// the status, never the text.
+	KnowledgeCypher = newEvent("knowledge.cypher")
 	// KnowledgeRefused is a knowledge write refused for a reason worth an audit
 	// trail (ADR-0587 §6): forged provenance, an ontology violation, a hidden end,
 	// a container the writer may not file into, an agent asserting, or the quota.

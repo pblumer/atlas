@@ -32,10 +32,14 @@ const (
 	PartialResultCap = "result-cap"
 )
 
-// NodeProperties and RelationshipProperties are the properties a pattern reads.
+// NodeProperties and RelationshipProperties are the properties a pattern reads from
+// the index. The observed ones (ADR-0591 §2) are read through an Observer, and only
+// by an engine that has one.
 var (
-	NodeProperties         = []string{"id", "kind", "name", "state", "layer", "application"}
-	RelationshipProperties = []string{"kind", "layer", "verification", "provenance", "validFrom", "validTo", "statement"}
+	NodeProperties                 = []string{"id", "kind", "name", "state", "layer", "application"}
+	RelationshipProperties         = []string{"kind", "layer", "verification", "provenance", "validFrom", "validTo", "statement"}
+	ObservedNodeProperties         = []string{"live", "completed", "severity"}
+	ObservedRelationshipProperties = []string{"taken"}
 )
 
 // SlotType is what a variable holds.
@@ -465,9 +469,9 @@ func (v *validator) expr(e Expr) error {
 		if err := v.slot(e.Slot, SlotNode, SlotRel); err != nil {
 			return err
 		}
-		keys := NodeProperties
+		keys := slices.Concat(NodeProperties, ObservedNodeProperties)
 		if v.q.Slots[e.Slot].Type == SlotRel {
-			keys = RelationshipProperties
+			keys = slices.Concat(RelationshipProperties, ObservedRelationshipProperties)
 		}
 		if !slices.Contains(keys, e.Key) {
 			return invalid("property %q is not declared", e.Key)
