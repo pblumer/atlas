@@ -8,7 +8,7 @@ This document was approved by the owner on 2026-12-10, with all six recommendati
 
 It is a plan, not an implementation:
 - **What approval authorizes.** The pull requests in §7, in their order, one at a time.
-- **The decisions.** Decisions no accepted record covers yet are proposed in [ADR-draft-knowledge-query-language](../../adr/draft-knowledge-query-language.md).
+- **The decisions.** Decisions no accepted record covers yet are recorded in [ADR-draft-knowledge-query-language](../../adr/draft-knowledge-query-language.md).
 - **The questions.** §9 lists them for the owner.
 
 **Records this slice implements or amends:**
