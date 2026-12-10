@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -95,7 +96,16 @@ func (p packagedWorker) hash() string {
 // one the caller may not read under withheld; neither refuses the export, because the
 // package is still worth having and says what it lacks.
 func (s *Server) handleExportWorkers(w http.ResponseWriter, r *http.Request) {
-	names := listQuery(r.URL.Query()["name"])
+	out, err := s.packageWorkers(r, listQuery(r.URL.Query()["name"]))
+	if err != nil {
+		httpapi.Error(w, http.StatusInternalServerError, "export workers: "+err.Error())
+		return
+	}
+	httpapi.JSON(w, http.StatusOK, out)
+}
+
+// packageWorkers is worker.json for the named Workers, as the caller may read them.
+func (s *Server) packageWorkers(r *http.Request, names []string) (workerPackage, error) {
 	out := workerPackage{FormatVersion: workerPackageFormat, Workers: []packagedWorker{}}
 	var loadErr error
 	s.do(func() {
@@ -120,12 +130,54 @@ func (s *Server) handleExportWorkers(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	})
-	if loadErr != nil {
-		httpapi.Error(w, http.StatusInternalServerError, "export workers: "+loadErr.Error())
-		return
-	}
 	sort.Slice(out.Workers, func(i, j int) bool { return out.Workers[i].Name < out.Workers[j].Name })
-	httpapi.JSON(w, http.StatusOK, out)
+	return out, loadErr
+}
+
+// workerNeeds are the names of the Workers the manifests' processes name, each once,
+// sorted.
+func workerNeeds(mans ...sourceManifest) []string {
+	var names []string
+	for _, m := range mans {
+		for _, n := range m.Needs {
+			if n.Kind == needWorker && !slices.Contains(names, n.Name) {
+				names = append(names, n.Name)
+			}
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
+// packageWorkerFiles is worker.json for the Workers the manifests name, nothing when
+// they name none, with the notes a preview shows: a Worker this server lacks, and one
+// the caller may not read.
+func (s *Server) packageWorkerFiles(r *http.Request, mans ...sourceManifest) ([]sourceFile, workerPackage, error) {
+	names := workerNeeds(mans...)
+	if len(names) == 0 {
+		return nil, workerPackage{}, nil
+	}
+	pkg, err := s.packageWorkers(r, names)
+	if err != nil || len(pkg.Workers) == 0 {
+		return nil, pkg, err
+	}
+	data, err := json.MarshalIndent(workerPackage{FormatVersion: pkg.FormatVersion, Workers: pkg.Workers}, "", "  ")
+	if err != nil {
+		return nil, pkg, err
+	}
+	return []sourceFile{{Path: workerPackageFile, Data: append(data, '\n')}}, pkg, nil
+}
+
+// workerNotes say in a preview what worker.json could not carry.
+func workerNotes(pkg workerPackage) []string {
+	var notes []string
+	for _, n := range pkg.Missing {
+		notes = append(notes, fmt.Sprintf("worker %q is named by a process and not configured on this server; the package does not carry it", n))
+	}
+	for _, n := range pkg.Withheld {
+		notes = append(notes, fmt.Sprintf("worker %q is named by a process and you may not read its configuration; the package does not carry it", n))
+	}
+	return notes
 }
 
 // readWorkerPackage reads and checks worker.json: this format, every Worker named

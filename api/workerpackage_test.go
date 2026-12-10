@@ -235,3 +235,52 @@ func TestADatabaseWorkerTravelsWithoutItsConnectionString(t *testing.T) {
 		t.Fatalf("again: %d %+v", code, again)
 	}
 }
+
+// TestThePackageDownloadCarriesTheWorkersItsProcessesName: with ?workers=true a
+// package, alone or as a set, carries worker.json at its root, holding the Workers its
+// processes name and no other.
+func TestThePackageDownloadCarriesTheWorkersItsProcessesName(t *testing.T) {
+	ts := newTestServer(t)
+	for _, w := range []string{
+		`{"name":"Postausgang","kind":"mail","provider":"preview","sender":"atlas@dev.example"}`,
+		`{"name":"unbenutzt","kind":"mail","provider":"preview","sender":"x@dev.example"}`,
+	} {
+		if code, b := doReq(t, ts, http.MethodPost, "/api/v1/configured-workers", w, "application/json"); code != http.StatusOK {
+			t.Fatalf("create worker: %d %s", code, b)
+		}
+	}
+	app := mkApp(t, ts, "Bedarf")
+	if code, b := doReq(t, ts, http.MethodPost, "/api/v1/drafts?projectId="+app, needyBPMN, "application/xml"); code != http.StatusOK {
+		t.Fatalf("save draft: %d %s", code, b)
+	}
+	other := mkApp(t, ts, "Leer")
+	saveDraftIn(t, ts, other, "leer", "Leer")
+
+	code, body := doReq(t, ts, http.MethodGet, "/api/v1/applications/"+app+"/package?workers=true&preview=true", "", "")
+	if code != http.StatusOK || !strings.Contains(string(body), `"worker.json"`) || !strings.Contains(string(body), `"workers":["Postausgang"]`) {
+		t.Fatalf("preview: %d %s", code, body)
+	}
+	_, archive := doReq(t, ts, http.MethodGet, "/api/v1/applications/"+app+"/package?workers=true", "", "")
+	files := archiveFiles(t, archive)
+	if !strings.Contains(files["worker.json"], `"Postausgang"`) || strings.Contains(files["worker.json"], "unbenutzt") {
+		t.Fatalf("worker.json = %s", files["worker.json"])
+	}
+	if _, archive := doReq(t, ts, http.MethodGet, "/api/v1/applications/"+app+"/package", "", ""); archiveFiles(t, archive)["worker.json"] != "" {
+		t.Fatalf("worker.json without ?workers=true")
+	}
+
+	_, archive = doReq(t, ts, http.MethodGet, "/api/v1/applications/packages?application="+app+","+other+"&workers=true", "", "")
+	set := archiveFiles(t, archive)
+	if !strings.Contains(set["worker.json"], `"Postausgang"`) {
+		t.Fatalf("the set's worker.json = %q; files %v", set["worker.json"], mapKeys(set))
+	}
+	for p := range set {
+		if strings.HasSuffix(p, "/worker.json") {
+			t.Fatalf("a folder carries %s: workers are the set's, once at its root", p)
+		}
+	}
+	// An application whose processes name no Worker carries no worker.json.
+	if _, archive := doReq(t, ts, http.MethodGet, "/api/v1/applications/"+other+"/package?workers=true", "", ""); archiveFiles(t, archive)["worker.json"] != "" {
+		t.Fatalf("worker.json for an application that names no worker")
+	}
+}
