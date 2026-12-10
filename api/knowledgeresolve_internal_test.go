@@ -34,8 +34,9 @@ func TestEveryKindHasAResolverOrIsPending(t *testing.T) {
 	}
 }
 
-// callerBPMN calls a process of another application, one nobody deployed, and one
-// redirected by an override; it uses a configured worker and two decisions.
+// callerBPMN calls a process of another application (from two call activities), one
+// nobody deployed, and one redirected by an override; it uses a configured worker and
+// a decision.
 const resolveCallerBPMN = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
     xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:atlas="http://atlas/schema/1.0">
   <process id="Process_Approve" name="Approve order" isExecutable="true">
@@ -43,13 +44,15 @@ const resolveCallerBPMN = `<definitions xmlns="http://www.omg.org/spec/BPMN/2010
     <callActivity id="c1"><extensionElements><zeebe:calledElement processId="Process_Invoice"/></extensionElements></callActivity>
     <callActivity id="c2"><extensionElements><zeebe:calledElement processId="Process_Ghost"/></extensionElements></callActivity>
     <callActivity id="c3"><extensionElements><zeebe:calledElement processId="Process_Old"/></extensionElements></callActivity>
+    <callActivity id="c4"><extensionElements><zeebe:calledElement processId="Process_Invoice"/></extensionElements></callActivity>
     <serviceTask id="m"><extensionElements><atlas:mailConnector connector="office365" to="a@example.com" subject="s" body="b"/></extensionElements></serviceTask>
     <businessRuleTask id="d"><extensionElements><zeebe:calledDecision decisionId="discount" resultVariable="r"/></extensionElements></businessRuleTask>
     <endEvent id="e"/>
     <sequenceFlow id="f1" sourceRef="s" targetRef="c1"/>
     <sequenceFlow id="f2" sourceRef="c1" targetRef="c2"/>
     <sequenceFlow id="f3" sourceRef="c2" targetRef="c3"/>
-    <sequenceFlow id="f4" sourceRef="c3" targetRef="m"/>
+    <sequenceFlow id="f4" sourceRef="c3" targetRef="c4"/>
+    <sequenceFlow id="f4b" sourceRef="c4" targetRef="m"/>
     <sequenceFlow id="f5" sourceRef="m" targetRef="d"/>
     <sequenceFlow id="f6" sourceRef="d" targetRef="e"/>
   </process>
@@ -131,7 +134,11 @@ func scanOwned(t *testing.T, srv *Server) scanned {
 	err := ownedResolver{srv}.Scan(context.Background(),
 		func(n graphmodel.Node) error { got.nodes[n.ID.String()] = n; return nil },
 		func(e graphmodel.Edge) error {
-			got.edges = append(got.edges, fmt.Sprintf("%s %s %s (%s)", e.From, e.Kind, e.To, e.Provenance))
+			line := fmt.Sprintf("%s %s %s (%s)", e.From, e.Kind, e.To, e.Provenance)
+			if e.Element != "" || e.ElementType != "" {
+				line += fmt.Sprintf(" [%s %s]", e.Element, e.ElementType)
+			}
+			got.edges = append(got.edges, line)
 			return nil
 		})
 	if err != nil {
@@ -183,13 +190,15 @@ func TestOwnedResolverReadsEveryOwner(t *testing.T) {
 		"definition:orders/Process_Approve@1 version-of process:orders/Process_Approve (derived)",
 		"definition:orders/Process_Approve@2 version-of process:orders/Process_Approve (derived)",
 		"process:billing/Process_Invoice realizes capability:billing (taken)",
-		// across applications, unresolved under the caller's key, and through an override
-		"process:orders/Process_Approve calls process:billing/Process_Invoice (derived)",
-		"process:orders/Process_Approve calls process:billing/Process_New (derived)",
-		"process:orders/Process_Approve calls process:orders/Process_Ghost (derived)",
+		// across applications from two call activities, unresolved under the caller's
+		// key, and through an override: one relationship per element, with its id and type
+		"process:orders/Process_Approve calls process:billing/Process_Invoice (derived) [c1 callActivity]",
+		"process:orders/Process_Approve calls process:billing/Process_Invoice (derived) [c4 callActivity]",
+		"process:orders/Process_Approve calls process:billing/Process_New (derived) [c3 callActivity]",
+		"process:orders/Process_Approve calls process:orders/Process_Ghost (derived) [c2 callActivity]",
 		"process:orders/Process_Approve realizes capability:order-capture (authored)",
-		"process:orders/Process_Approve uses decision:discount (derived)",
-		"process:orders/Process_Approve uses worker:office365 (derived)",
+		"process:orders/Process_Approve uses decision:discount (derived) [d businessRuleTask]",
+		"process:orders/Process_Approve uses worker:office365 (derived) [m serviceTask]",
 		"stage:order-to-cash/capture needs capability:order-capture (authored)",
 		"valuestream:order-to-cash has-stage stage:order-to-cash/capture (authored)",
 		"worker:office365 realizes capability:order-capture (authored)",
@@ -294,7 +303,7 @@ func TestOwnedGraphLeavesOutWhatCannotBeNamed(t *testing.T) {
 		apps:        []factApp{{"ok", "OK"}, {"bad key", "Bad"}},
 		definitions: []factDefinition{{"ok", "P/x", "slash", 1}},
 		processes: []factProcess{
-			{app: "ok", process: "P", calls: []factCall{{app: "ok", process: "bad id"}}, workers: []string{"a b"}, decisions: []string{"d:x"}},
+			{app: "ok", process: "P", calls: []factCall{{app: "ok", process: "bad id"}}, workers: []factUse{{name: "a b"}}, decisions: []factUse{{name: "d:x"}}},
 			{app: "bad key", process: "P"},
 		},
 		caps: []capability.Capability{
@@ -320,5 +329,21 @@ func TestOwnedGraphLeavesOutWhatCannotBeNamed(t *testing.T) {
 	}
 	if want := []string{"application:ok contains process:ok/P", "valuestream:v has-stage stage:v/s"}; !slices.Equal(es, want) {
 		t.Fatalf("edges = %v, want %v", es, want)
+	}
+}
+
+// TestBpmnElementTypeIsTheXMLsName: the type of the element behind a call or use is
+// spelled as the BPMN XML spells it, also where the compiler's own name differs.
+func TestBpmnElementTypeIsTheXMLsName(t *testing.T) {
+	for typ, want := range map[compiler.BpmnType]string{
+		compiler.TypeCallActivity:     "callActivity",
+		compiler.TypeConnectorTask:    "serviceTask",
+		compiler.TypeBusinessRuleTask: "businessRuleTask",
+		compiler.TypeAdHocSubProcess:  "adHocSubProcess",
+		compiler.TypeSendTask:         "sendTask",
+	} {
+		if got := bpmnElementType(typ); got != want {
+			t.Errorf("bpmnElementType(%v) = %q, want %q", typ, got, want)
+		}
 	}
 }

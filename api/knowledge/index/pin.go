@@ -140,6 +140,9 @@ type Edge struct {
 	Out       bool // the edge leaves the node it was read at
 	Attrs     Attrs
 	Assertion native.ID // the statement behind an asserted edge; zero for an owner's
+	// Element and ElementType are the BPMN element a calls or uses edge is read from;
+	// empty on every other edge.
+	Element, ElementType string
 }
 
 // BuiltAt is when the snapshot was built; answers report its age (ADR-0590).
@@ -233,7 +236,8 @@ func (e deltaEdge) prev(in bool) int32 {
 }
 
 func (p *Pin) edge(e edgeRec, in bool) Edge {
-	out := Edge{Kind: edgeKinds[e.kind].Name, Other: e.to, Out: !in, Attrs: e.attrs, Assertion: e.assertion}
+	at := p.snap.sites[e.site]
+	out := Edge{Kind: edgeKinds[e.kind].Name, Other: e.to, Out: !in, Attrs: e.attrs, Assertion: e.assertion, Element: at.element, ElementType: at.typ}
 	if in {
 		out.Other = e.from
 	}

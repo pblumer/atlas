@@ -325,6 +325,15 @@ func relProp(r relVal, key string) any {
 			return "owner"
 		}
 		return "statement"
+	case "element", "elementType":
+		v := r.e.Element
+		if key == "elementType" {
+			v = r.e.ElementType
+		}
+		if v == "" {
+			return nil
+		}
+		return v
 	}
 	if r.e.Assertion.IsZero() {
 		return nil

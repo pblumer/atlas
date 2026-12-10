@@ -40,6 +40,26 @@ WHERE length(path) > 5
 RETURN path LIMIT 20
 ```
 
+Which business rule task of which process evaluates a decision:
+
+```cypher
+MATCH (p:process)-[u:uses]->(d:decision)
+WHERE u.elementType = 'businessRuleTask'
+RETURN p, u.element AS task, d ORDER BY task
+```
+
+## One relationship per element
+
+A `calls` or `uses` relationship comes from one BPMN element of the process: a call activity, or a task that runs a worker or evaluates a decision. Each element is its own relationship, with two properties:
+- **`element`**: the element's BPMN id, such as `Call_Invoice`.
+- **`elementType`**: its type as BPMN spells it: `callActivity`, `serviceTask`, `businessRuleTask`, or `adHocSubProcess` for an agent's ad-hoc subprocess.
+
+Every other relationship reads `null` for both.
+
+So a process that calls another from two call activities has two `calls` relationships to it. `count(c)` counts elements. To count the processes it reaches, write `count(DISTINCT q)`. With Observed on, `taken` counts that one element.
+
+Tasks that call and use nothing, such as user tasks, are not in the graph. The estate view still draws one line per process and target.
+
 ## Asking in the Console
 
 In Panorama, open **Atlas Graph** and switch from **Estate** to **Query**.
@@ -87,7 +107,7 @@ Only `query` is required:
 
 **Observed properties.** With `"observed": true`, a query can read the starmap's numbers, and the answer adds them for the nodes and edges of its graph:
 - `live`, `completed` and `severity` on processes, workers and decisions
-- `taken` on `calls` and `uses` relationships
+- `taken` on `calls` and `uses` relationships: how often its element ran
 
 They are read only for what the query has already matched, so only for what you may see. Without `observed`, using them is an error that says so.
 

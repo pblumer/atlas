@@ -37,7 +37,7 @@ const (
 // by an engine that has one.
 var (
 	NodeProperties                 = []string{"id", "kind", "name", "state", "layer", "application"}
-	RelationshipProperties         = []string{"kind", "layer", "verification", "provenance", "validFrom", "validTo", "statement"}
+	RelationshipProperties         = []string{"kind", "layer", "verification", "provenance", "validFrom", "validTo", "statement", "element", "elementType"}
 	ObservedNodeProperties         = []string{"live", "completed", "severity"}
 	ObservedRelationshipProperties = []string{"taken"}
 )
@@ -253,15 +253,17 @@ type (
 	}
 )
 
-// relKey identifies a relationship whatever node it was read at.
+// relKey identifies a relationship whatever node it was read at. Two elements with
+// one target are two relationships.
 type relKey struct {
 	subject, object index.Ref
 	kind            string
 	stmt            native.ID
+	element         string
 }
 
 func (r relVal) key() relKey {
-	k := relKey{subject: r.from, object: r.e.Other, kind: r.e.Kind, stmt: r.e.Assertion}
+	k := relKey{subject: r.from, object: r.e.Other, kind: r.e.Kind, stmt: r.e.Assertion, element: r.e.Element}
 	if !r.e.Out {
 		k.subject, k.object = k.object, k.subject
 	}

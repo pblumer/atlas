@@ -76,10 +76,17 @@ type Node struct {
 // Edge is one edge between two nodes, in the layer of its kind. Provenance is the
 // word ADR-0420 §2 and its amendment use: declared, derived, taken, authored, and
 // for the asserted layer asserted, imported or hypothesized.
+//
+// Element and ElementType are the BPMN element a calls or uses edge is read from,
+// by its id and its type as the XML spells it ("callActivity", "serviceTask"); an
+// edge is one per element (ADR-draft-knowledge-edges-per-element). Every other edge
+// has neither.
 type Edge struct {
-	Kind       string
-	From, To   ID
-	Provenance string
+	Kind        string
+	From, To    ID
+	Provenance  string
+	Element     string
+	ElementType string
 }
 
 // Resolver resolves the nodes of some kinds from the store that owns them, and the

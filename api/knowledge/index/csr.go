@@ -91,7 +91,13 @@ type edgeRec struct {
 	kind      uint8
 	attrs     Attrs
 	assertion native.ID // zero for an owner's edge
+	site      int32     // the element it is read from, in the snapshot's sites; 0 for none
 }
+
+// site is the BPMN element a calls or uses edge is read from: its id and its type
+// (ADR-draft-knowledge-edges-per-element). The snapshot keeps each once, so an edge
+// pays an index for it, and an edge with none pays nothing more.
+type site struct{ element, typ string }
 
 // Snapshot is one immutable CSR/CSC build. Nodes are numbered in the order of their
 // canonical ids, so two builds of the same estate are equal.
@@ -100,6 +106,7 @@ type Snapshot struct {
 	nodes       []nodeRec
 	byID        map[graphmodel.ID]Ref
 	edges       []edgeRec
+	sites       []site // sites[0] is no element
 	byAssertion map[native.ID]bool
 	outOff      []uint32 // outEdge[outOff[v]:outOff[v+1]] are v's outgoing edges
 	inOff       []uint32
@@ -111,12 +118,13 @@ type Snapshot struct {
 
 // newSnapshot numbers nodes, which must be sorted by id, and lays out edges, which
 // must be sorted by (from, kind, to, assertion), as CSR and CSC.
-func newSnapshot(nodes []nodeRec, edges []edgeRec, labels map[graphmodel.ID]string, skipped int, builtAt time.Time) *Snapshot {
+func newSnapshot(nodes []nodeRec, edges []edgeRec, sites []site, labels map[graphmodel.ID]string, skipped int, builtAt time.Time) *Snapshot {
 	s := &Snapshot{
 		builtAt:     builtAt,
 		nodes:       nodes,
 		byID:        make(map[graphmodel.ID]Ref, len(nodes)),
 		edges:       edges,
+		sites:       sites,
 		byAssertion: map[native.ID]bool{},
 	}
 	for i, n := range nodes {

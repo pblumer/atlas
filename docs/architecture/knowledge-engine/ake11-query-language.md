@@ -56,7 +56,7 @@ A Cypher pattern states each of these in one or two lines. A walk states none of
 | `WITH`, `RETURN`, `DISTINCT`, `ORDER BY`, `SKIP`, `LIMIT` | |
 | Aggregation | `count`, `count(DISTINCT …)`, `collect` (bounded), `min`, `max`, `sum`, `avg` |
 | Parameters `$name` | Values travel beside the text, never spliced into it |
-| Properties | Nodes: `id`, `kind`, `name`, `state`, `layer`, `application`. Relationships: `kind`, `layer`, `verification`, `provenance`, `validFrom`, `validTo`, `statement`. Observed properties: `live`, `completed`, `severity` on nodes and `taken` on relationships, once AKE7 PR 2 has them and the request asks for them |
+| Properties | Nodes: `id`, `kind`, `name`, `state`, `layer`, `application`. Relationships: `kind`, `layer`, `verification`, `provenance`, `validFrom`, `validTo`, `statement`, and since ADR-draft-knowledge-edges-per-element `element` and `elementType` on `calls` and `uses`. Observed properties: `live`, `completed`, `severity` on nodes and `taken` on relationships, once AKE7 PR 2 has them and the request asks for them |
 
 **Out of this slice:**
 - **Every write:** `CREATE`, `MERGE`, `SET`, `DELETE`, `REMOVE`, `FOREACH`. Statements are written through assert and propose, with provenance and verification (ADR-0587 §4). A language that wrote would bypass both.
