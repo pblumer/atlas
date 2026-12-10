@@ -305,13 +305,19 @@ func TestExportReplacesAnEarlierExport(t *testing.T) {
 	mkApplication(t, ts, "Genehmigung", "pkg-genehmigung")
 	parent := t.TempDir()
 	dir := filepath.Join(parent, "paket")
-	if err := os.MkdirAll(filepath.Join(dir, "processes"), 0o755); err != nil {
-		t.Fatalf("mkdir: %v", err)
+	for _, sub := range []string{"processes", "architecture"} {
+		if err := os.MkdirAll(filepath.Join(dir, sub), 0o755); err != nil {
+			t.Fatalf("mkdir: %v", err)
+		}
 	}
 	writeFile(t, parent, "draussen.txt", "bleibt")
-	writeFile(t, dir, packageManifest, `{"formatVersion":1,"key":"genehmigung","name":"Genehmigung",
-	  "processes":[{"id":"alt","path":"processes/alt.bpmn"},{"id":"x","path":"../draussen.txt"}]}`)
+	writeFile(t, dir, packageManifest, `{"formatVersion":4,"key":"genehmigung","name":"Genehmigung",
+	  "processes":[{"id":"alt","path":"processes/alt.bpmn"},{"id":"x","path":"../draussen.txt"}],
+	  "informationModels":[{"name":"Alt","path":"architecture/alt.model.json"}],
+	  "architecture":"architecture/capabilities.json"}`)
 	writeFile(t, filepath.Join(dir, "processes"), "alt.bpmn", "<alt/>")
+	writeFile(t, filepath.Join(dir, "architecture"), "alt.model.json", "{}")
+	writeFile(t, filepath.Join(dir, "architecture"), "capabilities.json", "{}")
 	writeFile(t, dir, "README.md", "unser Paket")
 	writeFile(t, dir, packageCatalogue, "{}")
 	writeFile(t, dir, packageAnswers, "{}")
@@ -321,7 +327,7 @@ func TestExportReplacesAnEarlierExport(t *testing.T) {
 		t.Fatalf("export: %v\n%s", err, out.String())
 	}
 	got := readPackage(t, dir)
-	for _, gone := range []string{"processes/alt.bpmn", packageCatalogue, packageAnswers} {
+	for _, gone := range []string{"processes/alt.bpmn", "architecture/alt.model.json", "architecture/capabilities.json", packageCatalogue, packageAnswers} {
 		if _, ok := got[gone]; ok {
 			t.Errorf("%s is still there", gone)
 		}
@@ -686,4 +692,38 @@ func (s *seen) publishes() int {
 		}
 	}
 	return n
+}
+
+// TestAnInformationModelTravelsWithItsApplication: the information models an
+// application holds go into its package and come out on the target, the empty one a
+// person has only named included (ADR-0528).
+func TestAnInformationModelTravelsWithItsApplication(t *testing.T) {
+	src, _ := liveServer(t)
+	id := mkApplication(t, src, "Konten", "pkg-konten")
+	model := `{"applicationId":"` + id + `","format":"json","document":` +
+		`"{\"name\":\"Konten\",\"classes\":[{\"id\":\"c1\",\"name\":\"Konto\",\"stereotype\":\"businessObject\",\"attributes\":[]}],\"associations\":[]}"}`
+	if code, raw := apiCall(t, src, http.MethodPost, "/api/v1/infomodel/import", model); code != http.StatusCreated {
+		t.Fatalf("import a model = %d %s", code, raw)
+	}
+	if code, raw := apiCall(t, src, http.MethodPost, "/api/v1/infomodel/models", `{"applicationId":"`+id+`","name":"Später"}`); code != http.StatusCreated {
+		t.Fatalf("create an empty model = %d %s", code, raw)
+	}
+	dir := filepath.Join(t.TempDir(), "paket")
+	var out bytes.Buffer
+	if err := runExport([]string{"--server", src.URL, "--application", "Konten", dir}, &out); err != nil {
+		t.Fatalf("export: %v\n%s", err, out.String())
+	}
+	if !strings.Contains(out.String(), "2 information models") {
+		t.Errorf("the report does not count the models:\n%s", out.String())
+	}
+
+	dst, _ := liveServer(t)
+	out.Reset()
+	if err := runImport([]string{"--server", dst.URL, dir}, &out); err != nil {
+		t.Fatalf("import: %v\n%s", err, out.String())
+	}
+	code, raw := apiCall(t, dst, http.MethodGet, "/api/v1/infomodel/models?applicationId="+applicationID(t, dst, "konten"), "")
+	if code != http.StatusOK || !strings.Contains(string(raw), `"Konten"`) || !strings.Contains(string(raw), `"Später"`) {
+		t.Fatalf("models on the target = %d %s", code, raw)
+	}
 }

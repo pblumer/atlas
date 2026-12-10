@@ -182,8 +182,8 @@ func (c *exportClient) export(app applicationEntry) (exported, error) {
 // that it does not carry.
 func (e exported) report(out io.Writer) {
 	man := e.man
-	fmt.Fprintf(out, "application %q (%s): %d processes, %d forms, %d decisions, %d decision models\n",
-		man.Name, man.Key, len(man.Processes), len(man.Forms), len(man.Decisions), man.models())
+	fmt.Fprintf(out, "application %q (%s): %d processes, %d forms, %d decisions, %d decision models, %d information models\n",
+		man.Name, man.Key, len(man.Processes), len(man.Forms), len(man.Decisions), man.models(), len(man.InformationModels))
 	if len(e.constants) > 0 {
 		fmt.Fprintf(out, "constants: %d in %s, as this server holds them; the import sets those the target lacks and asks before it replaces one it holds otherwise\n",
 			len(e.constants), packageConstants)
@@ -467,6 +467,14 @@ type exportManifest struct {
 		ModelRef string `json:"modelRef"`
 		Path     string `json:"path"`
 	} `json:"decisions"`
+	// InformationModels and Architecture name what a format-4 tree carries of the
+	// application's architecture (ADR-0528): files an earlier export wrote and a later
+	// one has to be able to take away again.
+	InformationModels []struct {
+		Name string `json:"name"`
+		Path string `json:"path"`
+	} `json:"informationModels"`
+	Architecture string `json:"architecture"`
 	// Needs is what the processes read from the installation, as the server read it
 	// from its drafts.
 	Needs []packageNeed `json:"needs"`
@@ -489,6 +497,10 @@ func (m exportManifest) paths() []string {
 	for _, d := range m.Decisions {
 		add(d.Path)
 	}
+	for _, im := range m.InformationModels {
+		add(im.Path)
+	}
+	add(m.Architecture)
 	return out
 }
 
