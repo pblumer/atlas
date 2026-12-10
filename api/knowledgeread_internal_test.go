@@ -234,6 +234,7 @@ func TestKnowledgeRoutesAnswer503WhileBuilding(t *testing.T) {
 	}{
 		{f.srv.handleKnowledgeQuery, http.MethodPost, "/api/v1/knowledge/query", krQuery, "knowledge.query"},
 		{f.srv.handleKnowledgeSearch, http.MethodGet, "/api/v1/knowledge/search?q=cap", "", "knowledge.search"},
+		{f.srv.handleKnowledgeProjection, http.MethodPost, "/api/v1/knowledge/projection", krProjection, "knowledge.projection"},
 		{f.srv.handleKnowledgeAssertion, http.MethodGet, "/api/v1/knowledge/assertions/" + f.cur.String(), "", "knowledge.read"},
 	} {
 		rec := krServe(f.srv, c.h, kaAlice, c.method, c.path, c.body, f.cur.String())
@@ -453,11 +454,11 @@ func TestKnowledgeRoutesAreOfferedOnlyWithTheEngine(t *testing.T) {
 		t.Fatalf("%d knowledge routes offered without the engine", n)
 	}
 	srv.knowledgeOn = true
-	if n := has(); n != 8 {
-		t.Fatalf("%d knowledge routes offered with the engine, want 8", n)
+	if n := has(); n != 9 {
+		t.Fatalf("%d knowledge routes offered with the engine, want 9", n)
 	}
 	srv.catalogueOff = true
-	if n := has(); n != 8 {
+	if n := has(); n != 9 {
 		t.Fatalf("switching the catalogue off took knowledge routes: %d", n)
 	}
 }

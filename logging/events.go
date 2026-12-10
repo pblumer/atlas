@@ -115,6 +115,9 @@ var (
 	KnowledgeQuery  = newEvent("knowledge.query")
 	KnowledgeSearch = newEvent("knowledge.search")
 	KnowledgeRead   = newEvent("knowledge.read")
+	// KnowledgeProjection is the audit line of one projection (ADR-0591 §1): the
+	// caller, a digest of what was asked, counts and the status, never what it drew.
+	KnowledgeProjection = newEvent("knowledge.projection")
 	// KnowledgeRefused is a knowledge write refused for a reason worth an audit
 	// trail (ADR-0587 §6): forged provenance, an ontology violation, a hidden end,
 	// a container the writer may not file into, an agent asserting, or the quota.

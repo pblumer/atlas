@@ -174,21 +174,8 @@ func compile(q Query, lim Limits, now time.Time) (*plan, error) {
 			p.kinds[k] = true
 		}
 	}
-	if q.Time != nil {
-		if q.Time.KnownAt != nil {
-			return nil, invalid("knownAt is reserved and not supported yet")
-		}
-		if q.Time.ValidAt != nil {
-			p.validAt = q.Time.ValidAt.UnixNano()
-			p.past = q.Time.ValidAt.Before(now)
-		}
-	}
-	switch q.Verification {
-	case "", Default:
-	case VerifiedOnly, IncludeRetired:
-		p.mode = q.Verification
-	default:
-		return nil, invalid("verification %q is not one of %s, %s, %s", q.Verification, Default, VerifiedOnly, IncludeRetired)
+	if err := p.filters(q.Time, q.Verification, now); err != nil {
+		return nil, err
 	}
 	if b := q.Bounds; b != nil {
 		if b.VisitCap < 0 {
@@ -208,6 +195,27 @@ func compile(q Query, lim Limits, now time.Time) (*plan, error) {
 		}
 	}
 	return p, nil
+}
+
+// filters sets the time and the verification mode a query and a projection share.
+func (p *plan) filters(t *Time, verification string, now time.Time) error {
+	if t != nil {
+		if t.KnownAt != nil {
+			return invalid("knownAt is reserved and not supported yet")
+		}
+		if t.ValidAt != nil {
+			p.validAt = t.ValidAt.UnixNano()
+			p.past = t.ValidAt.Before(now)
+		}
+	}
+	switch verification {
+	case "", Default:
+	case VerifiedOnly, IncludeRetired:
+		p.mode = verification
+	default:
+		return invalid("verification %q is not one of %s, %s, %s", verification, Default, VerifiedOnly, IncludeRetired)
+	}
+	return nil
 }
 
 func compileStep(s Step) (step, error) {

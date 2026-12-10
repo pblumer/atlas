@@ -1,0 +1,74 @@
+package api
+
+import (
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/pblumer/atlas/api/httpapi"
+	"github.com/pblumer/atlas/api/knowledge/query"
+	"github.com/pblumer/atlas/logging"
+)
+
+// The knowledge engine's projection (AKE7 PR 1, ADR-0591 §1): the estate at one
+// altitude, as the caller may see it, which the Atlas Graph view opens on. It runs
+// off the run loop, on one pinned view of the index, and asks objectauth about
+// every node and statement it draws. A hidden node is left out and counted nowhere.
+// Each request writes one line to the security audit log, with a digest and counts
+// and never what it drew.
+//
+// Errors use the envelope with a stable code beside the message:
+//   - 422 invalid_projection, projection_too_large (naming the filters that narrow it)
+//   - 503 knowledge_index_building while the index is built, and 503 with no body
+//     when an authorization fails
+
+// handleKnowledgeProjection answers POST /api/v1/knowledge/projection.
+func (s *Server) handleKnowledgeProjection(w http.ResponseWriter, r *http.Request) {
+	var pr query.Projection
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, s.budgets().Request))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&pr); err != nil {
+		audit(r, logging.KnowledgeProjection, "knowledge projection", knowledgeAuditActor(r, slog.Int("status", http.StatusUnprocessableEntity))...)
+		knowledgeError(w, http.StatusUnprocessableEntity, "invalid_projection", "the projection is not valid JSON of the projection's shape: "+err.Error())
+		return
+	}
+	attrs := []slog.Attr{
+		slog.String("digest", query.ProjectionDigest(pr)),
+		slog.String("layers", strings.Join(pr.Layers, ",")),
+		slog.Int("applications", len(pr.Applications)),
+	}
+	pin, ok := s.knowledgePin(w)
+	if !ok {
+		audit(r, logging.KnowledgeProjection, "knowledge projection", knowledgeAuditActor(r, append(attrs, slog.Int("status", http.StatusServiceUnavailable))...)...)
+		return
+	}
+	ans, err := query.New(s.knowledgeAuthz(), query.DefaultLimits, time.Now).Project(r.Context(), pin, httpapi.PrincipalFrom(r.Context()), pr)
+	status := http.StatusOK
+	if err == nil {
+		httpapi.JSON(w, status, ans)
+		attrs = append(attrs, slog.Int("nodes", len(ans.Nodes)), slog.Int("edges", len(ans.Edges)),
+			slog.Bool("clustered", ans.Clustered), slog.Int("clusters", len(ans.Clusters)))
+	} else {
+		status = knowledgeProjectionFailed(w, err)
+	}
+	audit(r, logging.KnowledgeProjection, "knowledge projection", knowledgeAuditActor(r, append(attrs, slog.Int("status", status))...)...)
+}
+
+// knowledgeProjectionFailed answers a projection's error and returns the status: an
+// authorization failure, or a request the client abandoned, is 503 with no body.
+func knowledgeProjectionFailed(w http.ResponseWriter, err error) int {
+	switch {
+	case errors.Is(err, query.ErrProjectionTooLarge):
+		knowledgeError(w, http.StatusUnprocessableEntity, "projection_too_large", err.Error())
+		return http.StatusUnprocessableEntity
+	case errors.Is(err, query.ErrInvalid):
+		knowledgeError(w, http.StatusUnprocessableEntity, "invalid_projection", err.Error())
+		return http.StatusUnprocessableEntity
+	default:
+		knowledgeFailedClosed(w)
+		return http.StatusServiceUnavailable
+	}
+}

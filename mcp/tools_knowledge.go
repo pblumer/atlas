@@ -54,6 +54,30 @@ func knowledgeTools() []Tool {
 			},
 		},
 		{
+			Name: "atlas_knowledge_projection",
+			Description: "The knowledge graph at one altitude (ADR-0591): every node of the layers you ask for " +
+				"(\"derived\", \"modeled\", \"asserted\"; derived by default) and the edges between them, as you may see " +
+				"it. 'kinds' keeps some node kinds; 'applications' scopes it to application keys and the nodes of no " +
+				"application their edges reach. Nodes you may not see are left out and never counted. Above 400 nodes " +
+				"it answers clusters with sizes instead; narrow it with applications or kinds to see the nodes. " +
+				"'verification' \"verifiedOnly\" keeps only verified statements.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"layers":       arrayProp("Optional: the layers to draw, from \"derived\", \"modeled\" and \"asserted\"."),
+					"kinds":        arrayProp("Optional: node kinds of those layers, e.g. [\"process\", \"policy\"]."),
+					"applications": arrayProp("Optional: application keys to scope it to, at most 64."),
+					"time":         objectProp("Optional: {\"validAt\": <RFC 3339>} for the statements that held at a time."),
+					"verification": stringProp("Optional: \"verifiedOnly\", or \"includeRetired\"; the default includes unverified statements."),
+				},
+			},
+			Knowledge: true,
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				body, _ := json.Marshal(args)
+				return asText(c.post("/api/v1/knowledge/projection", "application/json", body))
+			},
+		},
+		{
 			Name: "atlas_knowledge_search",
 			Description: "Find knowledge-graph nodes by a name or identity prefix ('q'), or by a canonical id prefix " +
 				"when q has a colon. 'kind' keeps one node kind; 'limit' bounds the hits (default 20, at most 100). " +
