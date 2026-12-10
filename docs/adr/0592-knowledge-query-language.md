@@ -1,4 +1,4 @@
-# ADR-DRAFT: A graph query language for the knowledge engine — a read-only openCypher subset over the graph as the caller may see it
+# ADR-0592: A graph query language for the knowledge engine — a read-only openCypher subset over the graph as the caller may see it
 
 - **Status:** Accepted (2026-12-10, by the programme owner's decision; all six recommendations of the plan's §9 taken)
 - **Implementation:** Not started
