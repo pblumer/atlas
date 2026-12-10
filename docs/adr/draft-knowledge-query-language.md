@@ -1,17 +1,14 @@
 # ADR-DRAFT: A graph query language for the knowledge engine — a read-only openCypher subset over the graph as the caller may see it
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-10, by the programme owner's decision; all six recommendations of the plan's §9 taken)
 - **Implementation:** Not started
 - **Date:** 2026-12-10
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
-- **Open question:** six questions for the owner, each with a recommendation, in
-  [ake11-query-language.md](../architecture/knowledge-engine/ake11-query-language.md) §9:
-  - the name and what it claims
-  - one engine
-  - the semantics of hidden data
-  - the answer at a bound
-  - who may use it
-  - the default bounds
+- **Open question:** whether the default bounds hold at 10⁶ nodes, and how much
+  shortest paths would cost; PR 6 of
+  [ake11-query-language.md](../architecture/knowledge-engine/ake11-query-language.md)
+  measures the first, part C the second. The owner answered the six questions of §9 on
+  2026-12-10 as recommended.
 - **Question checked:** 2026-12
 
 ## Context and problem statement

@@ -4,7 +4,7 @@ Programme [AKE](../../planning/knowledge-engine-program.md), slice AKE11. It dep
 
 **Why now.** ADR-0420 and ADR-0589 left one question open: is the structured query enough, or does the graph need a textual language on top of it? ADR-0420 said the answer depends on the questions people actually bring to the graph. On 2026-12-10 the programme owner brought them. They want to ask the graph concrete questions in a language like Cypher, because it states graph questions simply, where SQL does not. That answers the open question with "yes".
 
-This document asks for approval of the **server part**: the language, its semantics and its surfaces. The console in the Atlas Graph view is a later part with its own approval, and its mockups come first (§8).
+This document was approved by the owner on 2026-12-10, with all six recommendations of §9 accepted. It covers the **server part**: the language, its semantics and its surfaces. The console in the Atlas Graph view is a later part with its own approval, and its mockups come first (§8).
 
 It is a plan, not an implementation:
 - **What approval authorizes.** The pull requests in §7, in their order, one at a time.
@@ -198,25 +198,27 @@ Each needs its own approval.
   - What: `validAt` inside the text, for example a clause or a function, if parameters prove awkward.
   - Gate: use.
 
-## 9. Questions for the owner
+## 9. Owner decisions (2026-12-10)
+
+The owner approved this plan on 2026-12-10 and accepted all six recommendations. That authorizes the pull requests of §7 in their order, one at a time. The console of part B needs its own approval, with its mockups first.
 
 - **Q1. What is it called, and what does it claim?**
-  - Proposed: "Atlas Graph Query", with openCypher's syntax for the subset in §2 and no conformance claim. ISO GQL is the direction where it agrees with openCypher.
+  - **Decision (as recommended):** "Atlas Graph Query", with openCypher's syntax for the subset in §2 and no conformance claim. ISO GQL is the direction where it agrees with openCypher.
   - Alternative: call it Cypher, which promises more than the subset holds.
 - **Q2. One engine?**
-  - Proposed: the pattern plan becomes the engine's plan, and the JSON walk compiles into it (PR 5), as ADR-0420 §6 asks.
+  - **Decision (as recommended):** the pattern plan becomes the engine's plan, and the JSON walk compiles into it (PR 5), as ADR-0420 §6 asks.
   - Alternative: keep the walk's executor beside the pattern executor, which means two engines to keep correct and secure.
 - **Q3. Is the semantics "the graph as you may see it", with no placeholders?**
-  - Proposed: yes. It is the projection's rule, and it keeps counts and negations from leaking.
+  - **Decision (as recommended):** yes. It is the projection's rule, and it keeps counts and negations from leaking.
   - Alternative: placeholders as in the walk. They would make `count` and `NOT EXISTS` ambiguous, or would have to count hidden nodes.
 - **Q4. What happens at a bound?**
-  - Proposed: plain matches answer partial and marked. Aggregation, ordering, negation and optional matches are refused, because a partial count or a partial "none" would be read as a fact.
+  - **Decision (as recommended):** plain matches answer partial and marked. Aggregation, ordering, negation and optional matches are refused, because a partial count or a partial "none" would be read as a fact.
   - Alternative: answer partial everywhere, and mark it.
 - **Q5. Who may use it?**
-  - Proposed: every signed-in person and agents acting for one, like the other reads. Everyone sees only what they may see.
+  - **Decision (as recommended):** every signed-in person and agents acting for one, like the other reads. Everyone sees only what they may see.
   - Alternative: only `modeler` and above.
 - **Q6. The default bounds.**
-  - Proposed:
+  - **Decision (as recommended):**
     - visit cap 10,000, as the walk's
     - scan cap 100,000
     - row cap 100,000
