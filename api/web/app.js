@@ -33,7 +33,7 @@ import {
   incidentWorkerChip, resolveCauseFlow, resolveCauseQuick, resolveSelectionFlow,
   repairFormFlow,
 } from "./incidents.js";
-import { editWorkerFlow, workerShape, workerCreateBody, workerUsageHTML, openWorkerUsage, deleteWorkerFlow, testWorkerFlow } from "./workerdialog.js";
+import { editWorkerFlow, workerShape, workerCreateBody, workerUsageHTML, openWorkerUsage, deleteWorkerFlow, testWorkerFlow, fillWorkerFieldInfo } from "./workerdialog.js";
 // What a Worker Type needs at the provider before any of these fields mean anything,
 // plus the deep link into this server's own handbook
 // (ADR-0289). The create form is where someone who has
@@ -5976,17 +5976,17 @@ function wireWorkerManagement(workers) {
       }
       slot.dataset.open = "1";
       slot.innerHTML = `<form class="worker-form" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:4px 0 14px">
-        <label class="field" style="margin:0"><span>Worker type</span><select name="kind"><option value="temis">temis</option><option value="clio">clio</option><option value="mail">mail</option><option value="sharepoint">sharepoint</option><option value="sharepointserver">sharepointserver</option><option value="remedy">remedy</option><option value="jira">jira</option><option value="googlesheets">Google Sheets</option><option value="discord">Discord</option><option value="s3">S3 object storage</option><option value="entra">entra</option><option value="exchange">Microsoft Exchange</option><option value="teamsphone">Microsoft Teams Phone</option><option value="googlecontacts">Google Contacts</option><option value="calendar">Calendar booking</option><option value="carddav">CardDAV contacts</option><option value="wikiwikibangbang">wikiwikibangbang</option><option value="atlasreport">Atlas report</option><option value="mcp">MCP tool</option><option value="ad">Active Directory</option><option value="agent">AI agent model</option><option value="cloudevents">CloudEvents endpoint</option><option value="postgres">PostgreSQL</option><option value="mariadb">MariaDB</option><option value="mssql">Microsoft SQL Server</option></select></label>
-        <label class="field provider-field" style="margin:0"><span class="provider-label">Provider</span><select name="provider"></select></label>
-        <label class="field" style="margin:0;flex:1 1 160px"><span>Name</span><input name="name" placeholder="risk-service" required/></label>
-        <label class="field endpoint-field" style="margin:0;flex:1 1 200px"><span>Endpoint</span><input name="endpoint" placeholder="https://temis.internal" required/></label>
-        <label class="field mail-only" style="margin:0;flex:1 1 180px"><span>Sender</span><input name="sender" placeholder="bot@example.com"/></label>
-        <label class="field mailbox-field" style="margin:0;flex:1 1 200px" title="Lets this Worker read the mailbox it sends from: a watch, or a task that lists, files or answers mail. Logs in as the sender, always over TLS."><span>IMAP endpoint (optional)</span><input name="mailboxEndpoint" placeholder="imaps://imap.example.com:993"/></label>
-        <label class="field scanner-field" style="margin:0;flex:1 1 200px" title="Every attachment this Worker forwards, reads into a variable or exports into a store is scanned by this ClamAV daemon first. A scanner that does not answer stops the task rather than letting the attachment through."><span>Malware scanner (optional)</span><input name="scanner" placeholder="clamd://clamav.internal:3310"/></label>
-        <label class="field model-field" style="margin:0;flex:1 1 180px"><span>Default model</span><input name="model" title="What a step that names no model of its own asks. A task or an agent container may name one, and then that one runs (ADR-0256)."/></label>
-        <label class="field tools-field" style="margin:0;flex:1 1 100%;display:none"><span>Permitted tools</span><textarea name="tools" rows="4" spellcheck="false" placeholder="search_issues natural reversible&#10;create_incident none irreversible" title="One tool per line: its name as the server lists it, then what a second delivery of one call does (natural, key, check or none) and whether a repeated effect can be undone (reversible or irreversible). A tool that is not listed is not called. A line with only a name is taken as none / irreversible."></textarea></label>
-        <label class="field sql-only" style="margin:0;flex:1 1 100%"><span>Connection string</span><input name="connectionString" type="password" autocomplete="new-password"/></label>
-        <label class="field credref-field" style="margin:0;flex:1 1 180px"><span class="credref-label">Token reference (optional)</span><input name="credentialsRef" placeholder="risk_token"/></label>
+        <label class="field" for="wf-kind" style="margin:0"><span>Worker type<span data-help="kind"></span></span><select name="kind"><option value="temis">temis</option><option value="clio">clio</option><option value="mail">mail</option><option value="sharepoint">sharepoint</option><option value="sharepointserver">sharepointserver</option><option value="remedy">remedy</option><option value="jira">jira</option><option value="googlesheets">Google Sheets</option><option value="discord">Discord</option><option value="s3">S3 object storage</option><option value="entra">entra</option><option value="exchange">Microsoft Exchange</option><option value="teamsphone">Microsoft Teams Phone</option><option value="googlecontacts">Google Contacts</option><option value="calendar">Calendar booking</option><option value="carddav">CardDAV contacts</option><option value="wikiwikibangbang">wikiwikibangbang</option><option value="atlasreport">Atlas report</option><option value="mcp">MCP tool</option><option value="ad">Active Directory</option><option value="agent">AI agent model</option><option value="cloudevents">CloudEvents endpoint</option><option value="postgres">PostgreSQL</option><option value="mariadb">MariaDB</option><option value="mssql">Microsoft SQL Server</option></select></label>
+        <label class="field provider-field" for="wf-provider" style="margin:0"><span><span class="provider-label">Provider</span><span data-help="provider"></span></span><select id="wf-provider" name="provider"></select></label>
+        <label class="field" for="wf-name" style="margin:0;flex:1 1 160px"><span>Name<span data-help="name"></span></span><input id="wf-name" name="name" placeholder="risk-service" required/></label>
+        <label class="field endpoint-field" for="wf-endpoint" style="margin:0;flex:1 1 200px"><span>Endpoint<span data-help="endpoint"></span></span><input id="wf-endpoint" name="endpoint" placeholder="https://temis.internal" required/></label>
+        <label class="field mail-only" for="wf-sender" style="margin:0;flex:1 1 180px"><span>Sender<span data-help="sender"></span></span><input id="wf-sender" name="sender" placeholder="bot@example.com"/></label>
+        <label class="field mailbox-field" for="wf-mailbox" style="margin:0;flex:1 1 200px"><span>IMAP endpoint (optional)<span data-help="mailboxEndpoint"></span></span><input id="wf-mailbox" name="mailboxEndpoint" placeholder="imaps://imap.example.com:993"/></label>
+        <label class="field scanner-field" for="wf-scanner" style="margin:0;flex:1 1 200px"><span>Malware scanner (optional)<span data-help="scanner"></span></span><input id="wf-scanner" name="scanner" placeholder="clamd://clamav.internal:3310"/></label>
+        <label class="field model-field" for="wf-model" style="margin:0;flex:1 1 180px"><span>Default model<span data-help="model"></span></span><input id="wf-model" name="model"/></label>
+        <label class="field tools-field" for="wf-tools" style="margin:0;flex:1 1 100%;display:none"><span>Permitted tools<span data-help="tools"></span></span><textarea id="wf-tools" name="tools" rows="4" spellcheck="false" placeholder="search_issues natural reversible&#10;create_incident none irreversible"></textarea></label>
+        <label class="field sql-only" for="wf-connstr" style="margin:0;flex:1 1 100%"><span>Connection string<span data-help="connectionString"></span></span><input id="wf-connstr" name="connectionString" type="password" autocomplete="new-password"/></label>
+        <label class="field credref-field" for="wf-credref" style="margin:0;flex:1 1 180px"><span><span class="credref-label">Token reference (optional)</span><span data-help="credentialsRef"></span></span><input id="wf-credref" name="credentialsRef" placeholder="risk_token"/></label>
         <button class="btn" type="submit" title="Add this configured worker">Add worker</button>
         <button class="btn neutral conn-f-test" type="button" id="conn-test" title="Connect and authenticate with what is typed above — nothing is saved and no message is sent">Test connection</button>
         <p class="conn-test-result" style="flex:1 1 100%;margin:0;font-size:12.5px" hidden></p>
@@ -6000,6 +6000,10 @@ function wireWorkerManagement(workers) {
       // mail-only fields hide for temis/clio/sharepoint.
       const form = slot.querySelector("form");
       const kindSel = form.querySelector('[name="kind"]');
+      // The label names its control by id, so the info button inside it does not become
+      // the control the caption describes. Set here rather than in the markup above,
+      // which TestTheNewWorkerFormOffersEveryConfigurableKind reads as written.
+      kindSel.id = "wf-kind";
       const providerSel = form.querySelector('[name="provider"]');
       const endpointIn = form.querySelector('[name="endpoint"]');
       const senderIn = form.querySelector('[name="sender"]');
@@ -6092,6 +6096,8 @@ function wireWorkerManagement(workers) {
         // first worker is the reader who most needs it and the least likely to know the
         // handbook has a chapter for exactly this.
         form.querySelector(".conn-setup").innerHTML = workerKindDocHTML(kindSel.value);
+        // Every field's info button says what it wants for the kind now chosen.
+        fillWorkerFieldInfo(form, kindSel.value, sh.provider ? providerSel.value : "");
       };
       kindSel.addEventListener("change", () => { fillProviders(); sync(); });
       providerSel.addEventListener("change", sync);

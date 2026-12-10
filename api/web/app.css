@@ -1117,6 +1117,21 @@ ol.steps li { margin: 6px 0; }
 /* A row of secondary actions under a field (e.g. the call-activity "create new
    process" button); nudged up so it reads as attached to the field above. */
 .field-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
+/* The info button beside a field's caption and the note it opens (fieldhelp.js). The
+   note is positioned against the field, so it spans the field's width wherever that is:
+   the 270px Modeler panel and the Console's wide Worker form alike. */
+.field:has(> span .field-info) { position: relative; }
+.field-info { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px;
+  margin: 0 0 0 5px; padding: 0; border: 1px solid var(--muted); border-radius: 50%; background: transparent;
+  color: var(--muted); font: italic 600 10px/1 Georgia, serif; vertical-align: 1px; cursor: help; }
+.field-info:hover, .field-info[aria-expanded="true"] { border-color: var(--accent); color: var(--accent-text); }
+.field-info:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field-info-pop { position: absolute; z-index: 30; left: 0; right: 0; top: 1.6em; display: block;
+  min-width: 200px; max-height: 260px; overflow-y: auto; padding: 8px 10px; border: 1px solid var(--border-strong);
+  border-radius: 6px; background: var(--surface); color: var(--text); box-shadow: 0 4px 14px rgba(0, 0, 0, .14);
+  font-size: 12px; font-weight: normal; line-height: 1.45; white-space: normal; cursor: auto; }
+.field-info-pop[hidden] { display: none; }
+.field-info-link { white-space: nowrap; }
 /* number is in this list because a field that carries one is still a field: left out,
    it was the one control on a form drawn in the browser's own default while every
    input beside it wore the console's — which reads as a defect in the page rather
