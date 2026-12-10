@@ -4,10 +4,10 @@
   "summary": "Open, distributed semantic knowledge for humans and AI agents, alongside deterministic process and decision execution. Evidence first; production code only after the owner approves the first standalone vertical slice (AKE10).",
   "status": "active",
   "owner": "pblumer",
-  "last_reviewed": "2026-12-09",
+  "last_reviewed": "2026-12-10",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "AKE7's first part, the Atlas Graph view, is approved (2026-12-09, ADR-0591 accepted). Next: PR 0, mockups of every state of the view for the owner's approval; no UI code before that. Then PR 1 to PR 8 of ake7-atlas-graph.md §7, one at a time. AKE3 may run beside it.",
+  "next_action": "AKE7 builds the Atlas Graph view PR by PR (ake7-atlas-graph.md §7; mockups approved 2026-12-10, PR 1 the projection). AKE11, a read-only openCypher subset the owner asked for on 2026-12-10, awaits the owner's review of its plan (ake11-query-language.md) and its six questions (§9). AKE3 may run beside both.",
   "slices": [
     {
       "id": "AKE0",
@@ -259,6 +259,23 @@
       "evidence": [
         "../../architecture/knowledge-engine/ake10-first-slice.md",
         "../../adr/0590-knowledge-engine-first-slice.md"
+      ]
+    },
+    {
+      "id": "AKE11",
+      "title": "Graph query language (read-only openCypher subset)",
+      "status": "active",
+      "owner": "pblumer",
+      "depends_on": [
+        "AKE5",
+        "AKE10"
+      ],
+      "issues": [],
+      "prs": [],
+      "note": "Asked for by the owner on 2026-12-10, answering ADR-0420's open question: concrete questions to the graph in a Cypher-like language. The plan proposes a read-only openCypher subset compiled into one pattern plan, evaluated over the graph as the caller may see it, with the JSON walk compiled into the same plan; the console in the Atlas Graph view is a later part with mockups first. Needs the owner's approval.",
+      "evidence": [
+        "../../architecture/knowledge-engine/ake11-query-language.md",
+        "../../adr/draft-knowledge-query-language.md"
       ]
     }
   ]
