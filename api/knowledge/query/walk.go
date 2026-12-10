@@ -30,6 +30,15 @@ func New(az objectauth.Authorizer, limits Limits, now func() time.Time) *Engine 
 	if limits.Deadline <= 0 {
 		limits.Deadline = DefaultLimits.Deadline
 	}
+	if limits.ScanCap <= 0 {
+		limits.ScanCap = DefaultLimits.ScanCap
+	}
+	if limits.RowCap <= 0 {
+		limits.RowCap = DefaultLimits.RowCap
+	}
+	if limits.ResultCap <= 0 {
+		limits.ResultCap = DefaultLimits.ResultCap
+	}
 	return &Engine{az: az, limits: limits, now: now}
 }
 

@@ -156,6 +156,63 @@ There is ADR-0589's visit cap, and beside it a scan cap, a row cap, a result cap
   - A fuzz test checks that no input panics, that every error has a kind and a place, and that the canonical form is stable. It ran 1.37 million inputs locally without a failure.
   - Statement coverage is 100 %.
 
+**2026-12-10: the pattern plan and its executor (AKE11 PR 2).**
+- **Two halves.**
+  - `cypher.Compile` resolves names against the catalogue and makes a `query.PatternQuery`. It resolves node and relationship kinds, properties, variables and parameters.
+  - `query.Engine.Match` runs the plan on one pin. Package `cypher` imports `graphmodel` and `query`, and nothing of `api`, `engine` or `state`.
+- **Refused at compile time, with the position:**
+  - an undeclared kind or property, listing what is declared
+  - an unbound variable, or a variable bound twice or as another type
+  - a missing parameter, or one that is a map
+  - a property of a path or of a variable-length list
+  - a relationship property map that names a variable
+  - `length`, `nodes` and `relationships` of anything but a path variable
+- **Executed later, refused by name until then.** Some parts of the subset compile and are not executed yet; each is refused by name as "part of Atlas Graph Query, but not executed yet":
+  - `WITH`, `OPTIONAL MATCH`, `DISTINCT`, `ORDER BY`, `SKIP`, `LIMIT`, aggregation and `EXISTS`, which PR 3 brings
+  - the observed properties, which the route brings in PR 4
+- **The physical plan.**
+  - **The anchor.** Each pattern starts at an anchor: a node already bound, else one the `WHERE` names by `id` (a lookup), else one with a kind (a scan of that kind), else its first node (a scan of everything).
+  - **Expansion and conditions.** It expands to the right of the anchor, then to the left. Each `WHERE` conjunct, and each node property map, runs as soon as everything it reads is bound.
+  - **Joins.** A shared variable is joined by expanding from it, and two unconnected patterns are a cartesian product.
+  - **Relationship uniqueness.** A relationship is used once per row in a clause, as openCypher requires.
+  - **Name scans not used.** Scans by name through the postings are not used yet. A name condition filters a kind scan, which gives the same answer. PR 6 measures whether the postings are worth it.
+- **Batches and chunks.**
+  - Rows flow through the plan 256 at a time.
+  - An expansion decides the nodes and statements of a whole chunk's level in one batch.
+  - A scan decides its kind in batches of 512.
+  - Decisions are kept for the whole query.
+- **Bounds.** At each bound the answer is partial and keeps every row already complete:
+  - the visit cap counts visible relationships followed
+  - the scan cap counts visible nodes scans decided
+  - the row cap counts intermediate rows
+  - the result cap counts returned rows
+  - the deadline
+
+  Hidden nodes and statements count toward none of them.
+- **The answer.**
+  - `columns` and `rows`. A node is a projection node, a relationship is the walk's edge shape, and a path is its nodes and relationships.
+  - a `graph` with the distinct nodes and relationships of the rows
+  - `partial`, `visits`, `scanned` and `indexBuiltAt`
+  - **Properties.**
+    - Relationship times are RFC 3339 in UTC, so they compare as strings.
+    - `provenance` is `owner` or `statement`.
+    - An owner's relationship has no `verification`, `validFrom`, `validTo` or `statement`.
+- **Tested.**
+  - **The differential test.** 2,500 random patterns on 100 random estates with random hidden sets. They cover:
+    - shared variables, variable lengths with a minimum of 0, paths
+    - lookups by known, unknown and malformed ids
+    - verification modes and past times
+
+    The executor answers exactly what a naive evaluator answers over the materialized visible subgraph, which binds in pattern order with no anchors, batches or caps.
+  - **No trace.** With 1,000 hidden processes and hidden policies wired into the estate, answers, counts and `partial` are identical, whole and at every bound.
+  - **Also covered:**
+    - failing closed at a scan, a lookup and an expansion
+    - the context cancelled between two levels
+    - every bound
+    - the three-valued logic
+    - the target questions of the plan's §1 that need no aggregation, ordering or negation, against hand-computed answers
+  - **Fuzz and coverage.** The fuzz test also compiles whatever parses; it ran 320,000 inputs locally without a failure. Statement coverage of both packages is 100 %.
+
 ## Links
 
 - [ake11-query-language.md](../architecture/knowledge-engine/ake11-query-language.md)

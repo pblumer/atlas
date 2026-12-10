@@ -319,5 +319,12 @@ func FuzzParse(f *testing.F) {
 		if again.String() != canon {
 			t.Fatalf("%q: the canonical form is not stable:\n%s\n%s", in, canon, again.String())
 		}
+		// What parses also compiles, or is refused with a kind and a place.
+		if _, err := Compile(q, map[string]any{"p": "x"}); err != nil {
+			var e *Error
+			if !errors.As(err, &e) || e.Kind == nil || e.Pos.Line < 1 {
+				t.Fatalf("%q: a compile error without a kind or place: %#v", in, err)
+			}
+		}
 	})
 }
