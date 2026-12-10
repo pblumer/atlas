@@ -4827,7 +4827,7 @@ const SERVICE_TASK_KINDS = [
   {
     id: "worker", name: "Job worker", group: "No Worker Type", desc: "Handled by an external job worker", icon: "⚙",
     ext: "zeebe:TaskDefinition",
-    fields: [{ key: "type", label: "Job type", placeholder: "payment" }],
+    fields: [{ key: "type", label: "Job type", placeholder: "payment", hint: "The job type an external worker subscribes to, e.g. payment. It is the whole contract between this task and the worker." }],
   },
   {
     id: "rest", name: "REST Outbound", group: "Web & API", desc: "Invoke a REST API", icon: "R",
@@ -4840,7 +4840,7 @@ const SERVICE_TASK_KINDS = [
     fields: [
       { group: "HTTP endpoint" },
       { key: "method", label: "Method", type: "select", options: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"], hint: "POST, PUT and PATCH carry a JSON body: the input mappings below are that body. With none, every variable the task sees is sent." },
-      { key: "url", label: "URL", placeholder: "https://api.example.com/customers", fx: true },
+      { key: "url", label: "URL", placeholder: "https://api.example.com/customers", fx: true, hint: "The address the request goes to, e.g. https://api.example.com/customers. May be a FEEL expression (fx)." },
       { key: "headers", label: "Headers", type: "map", childType: "atlas:HttpHeader", fx: true, hint: "Sent with the request. A value may be a FEEL expression (fx)." },
       { key: "queryParameters", label: "Query parameters", type: "map", childType: "atlas:QueryParam", fx: true, hint: "Appended to the request URL. A value may be a FEEL expression (fx)." },
       { group: "Authentication" },
@@ -4849,6 +4849,7 @@ const SERVICE_TASK_KINDS = [
         // a token endpoint and a client id, which only <atlas:restConnector> carries.
         key: "authType", label: "Type", type: "select", reRender: true,
         options: [{ v: "", l: "None" }, { v: "basic", l: "Basic" }, { v: "bearer", l: "Bearer token" }, { v: "apiKey", l: "API key" }, { v: "oauth2", l: "OAuth2 client credentials" }],
+        hint: "How the request authenticates: none, Basic with a username, a bearer token, an API key in a header, or OAuth2 client credentials. The secret is named below by its reference, never written here.",
       },
       { key: "authUsername", label: "Username", showIf: (v) => v.authType === "basic" },
       { key: "authApiKeyName", label: "API key header name", placeholder: "X-API-Key", showIf: (v) => v.authType === "apiKey" },
@@ -4909,6 +4910,7 @@ const SERVICE_TASK_KINDS = [
       {
         key: "authType", label: "Type", type: "select", reRender: true,
         options: [{ v: "", l: "None" }, { v: "basic", l: "Basic" }, { v: "bearer", l: "Bearer token" }, { v: "apiKey", l: "API key" }],
+        hint: "How the request authenticates: none, Basic with a username, a bearer token, or an API key in a header. The secret is named below by its reference, never written here.",
       },
       { key: "authUsername", label: "Username", showIf: (v) => v.authType === "basic" },
       { key: "authApiKeyName", label: "API key header name", placeholder: "X-API-Key", showIf: (v) => v.authType === "apiKey" },
@@ -4960,7 +4962,7 @@ const SERVICE_TASK_KINDS = [
       { key: "baseDN", label: "Base DN", placeholder: "ou=users,dc=example,dc=com", fx: true, showIf: (v) => v.operation === "search", hint: "The subtree the search starts from. May be a FEEL expression (fx)." },
       { key: "filter", label: "Filter", placeholder: "(&(objectClass=person)(uid=arno))", fx: true, showIf: (v) => v.operation === "search", hint: "An RFC 4515 search filter. May be a FEEL expression (fx)." },
       {
-        key: "scope", label: "Scope", type: "select", showIf: (v) => v.operation === "search",
+        key: "scope", label: "Scope", type: "select", showIf: (v) => v.operation === "search", hint: "How far below the base DN to look: the base entry only, one level below it, or the whole subtree, which is the default.",
         options: [{ v: "", l: "Subtree (default)" }, { v: "base", l: "Base object only" }, { v: "one", l: "One level" }, { v: "sub", l: "Subtree" }],
       },
       {
@@ -5048,6 +5050,7 @@ const SERVICE_TASK_KINDS = [
       {
         key: "authType", label: "Type", type: "select", reRender: true,
         options: [{ v: "", l: "None" }, { v: "basic", l: "Basic" }, { v: "bearer", l: "Bearer token" }, { v: "apiKey", l: "API key" }],
+        hint: "How the request authenticates: none, Basic with a username, a bearer token, or an API key in a header. The secret is named below by its reference, never written here.",
       },
       { key: "authUsername", label: "Username", showIf: (v) => v.authType === "basic" },
       { key: "authApiKeyName", label: "API key header name", placeholder: "X-API-Key", showIf: (v) => v.authType === "apiKey" },
@@ -5114,13 +5117,13 @@ const SERVICE_TASK_KINDS = [
           { v: "one", l: "One level — the base's immediate children" },
           { v: "base", l: "Base — the entry at the base DN itself" },
         ],
-        hint: "How far below the base DN to look. Subtree is the default and the answer to \"does this exist anywhere under here\"; one level is what you want when the base is the OU the entry must sit directly in.",
+        hint: "How far below the base DN to look. Subtree is the default and finds an entry anywhere below; one level finds only entries directly in the base, e.g. the OU an entry must sit in.",
       },
       {
         key: "filter", label: "Filter", placeholder: "(objectClass=user)", fx: true,
         showIf: (v) => v.operation === "sync" || v.operation === "search",
         hint: (v) => v.operation === "search"
-          ? "Which entries count as a match. An RFC 4515 filter, e.g. (&(objectClass=group)(cn=Vertrieb)) for one group or (sAMAccountName=amaier) for one account; empty matches everything under the base. May be a FEEL expression (fx), so the process can look for the name it is actually about — e.g. =\"(sAMAccountName=\" + kuerzel + \")\"."
+          ? "Which entries count as a match. An RFC 4515 filter, e.g. (sAMAccountName=amaier) for one account; empty matches everything under the base. May be a FEEL expression (fx)."
           : "Narrows what the pass reports. An RFC 4515 filter; empty reports every changed object.",
       },
       {
@@ -5142,7 +5145,7 @@ const SERVICE_TASK_KINDS = [
         hint: (v) => v.operation === "search" && v.resultAs === "document"
           ? "Caps what the search may write. Exceeding it fails the task rather than storing a cut file that looks complete. Empty uses 100000; 0 leaves only the document limit of the server (ATLAS_LIMIT_DOCUMENT), which always applies."
           : v.operation === "search"
-          ? "Caps what the search may return. Exceeding it fails the task rather than shortening the answer — a truncated result is a wrong answer, not a partial one, and a process branching on \"did I find it?\" would branch on it confidently. Empty uses 1000; 0 is unbounded."
+          ? "Caps what the search may return. Exceeding it fails the task rather than shortening the answer, because a truncated result is a wrong answer. Empty uses 1000; 0 is unbounded."
           : "Caps one pass. Unlike a plain search this costs nothing but a second pass, because the cookie says where this one got to. Empty uses 1000; 0 is unbounded.",
       },
       {
@@ -5343,7 +5346,7 @@ const SERVICE_TASK_KINDS = [
         // role) get a short note — the mask renders the fields; the rest keep the full
         // raw-JSON shapes reference, which is what they author by hand.
         hint: (v) => hasMask(v.operation)
-          ? "Die wichtigsten Attribute als Maske. Ein Wert mit führendem = ist eine FEEL-Expression (pro Feld zur Laufzeit ausgewertet); alles andere ist ein Literal. Was die Maske nicht abdeckt, kommt in das Feld Weitere Attribute (JSON) darunter."
+          ? "The most important attributes as a form. A value starting with = is a FEEL expression, evaluated per field at run time; anything else is literal. What the form does not cover goes into the Further attributes (JSON) field below."
           : "The request body, authored here as JSON. A string value beginning with = is a FEEL expression over the instance's variables, evaluated per field at runtime; everything else is literal. Shapes: licence {addLicenses, removeLicenses}. A password is a FEEL value, never a literal in the model.",
       },
       {
@@ -5359,7 +5362,7 @@ const SERVICE_TASK_KINDS = [
       {
         key: "search", label: "Suche", placeholder: "\"displayName:Arno\"", fx: true,
         showIf: (v) => ["list-users", "list-groups", "list-deleted-groups", "list-user-groups"].includes(v.operation),
-        hint: "Graphs $search über das Verzeichnis — geschrieben genau so, wie Graph es nimmt, Anführungszeichen inklusive: \"displayName:Arno\", oder zusammengesetzt \"mail:blumer\" AND \"displayName:Arno\". Der Worker kodiert den Begriff, erfindet aber keine Anführungszeichen darum, sonst wäre der zusammengesetzte Fall nicht schreibbar. Eine Suche schaltet die erweiterte Abfrage automatisch ein — Graph kennt keinen anderen Weg, sie auszuführen.",
+        hint: "Graph's $search over the directory, written exactly as Graph takes it, quotation marks included, e.g. displayName:Arno in quotation marks. A search switches the advanced query on by itself, because Graph has no other way to run it.",
       },
       {
         key: "advancedQuery", label: "Erweiterte Abfrage", type: "select",
@@ -5370,7 +5373,7 @@ const SERVICE_TASK_KINDS = [
           { v: "", l: "Aus (streng konsistent)" },
           { v: "true", l: "Ein (ConsistencyLevel: eventual)" },
         ],
-        hint: "Schickt ConsistencyLevel: eventual und $count=true — die beiden Hälften von Graphs Advanced Query Support, die nur zusammen funktionieren. Nötig für endsWith, ne, not und $search; ohne sie weist Graph solche Filter mit Request_UnsupportedQuery ab. Kostet dafür strenge Konsistenz: Die Antwort darf leicht veraltet sein. Wird deshalb nicht aus dem Filtertext erraten — der Filter kann eine FEEL-Expression sein, und die Entscheidung gehört dem Autor.",
+        hint: "Sends ConsistencyLevel: eventual and $count=true, Graph's advanced query support. Needed for endsWith, ne, not and $search; without it Graph refuses such filters with Request_UnsupportedQuery. The answer may then be slightly out of date.",
       },
       {
         key: "select", label: "Properties", placeholder: "id,displayName,mail",
@@ -5380,7 +5383,7 @@ const SERVICE_TASK_KINDS = [
           : v.operation === "list-subscribed-skus"
           ? "An OData $select over each licence subscription, e.g. skuId,skuPartNumber,consumedUnits,prepaidUnits. The only query Graph's /subscribedSkus takes: no filter, search or page size. Empty returns every property, servicePlans included."
           : ["get-user", "get-group"].includes(v.operation)
-          ? "An OData $select: which properties the object comes back with. Empty returns Graph's default set, which leaves out properties such as assignedLicenses, employeeId and signInActivity \u2014 name them here to read them, e.g. id,assignedLicenses,employeeId. signInActivity (the last sign-in) additionally needs AuditLog.Read.All and Entra ID P1."
+          ? "An OData $select: which properties the object comes back with, e.g. id,assignedLicenses,employeeId. Empty returns Graph's default set, which leaves out assignedLicenses, employeeId and signInActivity. signInActivity also needs AuditLog.Read.All and Entra ID P1."
           : "An OData $select: which properties each object comes back with. Empty returns Graph's default set; signInActivity (the last sign-in) is outside it and additionally needs AuditLog.Read.All and Entra ID P1. Naming the few a process actually reads keeps a large read out of the state store. On a delta query Graph threads the $select forward into the deltaLink, so a resume keeps it automatically.",
       },
       {
@@ -5399,7 +5402,7 @@ const SERVICE_TASK_KINDS = [
         // Almost always a FEEL variable holding the deltaLink a previous run wrote — the
         // whole point of change tracking is to resume from it. Empty starts a fresh
         // enumeration that seeds a new cursor.
-        hint: "Setzt eine Änderungsverfolgung fort: der @odata.deltaLink, den ein früherer Lauf zurückgab — fast immer eine FEEL-Variable (fx), z.B. =letzterDeltaLink. Leer lassen für den ersten Lauf: dann zählt der Worker das Verzeichnis einmal vollständig auf und liefert einen frischen Cursor. Das Ergebnis ist ein Objekt { value: [Änderungen], deltaLink: \"…\" }; den deltaLink persistieren (Datenobjekt) und beim nächsten Lauf hier wieder übergeben. Gelöschte Objekte kommen mit @removed markiert mit.",
+        hint: "Resumes change tracking: the @odata.deltaLink an earlier run returned, almost always a FEEL variable (fx), e.g. =letzterDeltaLink. Empty for the first run. The result is an object with value (the changes) and deltaLink; keep the deltaLink and pass it here next time.",
       },
       {
         key: "keep", label: "Keep", placeholder: "department eq 'IT'",
@@ -5672,12 +5675,12 @@ const SERVICE_TASK_KINDS = [
         hint: "On: a call is offered only to agents whose presence is Available. On or Off is also set on a queue that already exists.",
       },
       {
-        key: "conferenceMode", label: "Conference mode", type: "select",
+        key: "conferenceMode", label: "Conference mode", type: "select", hint: "Microsoft's conference mode for the queue, which connects a caller to an agent faster once the agent accepts. Keep leaves an existing queue as it is; a new queue starts with it on.",
         options: [{ v: "", l: "Keep — on for a new queue" }, { v: "true", l: "On" }, { v: "false", l: "Off" }],
         showIf: (v) => v.operation === "ensure-call-queue",
       },
       {
-        key: "allowOptOut", label: "Agents may opt out", type: "select",
+        key: "allowOptOut", label: "Agents may opt out", type: "select", hint: "Whether agents may opt out of taking calls from this queue. Keep leaves an existing queue as it is; a new queue allows it.",
         options: [{ v: "", l: "Keep — yes for a new queue" }, { v: "true", l: "Yes" }, { v: "false", l: "No" }],
         showIf: (v) => v.operation === "ensure-call-queue",
       },
@@ -5762,7 +5765,7 @@ const SERVICE_TASK_KINDS = [
       { key: "query", label: "Query", placeholder: "leave empty for get_state", showIf: (v) => v.operation === "query", hint: "A run_query query string. If empty, get_state is read for the subject above." },
       { key: "reduceSpec", label: "Reduce spec", placeholder: "orderTotals", showIf: (v) => v.operation === "query", hint: "The projection to read for get_state (ignored when a query is set)." },
       { group: "Read", showIf: (v) => v.operation === "read" },
-      { key: "limit", label: "Limit", placeholder: "0 = worker default", showIf: (v) => v.operation === "read" },
+      { key: "limit", label: "Limit", placeholder: "0 = worker default", showIf: (v) => v.operation === "read", hint: "The most events a read returns. Empty or 0 uses the default." },
       { key: "resultVariable", label: "Result variable", resultType: (v) => (v.operation === "read" ? "array" : "json"), placeholder: "result", showIf: (v) => v.operation === "query" || v.operation === "read", hint: "The query result / events are written into this process variable." },
     ],
   },
@@ -5801,9 +5804,9 @@ const SERVICE_TASK_KINDS = [
       { key: "to", label: "To", placeholder: "ops@example.com, =customer.email", fx: true, showIf: (v) => !v.operation || v.operation === "send" || v.operation === "forward", hint: (v) => (v.operation === "forward"
         ? "Who receives the forwarded message, attachments included. Comma-separated; a person or group this server knows may be named by reference. Forwarding writes from the mailbox, so a deploy needs editor access to the Worker."
         : "Comma-separated recipients. A value may be a FEEL expression (fx).") },
-      { key: "cc", label: "Cc", placeholder: "team@example.com", fx: true, showIf: (v) => !v.operation || v.operation === "send" || v.operation === "forward" },
+      { key: "cc", label: "Cc", placeholder: "team@example.com", fx: true, showIf: (v) => !v.operation || v.operation === "send" || v.operation === "forward", hint: "Recipients in copy, comma-separated. A value may be a FEEL expression (fx)." },
       { key: "bcc", label: "Bcc", placeholder: "audit@example.com", fx: true, showIf: (v) => !v.operation || v.operation === "send" || v.operation === "forward", hint: "Delivered but never shown in the message headers." },
-      { key: "from", label: "From", placeholder: "leave empty for the Worker's default sender", fx: true, showIf: (v) => !v.operation || v.operation === "send" },
+      { key: "from", label: "From", placeholder: "leave empty for the Worker's default sender", fx: true, showIf: (v) => !v.operation || v.operation === "send", hint: "Overrides the Worker's default sender for this message; empty uses it. May be a FEEL expression (fx)." },
       {
         // Placeholders (ADR-0487): the subject and both bodies become
         // templates in the language form text views use — {{ }} placeholders, {{#if}}
@@ -5819,13 +5822,13 @@ const SERVICE_TASK_KINDS = [
           ? "Subject and bodies are templates: {{kunde.name}} inserts a value, {{#if bedingung}}…{{/if}} and {{#loop liste}}…{{/loop}} write a section conditionally or once per element, with FEEL between the braces. What the HTML body inserts is escaped. Press F2 in a field for the editor with a live preview."
           : "On makes the subject and bodies templates with {{ }} placeholders — easier to read than a FEEL expression that joins strings, and previewed as you write."),
       },
-      { key: "answerTask", label: "Link to answer", placeholder: "the id of a user task answered by link", showIf: (v) => !v.operation || v.operation === "send", hint: "Optional. A user task of this process whose \"Answered by\" is \"also whoever holds the link\": the message is handed that task's link as answerLink — put it in the body, as =\"…\" + answerLink or {{answerLink}}. Whoever opens it sees the task's form and answers it without an account; opening the link alone answers nothing. The server's external URL must be configured." },
-      { key: "passwordFor", label: "Password link for", placeholder: "=benutzername", fx: true, showIf: (v) => !v.operation || v.operation === "send", hint: "Optional, system processes only. The atlas account (username) whose one-time password link the message carries as passwordLink — put it in the body, as =\"…\" + passwordLink or {{passwordLink}}. Its owner sets their password through it. The mail must go to that account's own address and nobody else, or it is refused at send time; the preview outbox withholds the link. Needs the server's external URL and the vault." },
-      { key: "subject", label: "Subject", placeholder: "Order shipped", fx: true, template: "template", showIf: (v) => !v.operation || v.operation === "send" },
+      { key: "answerTask", label: "Link to answer", placeholder: "the id of a user task answered by link", showIf: (v) => !v.operation || v.operation === "send", hint: "Optional. A user task of this process that may also be answered by whoever holds the link: the message carries its link as answerLink; put it in the body. Opening the link alone answers nothing. The server's external URL must be configured." },
+      { key: "passwordFor", label: "Password link for", placeholder: "=benutzername", fx: true, showIf: (v) => !v.operation || v.operation === "send", hint: "Optional, system processes only. The atlas account whose one-time password link the message carries as passwordLink; put it in the body. The mail must go to that account's own address only, and the server needs its external URL and the vault." },
+      { key: "subject", label: "Subject", placeholder: "Order shipped", fx: true, template: "template", showIf: (v) => !v.operation || v.operation === "send", hint: "The message's subject line. May be a FEEL expression (fx), or a template when Placeholders is on." },
       { key: "body", label: "Body", placeholder: "Your order is on its way.", fx: true, template: "template", rows: 8, showIf: (v) => !v.operation || v.operation === "send" || v.operation === "reply" || v.operation === "forward", hint: (v) => (v.operation === "reply"
-        ? "The reply's text. It goes to the original's Reply-To, or its From, under \"Re: \" and its subject, threaded beneath it."
+        ? "The reply's text. It goes to the original's Reply-To, or its From, threaded beneath the original."
         : v.operation === "forward"
-          ? "Optional. The note written above the forwarded message, which follows under \"Fwd: \" and its subject. Every attachment is inspected before anything is sent; one that is refused stops the whole forward."
+          ? "Optional. The note written above the forwarded message. Every attachment is inspected before anything is sent; one that is refused stops the whole forward."
           : v.templating === "true"
             ? "Plain-text body with placeholders: Hallo {{kunde.name}}. Press F2 for the editor with a live preview, Ctrl+Space inside {{ }} for variables and functions."
             : "Plain-text body, or a FEEL expression (fx) composed from the instance's variables — switch on fx, then press Ctrl+Space for variable completion.") },
@@ -5851,7 +5854,7 @@ const SERVICE_TASK_KINDS = [
         hint: "Caps what lands in the result variable, newest first. Empty uses 25; at most 100.",
       },
       {
-        key: "unreadOnly", label: "Which", type: "select", showIf: (v) => v.operation === "list",
+        key: "unreadOnly", label: "Which", type: "select", showIf: (v) => v.operation === "list", hint: "List every message of the folder, or only those not yet read.",
         options: [{ v: "", l: "All messages" }, { v: "true", l: "Unread messages only" }],
       },
       {
@@ -5882,7 +5885,7 @@ const SERVICE_TASK_KINDS = [
         key: "store", label: "S3 Worker", datalist: "s3", placeholder: "belege", showIf: (v) => v.operation === "export-attachment",
         hint: "The S3 Worker the attachment is put into, by its name under Workers. Written as a name, not an expression: a deploy needs editor access to it as well as to the mailbox. The document goes from the mailbox to the store without passing through the process.",
       },
-      { key: "bucket", label: "Bucket", placeholder: "eingang", fx: true, showIf: (v) => v.operation === "export-attachment" },
+      { key: "bucket", label: "Bucket", placeholder: "eingang", fx: true, showIf: (v) => v.operation === "export-attachment", hint: "The bucket of the S3 Worker the attachment is put into. May be a FEEL expression (fx)." },
       {
         key: "key", label: "Object key", placeholder: "=\"rechnungen/\" + mail.messageId + \".pdf\"", fx: true, showIf: (v) => v.operation === "export-attachment",
         hint: "Where the attachment is stored. Build it from values that stay the same on a retry — a key computed from now() writes a second object when the task runs again.",
@@ -5900,7 +5903,7 @@ const SERVICE_TASK_KINDS = [
             : v.operation === "export-attachment"
               ? "Optional. Receives where the document went — bucket, key, etag — with its detected type and the inspection. Mint a link for a user task with an S3 presign-get on that key."
               : v.operation === "store-attachment"
-                ? "Receives a reference to the attachment in Atlas's document store — name, contentType as detected, size — with declaredType and the inspection. Up to 35 MiB, and the file never passes through a variable: a form shows it as a download, and an S3 Put document or a CSV import reads it."
+                ? "Receives a reference to the attachment in Atlas's document store: name, detected contentType, size, declaredType and the inspection. Up to 35 MiB; a form shows it as a download, and an S3 Put document or a CSV import reads it."
               : (v.operation === "list" ? tr("pnl.kindB.mail.resultList") : tr("pnl.kindB.mail.resultMessage"))),
       },
     ],
@@ -5963,11 +5966,11 @@ const SERVICE_TASK_KINDS = [
       },
       { group: "Layout" },
       {
-        key: "delimiter", label: "Delimiter", type: "select", showIf: (v) => !v.format || v.operation === "apply-corrections",
+        key: "delimiter", label: "Delimiter", type: "select", showIf: (v) => !v.format || v.operation === "apply-corrections", hint: "The character between the values of a row.",
         options: [{ v: ",", l: "Comma ," }, { v: ";", l: "Semicolon ;" }, { v: "\t", l: "Tab" }, { v: "|", l: "Pipe |" }],
       },
       {
-        key: "hasHeader", label: "Header row", type: "select", showIf: (v) => v.format !== "avp" && v.operation !== "apply-corrections",
+        key: "hasHeader", label: "Header row", type: "select", showIf: (v) => v.format !== "avp" && v.operation !== "apply-corrections", hint: "Whether the file's first row names the columns. Without one, name them under Columns.",
         options: [{ v: "true", l: "First row is the header" }, { v: "false", l: "No header row" }],
       },
       {
@@ -6070,7 +6073,7 @@ const SERVICE_TASK_KINDS = [
         showIf: (v) => ["", "create-item", "update-item", "upload-file"].includes(v.operation || ""),
         hint: (v) => (v.operation === "upload-file"
           ? "Optional. Column values the uploaded file gets as its properties, by the columns' internal names."
-          : "Column values by the columns' internal names. A FEEL value keeps its type: =42 is sent as a number, =true as Yes, =[\"A\", \"B\"] as a multi-choice; a lookup or person column takes the item's id under <Name>LookupId. A value that evaluates to null clears the column."),
+          : "Column values by the columns' internal names. A FEEL value keeps its type: =42 is a number, =true is Yes, a FEEL list is a multi-choice; a lookup or person column takes the item's id under <Name>LookupId. A value that is null clears the column."),
       },
       {
         key: "content", label: "Content", placeholder: "=brief", fx: true,
@@ -6106,7 +6109,7 @@ const SERVICE_TASK_KINDS = [
       {
         key: "quotaGB", label: "Storage quota (GB)", placeholder: "=number(kontingent)", fx: true,
         showIf: (v) => v.operation === "set-site-quota",
-        hint: "The storage the site may use, in gigabytes; at most 25600. This step goes to SharePoint's tenant administration rather than Graph: the Worker needs a certificate credential and the SharePoint application permission Sites.FullControl.All. Catch SHAREPOINT_ADMIN_NOT_PERMITTED and SHAREPOINT_QUOTA_REFUSED with an error boundary to hand the quota to a person where the tenant does not allow it.",
+        hint: "The storage the site may use, in gigabytes; at most 25600. This step uses SharePoint's tenant administration: the Worker needs a certificate credential and Sites.FullControl.All. Catch SHAREPOINT_ADMIN_NOT_PERMITTED and SHAREPOINT_QUOTA_REFUSED with an error boundary.",
       },
       {
         key: "warningPercent", label: "Warn at (%)", placeholder: "90", fx: true,
@@ -6354,7 +6357,7 @@ const SERVICE_TASK_KINDS = [
         key: "valueInput", label: "Interpret values", type: "select",
         options: [{ v: "", l: "As typed (dates, numbers, formulas)" }, { v: "raw", l: "Verbatim — store the text as given" }],
         showIf: (v) => v.operation === "write-range" || v.operation === "append-row",
-        hint: "As typed is Google's USER_ENTERED: \"3,50 €\" becomes a currency number and \"=SUM(A1:A9)\" becomes a formula. Verbatim stores exactly the characters given, which is what you want for an id that starts with a zero.",
+        hint: "As typed is Google's USER_ENTERED: 3,50 € becomes a currency number and =SUM(A1:A9) a formula. Verbatim stores exactly the characters given, which is what an id with a leading zero needs.",
       },
       {
         key: "header", label: "First row is a header", type: "select",
@@ -6415,7 +6418,7 @@ const SERVICE_TASK_KINDS = [
       {
         key: "field", label: "Custom field", placeholder: "Kundennummer",
         showIf: (v) => googleContactsUses(v.operation || "find-contacts", "field"),
-        hint: "Optional. The name of a custom field (as Google Contacts shows it under \"Custom field\"), e.g. Kundennummer: the query is then compared with that field's value instead of with the e-mail addresses and phone numbers.",
+        hint: "Optional. The name of a custom field as Google Contacts shows it, e.g. Kundennummer: the query is then compared with that field's value instead of the e-mail addresses and phone numbers.",
       },
       {
         key: "group", label: "Label", placeholder: "Kunden", fx: true,
@@ -6531,7 +6534,7 @@ const SERVICE_TASK_KINDS = [
       { group: "Calendar" },
       {
         key: "connector", label: "Worker", datalist: "calendar", placeholder: "filiale-bern",
-        hint: "The configured calendar Worker whose calendars this task uses, by its name under Workers in the Console. Which provider answers — Microsoft 365, Google Workspace, a CalDAV server, Exchange Server or the mock — and as whom is the Worker's; the credential reaches that worker and never the engine. A value starting with = is a FEEL expression.",
+        hint: "The configured calendar Worker whose calendars this task uses, by its name under Workers in the Console. Which provider answers, and as whom, is the Worker's. A value starting with = is a FEEL expression.",
       },
       { group: "Operation" },
       {
@@ -6564,7 +6567,7 @@ const SERVICE_TASK_KINDS = [
       { group: "Report" },
       {
         key: "connector", label: "Worker", datalist: "atlasreport", placeholder: "atlas",
-        hint: "The configured Atlas report Worker this task reads through, by its name under Workers in the Console. Which Atlas server and the technical principal's token are the Worker's; the token reaches that worker and never the engine. A value starting with = is a FEEL expression.",
+        hint: "The configured Atlas report Worker this task reads through, by its name under Workers in the Console. Which server and which token are the Worker's. A value starting with = is a FEEL expression.",
       },
       { group: "Operation" },
       {
@@ -6597,12 +6600,12 @@ const SERVICE_TASK_KINDS = [
       { group: "MCP server" },
       {
         key: "connector", label: "Worker", datalist: "mcp", placeholder: "monitoring",
-        hint: "The configured MCP Worker this task calls, by its name under Workers in the Console: the server. Where it is and the credential it asks for are the Worker's and reach only the worker, never a model.",
+        hint: "The configured MCP Worker this task calls, by its name under Workers in the Console. Where the server is and its credential are the Worker's.",
       },
       { group: "Tool" },
       {
         key: "tool", label: "Tool", placeholder: "search_issues",
-        hint: "The one tool this task calls, by the name the server lists it under. The Worker has to permit it: a tool that is not on the Worker's list of permitted tools is not called, and the job fails saying so.",
+        hint: "The one tool this task calls, by the name the server lists it under. The Worker has to permit it; a tool not on its list is not called, and the job fails saying so.",
       },
       {
         key: "input", label: "Arguments", type: "json", rows: 6,
@@ -6612,12 +6615,12 @@ const SERVICE_TASK_KINDS = [
       { group: "Output" },
       {
         key: "resultVariable", label: "Result variable", placeholder: "treffer",
-        hint: "The tool's result is written into this process variable: its structured result when it gives one, its text otherwise. A tool that ran and reported a failure throws the BPMN error MCP_TOOL_ERROR where the process catches it, and fails the job where it does not.",
+        hint: "The tool's result is written into this process variable: its structured result if it gives one, its text otherwise. A tool that reports a failure throws the BPMN error MCP_TOOL_ERROR.",
       },
       { group: "Limits" },
       {
         key: "timeout", label: "Timeout", placeholder: "PT2M",
-        hint: "How long the call may take, as an ISO-8601 duration between PT1S and PT1H — e.g. PT30S. Empty leaves the worker's own two minutes.",
+        hint: "How long the call may take, as an ISO-8601 duration between PT1S and PT1H, e.g. PT30S. Empty leaves the worker's own two minutes.",
       },
     ],
   },
@@ -6754,7 +6757,7 @@ const SERVICE_TASK_KINDS = [
       },
       {
         key: "channel", label: "Channel", placeholder: "123456789012345678", fx: true,
-        hint: "The channel id this task acts in — in Discord, enable Developer Mode and use the channel's \"Copy Channel ID\". A thread is itself a channel, so replying in one is a Send message naming the thread's id (=faden.id after an Open thread). May be a FEEL expression (fx).",
+        hint: "The channel id this task acts in; in Discord, enable Developer Mode and use Copy Channel ID. A thread is a channel too, e.g. =faden.id after an Open thread. May be a FEEL expression (fx).",
       },
       {
         key: "messageId", label: "Message", placeholder: "=nachricht.id", fx: true,
@@ -6766,7 +6769,7 @@ const SERVICE_TASK_KINDS = [
       {
         key: "content", label: "Message", placeholder: "Antrag =vorgang.nummer ist genehmigt", fx: true,
         showIf: (v) => v.operation === "send-message" || v.operation === "edit-message",
-        hint: "The message body, up to Discord's 2000 characters. May be a FEEL expression (fx) — note that a boolean resolves to nothing, so use =if genehmigt then \"genehmigt\" else \"abgelehnt\" rather than =genehmigt.",
+        hint: "The message body, up to Discord's 2000 characters. May be a FEEL expression (fx); a boolean resolves to nothing, so turn it into text with an if expression first.",
       },
       {
         key: "name", label: "Thread name", placeholder: "=\"Antrag \" + vorgang.nummer", fx: true,
@@ -6802,7 +6805,7 @@ const SERVICE_TASK_KINDS = [
             case "list-messages":
               return "The messages are written into this process variable as a JSON array, newest first. FEEL lists are 1-based, so the newest message's id is =nachrichten[1].id.";
             case "create-thread":
-              return "The created thread is written into this process variable. A thread is a channel, so a later Send message posts into it with channel ==faden.id. Leave empty to open the thread and post nothing into it \u2014 a place for people to discuss the notice it hangs under.";
+              return "The created thread is written into this process variable; a later Send message posts into it with channel =faden.id. Leave empty to open the thread and post nothing into it.";
             case "send-message":
               return "The created message is written into this process variable, so a later Edit message can address it as =nachricht.id. Leave empty to discard it.";
             default:
@@ -6854,7 +6857,7 @@ const SERVICE_TASK_KINDS = [
         key: "content", label: "Content", placeholder: "=antwort", fx: true,
         showIf: (v) => v.operation === "put-object" || v.operation === "put-document",
         hint: (v) => (v.operation === "put-document"
-          ? "A variable holding a document reference, e.g. =antrag — the file a task form uploaded. The document goes from Atlas's document store into the bucket, up to 35 MiB, and only a document this instance was given."
+          ? "A variable holding a document reference, e.g. =antrag, the file a task form uploaded. Up to 35 MiB, and only a document this instance was given."
           : "What to store. It travels through a process variable, so it is capped at that variable's own budget — 1 MiB unless this installation raised it. For anything larger use Link to upload and let the browser that has the document send it straight to the store."),
       },
       {
@@ -6878,7 +6881,7 @@ const SERVICE_TASK_KINDS = [
       {
         key: "delimiter", label: "Delimiter", placeholder: "/",
         showIf: (v) => v.operation === "list-objects",
-        hint: "Optional. Keys sharing a segment are rolled up into common prefixes instead of listed one by one, so \"/\" makes a listing read like a folder. They come back in the result's prefixes.",
+        hint: "Optional. Keys sharing a segment are rolled up into common prefixes instead of listed one by one, so / makes a listing read like a folder. They come back in the result's prefixes.",
       },
       {
         key: "startAfter", label: "Start after", placeholder: "=seite.nextStartAfter", fx: true,
@@ -6933,9 +6936,9 @@ const SERVICE_TASK_KINDS = [
             case "copy-object":
               return "The copy's identity lands here: =datei.key, =datei.etag and the source it came from. Leave empty to discard it.";
             case "get-document":
-              return "A reference to the new document lands here — =datei.name, =datei.size, =datei.contentType. The file itself is in Atlas's document store, not in the variable; a form, Operations and Put document all take the reference.";
+              return "A reference to the new document lands here, e.g. =datei.name, =datei.size, =datei.contentType. The file itself stays in Atlas's document store; a form, Operations and Put document take the reference.";
             case "put-document":
-              return "The stored object's identity lands here — =datei.etag, =datei.key, and =datei.document, the reference it came from. Leave empty to discard it.";
+              return "The stored object's identity lands here: =datei.etag, =datei.key, and =datei.document, the reference it came from. Leave empty to discard it.";
             default:
               return "The stored object's identity lands here — =datei.etag, and =datei.versionId on a versioned bucket. Leave empty to discard it.";
           }
@@ -6967,7 +6970,7 @@ const SERVICE_TASK_KINDS = [
       {
         key: "prompt", label: "Prompt", fx: true, rows: 6,
         placeholder: "Klassifiziere den Antrag in genau eine Kategorie: Neubau, Sanierung, Umschuldung.",
-        hint: "What the model is asked. May be a FEEL expression (fx) built from the variables this task sees, e.g. =\"Fasse zusammen: \" + antrag.text. There is no tool list here: a step that may run activities is an agent-driven ad-hoc subprocess instead.",
+        hint: "What the model is asked. May be a FEEL expression (fx) built from the variables this task sees. A step that may run activities is an agent-driven ad-hoc subprocess instead.",
       },
       { group: "Output" },
       {
@@ -7083,8 +7086,8 @@ const SERVICE_TASK_KINDS = [
       },
       { group: "Account" },
       { key: "username", label: "Username", placeholder: "=benutzername", fx: true, hint: "The atlas login to create, update, or disable. May be a FEEL expression (fx)." },
-      { key: "email", label: "E-mail", placeholder: "=email", fx: true, showIf: (v) => !v.operation || v.operation === "create" },
-      { key: "displayName", label: "Display name", placeholder: '=vorname + " " + nachname', fx: true, showIf: (v) => !v.operation || v.operation === "create" },
+      { key: "email", label: "E-mail", placeholder: "=email", fx: true, showIf: (v) => !v.operation || v.operation === "create", hint: "The new account's e-mail address; the password link a mail task sends goes there. May be a FEEL expression (fx)." },
+      { key: "displayName", label: "Display name", placeholder: '=vorname + " " + nachname', fx: true, showIf: (v) => !v.operation || v.operation === "create", hint: "The name atlas shows for the account, e.g. built from first and last name. May be a FEEL expression (fx)." },
       {
         key: "roles", label: "Roles", placeholder: "user", fx: true,
         showIf: (v) => !v.operation || v.operation === "create",

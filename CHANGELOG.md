@@ -108,7 +108,8 @@ things differ for whoever runs it:
   endpoint, for instance, names the site's base URL without `/rest/api`, and its credential
   reference says it is the name of a secret holding `{email, apiToken}` or `{token}`, not the
   token itself. In the Modeler's Implement panel, a Worker Type's field notes open from the same
-  button instead of standing under every field, and a Jira task's notes are now translated.
+  button instead of standing under every field; every field of every Worker Type now has one,
+  long notes are shortened to what the field needs, and the handbook link carries the rest.
   The notes are in German and English.
 - **Several products are withdrawn at once and taken out of the offer.** A catalogue's products
   table offers *Withdraw ticked products…*: the ticked products are set to withdrawn and taken out

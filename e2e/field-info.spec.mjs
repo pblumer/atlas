@@ -84,6 +84,41 @@ test.describe("Modeler", () => {
     expect(page.__errors).toEqual([]);
   });
 
+
+  test("every field of every Worker Type and operation has a German note", async ({ page }) => {
+    test.setTimeout(480000);
+    const walk = async (lang) => {
+      await page.goto(`/worker-fields-modeler-harness.html?lang=${lang}`);
+      await page.waitForFunction(() => window.__ready === true, null, { timeout: 20000 });
+      await page.evaluate(() => window.__mount());
+      await page.locator('[data-tab="implement"]').click();
+      await page.evaluate(() => window.__select("Activity_plain"));
+      const kinds = await page.locator(".stkind-row").evaluateAll((rows) => rows.map((r) => r.dataset.kind));
+      expect(kinds.length).toBeGreaterThan(20);
+      const notes = {};
+      for (const kind of kinds) {
+        await page.evaluate((k) => document.querySelector(`.stkind-row[data-kind='${k}']`).click(), kind);
+        await page.locator(".pgroup-all[data-all='expand']").click();
+        const op = page.locator("#f-st-operation");
+        const ops = (await op.count()) ? await op.locator("option").evaluateAll((o) => o.map((x) => x.value)) : [""];
+        for (const value of ops) {
+          if (value) {
+            await page.locator("#f-st-operation").selectOption(value);
+            await page.locator(".pgroup-all[data-all='expand']").click();
+          }
+          notes[kind + (value ? "/" + value : "")] = await fieldNotes(page, MODELER_FIELDS);
+        }
+        // Away and back, so the picker offers every kind again.
+        await page.evaluate(() => window.__select("Activity_account"));
+        await page.evaluate(() => window.__select("Activity_plain"));
+      }
+      return notes;
+    };
+    const de = await walk("de");
+    const en = await walk("en");
+    expect([...new Set(compareLanguages(de, en))]).toEqual([]);
+    expect(page.__errors).toEqual([]);
+  });
 });
 
 test.describe("Console Worker dialog", () => {
