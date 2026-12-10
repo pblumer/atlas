@@ -107,7 +107,7 @@ var kinds = []Kind{
 	{"valuestream", Modeled, T1, "valuestream:<key>", "capability register (ADR-0305)", Estate, "the register's rule: any signed-in identity (ADR-0308)", shapeOne},
 	{"stage", Modeled, T1, "stage:<valueStreamKey>/<stageKey>", "the value stream's stages", Estate, "as its value stream", shapeTwo},
 	{"class", Modeled, T1, "class:<appKey>/<classId>", "information model of the application (ADR-0230)", Estate, "as its application", shapeTwo},
-	{"activity", Derived, T1, "activity:<appKey>/<processId>/<elementId>", "the compiled definition of the process's current version: its tasks, subprocesses and call activities (ADR-draft-knowledge-activity-nodes)", Estate, "as its application", shapeThree},
+	{"activity", Derived, T1, "activity:<appKey>/<processId>/<elementId>", "the compiled definition of the process's current version: its tasks, subprocesses and call activities (ADR-0597)", Estate, "as its application", shapeThree},
 	{"policy", Asserted, T1, "policy:<uuid>", "native store; minted at first write", Estate, "its container's sharing scope (ADR-0587 §4)", shapeUUID},
 	{"source", Asserted, T1, "source:<sourceType>/<sourceKey>", "native store; declared when a source is registered", Estate, "its container's sharing scope (ADR-0587 §4)", shapeTwo},
 	{"assertion", Asserted, T1, "assertion:<uuid>", "native store; minted at write", Estate, "its container, subject and object all visible (ADR-0587 §4)", shapeUUID},

@@ -642,7 +642,7 @@ test("two elements calling one process are two relationships, each with its elem
   expect(r).toEqual(['element: the BPMN element it comes from, e.g. "Call_Invoice"', "elementType: its BPMN type, e.g. userTask, serviceTask, callActivity or subProcess"]);
 });
 
-// A task is a node of kind activity (ADR-draft-knowledge-activity-nodes): the
+// A task is a node of kind activity (ADR-0597): the
 // console names its kind and draws it in the derived layer's colour.
 test("an activity is drawn as a derived node and named by its kind", async ({ page }) => {
   const review = { id: "activity:orders/Approve/Task_Review", kind: "activity", layer: "derived", state: "resolved", label: "Review order", elementType: "userTask" };

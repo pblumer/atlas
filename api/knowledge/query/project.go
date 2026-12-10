@@ -83,7 +83,7 @@ type ProjectedNode struct {
 	// Label is the name its owner gave it, when it gave one.
 	Label string `json:"label,omitempty"`
 	// ElementType is an activity's BPMN element type, such as "userTask"
-	// (ADR-draft-knowledge-activity-nodes).
+	// (ADR-0597).
 	ElementType string `json:"elementType,omitempty"`
 	// Current marks a node of a layer with no history in an answer as of a past
 	// time: it is as of now, not as of validAt (ADR-0589 §4).
@@ -144,7 +144,7 @@ func compileProjection(pr Projection, now time.Time) (*projectionPlan, error) {
 	}
 	if len(pr.Kinds) == 0 {
 		// The estate view draws a landscape: activities only when asked for by kind,
-		// since they are several times the processes (ADR-draft-knowledge-activity-nodes §4).
+		// since they are several times the processes (ADR-0597 §4).
 		for _, k := range graphmodel.Kinds() {
 			p.kinds[k.Name] = drawn[k.Layer] && k.Name != "assertion" && k.Name != "activity"
 		}

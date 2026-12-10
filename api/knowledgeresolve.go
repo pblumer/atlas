@@ -144,7 +144,7 @@ type factProcess struct {
 }
 
 // factActivity is a task, subprocess or call activity of the process's current
-// version (ADR-draft-knowledge-activity-nodes), named as the model names it.
+// version (ADR-0597), named as the model names it.
 type factActivity struct {
 	at   factElement
 	name string
@@ -178,7 +178,7 @@ func elementOf(cp *compiler.CompiledProcess, i int32) factElement {
 
 // bpmnElementType is the BPMN XML's name for an activity's type, and whether the
 // type is an activity at all: a task of any kind, a subprocess or a call activity
-// (ADR-draft-knowledge-activity-nodes). The compiler splits some of the modeller's
+// (ADR-0597). The compiler splits some of the modeller's
 // types by how they run (a service task run by a worker, by a script job, or
 // simulated), so those are spelled as the modeller wrote them. A manual task
 // compiles to a plain task and reads "task".
@@ -377,7 +377,7 @@ func (f ownedFacts) graph() *ownedGraph {
 		edge("contains", "derived", app, proc, err2, err1)
 		// The activities, and what they call and use: the same relationships the
 		// process has, read once more from the element itself, so the process-level
-		// ones stay the process's summary (ADR-draft-knowledge-activity-nodes §2).
+		// ones stay the process's summary (ADR-0597 §2).
 		for _, a := range p.activities {
 			id, err := activity(p, a.at)
 			if err == nil && err1 == nil {

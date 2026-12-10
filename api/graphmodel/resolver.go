@@ -73,7 +73,7 @@ type Node struct {
 	Label string // the owner's display name, if any
 	// ElementType is an activity's BPMN element type as the XML spells it
 	// ("userTask", "subProcess"); empty for every other kind
-	// (ADR-draft-knowledge-activity-nodes).
+	// (ADR-0597).
 	ElementType string
 }
 

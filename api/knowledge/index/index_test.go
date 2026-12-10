@@ -810,7 +810,7 @@ func BenchmarkBuild(b *testing.B) {
 
 // BenchmarkBuildWithActivities builds the same kind of estate with three activities
 // per process, each with its element type, so that a quarter of the nodes are
-// processes (ADR-draft-knowledge-activity-nodes): nodes=1000000 is 250k processes
+// processes (ADR-0597): nodes=1000000 is 250k processes
 // and 750k activities.
 func BenchmarkBuildWithActivities(b *testing.B) {
 	types := []string{"userTask", "serviceTask", "scriptTask", "subProcess", "callActivity", "sendTask"}
