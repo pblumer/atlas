@@ -350,6 +350,25 @@ func (s *Server) elementNamesOf(defKey uint64) map[string]string {
 	return names
 }
 
+// elementNamesOnLoop is elementNamesOf for a caller on the run loop, which holds d
+// already and must not wait on itself for it. It shares the same cache.
+func (s *Server) elementNamesOnLoop(d *deployment) map[string]string {
+	s.elementNames.mu.RLock()
+	names, ok := s.elementNames.byDef[d.Key]
+	s.elementNames.mu.RUnlock()
+	if ok {
+		return names
+	}
+	names = elementNamesIn(d.xml)
+	s.elementNames.mu.Lock()
+	if s.elementNames.byDef == nil {
+		s.elementNames.byDef = map[uint64]map[string]string{}
+	}
+	s.elementNames.byDef[d.Key] = names
+	s.elementNames.mu.Unlock()
+	return names
+}
+
 // elementNamesIn reads every id/name pair a BPMN document states.
 //
 // Deliberately indiscriminate: it records the pair wherever both attributes are on

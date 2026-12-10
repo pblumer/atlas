@@ -41,7 +41,7 @@ const resolveCallerBPMN = `<definitions xmlns="http://www.omg.org/spec/BPMN/2010
     xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:atlas="http://atlas/schema/1.0">
   <process id="Process_Approve" name="Approve order" isExecutable="true">
     <startEvent id="s"/>
-    <callActivity id="c1"><extensionElements><zeebe:calledElement processId="Process_Invoice"/></extensionElements></callActivity>
+    <callActivity id="c1" name="Invoice it"><extensionElements><zeebe:calledElement processId="Process_Invoice"/></extensionElements></callActivity>
     <callActivity id="c2"><extensionElements><zeebe:calledElement processId="Process_Ghost"/></extensionElements></callActivity>
     <callActivity id="c3"><extensionElements><zeebe:calledElement processId="Process_Old"/></extensionElements></callActivity>
     <callActivity id="c4"><extensionElements><zeebe:calledElement processId="Process_Invoice"/></extensionElements></callActivity>
@@ -72,7 +72,7 @@ func seedDeployment(t *testing.T, srv *Server, key uint64, version int32, projec
 		t.Fatalf("compile %d: %v", key, err)
 	}
 	srv.do(func() {
-		d := &deployment{Key: key, ProcessID: cp.ProcessId(), Name: name, Version: version, ProjectID: project, cp: cp}
+		d := &deployment{Key: key, ProcessID: cp.ProcessId(), Name: name, Version: version, ProjectID: project, cp: cp, xml: []byte(bpmn)}
 		srv.deployments[key] = d
 		srv.order = append(srv.order, key)
 		if version > srv.versions[d.ProcessID] {
@@ -170,16 +170,36 @@ func TestOwnedResolverReadsEveryOwner(t *testing.T) {
 		"valuestream:order-to-cash":            "Order to cash",
 		"stage:order-to-cash/capture":          "Capture",
 		"class:orders/Order":                   "Order",
+		// The activities of the current version, by the model's name or else their id.
+		"activity:orders/Process_Approve/c1": "Invoice it",
+		"activity:orders/Process_Approve/c2": "c2",
+		"activity:orders/Process_Approve/c3": "c3",
+		"activity:orders/Process_Approve/c4": "c4",
+		"activity:orders/Process_Approve/m":  "m",
+		"activity:orders/Process_Approve/d":  "d",
 	}
 	for id, label := range wantNodes {
 		if n, ok := got.nodes[id]; !ok || n.Label != label || n.State != graphmodel.Resolved {
 			t.Errorf("node %s = %+v, want label %q resolved", id, n, label)
 		}
 	}
+	for id, typ := range map[string]string{"activity:orders/Process_Approve/c1": "callActivity", "activity:orders/Process_Approve/m": "serviceTask",
+		"activity:orders/Process_Approve/d": "businessRuleTask", "process:orders/Process_Approve": ""} {
+		if got.nodes[id].ElementType != typ {
+			t.Errorf("node %s has element type %q, want %q", id, got.nodes[id].ElementType, typ)
+		}
+	}
 	if len(got.nodes) != len(wantNodes) {
 		t.Errorf("nodes = %d, want %d (keyless applications and unnameable workers are left out): %v", len(got.nodes), len(wantNodes), got.nodes)
 	}
 	wantEdges := []string{
+		// what an activity calls and uses, as its process does
+		"activity:orders/Process_Approve/c1 calls process:billing/Process_Invoice (derived) [c1 callActivity]",
+		"activity:orders/Process_Approve/c2 calls process:orders/Process_Ghost (derived) [c2 callActivity]",
+		"activity:orders/Process_Approve/c3 calls process:billing/Process_New (derived) [c3 callActivity]",
+		"activity:orders/Process_Approve/c4 calls process:billing/Process_Invoice (derived) [c4 callActivity]",
+		"activity:orders/Process_Approve/d uses decision:discount (derived) [d businessRuleTask]",
+		"activity:orders/Process_Approve/m uses worker:office365 (derived) [m serviceTask]",
 		"application:billing contains process:billing/Process_Invoice (derived)",
 		"application:billing contains process:billing/Process_New (derived)",
 		"application:orders contains class:orders/Order (derived)",
@@ -196,6 +216,12 @@ func TestOwnedResolverReadsEveryOwner(t *testing.T) {
 		"process:orders/Process_Approve calls process:billing/Process_Invoice (derived) [c4 callActivity]",
 		"process:orders/Process_Approve calls process:billing/Process_New (derived) [c3 callActivity]",
 		"process:orders/Process_Approve calls process:orders/Process_Ghost (derived) [c2 callActivity]",
+		"process:orders/Process_Approve contains activity:orders/Process_Approve/c1 (derived)",
+		"process:orders/Process_Approve contains activity:orders/Process_Approve/c2 (derived)",
+		"process:orders/Process_Approve contains activity:orders/Process_Approve/c3 (derived)",
+		"process:orders/Process_Approve contains activity:orders/Process_Approve/c4 (derived)",
+		"process:orders/Process_Approve contains activity:orders/Process_Approve/d (derived)",
+		"process:orders/Process_Approve contains activity:orders/Process_Approve/m (derived)",
 		"process:orders/Process_Approve realizes capability:order-capture (authored)",
 		"process:orders/Process_Approve uses decision:discount (derived) [d businessRuleTask]",
 		"process:orders/Process_Approve uses worker:office365 (derived) [m serviceTask]",
@@ -332,18 +358,73 @@ func TestOwnedGraphLeavesOutWhatCannotBeNamed(t *testing.T) {
 	}
 }
 
-// TestBpmnElementTypeIsTheXMLsName: the type of the element behind a call or use is
-// spelled as the BPMN XML spells it, also where the compiler's own name differs.
+// TestBpmnElementTypeIsTheXMLsName: an activity's type is spelled as the BPMN XML
+// spells it, also where the compiler splits one type by how it runs; an event or a
+// gateway is no activity.
 func TestBpmnElementTypeIsTheXMLsName(t *testing.T) {
 	for typ, want := range map[compiler.BpmnType]string{
-		compiler.TypeCallActivity:     "callActivity",
+		compiler.TypeServiceTask:      "serviceTask",
 		compiler.TypeConnectorTask:    "serviceTask",
+		compiler.TypeMockupTask:       "serviceTask",
+		compiler.TypeScriptTask:       "scriptTask",
+		compiler.TypeScriptJobTask:    "scriptTask",
 		compiler.TypeBusinessRuleTask: "businessRuleTask",
-		compiler.TypeAdHocSubProcess:  "adHocSubProcess",
+		compiler.TypeUserTask:         "userTask",
 		compiler.TypeSendTask:         "sendTask",
+		compiler.TypeReceiveTask:      "receiveTask",
+		compiler.TypeTask:             "task",
+		compiler.TypeSubProcess:       "subProcess",
+		compiler.TypeAdHocSubProcess:  "adHocSubProcess",
+		compiler.TypeCallActivity:     "callActivity",
 	} {
-		if got := bpmnElementType(typ); got != want {
-			t.Errorf("bpmnElementType(%v) = %q, want %q", typ, got, want)
+		if got, ok := bpmnElementType(typ); got != want || !ok {
+			t.Errorf("bpmnElementType(%v) = %q, %v, want %q", typ, got, ok, want)
 		}
+	}
+	for _, typ := range []compiler.BpmnType{compiler.TypeStartEvent, compiler.TypeEndEvent, compiler.TypeExclusiveGateway, compiler.TypeBoundaryEvent} {
+		if got, ok := bpmnElementType(typ); ok || got != "" {
+			t.Errorf("bpmnElementType(%v) = %q, %v, want no activity", typ, got, ok)
+		}
+	}
+}
+
+// TestActivitiesOfAModelWithEveryKind: every activity of a model becomes a node with
+// its type, a transaction reads as one, a nested task is listed with the rest, and
+// events and gateways are left out.
+func TestActivitiesOfAModelWithEveryKind(t *testing.T) {
+	srv := knowledgeAuthFixture(t)
+	const bpmn = `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL">
+  <process id="Process_Kinds" isExecutable="true">
+    <startEvent id="s"/>
+    <userTask id="u" name="Approve"/>
+    <manualTask id="h"/>
+    <exclusiveGateway id="g"/>
+    <subProcess id="sp"><startEvent id="s2"/><task id="inner" name="Inner"/><endEvent id="e2"/>
+      <sequenceFlow id="i1" sourceRef="s2" targetRef="inner"/><sequenceFlow id="i2" sourceRef="inner" targetRef="e2"/></subProcess>
+    <transaction id="tx"><startEvent id="s3"/><endEvent id="e3"/><sequenceFlow id="t1" sourceRef="s3" targetRef="e3"/></transaction>
+    <endEvent id="e"/>
+    <sequenceFlow id="f1" sourceRef="s" targetRef="u"/>
+    <sequenceFlow id="f2" sourceRef="u" targetRef="h"/>
+    <sequenceFlow id="f3" sourceRef="h" targetRef="g"/>
+    <sequenceFlow id="f4" sourceRef="g" targetRef="sp"/>
+    <sequenceFlow id="f5" sourceRef="sp" targetRef="tx"/>
+    <sequenceFlow id="f6" sourceRef="tx" targetRef="e"/>
+  </process>
+</definitions>`
+	cp, err := compiler.Parse(7, 1, strings.NewReader(bpmn))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := &deployment{Key: 7, ProcessID: "Process_Kinds", Version: 1, cp: cp, xml: []byte(bpmn)}
+	var got []string
+	srv.do(func() {
+		for _, a := range srv.activitiesOf(d) {
+			got = append(got, a.at.id+" "+a.at.typ+" "+a.name)
+		}
+	})
+	slices.Sort(got)
+	want := []string{"h task h", "inner task Inner", "sp subProcess sp", "tx transaction tx", "u userTask Approve"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("activities = %q, want %q", got, want)
 	}
 }

@@ -78,12 +78,14 @@ func TestKnowledgeAuthApplicationScopedKinds(t *testing.T) {
 		obj("application", "nosuchapp"),
 		obj("application", "system"),
 		obj("process", "system/Process_Platform"),
+		obj("activity", "orders/Process_Approve/Task_Review"), // as its application
+		obj("activity", "billing/Process_Invoice/Task_Send"),
 	}
-	kaWant(t, "alice", kaDecide(t, srv, kaAlice, batch...), true, true, true, true, false, false, false, true, true)
-	kaWant(t, "bob", kaDecide(t, srv, kaBob, batch...), false, false, false, false, true, true, false, true, true)
-	kaWant(t, "admin", kaDecide(t, srv, kaAdmin, batch...), true, true, true, true, true, true, false, true, true)
+	kaWant(t, "alice", kaDecide(t, srv, kaAlice, batch...), true, true, true, true, false, false, false, true, true, true, false)
+	kaWant(t, "bob", kaDecide(t, srv, kaBob, batch...), false, false, false, false, true, true, false, true, true, false, true)
+	kaWant(t, "admin", kaDecide(t, srv, kaAdmin, batch...), true, true, true, true, true, true, false, true, true, true, true)
 	// A reach only takes away, even from an admin (ADR-0410).
-	kaWant(t, "reach", kaDecide(t, srv, kaReachBilling, batch...), false, false, false, false, true, true, false, false, false)
+	kaWant(t, "reach", kaDecide(t, srv, kaReachBilling, batch...), false, false, false, false, true, true, false, false, false, false, true)
 }
 
 // TestKnowledgeAuthRefusesMalformedAndKeylessApplications: an id off its kind's

@@ -1171,7 +1171,7 @@ func (g *graphOf) render(v any) any {
 
 func (g *graphOf) node(r index.Ref) ProjectedNode {
 	id, state := g.m.pin.Node(r)
-	n := ProjectedNode{ID: id.String(), Kind: id.Kind(), Layer: string(layers[id.Kind()]), State: state.String(),
+	n := ProjectedNode{ID: id.String(), Kind: id.Kind(), Layer: string(layers[id.Kind()]), State: state.String(), ElementType: g.m.pin.ElementType(r),
 		Label: g.m.pin.Label(r), Current: g.m.p.past && layers[id.Kind()] != graphmodel.Asserted}
 	if !g.nodes[r] {
 		g.nodes[r] = true

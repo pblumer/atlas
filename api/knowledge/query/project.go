@@ -82,6 +82,9 @@ type ProjectedNode struct {
 	State string `json:"state"`
 	// Label is the name its owner gave it, when it gave one.
 	Label string `json:"label,omitempty"`
+	// ElementType is an activity's BPMN element type, such as "userTask"
+	// (ADR-0597).
+	ElementType string `json:"elementType,omitempty"`
 	// Current marks a node of a layer with no history in an answer as of a past
 	// time: it is as of now, not as of validAt (ADR-0589 §4).
 	Current bool `json:"current,omitempty"`
@@ -140,8 +143,10 @@ func compileProjection(pr Projection, now time.Time) (*projectionPlan, error) {
 		p.kinds[k] = true
 	}
 	if len(pr.Kinds) == 0 {
+		// The estate view draws a landscape: activities only when asked for by kind,
+		// since they are several times the processes (ADR-0597 §4).
 		for _, k := range graphmodel.Kinds() {
-			p.kinds[k.Name] = drawn[k.Layer] && k.Name != "assertion"
+			p.kinds[k.Name] = drawn[k.Layer] && k.Name != "assertion" && k.Name != "activity"
 		}
 	}
 	var edges []string
@@ -173,7 +178,7 @@ func compileProjection(pr Projection, now time.Time) (*projectionPlan, error) {
 // names one.
 func applicationOf(id graphmodel.ID) (string, bool) {
 	switch id.Kind() {
-	case "application", "process", "definition", "class":
+	case "application", "process", "definition", "class", "activity":
 		return id.Parts()[0], true
 	}
 	return "", false
@@ -403,7 +408,7 @@ func (x *projection) answer(edges []candidate) (ProjectionAnswer, error) {
 		for _, r := range drawn {
 			id, state := x.pin.Node(r)
 			layer := layers[id.Kind()]
-			a.Nodes = append(a.Nodes, ProjectedNode{ID: id.String(), Kind: id.Kind(), Layer: string(layer), State: state.String(),
+			a.Nodes = append(a.Nodes, ProjectedNode{ID: id.String(), Kind: id.Kind(), Layer: string(layer), State: state.String(), ElementType: x.pin.ElementType(r),
 				Label: x.pin.Label(r), Current: x.p.past && layer != graphmodel.Asserted})
 		}
 		for _, c := range edges {

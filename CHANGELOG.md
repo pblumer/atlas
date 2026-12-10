@@ -13,6 +13,13 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **The knowledge graph has a node for every task, subprocess and call activity.**
+  Each activity of a process's current version is a node of kind `activity`, which its
+  process `contains`, with its BPMN type in `elementType` (`userTask`, `serviceTask`,
+  `subProcess`, …). An activity that calls or uses something has that relationship
+  itself, beside its process. So Atlas Graph Query can list the user tasks of a process,
+  or the tasks that use a worker. Events and gateways are not nodes, and the estate view
+  leaves activities out.
 - **A process can move a Confluence space into wikiwikibangbang, step by step.** The
   wikiwikibangbang Worker can now steer one of the wiki's own import connectors, such as an
   Atlassian import per Confluence space. It can preview a run as a dry run, run it, read
