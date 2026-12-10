@@ -937,11 +937,21 @@ func validateADConnector(p *createConnectorParams) string {
 // record holds only the reference, and the bundle behind it is read at build time
 // (I6), where being wrong becomes a problem on the worker rather than a refused
 // form. Provider/Sender are mail-only.
+//
+// The endpoint's shape, on the other hand, is decided here: it is in the request,
+// and the usual mistake — a board or issue URL copied from the browser, or the REST
+// path the client appends itself — would otherwise surface only as a 404 on the
+// first job. jira.CheckEndpoint states the rules and normalizes the URL.
 func validateJiraConnector(p *createConnectorParams) string {
 	p.Provider, p.Sender = "", ""
 	if p.Endpoint == "" {
 		return "worker endpoint is required (the Jira site, e.g. https://acme.atlassian.net)"
 	}
+	endpoint, err := jira.CheckEndpoint(p.Endpoint)
+	if err != nil {
+		return "jira worker: " + err.Error()
+	}
+	p.Endpoint = endpoint
 	if p.CredentialsRef == "" {
 		return "a jira worker requires a credentialsRef naming a vault bundle: {email, apiToken} for Jira Cloud, or {token} for a Data Center personal access token"
 	}
@@ -1200,8 +1210,9 @@ func validateSharePointServerConnector(p *createConnectorParams) string {
 // a mail worker's provider from an incident and be told immediately that the new
 // one needs a credential (ADR-0160).
 //
-// Only mail validates anything today; every other kind passes through untouched, so
-// emptying a temis endpoint is still allowed and reported as a problem on the
+// Only the kinds in the switch below validate anything (Jira's endpoint among them,
+// since a pasted board URL is as wrong at edit as at create); every other kind passes
+// through untouched, so emptying a temis endpoint is still allowed and reported as a problem on the
 // worker rather than refused — the shape an operator uses to park a worker they
 // are in the middle of moving.
 func normalizeConnectorUpdate(rec *connector) string {
@@ -1220,6 +1231,10 @@ func normalizeConnectorUpdate(rec *connector) string {
 		validate = validateMCPConnector
 	case connectorKindCloudEvents:
 		validate = validateCloudEventsConnector
+	case connectorKindJira:
+		// An edited endpoint is held to the rules a new one is: a board URL pasted
+		// into the edit dialog fails the same way a pasted one at create does.
+		validate = validateJiraConnector
 	case connectorKindSharePoint:
 		// Switching to or from the mockup changes what is required: Graph needs a
 		// credential, the mockup takes none.
