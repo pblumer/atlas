@@ -1446,12 +1446,19 @@ func throwJobError(c *ProcessingContext, key uint64, job *model.JobValue, code, 
 // many retries, so the job returns to the activatable index and a worker retries it
 // — the same path a fresh job takes. If the cause is unfixed the job fails again
 // and a new incident is raised. Resolving an incident that is gone is a no-op.
+//
+// A write refused for its size (ADR-0294) is the exception: nothing can retry it yet
+// (#1123), so resolving raises it again instead of resuming (raiseRefusedWriteAgain).
 func handleIncidentResolved(c *ProcessingContext) {
 	inc := c.GetIncident(c.cmd.Key)
 	if inc == nil {
 		return
 	}
 	c.AppendIncidentEvent(model.IntentIncidentResolved, *inc)
+	if inc.Reason == model.IncidentVariableTooLarge {
+		raiseRefusedWriteAgain(c, *inc)
+		return
+	}
 	if inc.JobKey == 0 {
 		// A timer incident carries no job (ADR-0064): re-arm the parked catch/boundary
 		// element instead of re-creating one.
@@ -1465,6 +1472,31 @@ func handleIncidentResolved(c *ProcessingContext) {
 	job.Retries = c.cmd.Value.job.Retries
 	c.AppendJobEvent(inc.JobKey, model.IntentJobCreated, *job)
 	c.NotifyJobAvailable(job.JobType)
+}
+
+// refusedWriteAgainPrefix opens the message of a refusal that resolving raised again.
+const refusedWriteAgainPrefix = "Resolving cannot write this value again, so the incident was raised again. " +
+	"The element moves on only by an interrupting event, or when the instance is canceled. "
+
+// raiseRefusedWriteAgain answers the resolve of a write refused for its size (ADR-0294)
+// with the same incident, raised again on the same element. Resolving has nothing to
+// re-run for such a write yet (#1123): a job's result and a message's payload existed
+// only in the command that brought them, and no resume path re-runs a mapping, a script
+// or a loop round from the point it stopped. Clearing the incident left the element
+// standing with no incident at all, and the resume by node type did worse for two of
+// them: a user task was created without its refused input, or asked its question a
+// second time, and a call activity started its child again. Raising it again keeps the
+// report beside the element until the operator ends it another way.
+//
+// The incident is the resolved one, sizes and variable included; only the time it was
+// raised is new, read here and frozen into the event (I6). The prefix is added once, so
+// resolving again and again does not grow the message.
+func raiseRefusedWriteAgain(c *ProcessingContext, inc model.IncidentValue) {
+	inc.RaisedAt = c.Now()
+	if !strings.HasPrefix(inc.Message, refusedWriteAgainPrefix) {
+		inc.Message = refusedWriteAgainPrefix + inc.Message
+	}
+	c.AppendIncidentEvent(model.IntentIncidentCreated, inc)
 }
 
 // resumeParkedElement resumes a parked element whose incident carries no job: it
@@ -5707,7 +5739,7 @@ func writeList(c *ProcessingContext, scope uint64, name string, elems []expr.Val
 // parkOversizedWrite refuses a write whose value is past its budget: nothing is
 // written, and an incident on the element that produced it names the variable and both
 // sizes (ADR-0294). Resolving the incident does not retry the write: nothing re-runs
-// it, so the incident goes and the element stays where it stopped (#1123).
+// it yet, so resolving raises the same incident again (raiseRefusedWriteAgain, #1123).
 //
 // The element is the scope's own when the scope is one (a loop's body, a container),
 // and otherwise the write's producer, which is the element instance whose processing

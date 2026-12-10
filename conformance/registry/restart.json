@@ -238,7 +238,7 @@
       ],
       "checkpoints": [],
       "restores": [],
-      "note": "an inline FEEL script runs within one step, and a script that fails to evaluate yields null without an incident; the one wait is a result past the variable budget, which parks the task with a VariableTooLarge incident (ADR-0294). Resolving that incident does not resume the task (#1123, open), so the restart case leaves by an interrupting boundary timer. A job-kind script task (ADR-0047) has TestScriptJobTaskRecoversAcrossRestart, filed under ACT-03's family"
+      "note": "an inline FEEL script runs within one step, and a script that fails to evaluate yields null without an incident; the one wait is a result past the variable budget, which parks the task with a VariableTooLarge incident (ADR-0294). Resolving that incident does not resume the task; it raises the incident again (#1123, open), so the restart case leaves by an interrupting boundary timer. A job-kind script task (ADR-0047) has TestScriptJobTaskRecoversAcrossRestart, filed under ACT-03's family"
     },
     {
       "row": "ACT-05",
