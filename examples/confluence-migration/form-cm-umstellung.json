@@ -1,0 +1,26 @@
+{
+  "type": "default",
+  "id": "cm-umstellung",
+  "components": [
+    {
+      "type": "text",
+      "text": "# Umstellung bestätigen\n\nDer Import ist gelaufen; seine Zahlen stehen in der Variablen *importer* unter *lastRun*. Bis zur Umstellung sind die Seiten im Wiki vom Connector verwaltet und nicht änderbar. Ab der Umstellung arbeiten die Teams im Wiki, und der Zeitplan des Connectors wird abgeschaltet. Bestätige erst, wenn die Teams informiert sind und der Bereich in Confluence auf Nur-Lesen steht."
+    },
+    {
+      "key": "bereich",
+      "type": "textfield",
+      "label": "Bereich",
+      "disabled": true
+    },
+    {
+      "key": "umstellen",
+      "type": "radio",
+      "label": "Entscheidung",
+      "values": [
+        { "label": "Jetzt umstellen", "value": "ja" },
+        { "label": "Noch nicht – der Connector hält den Bereich weiter aktuell", "value": "nein" }
+      ],
+      "validate": { "required": true }
+    }
+  ]
+}

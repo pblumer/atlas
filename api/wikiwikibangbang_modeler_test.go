@@ -45,6 +45,7 @@ func TestModelerKnowsEveryWikiOperation(t *testing.T) {
 		result := map[catalog.Result]string{
 			catalog.ResultNone: "", catalog.ResultItem: "object", catalog.ResultItems: "array",
 			catalog.ResultText: "string", catalog.ResultComment: "object",
+			catalog.ResultConnector: "object", catalog.ResultReleased: "object",
 		}[op.Result]
 		for _, c := range []struct {
 			what      string

@@ -44,6 +44,9 @@ type Job struct {
 	Transition string `json:"transition,omitempty"`
 	Comment    string `json:"comment,omitempty"`
 	Query      string `json:"query,omitempty"`
+	// ImportConnector is the wiki's import connector a connector operation steers
+	// (ADR-draft-wiki-import-connector), by its id.
+	ImportConnector string `json:"importConnector,omitempty"`
 	// MaxResults bounds a query; the compiler has applied its default. Zero on every
 	// other operation.
 	MaxResults     int32  `json:"maxResults,omitempty"`
@@ -67,10 +70,16 @@ const (
 	// value of the wrong kind, a transition not allowed from the item's state, a unique
 	// value another item holds, a malformed query. The wiki's sentence is the message.
 	CodeValidationFailed = "WIKIWIKIBANGBANG_VALIDATION_FAILED"
+	// CodeConnectorNotFound: the wiki has no import connector of that id, or the
+	// Worker's account may not see it (ADR-draft-wiki-import-connector).
+	CodeConnectorNotFound = "WIKIWIKIBANGBANG_CONNECTOR_NOT_FOUND"
+	// CodeConnectorBusy: the import connector is running, so it cannot be started or
+	// cut over now; a process waits and asks again.
+	CodeConnectorBusy = "WIKIWIKIBANGBANG_CONNECTOR_BUSY"
 )
 
 // Codes lists every code an operation of this worker can throw.
-var Codes = []string{CodeItemNotFound, CodeValidationFailed}
+var Codes = []string{CodeItemNotFound, CodeValidationFailed, CodeConnectorNotFound, CodeConnectorBusy}
 
 // thrown is err as the job ends with it: a refusal the process has a path for becomes
 // its BPMN error; anything else stays a failure.
@@ -82,6 +91,14 @@ func thrown(j Job, err error) error {
 	var inv *invalid
 	if errors.As(err, &inv) && slices.Contains(j.ErrorCodes, CodeValidationFailed) {
 		return &job.BPMNError{Code: CodeValidationFailed, Message: inv.message}
+	}
+	var cnf *connectorNotFound
+	if errors.As(err, &cnf) && slices.Contains(j.ErrorCodes, CodeConnectorNotFound) {
+		return &job.BPMNError{Code: CodeConnectorNotFound, Message: cnf.Error()}
+	}
+	var cb *connectorBusy
+	if errors.As(err, &cb) && slices.Contains(j.ErrorCodes, CodeConnectorBusy) {
+		return &job.BPMNError{Code: CodeConnectorBusy, Message: cb.Error()}
 	}
 	return err
 }
@@ -104,7 +121,7 @@ func Run(ctx context.Context, j Job, reg *Registry) (map[string]any, error) {
 	if err := checkJob(j, op); err != nil {
 		return nil, err
 	}
-	me, err := c.Standing(ctx)
+	me, err := c.Standing(ctx, op.Area)
 	if err != nil {
 		return nil, err
 	}
@@ -152,21 +169,22 @@ func Resolve(store VarStore, cp *compiler.CompiledProcess, detail *compiler.Conn
 		}
 	}
 	j := Job{
-		Connector:      connector,
-		Operation:      cp.Intern(detail.WikiOp),
-		Item:           str(detail.WikiItem),
-		Space:          str(detail.WikiSpace),
-		ItemType:       str(detail.WikiItemType),
-		Parent:         str(detail.WikiParent),
-		Title:          str(detail.WikiTitle),
-		MatchField:     str(detail.WikiMatchField),
-		Text:           str(detail.WikiText),
-		Transition:     str(detail.WikiTransition),
-		Comment:        str(detail.WikiComment),
-		Query:          str(detail.WikiQuery),
-		MaxResults:     detail.WikiMaxResults,
-		ResultVariable: cp.Intern(detail.ResultVar),
-		ErrorCodes:     cp.CaughtErrorCodes(),
+		Connector:       connector,
+		Operation:       cp.Intern(detail.WikiOp),
+		Item:            str(detail.WikiItem),
+		Space:           str(detail.WikiSpace),
+		ItemType:        str(detail.WikiItemType),
+		Parent:          str(detail.WikiParent),
+		Title:           str(detail.WikiTitle),
+		MatchField:      str(detail.WikiMatchField),
+		Text:            str(detail.WikiText),
+		Transition:      str(detail.WikiTransition),
+		Comment:         str(detail.WikiComment),
+		Query:           str(detail.WikiQuery),
+		ImportConnector: str(detail.WikiImportConnector),
+		MaxResults:      detail.WikiMaxResults,
+		ResultVariable:  cp.Intern(detail.ResultVar),
+		ErrorCodes:      cp.CaughtErrorCodes(),
 	}
 	if j.Labels, err = resolveLabels(detail.WikiLabels, piKey, vars); err != nil {
 		return Job{}, err

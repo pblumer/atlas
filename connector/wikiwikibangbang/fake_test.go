@@ -37,6 +37,22 @@ type fakeWiki struct {
 	// a test can change the page in the window between an append's read and its write.
 	beforeBody func(it *fakeItem)
 	pageSize   int
+	// importers are the wiki's import connectors, answered as the wiki's
+	// /api/connectors answered them at commit 543e5425 (ADR-draft-wiki-import-connector).
+	importers []*fakeImporter
+}
+
+// fakeImporter is one import connector: its record, whether it runs, and its runs,
+// newest first. A run the fake starts stays running until a test finishes it.
+type fakeImporter struct {
+	ID, Name, Kind string
+	Enabled        bool
+	Running        bool
+	History        []map[string]any
+	// Released are the spaces a cut-over releases.
+	Released []string
+	// Runs records the dryRun of every run asked for.
+	Runs []bool
 }
 
 type fakeMe struct {
@@ -197,6 +213,8 @@ func (f *fakeWiki) serve(w http.ResponseWriter, r *http.Request) {
 		f.list(w, r)
 	case r.Method == http.MethodPost && path == "items":
 		f.create(w, body)
+	case parts[0] == "connectors":
+		f.importer(w, r, parts, body)
 	case len(parts) >= 2 && parts[0] == "items":
 		it := f.find(parts[1])
 		if it == nil {
@@ -426,4 +444,71 @@ func (f *fakeWiki) pageOf(n int, after string, id func(int) string) ([]int, stri
 		next = id(end - 1)
 	}
 	return page, next
+}
+
+// importer answers the connector routes. Every one is for administrators only, as the
+// wiki's are.
+func (f *fakeWiki) importer(w http.ResponseWriter, r *http.Request, parts []string, body map[string]any) {
+	if !f.me.Admin {
+		f.fail(w, http.StatusForbidden, "administrators only")
+		return
+	}
+	if r.Method == http.MethodGet && len(parts) == 1 {
+		list := []any{}
+		for _, c := range f.importers {
+			hist := []any{}
+			for _, h := range c.History {
+				hist = append(hist, h)
+			}
+			list = append(list, map[string]any{"id": c.ID, "name": c.Name, "kind": c.Kind, "enabled": c.Enabled,
+				"intervalHours": 24, "status": map[string]any{"running": c.Running, "history": hist, "credential": true}})
+		}
+		f.reply(w, 200, map[string]any{"connectors": list, "templates": []any{}, "kinds": []any{}, "types": []any{}})
+		return
+	}
+	var c *fakeImporter
+	if len(parts) == 3 {
+		for _, x := range f.importers {
+			if x.ID == parts[1] {
+				c = x
+			}
+		}
+	}
+	switch {
+	case c == nil:
+		f.fail(w, http.StatusNotFound, "no connector "+strings.Join(parts[1:2], ""))
+	case r.Method == http.MethodPost && parts[2] == "run":
+		if c.Running {
+			f.fail(w, http.StatusConflict, "the connector is running")
+			return
+		}
+		c.Running = true
+		c.Runs = append(c.Runs, body["dryRun"] == true)
+		w.WriteHeader(http.StatusAccepted)
+	case r.Method == http.MethodPost && parts[2] == "release":
+		if c.Running {
+			f.fail(w, http.StatusConflict, "the connector is running")
+			return
+		}
+		rel := c.Released
+		c.Released, c.Enabled = nil, false
+		if rel == nil {
+			rel = []string{}
+		}
+		f.reply(w, 200, map[string]any{"released": rel})
+	default:
+		f.fail(w, http.StatusNotFound, "no such route")
+	}
+}
+
+// finishRun ends the importer's run with that result, newest first, as the wiki does.
+func (f *fakeWiki) finishRun(id string, result map[string]any) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, c := range f.importers {
+		if c.ID == id {
+			c.Running = false
+			c.History = append([]map[string]any{result}, c.History...)
+		}
+	}
 }

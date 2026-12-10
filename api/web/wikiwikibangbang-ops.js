@@ -25,9 +25,13 @@ export const WIKI_OPERATIONS = [
   { v: "query-items", l: "pnl.ops.wiki.op.query-items", area: "item", needs: ["query"], takes: [], oneOf: false, result: "array", max: [100, 1000] },
   { v: "read-page", l: "pnl.ops.wiki.op.read-page", area: "page", needs: ["item"], takes: [], oneOf: false, result: "string", max: [0, 0] },
   { v: "append-to-page", l: "pnl.ops.wiki.op.append-to-page", area: "page", needs: ["item", "body"], takes: [], oneOf: false, result: "object", max: [0, 0] },
+  { v: "preview-import", l: "pnl.ops.wiki.op.preview-import", area: "connector", needs: ["importConnector"], takes: [], oneOf: false, result: "", max: [0, 0] },
+  { v: "run-import", l: "pnl.ops.wiki.op.run-import", area: "connector", needs: ["importConnector"], takes: [], oneOf: false, result: "", max: [0, 0] },
+  { v: "get-connector", l: "pnl.ops.wiki.op.get-connector", area: "connector", needs: ["importConnector"], takes: [], oneOf: false, result: "object", max: [0, 0] },
+  { v: "release-import", l: "pnl.ops.wiki.op.release-import", area: "connector", needs: ["importConnector"], takes: [], oneOf: false, result: "object", max: [0, 0] },
 ];
 
-const AREAS = { item: "pnl.ops.wiki.area.item", page: "pnl.ops.wiki.area.page" };
+const AREAS = { item: "pnl.ops.wiki.area.item", page: "pnl.ops.wiki.area.page", connector: "pnl.ops.wiki.area.connector" };
 
 /** The row for an operation, or undefined. */
 export function wikiOperation(name) {
@@ -83,6 +87,10 @@ export function wikiResultShape(name) {
       return t("pnl.ops.wiki.result.query", { shape });
     case "read-page":
       return t("pnl.ops.wiki.result.page");
+    case "get-connector":
+      return t("pnl.ops.wiki.result.connector");
+    case "release-import":
+      return t("pnl.ops.wiki.result.released");
   }
   return "";
 }

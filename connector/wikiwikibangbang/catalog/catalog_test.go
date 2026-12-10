@@ -54,7 +54,7 @@ func TestEveryOperationIsConsistent(t *testing.T) {
 // The operations are the loop a process runs on a task and a page, spelled like the
 // Jira Worker's where the meaning is the same (ADR-0498).
 func TestTheOperationsAreTheRecordsTable(t *testing.T) {
-	want := []string{"add-comment", "append-to-page", "create-item", "get-item", "query-items", "read-page", "transition-item", "update-item"}
+	want := []string{"add-comment", "append-to-page", "create-item", "get-connector", "get-item", "preview-import", "query-items", "read-page", "release-import", "run-import", "transition-item", "update-item"}
 	if got := Names(); !slices.Equal(got, want) {
 		t.Errorf("Names() = %v, want %v", got, want)
 	}
@@ -179,5 +179,45 @@ func TestSplitLabels(t *testing.T) {
 func TestIsExpression(t *testing.T) {
 	if !IsExpression(" =x") || IsExpression("x") || IsExpression(3) {
 		t.Error("IsExpression is wrong")
+	}
+}
+
+// The import connector operations (ADR-draft-wiki-import-connector) each name the connector and nothing else:
+// the connector's source, spaces and credential are the wiki administrator's, set up
+// there. A run answers at once, so only the read keeps a result it needs.
+func TestTheImportConnectorOperations(t *testing.T) {
+	for name, result := range map[string]Result{
+		"preview-import": ResultNone, "run-import": ResultNone,
+		"get-connector": ResultConnector, "release-import": ResultReleased,
+	} {
+		op, ok := Lookup(name)
+		if !ok {
+			t.Fatalf("%s is not an operation", name)
+		}
+		if op.Area != "connector" || !slices.Equal(op.Needs, []string{AttrImportConnector}) || len(op.Takes) != 0 {
+			t.Errorf("%s = %+v, want the connector area, needing importConnector alone", name, op)
+		}
+		if op.Result != result || op.NeedsResult != (name == "get-connector") {
+			t.Errorf("%s: result %v needs=%v", name, op.Result, op.NeedsResult)
+		}
+	}
+	for _, name := range Names() {
+		op, _ := Lookup(name)
+		if op.Uses(AttrImportConnector) != (op.Area == "connector") {
+			t.Errorf("%s: importConnector belongs to exactly the connector operations", name)
+		}
+	}
+}
+
+func TestCheckConnectorID(t *testing.T) {
+	for _, ok := range []string{"confluence-ops", "c1", "wiki.import-2"} {
+		if err := CheckConnectorID(ok); err != nil {
+			t.Errorf("CheckConnectorID(%q) = %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"", "-x", "Ops", "a/b", "../x", "a b", strings.Repeat("a", 41)} {
+		if err := CheckConnectorID(bad); err == nil {
+			t.Errorf("CheckConnectorID(%q) accepted a value that is no connector id", bad)
+		}
 	}
 }

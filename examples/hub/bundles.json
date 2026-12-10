@@ -28,7 +28,7 @@
       "id": "umsysteme",
       "name": "Beispiele: Umsysteme",
       "tags": ["umsysteme"],
-      "examples": ["google-sheets-antragseingang", "jira-zugangsantrag", "jira-ticket-eingang", "mssql-eintrittsmeldung", "sharepoint-fallakte"]
+      "examples": ["google-sheets-antragseingang", "jira-zugangsantrag", "jira-ticket-eingang", "confluence-migration", "mssql-eintrittsmeldung", "sharepoint-fallakte"]
     },
     {
       "id": "identitaet",

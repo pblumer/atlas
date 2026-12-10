@@ -1,0 +1,26 @@
+{
+  "type": "default",
+  "id": "cm-pruefung",
+  "components": [
+    {
+      "type": "text",
+      "text": "# Probelauf prüfen\n\nDer Probelauf hat nichts geschrieben. Er zählt, was der Import täte, und nennt die Probleme: nicht unterstützte Makros, Konten ohne Zuordnung, Einschränkungen, die strenger übernommen werden. Die Zahlen stehen in der Variablen *importer* unter *lastPreview*. Gibst du frei, folgt der echte Lauf."
+    },
+    {
+      "key": "bereich",
+      "type": "textfield",
+      "label": "Bereich",
+      "disabled": true
+    },
+    {
+      "key": "freigabe",
+      "type": "radio",
+      "label": "Entscheidung",
+      "values": [
+        { "label": "Import ausführen", "value": "ja" },
+        { "label": "Abbrechen", "value": "nein" }
+      ],
+      "validate": { "required": true }
+    }
+  ]
+}

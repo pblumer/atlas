@@ -1360,7 +1360,10 @@ type ConnectorTaskDetail struct {
 	WikiTransition    RestExpr
 	WikiComment       RestExpr
 	WikiQuery         RestExpr
-	WikiMaxResults    int32
+	// WikiImportConnector is the import connector a connector operation steers
+	// (ADR-draft-wiki-import-connector), literal-or-FEEL.
+	WikiImportConnector RestExpr
+	WikiMaxResults      int32
 	// Atlas report fields (JobType == AtlasReportJobType, ADR-0555 §3). Connector
 	// (above) names the configured Atlas server, and AtlasReportConnector carries it as
 	// literal-or-FEEL. AtlasReportOp is the interned operation — a row of

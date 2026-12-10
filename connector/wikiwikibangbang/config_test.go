@@ -69,7 +69,7 @@ func TestTheEndpointPathIsKept(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Standing(context.Background()); err != nil {
+	if _, err := c.Standing(context.Background(), "item"); err != nil {
 		t.Fatal(err)
 	}
 	if got != "/wiki/api/me" {
@@ -106,7 +106,7 @@ func TestTheStandingIsKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := 0; i < 3; i++ {
-		if _, err := c.Standing(context.Background()); err != nil {
+		if _, err := c.Standing(context.Background(), "item"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -115,7 +115,7 @@ func TestTheStandingIsKept(t *testing.T) {
 	}
 	now = now.Add(standingFor + time.Second)
 	f.me.Admin = true
-	if _, err := c.Standing(context.Background()); err == nil {
+	if _, err := c.Standing(context.Background(), "item"); err == nil {
 		t.Error("an account made administrator was not refused once the standing was read again")
 	}
 }
@@ -173,7 +173,7 @@ func TestTheTokenIsInNoError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = c.Standing(context.Background())
+	_, err = c.Standing(context.Background(), "item")
 	if err == nil {
 		t.Fatal("a 401 was not an error")
 	}

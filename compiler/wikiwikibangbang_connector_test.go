@@ -165,6 +165,7 @@ func TestEveryWikiOperationCompilesFromItsNeeds(t *testing.T) {
 		catalog.AttrItem: `item="OPS-1"`, catalog.AttrSpace: `space="OPS"`, catalog.AttrItemType: `itemType="task"`,
 		catalog.AttrTitle: `title="x"`, catalog.AttrBody: `text="x"`, catalog.AttrTransition: `transition="finish"`,
 		catalog.AttrComment: `comment="x"`, catalog.AttrQuery: `query="type = task"`,
+		catalog.AttrImportConnector: `importConnector="confluence-ops"`,
 	}
 	for _, name := range catalog.Names() {
 		op, _ := catalog.Lookup(name)
@@ -180,6 +181,32 @@ func TestEveryWikiOperationCompilesFromItsNeeds(t *testing.T) {
 		}
 		if _, err := Parse(1, 1, strings.NewReader(wikiTaskBPMN(strings.Join(attrs, " ")))); err != nil {
 			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// An import connector operation (ADR-draft-wiki-import-connector) carries the connector's id to the worker, as
+// a literal or FEEL; a literal that is no connector id is refused at deploy, and the
+// value is refused on an operation that does not steer a connector.
+func TestWikiImportConnectorOperations(t *testing.T) {
+	_, d := wikiDetail(t, `connector="wiki" operation="get-connector" importConnector="confluence-ops" resultVariable="importer"`)
+	if d.WikiImportConnector.Literal != "confluence-ops" {
+		t.Errorf("importConnector = %+v", d.WikiImportConnector)
+	}
+	_, d = wikiDetail(t, `connector="wiki" operation="run-import" importConnector="=welle.connector"`)
+	if d.WikiImportConnector.Expr == nil {
+		t.Errorf("a FEEL importConnector was not compiled: %+v", d.WikiImportConnector)
+	}
+	for attrs, want := range map[string]string{
+		`connector="wiki" operation="run-import" importConnector="Confluence OPS"`:                   "not a connector id",
+		`connector="wiki" operation="run-import"`:                                                    "needs importConnector",
+		`connector="wiki" operation="get-item" item="OPS-1" importConnector="c1" resultVariable="x"`: "does not use importConnector",
+		`connector="wiki" operation="get-connector" importConnector="c1"`:                            "needs a resultVariable",
+		`connector="wiki" operation="run-import" importConnector="c1" resultVariable="x"`:            "returns nothing",
+	} {
+		_, err := Parse(1, 1, strings.NewReader(wikiTaskBPMN(attrs)))
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want an error mentioning %q", attrs, err, want)
 		}
 	}
 }

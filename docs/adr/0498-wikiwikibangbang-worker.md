@@ -356,6 +356,8 @@ locally with a task type that has a workflow and a unique `source-id`, and a pag
 
 ## Links
 
+- amended by [ADR-draft-wiki-import-connector](draft-wiki-import-connector.md) — the import
+  connector operations, and the account check by operation area
 - decided by: [ADR-0299](0299-worker-type-admission-criteria.md) (the gates),
   [ADR-0203](0203-worker-execution-model.md) (what a Worker Type is)
 - follows: [ADR-0201](0201-jira-connector.md) (the operation shape and the spelling),

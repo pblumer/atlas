@@ -201,6 +201,7 @@ var catalogSources = []catalogSource{
 	{ID: "jira-zugangsantrag", App: "Beispiel: Zugangsantrag (Jira)", Dir: "jira-zugangsantrag",
 		Main: "jira-zugangsantrag/jira-zugangsantrag.bpmn"},
 	{ID: "jira-ticket-eingang", App: "Beispiel: Ticket-Eingang (Jira)", Dir: "jira-ticket-eingang"},
+	{ID: "confluence-migration", App: "Beispiel: Confluence-Bereich umziehen (wikiwikibangbang)", Dir: "confluence-migration"},
 	{
 		ID: "mssql-eintrittsmeldung", App: "Beispiel: Eintrittsmeldung (MS SQL)",
 		Files: []string{"mssql-eintrittsmeldung.bpmn"},

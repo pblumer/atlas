@@ -2702,12 +2702,12 @@ footer{max-width:1180px;margin:0 auto;padding:26px clamp(16px,4vw,44px) 60px;
     <!-- ==================== EXAMPLES ==================== -->
     <section id="beispiele">
       <h2 data-l="de">Beispiele</h2><h2 data-l="en">Examples</h2>
-      <p class="lead" data-l="de">Hier stehen <span data-count="examples">54</span> fertige Szenarien aus dem
+      <p class="lead" data-l="de">Hier stehen <span data-count="examples">55</span> fertige Szenarien aus dem
         atlas-Repository, vollständig beschrieben – <b>fachlich</b> (wofür ist das gut, wer hat etwas davon) und <b>technisch</b>
         (wie ist es gebaut, welche Variablen, welche Fallstricke). Jedes lässt sich mit einem Klick in deine eigene
         Instanz installieren, im Modeler öffnen und zu deinem Prozess umbauen. Vom Dreizeiler bis zur Applikation aus
         zwei Prozessen; vom Einzelunternehmen bis zum Konzernverzeichnis mit 50 000 Konten.</p>
-      <p class="lead" data-l="en">Here are <span data-count="examples">54</span> finished scenarios from the atlas
+      <p class="lead" data-l="en">Here are <span data-count="examples">55</span> finished scenarios from the atlas
         repository, described in full – <b>in business terms</b> (what it is good for, who benefits) and <b>technically</b> (how it is
         built, which variables, which traps). Each one installs into your own instance in one click, opens in the
         Modeler, and can be rebuilt into your process. From a three-liner to an application of two processes; from a
@@ -4732,6 +4732,62 @@ carla@example.org,admins,GOLD</code></pre></li>
           <p data-l="en"><b>Jira Data Center</b> instead of Cloud: the secret is then <code>{"token": "…"}</code> – a
             personal access token. The worker tells the two apart by their fields; there is deliberately no
             <code>method</code> field that could contradict them.</p>
+        </details>
+      </div>
+
+      <div class="bsp" id="bsp-confluence-migration">
+        <h4><span class="rz-emoji" aria-hidden="true">📦</span>
+          <span data-l="de">Confluence-Bereich umziehen: das Wiki importiert, Atlas steuert</span><span data-l="en">Moving a Confluence space: the wiki imports, Atlas steers</span></h4>
+        <p class="bsp-tags">
+          <span class="tag err">wikiwikibangbang</span>
+          <span class="tag" data-l="de">User-Task</span><span class="tag" data-l="en">user task</span>
+          <span class="tag" data-l="de">Timer</span><span class="tag" data-l="en">timer</span>
+          <span class="tag">examples/confluence-migration/</span>
+        </p>
+        <div class="rz-diagram"><span class="rz-dhint" data-l="de">Diagramm wird geladen…</span><span class="rz-dhint" data-l="en">Loading diagram…</span></div>
+        <div class="bsp-cols">
+          <div>
+            <b class="bsp-lbl" data-l="de">Fachlich</b><b class="bsp-lbl" data-l="en">In business terms</b>
+            <p data-l="de">Wer Confluence ablöst, zieht Bereich für Bereich um. Den Import selbst übernimmt das Wiki:
+              ein Import-Connector je Bereich, mit Quelle, Kontenzuordnung und Credential im Wiki eingerichtet. Atlas
+              führt durch das, was darum herum geschieht: Erst ein <b>Probelauf</b>, der nichts schreibt, dann prüft
+              ein Mensch dessen Probleme, dann der echte Lauf – und die <b>Umstellung</b> erst nach einer zweiten
+              Bestätigung, wenn die Teams informiert sind.</p>
+            <p data-l="en">Replacing Confluence means moving space by space. The import itself is the wiki's: one
+              import connector per space, with its source, account mapping and credential set up in the wiki. Atlas
+              runs what happens around it: first a <b>preview</b> that writes nothing, then a person checks its
+              problems, then the real run – and the <b>cut-over</b> only after a second confirmation, once the teams
+              have been told.</p>
+          </div>
+          <div>
+            <b class="bsp-lbl" data-l="de">Technisch</b><b class="bsp-lbl" data-l="en">Technically</b>
+            <p data-l="de"><code>preview-import</code>, dann eine Schleife aus Timer und <code>get-connector</code>,
+              bis <code>importer.running</code> false ist – das Wiki startet einen Lauf im Hintergrund und antwortet
+              sofort. Danach dasselbe mit <code>run-import</code>, zuletzt <code>release-import</code>. Die Defaults der
+              Gateways halten an: Ohne klare Freigabe gibt es weder einen echten Lauf noch eine Umstellung. Ein
+              Fehler-Grenzereignis fängt <code>WIKIWIKIBANGBANG_CONNECTOR_NOT_FOUND</code> ab, wenn die Kennung nicht
+              stimmt.</p>
+            <p data-l="en"><code>preview-import</code>, then a loop of a timer and <code>get-connector</code> until
+              <code>importer.running</code> is false – the wiki starts a run in the background and answers at once.
+              Then the same with <code>run-import</code>, and finally <code>release-import</code>. The gateways'
+              defaults stop: without a clear approval there is neither a real run nor a cut-over. An error boundary
+              event catches <code>WIKIWIKIBANGBANG_CONNECTOR_NOT_FOUND</code> when the id is wrong.</p>
+          </div>
+        </div>
+        <div class="rz-actions"></div>
+        <div class="rz-status" role="status" aria-live="polite"></div>
+        <details class="bsp-more">
+          <summary><span data-l="de">Inbetriebnahme</span><span data-l="en">Commissioning</span></summary>
+          <p data-l="de">Das Modell nennt den Worker <b><code>wiki-admin</code></b>: einen wikiwikibangbang-Worker,
+            dessen Konto im Wiki <b>Administrator</b> ist, weil das Wiki seine Connectors nur Administratorinnen und
+            Administratoren zeigt. Er führt nur die Import-Operationen aus. Im Wiki richtest du je Confluence-Bereich
+            einen Connector vom Typ <i>atlassian</i> ein; seine Kennung gibst du beim Start an. Siehe
+            <a href="#wiki-import-connector">Runbook wikiwikibangbang</a>.</p>
+          <p data-l="en">The model calls the worker <b><code>wiki-admin</code></b>: a wikiwikibangbang worker whose
+            account is a wiki <b>administrator</b>, because the wiki shows its connectors to administrators only. It
+            runs only the import operations. In the wiki you set up one connector of the kind <i>atlassian</i> per
+            Confluence space; you give its id at the start. See the
+            <a href="#wiki-import-connector">wikiwikibangbang runbook</a>.</p>
         </details>
       </div>
 
@@ -8433,6 +8489,29 @@ curl -X POST https://atlas.example.com/api/v1/jobs/$JOBKEY/fail \
           field is missing, a transition is not allowed from the current state, a query is malformed – with
           <code>WIKIWIKIBANGBANG_VALIDATION_FAILED</code>. Either becomes a BPMN error when the process catches the
           code with an error boundary event; otherwise an incident is raised.</p>
+        <p data-l="de" id="wiki-import-connector"><b>Confluence ablösen – Import-Connectors steuern:</b> Das Wiki hat
+          eigene Import-Connectors, etwa einen Atlassian-Import je Confluence-Bereich. Den Connector, seine Quelle und
+          sein Credential richtest du im Wiki ein. Ein Prozess steuert ihn dann mit vier Operationen: <b>Import als
+          Probelauf</b> (schreibt nichts), <b>Import ausführen</b>, <b>Import-Connector lesen</b> und <b>Vom Import
+          umstellen</b>. Ein Lauf startet im Hintergrund; der Prozess fragt nach einem Timer mit <i>Import-Connector
+          lesen</i>, bis <code>running</code> false ist, und entscheidet dann über <code>lastPreview</code> oder
+          <code>lastRun</code> – Anzahl neu, geändert, unverändert, Probleme und Fehler. Weil das Wiki seine Connectors
+          nur Administratorinnen und Administratoren zeigt, brauchen diese Operationen <b>einen eigenen Worker</b>, dessen
+          Konto im Wiki Administrator ist; er führt nur diese vier Operationen aus, und der Worker für Aufgaben und Seiten
+          lehnt ein solches Konto weiterhin ab. Fehlercodes: <code>WIKIWIKIBANGBANG_CONNECTOR_NOT_FOUND</code> und
+          <code>WIKIWIKIBANGBANG_CONNECTOR_BUSY</code>. Die Umstellung gilt für den ganzen Connector – deshalb ein Connector
+          je Bereich, wenn du Bereich für Bereich umziehst.</p>
+        <p data-l="en"><b>Replacing Confluence – steering import connectors:</b> the wiki has import connectors of its
+          own, such as one Atlassian import per Confluence space. The connector, its source and its credential are set
+          up in the wiki. A process then steers it with four operations: <b>Preview import</b> (writes nothing),
+          <b>Run import</b>, <b>Read import connector</b> and <b>Cut over from import</b>. A run starts in the
+          background; after a timer the process asks with <i>Read import connector</i> until <code>running</code> is
+          false, then decides on <code>lastPreview</code> or <code>lastRun</code> – how many new, changed and unchanged,
+          its problems and its error. Because the wiki shows its connectors to administrators only, these operations
+          need <b>a Worker of their own</b> whose account is a wiki administrator; it runs only these four operations,
+          and the Worker for tasks and pages still refuses such an account. Error codes:
+          <code>WIKIWIKIBANGBANG_CONNECTOR_NOT_FOUND</code> and <code>WIKIWIKIBANGBANG_CONNECTOR_BUSY</code>. A cut-over
+          applies to the whole connector – hence one connector per space when you move space by space.</p>
         <p class="checked" data-checked="2026-10"><span data-l="de">Zuletzt geprüft: Oktober 2026. Menüpfade und Bezeichnungen können sich seither geändert haben; bei Abweichungen gilt die aktuelle Oberfläche.</span><span data-l="en">Last checked October 2026. Menu paths and labels may have changed since; where they differ, the current interface takes precedence.</span></p>
       </div>
 
@@ -15385,7 +15464,7 @@ POST /api/v1/applications/{id}/publish         &rarr; definitions + release</cod
              <a class="applink" href="/api/docs" target="_blank" rel="noopener">API Explorer ↗</a></p>
         </div>
         <div class="card"><b data-l="de">Beispiele</b><b data-l="en">Examples</b>
-          <p><a class="applink" href="#beispiele"><span data-l="de">Alle <span data-count="examples">54</span> Beispiele im Handbuch</span><span data-l="en">All <span data-count="examples">54</span> examples in the handbook</span></a> ·
+          <p><a class="applink" href="#beispiele"><span data-l="de">Alle <span data-count="examples">55</span> Beispiele im Handbuch</span><span data-l="en">All <span data-count="examples">55</span> examples in the handbook</span></a> ·
              <a class="applink" href="#runbooks"><span data-l="de">Worker in Betrieb nehmen</span><span data-l="en">Putting a worker into service</span></a></p>
           <p class="lead" data-l="de">Die Dateien dazu liegen unter <code>examples/</code> im Repository.</p>
           <p class="lead" data-l="en">Their files live under <code>examples/</code> in the repository.</p>
