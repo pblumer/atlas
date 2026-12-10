@@ -1,7 +1,7 @@
 # ADR-0592: A graph query language for the knowledge engine — a read-only openCypher subset over the graph as the caller may see it
 
 - **Status:** Accepted (2026-12-10, by the programme owner's decision; all six recommendations of the plan's §9 taken)
-- **Implementation:** Not started
+- **Implementation:** Partial
 - **Date:** 2026-12-10
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
 - **Open question:** whether the default bounds hold at 10⁶ nodes, and how much
@@ -133,6 +133,28 @@ There is ADR-0589's visit cap, and beside it a scan cap, a row cap, a result cap
 
 - **Good:** the standard.
 - **Bad:** few people write it yet, and openCypher's syntax is what they know. The subset stays close to where the two agree, so it can move towards GQL later.
+
+## As built
+
+**2026-12-10: the language (AKE11 PR 1).**
+- **Where.** `api/knowledge/cypher` parses Atlas Graph Query into a syntax tree. It has a hand-written lexer and a recursive-descent parser, with no generated code and no new dependency. It reads nothing and executes nothing; name resolution and the pattern plan come with PR 2.
+- **The grammar** of §1 is written down in the package documentation and on the user page [knowledge-query-language.md](../knowledge-query-language.md). The page is marked as being built until the route arrives in PR 4.
+- **Refusals.** Every feature outside the subset is refused with its name (`Error.Feature`) and its line and column:
+  - a writing clause anywhere refuses the whole query before anything else is said about it, as read-only
+  - a variable-length relationship needs an upper bound of at most 16 hops
+  - a node has one kind, and alternatives are written `:a|b`
+  - a pattern used as a condition is refused in favour of `EXISTS { MATCH … }`
+- **Bounds on the text:**
+  - 16 KiB
+  - 4,096 tokens
+  - nesting 64 deep
+
+  Each is refused as `ErrTooLarge`, never by exhausting the parser.
+- **Canonical form.** `Query.String` writes a canonical form that parses back to the same tree. The audit digest and the tests rely on it.
+- **Tested.**
+  - Golden tests cover every clause and the questions of the plan's §1, the refusal of every unsupported feature by name and place, the syntax errors, and the bounds.
+  - A fuzz test checks that no input panics, that every error has a kind and a place, and that the canonical form is stable. It ran 1.37 million inputs locally without a failure.
+  - Statement coverage is 100 %.
 
 ## Links
 
