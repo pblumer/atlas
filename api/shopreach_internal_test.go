@@ -105,6 +105,7 @@ var catalogueWritesHeld = []string{
 	"POST /api/v1/catalogs/import",
 	"POST /api/v1/catalog-products",
 	"DELETE /api/v1/catalog-products/{id}",
+	"POST /api/v1/catalog-products/deletion",
 	"PUT /api/v1/catalog-products/{id}/picture",
 	"DELETE /api/v1/catalog-products/{id}/picture",
 	"POST /api/v1/catalog-products/{id}/content",

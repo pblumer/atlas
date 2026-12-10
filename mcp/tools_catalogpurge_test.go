@@ -77,6 +77,48 @@ func TestThePurgeToolsAreRefusedWhereTheServerSwitchedItOff(t *testing.T) {
 	}
 }
 
+// Several products in one call: the preview names them all, and the delete needs
+// how many there are repeated.
+func TestThePurgeToolsDeleteSeveralProductsAtOnce(t *testing.T) {
+	ts := newAtlas(t)
+	text, isErr := callText(t, ts, "atlas_create_catalog", map[string]any{
+		"texts": map[string]any{"de": "Test"}, "rank": 1, "languages": []any{"de"},
+	})
+	if isErr {
+		t.Fatalf("create catalogue = %q", text)
+	}
+	cat := catalogID(t, text)
+	for _, id := range []string{"vpn", "laptop", "phone"} {
+		if text, isErr := callText(t, ts, "atlas_save_catalog_product", map[string]any{
+			"id": id, "homeCatalog": cat, "state": "draft", "texts": map[string]any{"de": id},
+		}); isErr {
+			t.Fatalf("save %s = %q", id, text)
+		}
+	}
+	ids := []any{"vpn", "laptop"}
+
+	text, isErr = callText(t, ts, "atlas_catalog_products_deletion", map[string]any{"ids": ids})
+	if isErr || !strings.Contains(text, `"kind":"products"`) || !strings.Contains(text, `"confirm":"2"`) ||
+		!strings.Contains(text, `"vpn"`) || strings.Contains(text, `"phone"`) {
+		t.Fatalf("preview = (%q, isErr=%v)", text, isErr)
+	}
+	if text, isErr = callText(t, ts, "atlas_catalog_products_deletion", map[string]any{"ids": []any{}}); !isErr {
+		t.Fatalf("a preview of no product = %q, want refused", text)
+	}
+	if text, isErr = callText(t, ts, "atlas_delete_catalog_products",
+		map[string]any{"ids": ids, "confirm": 3}); !isErr {
+		t.Fatalf("a delete confirming another number = %q, want refused", text)
+	}
+	if text, isErr = callText(t, ts, "atlas_delete_catalog_products",
+		map[string]any{"ids": ids, "confirm": 2}); isErr || !strings.Contains(text, `"done":true`) {
+		t.Fatalf("delete = (%q, isErr=%v)", text, isErr)
+	}
+	text, isErr = callText(t, ts, "atlas_list_catalog_products", map[string]any{})
+	if isErr || strings.Contains(text, `"vpn"`) || strings.Contains(text, `"laptop"`) || !strings.Contains(text, `"phone"`) {
+		t.Fatalf("products afterwards = (%q, isErr=%v), want the phone alone", text, isErr)
+	}
+}
+
 // The prune tools (catalogpurge.go): the preview names the releases that would go,
 // and the prune deletes them only with the id repeated, keeping the newest.
 func TestThePruneToolsPreviewAndThenPrune(t *testing.T) {

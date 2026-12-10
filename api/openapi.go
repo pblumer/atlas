@@ -1579,6 +1579,16 @@ func (s *Server) apiRoutes() []apiRoute {
 			summary: "Delete a product for good, with everything GET …/deletion names (ADR-0469). Permanent and meant for a development or test installation: refused with 403 on a server started with --catalogue-purge=false (ATLAS_CATALOGUE_PURGE=false), and with 400 unless `?confirm=` repeats the product id. On a production installation a product is withdrawn instead (`state: withdrawn`). Answers the plan it carried out, with `done: true`",
 			tag:     "Catalogue", role: RoleAdmin,
 			resp: jsonBody("The purge carried out", tObject())}},
+		// Several products in one purge: one plan, one confirmation, and an order of
+		// nothing but them gone whole. The POST repeats how many products it names.
+		{"GET", "/api/v1/catalog-products/deletion", s.handleProductsDeletion, apiOp{
+			summary: "What deleting several products for good, in one purge, would remove (ADR-0469): name them as `?ids=a,b`. The plan is the one GET /api/v1/catalog-products/{id}/deletion answers, for all of them together — so an order carrying nothing but products named here goes whole, where deleting them one after the other would keep it. `missing` names the products asked for that do not exist; 404 only when none of them does. `confirm` is what the POST has to repeat: how many products were named. `enabled` says whether this server allows the purge. Nothing is changed",
+			tag:     "Catalogue", role: RoleAdmin,
+			resp: jsonBody("The purge plan", tObject())}},
+		{"POST", "/api/v1/catalog-products/deletion", s.handleDeleteProducts, apiOp{
+			summary: "Delete several products for good in one purge, with everything the GET names (ADR-0469): `?ids=a,b&confirm=2`. Permanent and meant for a development or test installation: refused with 403 on a server started with --catalogue-purge=false (ATLAS_CATALOGUE_PURGE=false), and with 400 unless `?confirm=` repeats how many products `ids` names. A product named that does not exist is answered in `missing` and nothing is deleted for it, so a purge that stopped halfway is sent again unchanged; 404 when none exists. On a production installation products are withdrawn instead (`state: withdrawn`). Answers the plan it carried out, with `done: true`",
+			tag:     "Catalogue", role: RoleAdmin,
+			resp: jsonBody("The purge carried out", tObject())}},
 
 		{"GET", "/api/v1/catalog-products/{id}/picture", s.catalogs.HandleGetPicture, apiOp{
 			summary: "A product's picture — a photograph or the vendor's mark — or 404 when it has none, which is the ordinary case the caller falls back from. Readable by anybody a catalogue offering the product is for, and not only by whoever maintains it: a product is referenced by catalogues rather than owned by one, so a customer of one catalogue legitimately orders a product whose home is another. A product nobody may see answers the same 404, because the two must be indistinguishable", tag: "Catalogue", role: RoleUser,

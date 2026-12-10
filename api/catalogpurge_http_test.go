@@ -46,6 +46,7 @@ type purgePlanResp struct {
 	Holders      int      `json:"holders"`
 	Processes    []string `json:"processes"`
 	Warnings     []string `json:"warnings"`
+	Missing      []string `json:"missing"`
 }
 
 // purgeShop is a catalogue with two products, published, and alice to order for.
@@ -516,5 +517,98 @@ func TestAPurgeForgetsWhatTheImportBrought(t *testing.T) {
 	}
 	if !seen {
 		t.Errorf("the dry run does not name product:badge: %s", body)
+	}
+}
+
+// TestPurgingSeveralProductsAtOnce.
+//
+// Several products are deleted in one purge: one preview naming all of them, one
+// confirmation, and an order of nothing but them gone whole — which deleting them
+// one after the other would have kept for the product deleted second.
+func TestPurgingSeveralProductsAtOnce(t *testing.T) {
+	sh := aShopToPurge(t)
+	if code, b := cReq(t, sh.admin, sh.ts, "POST", "/api/v1/catalog-products",
+		`{"id":"phone","homeCatalog":"`+sh.cat+`","state":"active","texts":{"de":"Telefon"},`+
+			`"approval":{"kind":"none"},"provisionProcess":"prov","deprovisionProcess":"deprov"}`); code != http.StatusOK {
+		t.Fatalf("save the phone: %d (%s)", code, b)
+	}
+	both := sh.order(t, "vpn", "laptop")
+
+	code, plan, body := sh.plan(t, sh.admin, "GET", "/api/v1/catalog-products/deletion?ids=vpn,laptop")
+	if code != http.StatusOK {
+		t.Fatalf("preview = %d (%s)", code, body)
+	}
+	if plan.Kind != "products" || !plan.Enabled || plan.Done || plan.Confirm != "2" {
+		t.Errorf("kind %q, enabled %v, done %v, confirm %q", plan.Kind, plan.Enabled, plan.Done, plan.Confirm)
+	}
+	if !slices.Equal(plan.Products, []string{"laptop", "vpn"}) || !slices.Equal(plan.Orders, []string{both}) ||
+		len(plan.KeptOrders) != 0 || len(plan.Missing) != 0 {
+		t.Errorf("products %v, orders %v, kept %+v, missing %v", plan.Products, plan.Orders, plan.KeptOrders, plan.Missing)
+	}
+
+	// Nothing goes without the number of products repeated.
+	for _, q := range []string{"ids=vpn,laptop", "ids=vpn,laptop&confirm=", "ids=vpn,laptop&confirm=3", "ids=vpn,laptop&confirm=vpn"} {
+		if code, b := cReq(t, sh.admin, sh.ts, "POST", "/api/v1/catalog-products/deletion?"+q, ""); code != http.StatusBadRequest {
+			t.Errorf("POST ?%s = %d (%s), want 400", q, code, b)
+		}
+	}
+	for _, q := range []string{"", "ids=", "ids=,"} {
+		for _, m := range []string{"GET", "POST"} {
+			if code, b := cReq(t, sh.admin, sh.ts, m, "/api/v1/catalog-products/deletion?"+q, ""); code != http.StatusBadRequest {
+				t.Errorf("%s ?%s = %d (%s), want 400: no product is named", m, q, code, b)
+			}
+		}
+	}
+	if code, b := cReq(t, sh.alice, sh.ts, "POST", "/api/v1/catalog-products/deletion?ids=vpn,laptop&confirm=2", ""); code != http.StatusForbidden {
+		t.Errorf("alice = %d (%s), want 403", code, b)
+	}
+	if code, _ := cReq(t, sh.admin, sh.ts, "GET", "/api/v1/catalog-products/vpn/usage", ""); code != http.StatusOK {
+		t.Fatalf("a refused purge removed the VPN: %d", code)
+	}
+
+	code, done, body := sh.plan(t, sh.admin, "POST", "/api/v1/catalog-products/deletion?ids=vpn,laptop&confirm=2")
+	if code != http.StatusOK || !done.Done {
+		t.Fatalf("delete = %d (%s)", code, body)
+	}
+	code, body = cReq(t, sh.admin, sh.ts, "GET", "/api/v1/catalog-products", "")
+	if code != http.StatusOK || strings.Contains(string(body), `"id":"vpn"`) || strings.Contains(string(body), `"id":"laptop"`) ||
+		!strings.Contains(string(body), `"id":"phone"`) {
+		t.Errorf("products afterwards = %d (%s), want the phone, which nobody named, and neither of the two", code, body)
+	}
+	if code, _ := cReq(t, sh.admin, sh.ts, "GET", "/api/v1/orders/"+both, ""); code != http.StatusNotFound {
+		t.Errorf("the order of nothing but the two products is still there: %d", code)
+	}
+	if held := sh.aliceHolds(t); len(held) != 0 {
+		t.Errorf("alice still holds %v", held)
+	}
+
+	// The same request again, as after a purge that stopped halfway: the phone goes,
+	// and the two that are gone already are named rather than refused.
+	code, again, body := sh.plan(t, sh.admin, "POST", "/api/v1/catalog-products/deletion?ids=vpn,laptop,phone&confirm=3")
+	if code != http.StatusOK || !again.Done || !slices.Equal(again.Products, []string{"phone"}) ||
+		!slices.Equal(again.Missing, []string{"laptop", "vpn"}) {
+		t.Fatalf("second purge = %d, products %v, missing %v (%s)", code, again.Products, again.Missing, body)
+	}
+	for _, m := range []string{"GET", "POST"} {
+		if code, b := cReq(t, sh.admin, sh.ts, m, "/api/v1/catalog-products/deletion?ids=vpn,laptop&confirm=2", ""); code != http.StatusNotFound {
+			t.Errorf("%s for products that are all gone = %d (%s), want 404", m, code, b)
+		}
+	}
+}
+
+// TestPurgingSeveralProductsIsRefusedOnAServerThatSwitchedItOff: the preview
+// answers and says so, the delete is refused.
+func TestPurgingSeveralProductsIsRefusedOnAServerThatSwitchedItOff(t *testing.T) {
+	sh := aShopToPurge(t, api.WithoutCataloguePurge())
+	code, plan, body := sh.plan(t, sh.admin, "GET", "/api/v1/catalog-products/deletion?ids=vpn,laptop")
+	if code != http.StatusOK || plan.Enabled {
+		t.Fatalf("preview = %d, enabled %v (%s)", code, plan.Enabled, body)
+	}
+	code, body = cReq(t, sh.admin, sh.ts, "POST", "/api/v1/catalog-products/deletion?ids=vpn,laptop&confirm=2", "")
+	if code != http.StatusForbidden || !strings.Contains(string(body), "--catalogue-purge=false") {
+		t.Fatalf("delete = %d (%s), want 403 naming the switch", code, body)
+	}
+	if code, _ := cReq(t, sh.admin, sh.ts, "GET", "/api/v1/catalog-products/vpn/usage", ""); code != http.StatusOK {
+		t.Errorf("the refused purge removed the VPN: %d", code)
 	}
 }

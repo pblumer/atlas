@@ -2786,7 +2786,9 @@ shipped approval and fulfilment models are in `api/systemprocesses/`.
   On by default for development and test installations; a production installation opts out
   with `--catalogue-purge=false`, and there a product is withdrawn and a catalogue kept
   ([ADR-0469](docs/adr/0469-catalogue-purge.md)). The inventory's history of
-  the removed holds is kept; erasing it would need an engine event of its own.
+  the removed holds is kept; erasing it would need an engine event of its own. Several
+  products go in one purge, ticked in the Console or named in one call, with one preview and
+  one confirmation (amendment of 2026-12-10).
 
 **The shop & ordering**
 - ✅ **The shop over MCP, as the connected person.** An agent connected as a person — OAuth
