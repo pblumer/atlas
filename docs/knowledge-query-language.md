@@ -2,7 +2,7 @@
 
 > Atlas Graph Query is offered on a server started with `--knowledge`, over `POST /api/v1/knowledge/cypher` and the MCP tool `atlas_knowledge_cypher`. The decisions behind it are in [ADR-0592](adr/0592-knowledge-query-language.md).
 
-Atlas Graph Query asks the [knowledge engine](knowledge-engine.md) questions about its graph. That graph holds applications, processes, workers, decisions, capabilities, value streams, policies and the statements between them.
+Atlas Graph Query asks the [knowledge engine](knowledge-engine.md) questions about its graph. That graph holds applications, processes and their activities, workers, decisions, capabilities, value streams, policies and the statements between them.
 
 It uses the syntax of openCypher, the language of Neo4j, for a read-only subset. It does not claim to conform to openCypher or ISO GQL. Anything outside the subset is refused with a message that names the missing feature and says where in the text it is.
 
@@ -48,6 +48,14 @@ WHERE u.elementType = 'businessRuleTask'
 RETURN p, u.element AS task, d ORDER BY task
 ```
 
+The user tasks of a process:
+
+```cypher
+MATCH (p:process {name: 'Approve order'})-[:contains]->(a:activity)
+WHERE a.elementType = 'userTask'
+RETURN a.name AS task ORDER BY task
+```
+
 ## One relationship per element
 
 A `calls` or `uses` relationship comes from one BPMN element of the process: a call activity, or a task that runs a worker or evaluates a decision. Each element is its own relationship, with two properties:
@@ -58,7 +66,18 @@ Every other relationship reads `null` for both.
 
 So a process that calls another from two call activities has two `calls` relationships to it. `count(c)` counts elements. To count the processes it reaches, write `count(DISTINCT q)`. With Observed on, `taken` counts that one element.
 
-Tasks that call and use nothing, such as user tasks, are not in the graph. The estate view still draws one line per process and target.
+The estate view still draws one line per process and target.
+
+## Activities
+
+Every task, subprocess and call activity of a process's current version is a node of kind `activity`, with the id `activity:<application>/<process>/<element>`. Its process `contains` it, also an activity nested in a subprocess. Events and gateways are not nodes.
+
+- **`name`** is the element's name in the model, or its id where it has none.
+- **`elementType`** is its type as BPMN spells it: `userTask`, `serviceTask`, `scriptTask`, `businessRuleTask`, `sendTask`, `receiveTask`, `task`, `subProcess`, `adHocSubProcess`, `transaction` or `callActivity`. A manual task reads `task`. Every other node reads `null`.
+
+An activity that calls or uses something has the same `calls` or `uses` relationship its process has, with the same `element` and `elementType`. So `(p:process)-[:uses]->(w)` and `(p:process)-[:contains]->(:activity)-[:uses]->(w)` find the same workers.
+
+An activity is visible to whoever may see its application. The estate view leaves activities out, as there are several for each process. Its route, `POST /api/v1/knowledge/projection`, draws them when `kinds` names `activity`.
 
 ## Asking in the Console
 

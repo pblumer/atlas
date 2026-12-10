@@ -8,7 +8,6 @@ import (
 	"maps"
 	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/pblumer/atlas/api/capability"
 	"github.com/pblumer/atlas/api/graphmodel"
@@ -19,7 +18,7 @@ import (
 // asserted kinds are the native store's.
 var ownedKinds = []string{
 	"application", "process", "definition", "worker", "decision",
-	"capability", "valuestream", "stage", "class",
+	"capability", "valuestream", "stage", "class", "activity",
 }
 
 // ownedResolver resolves the owned kinds from the stores that own them, as they are
@@ -138,9 +137,17 @@ type factDefinition struct {
 
 type factProcess struct {
 	app, process, name string
+	activities         []factActivity
 	calls              []factCall
 	workers            []factUse // configured worker names (ADR-0203)
 	decisions          []factUse // decision ids
+}
+
+// factActivity is a task, subprocess or call activity of the process's current
+// version (ADR-draft-knowledge-activity-nodes), named as the model names it.
+type factActivity struct {
+	at   factElement
+	name string
 }
 
 // factCall is a call activity's target as the override store resolves it: found is
@@ -162,25 +169,63 @@ type factElement struct{ id, typ string }
 
 // elementOf is the element at index i of cp, its type spelled as the BPMN XML does.
 func elementOf(cp *compiler.CompiledProcess, i int32) factElement {
-	return factElement{cp.ElementBpmnId(i), bpmnElementType(cp.Node(i).Type)}
+	typ, _ := bpmnElementType(cp.Node(i).Type)
+	if typ == "subProcess" && cp.IsTransaction(i) {
+		typ = "transaction"
+	}
+	return factElement{cp.ElementBpmnId(i), typ}
 }
 
-// bpmnElementType is the BPMN XML's name for the element types that call or use
-// something. The compiler's own names for a service task run by a worker are not the
-// modeller's, so they are spelled as the modeller wrote them.
-func bpmnElementType(t compiler.BpmnType) string {
+// bpmnElementType is the BPMN XML's name for an activity's type, and whether the
+// type is an activity at all: a task of any kind, a subprocess or a call activity
+// (ADR-draft-knowledge-activity-nodes). The compiler splits some of the modeller's
+// types by how they run (a service task run by a worker, by a script job, or
+// simulated), so those are spelled as the modeller wrote them. A manual task
+// compiles to a plain task and reads "task".
+func bpmnElementType(t compiler.BpmnType) (string, bool) {
 	switch t {
-	case compiler.TypeCallActivity:
-		return "callActivity"
-	case compiler.TypeConnectorTask:
-		return "serviceTask"
+	case compiler.TypeServiceTask, compiler.TypeConnectorTask, compiler.TypeMockupTask:
+		return "serviceTask", true
+	case compiler.TypeScriptTask, compiler.TypeScriptJobTask:
+		return "scriptTask", true
 	case compiler.TypeBusinessRuleTask:
-		return "businessRuleTask"
+		return "businessRuleTask", true
+	case compiler.TypeUserTask:
+		return "userTask", true
+	case compiler.TypeSendTask:
+		return "sendTask", true
+	case compiler.TypeReceiveTask:
+		return "receiveTask", true
+	case compiler.TypeTask:
+		return "task", true
+	case compiler.TypeSubProcess:
+		return "subProcess", true
 	case compiler.TypeAdHocSubProcess:
-		return "adHocSubProcess"
+		return "adHocSubProcess", true
+	case compiler.TypeCallActivity:
+		return "callActivity", true
 	}
-	s := t.String()
-	return strings.ToLower(s[:1]) + s[1:]
+	return "", false
+}
+
+// activitiesOf lists the activities of d's compiled process, named from its
+// document (elementNamesOnLoop), or by their id where the model names none.
+func (s *Server) activitiesOf(d *deployment) []factActivity {
+	names := s.elementNamesOnLoop(d)
+	var out []factActivity
+	for i := range int32(d.cp.NodeCount()) {
+		if _, ok := bpmnElementType(d.cp.Node(i).Type); !ok {
+			continue
+		}
+		// An id the identity grammar cannot carry is left out by graph(), with its edges.
+		at := elementOf(d.cp, i)
+		name := names[at.id]
+		if name == "" {
+			name = at.id
+		}
+		out = append(out, factActivity{at, name})
+	}
+	return out
 }
 
 type factNamed struct{ id, name string }
@@ -227,7 +272,7 @@ func (s *Server) readOwnedFacts() (ownedFacts, error) {
 		if !ok {
 			continue
 		}
-		p := factProcess{app: app, process: pid, name: d.Name}
+		p := factProcess{app: app, process: pid, name: d.Name, activities: s.activitiesOf(d)}
 		for _, ca := range d.cp.CallActivities() {
 			call := factCall{app: app, process: ca.CalledProcessId, at: elementOf(d.cp, ca.ElementIndex)}
 			var ov *callOverride
@@ -303,6 +348,9 @@ func (f ownedFacts) graph() *ownedGraph {
 			g.nodes[id] = graphmodel.Node{ID: id, State: state, Label: label}
 		}
 	}
+	activity := func(p factProcess, at factElement) (graphmodel.ID, error) {
+		return graphmodel.New("activity", p.app, p.process, at.id)
+	}
 	edge := func(kind, provenance string, from, to graphmodel.ID, err1, err2 error, at ...factElement) {
 		if err1 == nil && err2 == nil {
 			e := graphmodel.Edge{Kind: kind, From: from, To: to, Provenance: provenance}
@@ -327,17 +375,33 @@ func (f ownedFacts) graph() *ownedGraph {
 		proc, err1 := graphmodel.New("process", p.app, p.process)
 		app, err2 := graphmodel.New("application", p.app)
 		edge("contains", "derived", app, proc, err2, err1)
+		// The activities, and what they call and use: the same relationships the
+		// process has, read once more from the element itself, so the process-level
+		// ones stay the process's summary (ADR-draft-knowledge-activity-nodes §2).
+		for _, a := range p.activities {
+			id, err := activity(p, a.at)
+			if err == nil && err1 == nil {
+				g.nodes[id] = graphmodel.Node{ID: id, State: graphmodel.Resolved, Label: a.name, ElementType: a.at.typ}
+			}
+			edge("contains", "derived", proc, id, err1, err)
+		}
 		for _, c := range p.calls {
 			to, err := graphmodel.New("process", c.app, c.process)
 			edge("calls", "derived", proc, to, err1, err, c.at)
+			from, errA := activity(p, c.at)
+			edge("calls", "derived", from, to, errA, err, c.at)
 		}
 		for _, w := range p.workers {
 			to, err := graphmodel.New("worker", w.name)
 			edge("uses", "derived", proc, to, err1, err, w.at)
+			from, errA := activity(p, w.at)
+			edge("uses", "derived", from, to, errA, err, w.at)
 		}
 		for _, d := range p.decisions {
 			to, err := graphmodel.New("decision", d.name)
 			edge("uses", "derived", proc, to, err1, err, d.at)
+			from, errA := activity(p, d.at)
+			edge("uses", "derived", from, to, errA, err, d.at)
 		}
 	}
 	for _, w := range f.workers {

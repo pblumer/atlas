@@ -1,7 +1,7 @@
 # ADR-DRAFT: A node per activity in the knowledge graph
 
-- **Status:** Proposed
-- **Implementation:** Not started
+- **Status:** Accepted (2026-12-10, by the programme owner, with the four recommendations below)
+- **Implementation:** Partial
 - **Date:** 2026-12-10
 - **Deciders:** programme owner (pblumer)
 
@@ -70,7 +70,7 @@ A sample of 40 of the 317 processes on atlas.blumer.cloud (2026-12-10, current v
 
 ## Decision outcome
 
-Proposed: **option 1, "A node per activity"**. It answers the questions that are about steps, it grows the graph by about a factor of three rather than six, and it keeps the graph a landscape. Option 2 copies the Modeler into the graph. Option 3 leaves user tasks and every task that uses nothing unanswerable. Option 4 cannot be walked, governed or counted per type without list functions.
+Chosen option: **option 1, "A node per activity"**. The owner accepted it on 2026-12-10, with each of the recommendations below: flat containment, the process-level relationships kept, no events or gateways as nodes, and no activities in the estate view by default. It answers the questions that are about steps, it grows the graph by about a factor of three rather than six, and it keeps the graph a landscape. Option 2 copies the Modeler into the graph. Option 3 leaves user tasks and every task that uses nothing unanswerable. Option 4 cannot be walked, governed or counted per type without list functions.
 
 ### 1. The kind
 - **`activity`:**
@@ -134,14 +134,25 @@ Both are maintained counters, read in O(elements), as the process statistics rou
   - `MATCH (n)` and `count` over all nodes mean something else.
   - A process's **+n** grows.
   - Nesting is not shown in the first step.
+- **Size is not the risk.** The index was measured at about a million nodes: 6.7 s to build 1.08 million nodes and 3.5 million edges with 500,000 statements, 38 MB, and a depth-4 walk p99 of about 20 µs (ADR-0588 As built, AKE5 E7). About 4,600 nodes is half a percent of that. The first PR confirms it with the index bench and does not wait on it.
 - **Follow-ups / risks to watch:**
-  - Index size and build time at the larger graph: the first PR measures them on the AKE1S bench before anything else.
-  - Generated templates dominate the growth. If the bench shows a problem, a per-application switch is the lever, not a cut in what an activity is.
+  - The views are where size shows: a process's **+n**, an unfiltered `MATCH (n)`, and the estate view, which is why it leaves activities out by default.
+  - Generated templates dominate the growth. If a view suffers, a per-application switch is the lever, not a cut in what an activity is.
 
 ### Delivery
-1. The kind, derivation, index (node type table), authorization, and the bench measured before and after.
+1. The kind, derivation, index (node type table), authorization, the estate view's default, and the bench confirmed.
 2. Query and schema (`elementType` as a node property), the observed counters, docs and the MCP description.
 3. The console (kind, caption, panel, Open in Starmap to the process) and the estate view's default.
+
+### As built
+**Step 1 (2026-12-10)** also took the query side of step 2, because the property costs a line once the index holds the type:
+- **Catalogue:** the kind `activity` with a three-part identity shape. `contains` now names `process → activity` beside `application → process` and `application → class`, and checks the exact pair, so no application contains an activity and no process a class. `calls` and `uses` may start at an activity.
+- **Derivation:** `readOwnedFacts` lists the activities of each process's current version. A transaction reads `transaction`; the compiler's split types read as the modeller wrote them (a worker's, a script job's or a simulated service task reads `serviceTask`, a script job `scriptTask`), and a manual task reads `task`, because the compiler keeps no difference. Names come from the deployed document, through the element name cache the portal's progress view already keeps, since the compiled process keeps names only for user tasks.
+- **Index:** a node carries a type number into a table of the snapshot's element types (`Pin.ElementType`).
+- **Query:** `elementType` is a node property; answers carry it on the node. `applicationOf` scopes an activity by its application, and the estate view's default kinds leave it out.
+- **Visibility:** `activity` maps to the application rule in `objectauth.ByKind`.
+- **Console:** only the kind's name and colour, so a query's answer draws it; caption, panel and Open in Starmap are step 3.
+- **Bench:** `BenchmarkBuildWithActivities` builds 250,000 processes with 750,000 activities (1 million nodes) in 3.1 s; `BenchmarkBuild` at 1 million nodes takes 5.9 s against 5.7 s on main, within its noise.
 
 ## Pros and cons of the options
 

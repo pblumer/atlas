@@ -45,6 +45,7 @@ func (s *Server) knowledgeAuthorizer() objectauth.Authorizer {
 		"process":     apps,
 		"definition":  apps,
 		"class":       apps,
+		"activity":    apps, // as its process (ADR-draft-knowledge-activity-nodes)
 		// ADR-0275, as instanceAccessFor applies it on every instance route (F5).
 		"instance": knowledgeInstanceAuth{s},
 		// The register's rule: any signed-in identity, as its routes have it (roleAny)

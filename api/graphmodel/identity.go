@@ -34,6 +34,7 @@ const (
 	shapeTwo                        // <a>/<b>
 	shapeVersioned                  // <a>/<b>@<version>
 	shapeUUID                       // a lowercase UUIDv7, minted by the native store
+	shapeThree                      // <a>/<b>/<c>
 )
 
 // ID is a canonical node id, kind:identity (ADR-0420 §3, semantic model §1). It is
@@ -58,7 +59,7 @@ func (id ID) String() string {
 }
 
 // Parts returns the identity's parts as its kind's grammar splits them: one for
-// <key> and <uuid>, two for <a>/<b>, three for <a>/<b>@<version>. New(id.Kind(),
+// <key> and <uuid>, two for <a>/<b>, three for <a>/<b>@<version> and <a>/<b>/<c>. New(id.Kind(),
 // id.Parts()...) returns id.
 func (id ID) Parts() []string {
 	if id.IsZero() {
@@ -68,6 +69,8 @@ func (id ID) Parts() []string {
 	switch k.shape {
 	case shapeTwo:
 		return strings.SplitN(id.identity, "/", 2)
+	case shapeThree:
+		return strings.SplitN(id.identity, "/", 3)
 	case shapeVersioned:
 		a, rest, _ := strings.Cut(id.identity, "/")
 		b, v, _ := strings.Cut(rest, "@")
@@ -123,6 +126,8 @@ func New(kind string, parts ...string) (ID, error) {
 	switch {
 	case k.shape == shapeTwo && len(parts) == 2:
 		identity = parts[0] + "/" + parts[1]
+	case k.shape == shapeThree && len(parts) == 3:
+		identity = parts[0] + "/" + parts[1] + "/" + parts[2]
 	case k.shape == shapeVersioned && len(parts) == 3:
 		identity = parts[0] + "/" + parts[1] + "@" + parts[2]
 	case (k.shape == shapeOne || k.shape == shapeUUID) && len(parts) == 1:
@@ -138,6 +143,9 @@ func (sh shape) valid(identity string) bool {
 	case shapeTwo:
 		a, b, ok := strings.Cut(identity, "/")
 		return ok && validSegment(a) && validSegment(b)
+	case shapeThree:
+		parts := strings.Split(identity, "/")
+		return len(parts) == 3 && validSegment(parts[0]) && validSegment(parts[1]) && validSegment(parts[2])
 	case shapeVersioned:
 		a, rest, ok := strings.Cut(identity, "/")
 		if !ok {

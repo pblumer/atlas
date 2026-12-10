@@ -21,7 +21,7 @@ const HINTS = {
   state: "resolved or unresolved", verification: "verified or unverified", assertion: "the statement that asserts it",
   validFrom: "when it starts to hold", validTo: "when it stops holding",
   element: "the BPMN element it comes from, e.g. \"Call_Invoice\"",
-  elementType: "callActivity, serviceTask, businessRuleTask or adHocSubProcess",
+  elementType: "its BPMN type, e.g. userTask, serviceTask, callActivity or subProcess",
   live: "running instances", completed: "finished instances", severity: "ok, attention or critical",
   incidents: "open incidents", reason: "why it is in trouble", taken: "how often it was taken", takenSince: "since when",
 };

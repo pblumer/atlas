@@ -808,6 +808,39 @@ func BenchmarkBuild(b *testing.B) {
 	}
 }
 
+// BenchmarkBuildWithActivities builds the same kind of estate with three activities
+// per process, each with its element type, so that a quarter of the nodes are
+// processes (ADR-draft-knowledge-activity-nodes): nodes=1000000 is 250k processes
+// and 750k activities.
+func BenchmarkBuildWithActivities(b *testing.B) {
+	types := []string{"userTask", "serviceTask", "scriptTask", "subProcess", "callActivity", "sendTask"}
+	for _, n := range []int{100_000, 1_000_000} {
+		b.Run(fmt.Sprintf("nodes=%d", n), func(b *testing.B) {
+			src := &fakeSource{}
+			procs := n / 4
+			apps := procs / 100
+			for i := range procs {
+				p := fmt.Sprintf("process:app%d/P%d", i%apps, i)
+				src.nodes = append(src.nodes, graphmodel.Node{ID: id(p), State: graphmodel.Resolved, Label: fmt.Sprintf("Process %d", i)})
+				src.edges = append(src.edges, e(fmt.Sprintf("application:app%d", i%apps), "contains", p))
+				for j := range 3 {
+					a := fmt.Sprintf("activity:app%d/P%d/T%d", i%apps, i, j)
+					src.nodes = append(src.nodes, graphmodel.Node{ID: id(a), State: graphmodel.Resolved, Label: fmt.Sprintf("Task %d", j), ElementType: types[(i+j)%len(types)]})
+					src.edges = append(src.edges, e(p, "contains", a))
+				}
+				src.edges = append(src.edges, e(p, "calls", fmt.Sprintf("process:app%d/P%d", (i+1)%procs%apps, (i+1)%procs)))
+			}
+			b.ReportAllocs()
+			b.ResetTimer()
+			for range b.N {
+				if _, err := Build(context.Background(), []Source{src}, (&store{}).scan, t0); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
 // TestLabelsAreTheOwnersNames: a pin answers the name an owner reported, and none
 // for a node only something names or only the delta holds.
 func TestLabelsAreTheOwnersNames(t *testing.T) {
@@ -822,5 +855,36 @@ func TestLabelsAreTheOwnersNames(t *testing.T) {
 		if got := p.Label(r); got != want {
 			t.Fatalf("Label(%s) = %q, want %q", s, got, want)
 		}
+	}
+}
+
+// TestAnActivityKeepsItsElementType: the index keeps each activity's element type,
+// once per type, and every other node, also one only named by an edge, has none.
+func TestAnActivityKeepsItsElementType(t *testing.T) {
+	act := func(el, typ string) graphmodel.Node {
+		return graphmodel.Node{ID: id("activity:orders/Process_Approve/" + el), State: graphmodel.Resolved, Label: el, ElementType: typ}
+	}
+	src := &fakeSource{
+		nodes: []graphmodel.Node{n(proc, "Approve"), act("review", "userTask"), act("send", "serviceTask"), act("notify", "serviceTask")},
+		edges: []graphmodel.Edge{e(proc, "contains", "activity:orders/Process_Approve/review"), e(proc, "uses", work)},
+	}
+	p := pin(t, built(t, []Source{src}, nil))
+	for s, want := range map[string]string{
+		"activity:orders/Process_Approve/review": "userTask",
+		"activity:orders/Process_Approve/send":   "serviceTask",
+		"activity:orders/Process_Approve/notify": "serviceTask",
+		proc:                                     "",
+		work:                                     "", // named by an edge only
+	} {
+		r, ok := p.Lookup(id(s))
+		if !ok {
+			t.Fatalf("%s is not in the index", s)
+		}
+		if got := p.ElementType(r); got != want {
+			t.Errorf("ElementType(%s) = %q, want %q", s, got, want)
+		}
+	}
+	if got := len(p.snap.types); got != 3 {
+		t.Fatalf("the snapshot keeps %d types, want 3 (none, userTask, serviceTask): %q", got, p.snap.types)
 	}
 }

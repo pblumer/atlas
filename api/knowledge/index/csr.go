@@ -84,6 +84,7 @@ type nodeRec struct {
 	id    graphmodel.ID
 	state graphmodel.State
 	label string // the owner's name for it; none for a node only named or added by the delta
+	typ   uint16 // an activity's element type, in the snapshot's types; 0 for none
 }
 
 type edgeRec struct {
@@ -106,7 +107,8 @@ type Snapshot struct {
 	nodes       []nodeRec
 	byID        map[graphmodel.ID]Ref
 	edges       []edgeRec
-	sites       []site // sites[0] is no element
+	sites       []site   // sites[0] is no element
+	types       []string // the element types of activities; types[0] is none
 	byAssertion map[native.ID]bool
 	outOff      []uint32 // outEdge[outOff[v]:outOff[v+1]] are v's outgoing edges
 	inOff       []uint32
@@ -118,13 +120,14 @@ type Snapshot struct {
 
 // newSnapshot numbers nodes, which must be sorted by id, and lays out edges, which
 // must be sorted by (from, kind, to, assertion), as CSR and CSC.
-func newSnapshot(nodes []nodeRec, edges []edgeRec, sites []site, labels map[graphmodel.ID]string, skipped int, builtAt time.Time) *Snapshot {
+func newSnapshot(nodes []nodeRec, types []string, edges []edgeRec, sites []site, labels map[graphmodel.ID]string, skipped int, builtAt time.Time) *Snapshot {
 	s := &Snapshot{
 		builtAt:     builtAt,
 		nodes:       nodes,
 		byID:        make(map[graphmodel.ID]Ref, len(nodes)),
 		edges:       edges,
 		sites:       sites,
+		types:       types,
 		byAssertion: map[native.ID]bool{},
 	}
 	for i, n := range nodes {

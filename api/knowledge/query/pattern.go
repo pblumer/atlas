@@ -36,7 +36,7 @@ const (
 // the index. The observed ones (ADR-0591 §2) are read through an Observer, and only
 // by an engine that has one.
 var (
-	NodeProperties                 = []string{"id", "kind", "name", "state", "layer", "application"}
+	NodeProperties                 = []string{"id", "kind", "name", "state", "layer", "application", "elementType"}
 	RelationshipProperties         = []string{"kind", "layer", "verification", "provenance", "validFrom", "validTo", "statement", "element", "elementType"}
 	ObservedNodeProperties         = []string{"live", "completed", "severity"}
 	ObservedRelationshipProperties = []string{"taken"}

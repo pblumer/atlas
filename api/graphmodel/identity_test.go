@@ -19,6 +19,7 @@ var canonical = map[string]string{
 	"valuestream": "valuestream:order-to-cash",
 	"stage":       "stage:order-to-cash/capture",
 	"class":       "class:order-desk/Order",
+	"activity":    "activity:order-desk/Process_Approve/Task_Review",
 	"policy":      "policy:01890a5d-ac96-774b-bcce-b302099a8057",
 	"source":      "source:file/policies-2026.jsonl",
 	"assertion":   "assertion:01890a5d-ac96-7b4b-8cce-b302099a8057",
@@ -54,9 +55,10 @@ func TestEveryKindRoundTrips(t *testing.T) {
 
 func TestPartsOfComposedIdentities(t *testing.T) {
 	for text, want := range map[string][]string{
-		"process:order-desk/Process_Approve":      {"order-desk", "Process_Approve"},
-		"definition:order-desk/Process_Approve@3": {"order-desk", "Process_Approve", "3"},
-		"application:system":                      {"system"},
+		"process:order-desk/Process_Approve":              {"order-desk", "Process_Approve"},
+		"definition:order-desk/Process_Approve@3":         {"order-desk", "Process_Approve", "3"},
+		"activity:order-desk/Process_Approve/Task_Review": {"order-desk", "Process_Approve", "Task_Review"},
+		"application:system":                              {"system"},
 	} {
 		id, err := graphmodel.Parse(text)
 		if err != nil {
@@ -121,6 +123,9 @@ func TestMalformedIDsAreRefused(t *testing.T) {
 		{"process:/b", graphmodel.ErrMalformed},
 		{"process:a/", graphmodel.ErrMalformed},
 		{"definition:a/b", graphmodel.ErrMalformed},
+		{"activity:a/b", graphmodel.ErrMalformed},
+		{"activity:a/b/c/d", graphmodel.ErrMalformed},
+		{"activity:a//c", graphmodel.ErrMalformed},
 		{"definition:a/b@", graphmodel.ErrMalformed},
 		{"definition:a/b@0", graphmodel.ErrMalformed},
 		{"definition:a/b@03", graphmodel.ErrMalformed},
@@ -156,6 +161,8 @@ func TestNewRefusesWhatParseRefuses(t *testing.T) {
 		{"capability", []string{"a/b"}, graphmodel.ErrMalformed},
 		{"process", []string{"a"}, graphmodel.ErrMalformed},
 		{"definition", []string{"a", "b", "0"}, graphmodel.ErrMalformed},
+		{"activity", []string{"a", "b"}, graphmodel.ErrMalformed},
+		{"activity", []string{"a", "b/c", "d"}, graphmodel.ErrMalformed},
 		{"policy", []string{"x"}, graphmodel.ErrMalformed},
 	} {
 		if _, err := graphmodel.New(tc.kind, tc.parts...); !errors.Is(err, tc.want) {

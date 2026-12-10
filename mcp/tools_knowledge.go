@@ -66,7 +66,7 @@ func knowledgeTools() []Tool {
 				"type": "object",
 				"properties": map[string]any{
 					"layers":       arrayProp("Optional: the layers to draw, from \"derived\", \"modeled\" and \"asserted\"."),
-					"kinds":        arrayProp("Optional: node kinds of those layers, e.g. [\"process\", \"policy\"]."),
+					"kinds":        arrayProp("Optional: node kinds of those layers, e.g. [\"process\", \"policy\"]. Activities are drawn only when named here."),
 					"applications": arrayProp("Optional: application keys to scope it to, at most 64."),
 					"time":         objectProp("Optional: {\"validAt\": <RFC 3339>} for the statements that held at a time."),
 					"verification": stringProp("Optional: \"verifiedOnly\", or \"includeRetired\"; the default includes unverified statements."),
@@ -86,7 +86,8 @@ func knowledgeTools() []Tool {
 				"IS NULL and EXISTS { MATCH … }, WITH, RETURN, DISTINCT, ORDER BY, SKIP, LIMIT, count, collect, min, max, sum, " +
 				"avg, length/nodes/relationships of a path, and $parameters. You query the graph as you may see it: a pattern " +
 				"through a node you may not see does not match, and counts and NOT EXISTS answer for your view. Node " +
-				"properties: id, kind, name, state, layer, application; relationship properties: kind, layer, verification, " +
+				"properties: id, kind, name, state, layer, application, elementType (an activity's BPMN type, e.g. userTask; a " +
+				"process contains its tasks, subprocesses and call activities as nodes of kind activity); relationship properties: kind, layer, verification, " +
 				"provenance, validFrom, validTo, statement, element, elementType (the BPMN element a calls or uses relationship comes " +
 				"from: one relationship per element, so count targets with count(DISTINCT …)); with observed:true also live, " +
 				"completed, severity and taken. " +

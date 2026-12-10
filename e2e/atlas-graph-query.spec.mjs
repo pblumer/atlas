@@ -639,7 +639,22 @@ test("two elements calling one process are two relationships, each with its elem
     const at = c.completionAt("MATCH ()-[c:calls]->() RETURN c.el", 33, schema, {});
     return at.items.map((i) => i.label + ": " + i.hint);
   });
-  expect(r).toEqual(['element: the BPMN element it comes from, e.g. "Call_Invoice"', "elementType: callActivity, serviceTask, businessRuleTask or adHocSubProcess"]);
+  expect(r).toEqual(['element: the BPMN element it comes from, e.g. "Call_Invoice"', "elementType: its BPMN type, e.g. userTask, serviceTask, callActivity or subProcess"]);
+});
+
+// A task is a node of kind activity (ADR-draft-knowledge-activity-nodes): the
+// console names its kind and draws it in the derived layer's colour.
+test("an activity is drawn as a derived node and named by its kind", async ({ page }) => {
+  const review = { id: "activity:orders/Approve/Task_Review", kind: "activity", layer: "derived", state: "resolved", label: "Review order", elementType: "userTask" };
+  const has = { edge: "contains", from: N.approve.id, to: review.id, layer: "derived" };
+  install(page, {
+    answer: { columns: ["p", "a"], rows: [[N.approve, review]], graph: { nodes: [N.approve, review], edges: [has] },
+      visits: 1, scanned: 1, indexBuiltAt: "2026-12-10T09:00:00Z" },
+  });
+  await open(page, "MATCH (p:process)-[:contains]->(a:activity)\nRETURN p, a");
+  await ready(page);
+  await expect(page.locator('.agq-node[data-node-id="activity:orders/Approve/Task_Review"]')).toHaveClass(/ag-derived/);
+  await expect(page.locator(".agq-kc", { hasText: "Activity" })).toHaveText("Activity 1");
 });
 
 test("the next steps' pure parts: completion, saved queries and starmap ids", async ({ page }) => {

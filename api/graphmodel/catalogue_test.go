@@ -2,6 +2,7 @@ package graphmodel_test
 
 import (
 	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/pblumer/atlas/api/graphmodel"
@@ -94,6 +95,34 @@ func TestEveryEdgeKindNamesDeclaredEndpoints(t *testing.T) {
 	for _, name := range []string{"governs", "derived-from", "about", "supersedes"} {
 		if e, _ := graphmodel.EdgeKindOf(name); e.Layer != graphmodel.Asserted {
 			t.Fatalf("edge kind %q is in layer %q, want asserted", name, e.Layer)
+		}
+	}
+}
+
+// TestContainsJoinsOnlyItsPairs: contains runs from an application to its processes
+// and classes and from a process to its activities, and not across, though its
+// endpoint lists name all four kinds.
+func TestContainsJoinsOnlyItsPairs(t *testing.T) {
+	contains, _ := graphmodel.EdgeKindOf("contains")
+	for _, tc := range []struct {
+		from, to string
+		want     bool
+	}{
+		{"application", "process", true},
+		{"application", "class", true},
+		{"process", "activity", true},
+		{"application", "activity", false},
+		{"process", "process", false},
+		{"process", "class", false},
+	} {
+		if got := contains.Allows(tc.from, tc.to); got != tc.want {
+			t.Errorf("contains.Allows(%s, %s) = %v, want %v", tc.from, tc.to, got, tc.want)
+		}
+	}
+	for _, name := range []string{"calls", "uses"} {
+		e, _ := graphmodel.EdgeKindOf(name)
+		if !slices.Contains(e.From, "activity") || !slices.Contains(e.From, "process") {
+			t.Errorf("%s runs from %v, want from processes and activities", name, e.From)
 		}
 	}
 }
