@@ -844,8 +844,15 @@ atlas import --server https://atlas.example.com --answers paket/antworten.json p
         <td data-l="en">API token when sign-in is on; taken from <code>ATLAS_TOKEN</code> when omitted: <code>modeler</code>
           for the application, <code>productmanager</code> and maintaining each catalogue for the shop</td></tr>
       <tr><td><code>--application</code></td>
-        <td data-l="de">die Applikation: ihr Schlüssel, ihre ID oder ein Name, den nur sie trägt</td>
-        <td data-l="en">the application: its key, its id, or a name only it carries</td></tr>
+        <td data-l="de">die Applikation: ihr Schlüssel, ihre ID oder ein Name, den nur sie trägt; mehrfach möglich –
+          mehrere Applikationen werden als Paketsatz geschrieben, jede in einem eigenen Ordner</td>
+        <td data-l="en">the application: its key, its id, or a name only it carries; repeatable – several
+          applications are written as a package set, each in a folder of its own</td></tr>
+      <tr><td><code>--all</code></td>
+        <td data-l="de">jede Applikation, die du lesen darfst, als Paketsatz; Applikationen, die die Plattform selbst
+          verwaltet, bleiben weg</td>
+        <td data-l="en">every application you may read, as a package set; applications the platform manages itself
+          are left out</td></tr>
       <tr><td><code>--catalog</code></td>
         <td data-l="de">ein Katalog, der mitkommt, mit seiner ID; mehrfach möglich</td>
         <td data-l="en">a catalogue to come along, by its id; repeatable</td></tr>
@@ -864,6 +871,36 @@ atlas import --server https://atlas.example.com --answers paket/antworten.json p
     with what it will do on the target: a form outside the application, a process this server deploys nowhere, a
     product whose home catalogue is missing. A process a product is bound to that is not in the application travels in
     <code>katalog.json</code>.</p>
+  <h3 data-l="de" id="export-set">Mehrere Applikationen auf einmal</h3><h3 data-l="en">Several applications at once</h3>
+  <p data-l="de">Nennst du <code>--application</code> mehrmals oder gibst <code>--all</code> an, schreibt der Befehl
+    einen <b>Paketsatz</b>: die Datei <code>atlas-packages.json</code>, je Applikation einen Ordner mit ihrem Paket und
+    die Kataloge einmal daneben. Die Kataloge gelten dabei für alle Applikationen gemeinsam. Ein Prozess, an den ein
+    Produkt gebunden ist, reist deshalb in der Applikation mit, zu der er gehört, auch wenn das eine andere ist als
+    die, für die du den Katalog sonst exportiert hättest.</p>
+  <p data-l="en">When you give <code>--application</code> more than once, or <code>--all</code>, the command writes a
+    <b>package set</b>: the file <code>atlas-packages.json</code>, a folder per application holding its package, and
+    the catalogues once beside them. The catalogues are then built for all the applications together. A process a
+    product is bound to therefore travels in the application it belongs to, even when that is another one than the
+    application you would otherwise have exported the catalogue with.</p>
+<pre>atlas export --server https://atlas-dev.example.com --all --catalog cat-verwaltung-dienste satz
+atlas import --server https://atlas-int.example.com satz</pre>
+  <p data-l="de"><code>atlas import</code> erkennt den Paketsatz an <code>atlas-packages.json</code>. Der Befehl
+    beantwortet zuerst die Fragen der Kataloge, zeigt dann für jede Applikation den Plan und fragt nach allem, was
+    sich auf beiden Seiten geändert hat. Erst wenn nichts mehr offen ist, importiert und veröffentlicht er die
+    Applikationen in der Reihenfolge des Satzes und zuletzt die Kataloge. In einer Pipeline bricht er vor dem ersten
+    Schreiben ab und nennt die Applikation und jedes unentschiedene Artefakt. <code>--overwrite</code> und
+    <code>--keep</code> gelten für alle Applikationen des Satzes. Lehnt der Server eine Applikation erst beim
+    Schreiben ab, bleiben die zuvor importierten bestehen; ein erneuter Lauf holt den Rest nach. Dasselbe leistet die
+    Console: <b>Anwendungen exportieren…</b> auf der Startseite des Modelers schreibt den Satz als eine Datei, und
+    <b>Anwendung importieren…</b> nimmt sie entgegen.</p>
+  <p data-l="en"><code>atlas import</code> recognises a package set by <code>atlas-packages.json</code>. The command
+    first answers the catalogues' questions, then shows the plan for each application and asks about everything that
+    changed on both sides. Only when nothing is left open does it import and publish the applications in the set's
+    order, and the catalogues last. In a pipeline it stops before the first write and names the application and each
+    undecided artifact. <code>--overwrite</code> and <code>--keep</code> apply to every application of the set. If the
+    server refuses an application only when it is written, those imported before it stay; running the command again
+    brings in the rest. The Console does the same: <b>Export applications…</b> on the Modeler's home writes the set as
+    one file, and <b>Import application…</b> takes it.</p>
   <p data-l="de">Zum Schluss listet der Befehl, was das Ziel braucht und kein Paket mitbringt: die Server-Konstanten
     und Applikations-Konstanten, die die Prozesse lesen, und die Worker, die sie nennen, jeweils mit den Prozessen, die
     sie brauchen. Eine Konstante, deren Wert in <code>konstanten.json</code> steht, fehlt in der Liste. Dieselbe Liste

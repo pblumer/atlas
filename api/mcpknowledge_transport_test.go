@@ -16,7 +16,7 @@ import (
 // approved it, and nothing it is offered asserts, verifies, imports or extends.
 
 // knowledgeTools are the tools the engine offers.
-var knowledgeTools = []string{"atlas_knowledge_query", "atlas_knowledge_search", "atlas_knowledge_read", "atlas_knowledge_ontology", "atlas_knowledge_propose"}
+var knowledgeTools = []string{"atlas_knowledge_query", "atlas_knowledge_projection", "atlas_knowledge_search", "atlas_knowledge_read", "atlas_knowledge_ontology", "atlas_knowledge_propose"}
 
 // listedTools answers the names tools/list gives the caller.
 func listedTools(t *testing.T, c *http.Client, ts string) map[string]bool {
@@ -152,6 +152,15 @@ func TestAnAgentProposesKnowledgeOverTheTransport(t *testing.T) {
 	// route's own business (knowledgeread_internal_test.go).
 	if isErr || !strings.Contains(text, `"hits"`) {
 		t.Fatalf("search over MCP = (%s, isErr=%v)", text, isErr)
+	}
+	// The projection reaches its route over MCP, as the agent's person may see it.
+	text, isErr = knowledgeCall(t, ts.URL, access, "atlas_knowledge_projection", map[string]any{"layers": []any{"derived", "asserted"}})
+	if isErr || !strings.Contains(text, `"clustered":false`) || !strings.Contains(text, `"nodes":[`) {
+		t.Fatalf("projection over MCP = (%s, isErr=%v)", text, isErr)
+	}
+	text, isErr = knowledgeCall(t, ts.URL, access, "atlas_knowledge_projection", map[string]any{"layers": []any{"observed"}})
+	if !isErr || !strings.Contains(text, "422") || !strings.Contains(text, `layer "observed"`) {
+		t.Fatalf("invalid projection over MCP = (%s, isErr=%v)", text, isErr)
 	}
 	// The tool sends the query as the route takes it, and hands back the route's
 	// answer: a start the index does not hold is 404, exactly as over HTTP.

@@ -769,3 +769,20 @@ func BenchmarkBuild(b *testing.B) {
 		})
 	}
 }
+
+// TestLabelsAreTheOwnersNames: a pin answers the name an owner reported, and none
+// for a node only something names or only the delta holds.
+func TestLabelsAreTheOwnersNames(t *testing.T) {
+	ix := built(t, []Source{estate()}, &store{})
+	ix.Assert(stmt(1, pol, "governs", "capability:brand-new", 10))
+	p := pin(t, ix)
+	for s, want := range map[string]string{app: "Order Desk", proc2: "Ship order", capTwo: "", "capability:brand-new": ""} {
+		r, ok := p.Lookup(id(s))
+		if !ok {
+			t.Fatalf("%s is not in the pin", s)
+		}
+		if got := p.Label(r); got != want {
+			t.Fatalf("Label(%s) = %q, want %q", s, got, want)
+		}
+	}
+}

@@ -1,7 +1,7 @@
 # ADR-0591: Atlas Graph — the successor view on the knowledge engine, its projection and its observed numbers
 
 - **Status:** Accepted (2026-12-09, by the programme owner's decision after the merge of #1875)
-- **Implementation:** Not started
+- **Implementation:** Partial
 - **Date:** 2026-12-09
 - **Deciders:** Atlas maintainers (programme owner: pblumer)
 - **Open question:** whether the view's opening paint time meets the starmap's in the same
@@ -99,3 +99,61 @@ They are read from the counters the mesh reads ([ADR-0080](0080-runtime-aggregat
 
 - [ake7-atlas-graph.md](../architecture/knowledge-engine/ake7-atlas-graph.md)
 - [ADR-0420](0420-one-graph-model-several-projections.md), [ADR-0589](0589-knowledge-query-model.md), [ADR-0587](0587-knowledge-engine-security.md), [ADR-0211](0211-panorama-derived-landscape-mesh.md), [ADR-0404](0404-the-whole-graph-can-be-walked.md)
+
+## As built
+
+**2026-12-10: the mockups (AKE7 PR 0).** The owner approved the mockups of every state of the view on 2026-12-10 without changes:
+- opening on the derived layer
+- the modeled and observed layers
+- a clustered estate
+- search
+- an impact walk with its stops
+- the asserted layer
+- the statement panel
+- the switched-off page
+
+The same day the owner approved three more states, for large estates:
+- **Up to 400 nodes**, all drawn: each application is a named region, its nodes are small shapes by kind, and a node's name appears on zoom, on pointing or as a search hit. Severity stays visible as a ring at every zoom.
+- **Above 400**, clusters: one bubble per application, its area the node count, with links drawn thicker for more. The largest are named, and a list opens any one.
+- **More than 400 clusters:** the server refuses, and the view asks which applications to draw, the caller's own first, keeping the choice as a saved view.
+
+They are the design the view's pull requests build.
+
+**2026-12-10: the projection (AKE7 PR 1).**
+- **The route.** `POST /api/v1/knowledge/projection` takes `layers` (`derived`, `modeled`, `asserted`; derived when none), `kinds`, `applications` (at most 64), `time` and `verification`. Unknown fields are refused, and `observed` is refused as a layer, because numbers are properties of nodes. It is offered only with `--knowledge`, and over MCP as `atlas_knowledge_projection`.
+- **Where it lives.** `query.Engine.Project` in `api/knowledge/query`, beside the walk and the search. It shares their time and verification filters and the way an edge is rendered.
+- **What it draws.** Every node of the chosen kinds is decided by `knowledgeAuthorizer` in batches of 512, and each statement once.
+  - A hidden node is left out and counted nowhere.
+  - An edge is drawn only when both of its ends and its statement are visible, and the statement passes the filters.
+  - Statements of kind `assertion` are drawn as edges, not as nodes, unless `kinds` asks for them.
+- **Scoped to applications.** The answer holds:
+  - the nodes of those applications
+  - the nodes of no application (workers, decisions, capabilities, policies, …) that a drawn edge joins to them
+  - the edges among all of these
+- **Names.** Nodes carry the name their owner reported. To make that possible, the index now keeps owners' labels in its snapshot.
+- **The budget.** Above 400 visible nodes, the answer has no nodes and is `clustered`:
+  - one cluster per application (`cluster:application/<key>`)
+  - one cluster per kind for the nodes of no application (`cluster:kind/<kind>`)
+  - each cluster's size, which counts visible nodes only
+  - the visible edges between two clusters, counted
+
+  If even the clusters are more than 400, the answer is 422 `projection_too_large`, naming applications and kinds as the filters that narrow it.
+- **Audit.** One `knowledge.projection` line per request, with the digest, the layers, the number of applications, how many nodes, edges and clusters were drawn, and the status. It never says what was drawn.
+- **Tested.** A property test shows that the answer, including the clusters and their sizes, is identical with 0, 1 and 500 hidden processes per application, both drawn whole and clustered. Other tests cover:
+  - the budget's edge at 400 and 401 nodes
+  - the refusal
+  - the scoping
+  - the filters
+  - failing closed at every authorization batch
+- **Measured.** `BenchmarkKnowledgeProjection` ran on the deep estate of `BenchmarkKnowledgeDeepEstate` at 10⁵ nodes, with the real adapters and one authorizer per request, on an idle machine. Times are p50 / p99 for a member of 1, 10 and 100 applications.
+
+  | Projection | p50 | p99 |
+  | --- | --- | --- |
+  | The derived layer | 29 / 29 / 42 ms | 36 / 36 / 88 ms |
+  | All three layers | 106 / 106 / 133 ms | 126 / 128 / 149 ms |
+  | All three, scoped to one application | 29 ms | 39–43 ms |
+
+  - **Why the scoped projection still clusters.** In this estate it clustered into 4, because the application's processes reach more than 400 workers, capabilities and policies.
+  - **The cost.** It is linear in the drawn kinds' nodes, because each one is decided, and the walk's visit cap does not apply.
+  - **Not yet checked.** Whether these times fit the opening paint is measured against the starmap in the browser, in PR 3.
+

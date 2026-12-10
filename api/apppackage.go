@@ -76,14 +76,7 @@ func (s *Server) handleExportApplicationPackage(w http.ResponseWriter, r *http.R
 		httpapi.Error(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	var catalogs []string
-	for _, v := range q["catalog"] {
-		for _, c := range strings.Split(v, ",") {
-			if c = strings.TrimSpace(c); c != "" && !slices.Contains(catalogs, c) {
-				catalogs = append(catalogs, c)
-			}
-		}
-	}
+	catalogs := listQuery(q["catalog"])
 	p := httpapi.PrincipalFrom(r.Context())
 	if len(catalogs) > 0 {
 		if s.catalogueOff {
@@ -96,21 +89,7 @@ func (s *Server) handleExportApplicationPackage(w http.ResponseWriter, r *http.R
 		}
 	}
 
-	var (
-		rec     sourceRecords
-		loadErr error
-	)
-	s.do(func() { rec, loadErr = s.loadApplicationSource(proj, withConstants) })
-	if loadErr != nil {
-		httpapi.Error(w, http.StatusInternalServerError, "export package: "+loadErr.Error())
-		return
-	}
-	files, err := rec.tree()
-	if err != nil {
-		httpapi.Error(w, http.StatusInternalServerError, "export package: "+err.Error())
-		return
-	}
-	man, _, err := parseSourceTree(files)
+	files, man, err := s.packageSource(proj, withConstants)
 	if err != nil {
 		httpapi.Error(w, http.StatusInternalServerError, "export package: "+err.Error())
 		return
@@ -118,26 +97,17 @@ func (s *Server) handleExportApplicationPackage(w http.ResponseWriter, r *http.R
 	out := packagePreview{ApplicationID: id, Key: man.Key, Catalogs: catalogs, Notes: []string{}, Warnings: []string{}}
 
 	if len(catalogs) > 0 {
-		shop, code, msg := s.packageShop(p, catalogs, man)
+		shop, code, msg := s.packageShop(p, catalogs, packageApplication(man))
 		if code != 0 {
 			httpapi.Error(w, code, msg)
 			return
 		}
-		files = append(files, sourceFile{Path: apppkg.CatalogueFile, Data: shop.Document})
-		if len(shop.Questions) > 0 {
-			questions, err := apppkg.EncodeJSON(shop.Questions)
-			if err != nil {
-				httpapi.Error(w, http.StatusInternalServerError, "export package: "+err.Error())
-				return
-			}
-			answers, err := apppkg.EncodeJSON(shop.Answers)
-			if err != nil {
-				httpapi.Error(w, http.StatusInternalServerError, "export package: "+err.Error())
-				return
-			}
-			files = append(files, sourceFile{Path: apppkg.QuestionsFile, Data: questions},
-				sourceFile{Path: apppkg.AnswersFile, Data: answers})
+		shopFiles, err := packageShopFiles(shop)
+		if err != nil {
+			httpapi.Error(w, http.StatusInternalServerError, "export package: "+err.Error())
+			return
 		}
+		files = append(files, shopFiles...)
 		out.Products, out.Publish, out.Questions = shop.Products, shop.Publish, len(shop.Questions)
 		out.Notes = append(out.Notes, shop.Notes...)
 		out.Warnings = append(out.Warnings, shop.Warnings...)
@@ -157,10 +127,209 @@ func (s *Server) handleExportApplicationPackage(w http.ResponseWriter, r *http.R
 	}
 }
 
+// listQuery reads a query parameter that is repeatable or comma-separated, each
+// value once, in the order given.
+func listQuery(values []string) []string {
+	var out []string
+	for _, v := range values {
+		for _, one := range strings.Split(v, ",") {
+			if one = strings.TrimSpace(one); one != "" && !slices.Contains(out, one) {
+				out = append(out, one)
+			}
+		}
+	}
+	return out
+}
+
+// packageSource is one application's source tree as a package carries it, and its
+// manifest. It takes a turn of the run loop.
+func (s *Server) packageSource(proj project, withConstants bool) ([]sourceFile, sourceManifest, error) {
+	var (
+		rec     sourceRecords
+		loadErr error
+	)
+	s.do(func() { rec, loadErr = s.loadApplicationSource(proj, withConstants) })
+	if loadErr != nil {
+		return nil, sourceManifest{}, loadErr
+	}
+	files, err := rec.tree()
+	if err != nil {
+		return nil, sourceManifest{}, err
+	}
+	man, _, err := parseSourceTree(files)
+	return files, man, err
+}
+
+// packageApplication is what of a tree a shop refers to: its processes and forms.
+func packageApplication(mans ...sourceManifest) apppkg.Application {
+	var app apppkg.Application
+	for _, man := range mans {
+		for _, proc := range man.Processes {
+			app.Processes = append(app.Processes, proc.ID)
+		}
+		for _, f := range man.Forms {
+			app.Forms = append(app.Forms, f.ID)
+		}
+	}
+	return app
+}
+
+// packageShopFiles are the files a shop is in a package: katalog.json, and with
+// questions fragen.json and antworten.json.
+func packageShopFiles(shop apppkg.Shop) ([]sourceFile, error) {
+	files := []sourceFile{{Path: apppkg.CatalogueFile, Data: shop.Document}}
+	if len(shop.Questions) == 0 {
+		return files, nil
+	}
+	questions, err := apppkg.EncodeJSON(shop.Questions)
+	if err != nil {
+		return nil, err
+	}
+	answers, err := apppkg.EncodeJSON(shop.Answers)
+	if err != nil {
+		return nil, err
+	}
+	return append(files, sourceFile{Path: apppkg.QuestionsFile, Data: questions},
+		sourceFile{Path: apppkg.AnswersFile, Data: answers}), nil
+}
+
+// packageSetPreview is what GET /api/v1/applications/packages?preview=true answers
+// instead of the archive.
+type packageSetPreview struct {
+	Packages []packageSetEntry `json:"packages"`
+	// Files are the files at the root of the set: its index and the shop.
+	Files     []string `json:"files"`
+	Catalogs  []string `json:"catalogs"`
+	Products  int      `json:"products"`
+	Publish   bool     `json:"publish"`
+	Questions int      `json:"questions"`
+	Notes     []string `json:"notes"`
+	Warnings  []string `json:"warnings"`
+}
+
+// packageSetEntry is one application of a set: where its package is, and its files
+// there.
+type packageSetEntry struct {
+	ApplicationID string   `json:"applicationId"`
+	Key           string   `json:"key"`
+	Name          string   `json:"name"`
+	Path          string   `json:"path"`
+	Files         []string `json:"files"`
+}
+
+// handleExportApplicationPackages serves GET /api/v1/applications/packages: several
+// applications as one package set (ADR-0593) — each
+// ?application= in a folder of its own, the package GET …/{id}/package answers for
+// it without catalogues, and every ?catalog= once at the root, built against all of
+// the applications, so a product bound to a process of any of them is carried by
+// that application. ?constants=true carries each application's constants in its
+// tree; ?preview=true answers what the set would hold.
+//
+// Every application needs a viewer's access, as its own download does, and one the
+// caller may not read refuses the whole set: a set that silently left an application
+// out would be imported as if it were complete.
+func (s *Server) handleExportApplicationPackages(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	withConstants, err := boolQuery(q.Get("constants"), "constants")
+	if err != nil {
+		httpapi.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	preview, err := boolQuery(q.Get("preview"), "preview")
+	if err != nil {
+		httpapi.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	ids := listQuery(q["application"])
+	if len(ids) == 0 {
+		httpapi.Error(w, http.StatusBadRequest, "name the applications: ?application=ID, repeatable or comma-separated")
+		return
+	}
+	catalogs := listQuery(q["catalog"])
+	p := httpapi.PrincipalFrom(r.Context())
+	if len(catalogs) > 0 {
+		if s.catalogueOff {
+			httpapi.Error(w, http.StatusConflict, "this server has its catalogue switched off (--catalogue=false); export the applications without catalogues")
+			return
+		}
+		if !mayReach(p, RoleProductManager) {
+			refuseRole(w, r, RoleProductManager)
+			return
+		}
+	}
+
+	var (
+		out   = packageSetPreview{Packages: []packageSetEntry{}, Catalogs: catalogs, Notes: []string{}, Warnings: []string{}}
+		set   = apppkg.Set{FormatVersion: apppkg.SetFormatVersion}
+		files []sourceFile
+		mans  []sourceManifest
+		taken = map[string]bool{}
+	)
+	// One application per turn of the run loop: a turn's cost stays one
+	// application's, however many the set names.
+	for _, id := range ids {
+		proj, code, msg := s.authorizeProject(r, id, ScopeRoleViewer)
+		if code != 0 {
+			httpapi.Error(w, code, msg)
+			return
+		}
+		tree, man, err := s.packageSource(proj, withConstants)
+		if err != nil {
+			httpapi.Error(w, http.StatusInternalServerError, "export packages: "+err.Error())
+			return
+		}
+		folder := apppkg.Folder(man.Key, taken)
+		entry := packageSetEntry{ApplicationID: id, Key: man.Key, Name: man.Name, Path: folder}
+		for _, f := range tree {
+			entry.Files = append(entry.Files, f.Path)
+			files = append(files, sourceFile{Path: folder + "/" + f.Path, Data: f.Data})
+		}
+		out.Packages = append(out.Packages, entry)
+		set.Packages = append(set.Packages, apppkg.SetEntry{Path: folder, Key: man.Key, Name: man.Name})
+		mans = append(mans, man)
+	}
+	index, err := apppkg.EncodeJSON(set)
+	if err != nil {
+		httpapi.Error(w, http.StatusInternalServerError, "export packages: "+err.Error())
+		return
+	}
+	root := []sourceFile{{Path: apppkg.SetFile, Data: index}}
+	if len(catalogs) > 0 {
+		shop, code, msg := s.packageShop(p, catalogs, packageApplication(mans...))
+		if code != 0 {
+			httpapi.Error(w, code, msg)
+			return
+		}
+		shopFiles, err := packageShopFiles(shop)
+		if err != nil {
+			httpapi.Error(w, http.StatusInternalServerError, "export packages: "+err.Error())
+			return
+		}
+		root = append(root, shopFiles...)
+		out.Products, out.Publish, out.Questions = shop.Products, shop.Publish, len(shop.Questions)
+		out.Notes = append(out.Notes, shop.Notes...)
+		out.Warnings = append(out.Warnings, shop.Warnings...)
+	}
+	if preview {
+		for _, f := range root {
+			out.Files = append(out.Files, f.Path)
+		}
+		httpapi.JSON(w, http.StatusOK, out)
+		return
+	}
+	w.Header().Set("Content-Type", "application/gzip")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", "atlas-packages.tar.gz"))
+	// The index first, so a reader knows what it holds before the folders.
+	if err := writeSourceArchive(w, append(root, files...)); err != nil {
+		logging.Error(logging.ApplicationSourceStreamFailed, "application package set stream failed after the header was sent",
+			slog.String("error", err.Error()))
+	}
+}
+
 // packageShop exports each catalogue as its own export does, for p, and builds the
 // package's shop from them. code and msg are the first refusal, 0 when there is none.
 // Each export takes its own turn of the run loop, so this runs off it.
-func (s *Server) packageShop(p *httpapi.Principal, catalogs []string, man sourceManifest) (apppkg.Shop, int, string) {
+func (s *Server) packageShop(p *httpapi.Principal, catalogs []string, app apppkg.Application) (apppkg.Shop, int, string) {
 	parts := make([]apppkg.Part, 0, len(catalogs))
 	for _, cid := range catalogs {
 		doc, code, msg := s.catalogs.ExportDocument(p, cid, true)
@@ -182,13 +351,6 @@ func (s *Server) packageShop(p *httpapi.Principal, catalogs []string, man source
 			return apppkg.Shop{}, http.StatusInternalServerError, "export package: " + err.Error()
 		}
 		parts = append(parts, apppkg.Part{ID: cid, Document: data, Released: released})
-	}
-	var app apppkg.Application
-	for _, proc := range man.Processes {
-		app.Processes = append(app.Processes, proc.ID)
-	}
-	for _, f := range man.Forms {
-		app.Forms = append(app.Forms, f.ID)
 	}
 	dir, err := s.packageDirectory()
 	if err != nil {

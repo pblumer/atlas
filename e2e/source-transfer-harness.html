@@ -14,8 +14,8 @@
       <pre id="result">—</pre>
     </div>
     <script type="module">
-      import { openSourceDownload, needsReport, showImportNeeds } from "/sourceneeds.js";
-      import { importPackage, packageSummary } from "/packageimport.js";
+      import { openSourceDownload, openPackageSetDownload, needsReport, showImportNeeds } from "/sourceneeds.js";
+      import { importPackage, packageSummary, readArchive } from "/packageimport.js";
 
       // What GET /api/v1/applications/{id}/needs answers for an application whose
       // process reads TENANT_ID from its application, MAIL_DOMAIN and LANGUAGE from the
@@ -41,6 +41,16 @@
         result.textContent = url == null ? "cancelled" : url;
       };
 
+      // The dialog for several applications: needsById is what GET …/{id}/needs
+      // answers for each, and every id it was asked for is recorded.
+      window.__needsAsked = [];
+      window.__downloadSet = async (applications, needsById, previewAnswer) => {
+        const needs = async (id) => { window.__needsAsked.push(id); return needsById[id] || { catalogs: [] }; };
+        const preview = async (url) => { window.__previews.push(url); return previewAnswer || { warnings: [] }; };
+        const url = await openPackageSetDownload({ applications, needs, preview });
+        result.textContent = url == null ? "cancelled" : url;
+      };
+
       // A package import against answers the spec gives, route by route: each entry of
       // routes is "METHOD path" (query included) → { status, data }, or a list of them
       // answered in turn. Every request is recorded in window.__calls.
@@ -51,7 +61,11 @@
         const call = async (method, path, body) => {
           const key = method + " " + path;
           // A copy: the body is what was sent then, as a request serializes it.
-          window.__calls.push({ key, body: body instanceof Uint8Array ? "<archive>" : JSON.parse(JSON.stringify(body ?? null)) });
+          // An archive is recorded by the files it holds: a package set sends one per
+          // application, cut from the file the person chose.
+          const entry = { key, body: body instanceof Uint8Array ? "<archive>" : JSON.parse(JSON.stringify(body ?? null)) };
+          if (body instanceof Uint8Array) entry.files = [...(await readArchive(body)).keys()];
+          window.__calls.push(entry);
           let answer = routes[key];
           if (Array.isArray(answer)) answer = answer.length > 1 ? answer.shift() : answer[0];
           return answer || { status: 404, data: { error: "no route " + key } };

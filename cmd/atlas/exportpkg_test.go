@@ -471,3 +471,219 @@ func TestTheShopHandbookDocumentsEveryExportFlag(t *testing.T) {
 		}
 	}
 }
+
+// TestSeveralApplicationsAreExportedAndImportedAsOneSet is the trip for more than one
+// application (ADR-0593): a folder each and the shop once,
+// installed on another server with one command, and a no-op the second time.
+func TestSeveralApplicationsAreExportedAndImportedAsOneSet(t *testing.T) {
+	src, _ := liveServer(t)
+	installExample(t, src)
+	second := mkApplication(t, src, "Genehmigung", "pkg-genehmigung")
+	putConstants(t, src, second, `{"constants":[{"name":"TENANT_ID","type":"string","value":"test-01"}]}`)
+	mkApplication(t, src, "Dritte", "pkg-dritte")
+
+	dir := filepath.Join(t.TempDir(), "satz")
+	args := []string{"--server", src.URL, "--application", exampleKey, "--application", "Genehmigung", "--application", second,
+		"--catalog", "cat-verwaltung-dienste", "--catalog", "cat-fachbereich-bau", dir}
+	var out bytes.Buffer
+	if err := runExport(args, &out); err != nil {
+		t.Fatalf("export: %v\n%s", err, out.String())
+	}
+	got := readPackage(t, dir)
+	for _, want := range []string{"atlas-packages.json", exampleKey + "/atlas.json", "genehmigung/atlas.json",
+		"genehmigung/" + packageConstants, packageCatalogue, packageQuestions, packageAnswers} {
+		if got[want] == "" {
+			t.Errorf("the set lacks %s; it holds %v", want, slices.Sorted(maps.Keys(got)))
+		}
+	}
+	if got[exampleKey+"/"+packageCatalogue] != "" || got["dritte/atlas.json"] != "" {
+		t.Errorf("the set holds a shop inside a folder, or an application nobody named: %v", slices.Sorted(maps.Keys(got)))
+	}
+	if strings.Count(got["atlas-packages.json"], `"path"`) != 2 {
+		t.Errorf("atlas-packages.json names an application twice or not at all:\n%s", got["atlas-packages.json"])
+	}
+	for _, want := range []string{"genehmigung/: application \"Genehmigung\"", "wrote " + dir + ": 2 applications", "questions: "} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output lacks %q:\n%s", want, out.String())
+		}
+	}
+
+	// Exported again without the second application, its folder goes; a README beside
+	// the set stays.
+	writeFile(t, dir, "README.md", "unser Satz")
+	if err := runExport([]string{"--server", src.URL, "--all", "--catalog", "cat-verwaltung-dienste", "--catalog", "cat-fachbereich-bau", dir}, &bytes.Buffer{}); err != nil {
+		t.Fatalf("export --all: %v", err)
+	}
+	if all := readPackage(t, dir); all["dritte/atlas.json"] == "" || all["README.md"] != "unser Satz" || all["atlas-system/atlas.json"] != "" || strings.Count(all["atlas-packages.json"], `"path"`) != 4 {
+		t.Fatalf("--all = %v", slices.Sorted(maps.Keys(all)))
+	}
+	if err := runExport(args, &bytes.Buffer{}); err != nil {
+		t.Fatalf("export again: %v", err)
+	}
+	if again := readPackage(t, dir); again["dritte/atlas.json"] != "" || again["README.md"] != "unser Satz" || again["atlas-packages.json"] != got["atlas-packages.json"] {
+		t.Fatalf("exported again = %v", slices.Sorted(maps.Keys(again)))
+	}
+	if _, err := os.Stat(filepath.Join(dir, "dritte")); !os.IsNotExist(err) {
+		t.Errorf("the folder of the application left out is still there: %v", err)
+	}
+
+	// The other installation: the same names, other ids.
+	dst, calls := liveServer(t)
+	for _, g := range []string{"Geoportal-Team", "Fachbereich Bau", "Alle Mitarbeitenden"} {
+		createdID(t, dst, "/api/v1/groups", `{"name":"`+g+`"}`)
+	}
+	createdID(t, dst, "/api/v1/users", `{"username":"fmeier","displayName":"Fabienne Meier","password":"a-long-password-1"}`)
+	out.Reset()
+	if err := runImport([]string{"--server", dst.URL, "--dry-run", dir}, &out); err != nil {
+		t.Fatalf("dry run: %v\n%s", err, out.String())
+	}
+	for _, want := range []string{"application 1 of 2,", "application 2 of 2, \"Genehmigung\" (genehmigung):", "shop:", "dry run: nothing was written"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("dry run lacks %q:\n%s", want, out.String())
+		}
+	}
+	if code, raw := apiCall(t, dst, http.MethodGet, "/api/v1/applications", ""); code != http.StatusOK || strings.Contains(string(raw), `"genehmigung"`) || calls.publishes() != 0 {
+		t.Errorf("a dry run wrote: %d publishes, applications %s", calls.publishes(), raw)
+	}
+	out.Reset()
+	if err := runImport([]string{"--server", dst.URL, dir}, &out); err != nil {
+		t.Fatalf("import: %v\n%s", err, out.String())
+	}
+	for _, want := range []string{`"Genehmigung" (genehmigung) created: 1 processes`, "created: ", "shop created: ", "catalogues published: "} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("import lacks %q:\n%s", want, out.String())
+		}
+	}
+	if strings.Count(out.String(), "published release 1") != 2 {
+		t.Errorf("want both applications published once:\n%s", out.String())
+	}
+	applicationID(t, dst, exampleKey)
+	applicationID(t, dst, "genehmigung")
+
+	out.Reset()
+	if err := runImport([]string{"--server", dst.URL, dir}, &out); err != nil {
+		t.Fatalf("import again: %v\n%s", err, out.String())
+	}
+	if strings.Count(out.String(), "is not published again") != 2 || !strings.Contains(out.String(), "shop unchanged") {
+		t.Errorf("a set installed twice changed something:\n%s", out.String())
+	}
+}
+
+// TestASetIsRefusedBeforeAnythingIsWritten: what is wrong with a set is found before
+// its first application is imported, in the directory and on the server.
+func TestASetIsRefusedBeforeAnythingIsWritten(t *testing.T) {
+	ts, _ := liveServer(t)
+	one := mkApplication(t, ts, "Eins", "pkg-eins")
+	mkApplication(t, ts, "Zwei", "pkg-zwei")
+
+	// Export: a directory that holds something else, and a single package.
+	dir := t.TempDir()
+	writeFile(t, dir, "notizen.txt", "meins")
+	err := runExport([]string{"--server", ts.URL, "--all", dir}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "holds no package set") {
+		t.Fatalf("a foreign directory = %v", err)
+	}
+	single := filepath.Join(t.TempDir(), "p")
+	if err := runExport([]string{"--server", ts.URL, "--application", one, single}, &bytes.Buffer{}); err != nil {
+		t.Fatalf("export one: %v", err)
+	}
+	err = runExport([]string{"--server", ts.URL, "--application", "Eins", "--application", "Zwei", single}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "holds one application's package") {
+		t.Fatalf("a set over a single package = %v", err)
+	}
+	if err := runExport([]string{"--all", "--application", "Eins", t.TempDir()}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "not both") {
+		t.Fatalf("--all with --application = %v", err)
+	}
+	err = runExport([]string{"--server", ts.URL, "--application", "Eins", "--application", "niemand", filepath.Join(t.TempDir(), "s")}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), `"niemand"`) {
+		t.Fatalf("an unknown application in a set = %v", err)
+	}
+	// A folder of the set that somebody filled is refused, and nothing is written.
+	set := filepath.Join(t.TempDir(), "s")
+	if err := os.MkdirAll(filepath.Join(set, "zwei"), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	writeFile(t, set, "atlas-packages.json", `{"formatVersion":1,"packages":[{"path":"eins","key":"eins","name":"Eins"}]}`)
+	writeFile(t, filepath.Join(set, "zwei"), "fremd.txt", "meins")
+	err = runExport([]string{"--server", ts.URL, "--all", set}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "holds no package") {
+		t.Fatalf("a foreign folder in the set = %v", err)
+	}
+	if got := readPackage(t, set); len(got) != 2 {
+		t.Errorf("a refused export wrote: %v", slices.Sorted(maps.Keys(got)))
+	}
+
+	// Import: the second application's process differs on the target and nobody
+	// decides, so the first is not imported either.
+	good := filepath.Join(t.TempDir(), "s")
+	if err := runExport([]string{"--server", ts.URL, "--all", good}, &bytes.Buffer{}); err != nil {
+		t.Fatalf("export the set: %v", err)
+	}
+	dst, calls := liveServer(t)
+	if err := runImport([]string{"--server", dst.URL, good}, &bytes.Buffer{}); err != nil {
+		t.Fatalf("first import: %v", err)
+	}
+	// The package moves both processes on; the target edited the second since.
+	for _, f := range []string{"eins", "zwei"} {
+		for name, content := range readPackage(t, filepath.Join(good, f)) {
+			if strings.HasSuffix(name, ".bpmn") {
+				writeFile(t, filepath.Join(good, f, filepath.Dir(name)), filepath.Base(name), content+"<!-- im Paket geändert -->\n")
+			}
+		}
+	}
+	draft := func(id string) string {
+		_, raw := apiCall(t, dst, http.MethodGet, "/api/v1/drafts/"+id+"/xml", "")
+		return string(raw)
+	}
+	req, _ := http.NewRequest(http.MethodPost, dst.URL+"/api/v1/drafts?projectId="+applicationID(t, dst, "zwei"),
+		strings.NewReader(draft("pkg-zwei")+"<!-- hier geändert -->\n"))
+	req.Header.Set("Content-Type", "application/xml")
+	if resp, err := dst.Client().Do(req); err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("edit the draft: %v %v", resp, err)
+	}
+	before := calls.publishes()
+	var out bytes.Buffer
+	err = runImport([]string{"--server", dst.URL, good}, &out)
+	if err == nil || !strings.Contains(err.Error(), `application "Zwei" (zwei)`) || !strings.Contains(err.Error(), "process:pkg-zwei") {
+		t.Fatalf("an undecided artifact in the second application = %v\n%s", err, out.String())
+	}
+	if calls.publishes() != before || strings.Contains(draft("pkg-eins"), "im Paket geändert") {
+		t.Errorf("a refused set wrote: %d publishes, the first application's draft:\n%s", calls.publishes()-before, draft("pkg-eins"))
+	}
+	out.Reset()
+	if err := runImport([]string{"--server", dst.URL, "--keep", "process:pkg-zwei", good}, &out); err != nil {
+		t.Fatalf("decided: %v\n%s", err, out.String())
+	}
+	if !strings.Contains(out.String(), `"Eins" (eins) updated`) || !strings.Contains(out.String(), "kept as the server has them: process:pkg-zwei") {
+		t.Errorf("output:\n%s", out.String())
+	}
+
+	// A set whose index or folders are not what a set is.
+	bad := t.TempDir()
+	writeFile(t, bad, "atlas-packages.json", `{"formatVersion":1,"packages":[{"path":"../x"}]}`)
+	if err := runImport([]string{"--server", dst.URL, bad}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "directly under the set") {
+		t.Fatalf("a folder outside the set = %v", err)
+	}
+	writeFile(t, bad, "atlas-packages.json", `{"formatVersion":1,"packages":[{"path":"leer"}]}`)
+	if err := runImport([]string{"--server", dst.URL, bad}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "is not a package") {
+		t.Fatalf("a folder without a package = %v", err)
+	}
+	inner := filepath.Join(good, "eins")
+	writeFile(t, inner, packageCatalogue, "{}")
+	if err := runImport([]string{"--server", dst.URL, good}, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "the shop lies beside the folders") {
+		t.Fatalf("a shop inside a folder = %v", err)
+	}
+}
+
+// publishes is how many application publishes the server was asked for.
+func (s *seen) publishes() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for _, c := range s.calls {
+		if strings.HasPrefix(c, "POST /api/v1/applications/") && strings.HasSuffix(c, "/publish") {
+			n++
+		}
+	}
+	return n
+}

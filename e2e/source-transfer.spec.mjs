@@ -332,3 +332,162 @@ test("tick all takes what another application holds, but never a model other app
   ]);
   expect(page.__errors).toEqual([]);
 });
+
+// Several applications as one set (ADR-0593).
+
+const setApplications = [{ id: "a1", name: "Bestellung", key: "bestellung" }, { id: "a2", name: "Rückgabe", key: "rueckgabe" },
+  { id: "a3", name: "Archiv" }];
+const setNeeds = {
+  a1: { catalogs: [{ id: "cat-a", texts: { de: "Amt" }, bound: true }, { id: "cat-b", texts: { de: "Bau" }, bound: false }] },
+  a2: { catalogs: [{ id: "cat-a", texts: { de: "Amt" }, bound: false }, { id: "cat-b", texts: { de: "Bau" }, bound: true }] },
+  a3: { catalogs: [] },
+};
+
+test("several applications are chosen at once, and their catalogues are offered once for all", async ({ page }) => {
+  page.evaluate(([a, n]) => window.__downloadSet(a, n, { warnings: ["process x is deployed nowhere"] }), [setApplications, setNeeds]);
+  const dlg = page.locator(".package-set-download");
+  await expect(dlg).toBeVisible();
+  await expect(dlg.locator('[name="application"]')).toHaveCount(3);
+  // Nothing ticked: nothing to download, and no catalogue offered yet.
+  await expect(dlg.locator("[data-ok]")).toBeDisabled();
+  await expect(dlg.locator('[name="catalog"]')).toHaveCount(0);
+
+  await dlg.locator('[name="application"][value="a1"]').check();
+  // cat-a sells the ticked application and is ticked; cat-b does not, and is offered.
+  await expect(dlg.locator('[name="catalog"][value="cat-a"]')).toBeChecked();
+  await expect(dlg.locator('[name="catalog"][value="cat-b"]')).not.toBeChecked();
+  await dlg.locator('[name="catalog"][value="cat-a"]').uncheck();
+
+  await dlg.locator('[name="all"]').check();
+  await expect(dlg.locator('[name="application"][value="a3"]')).toBeChecked();
+  // Each catalogue once, however many applications offer it; what the person
+  // unticked stays unticked, and cat-b now sells a ticked application.
+  await expect(dlg.locator('[name="catalog"]')).toHaveCount(2);
+  await expect(dlg.locator('[name="catalog"][value="cat-a"]')).not.toBeChecked();
+  await expect(dlg.locator('[name="catalog"][value="cat-b"]')).toBeChecked();
+  await expect(dlg.locator(".package-catalogs")).toContainText("verkauft eine dieser Anwendungen");
+  expect(await page.evaluate(() => window.__needsAsked.slice().sort())).toEqual(["a1", "a2", "a3"]);
+
+  await dlg.locator('[name="application"][value="a3"]').uncheck();
+  await expect(dlg.locator('[name="all"]')).not.toBeChecked();
+  // With a catalogue the set is previewed first, and its warning read before it downloads.
+  await dlg.locator("[data-ok]").click();
+  await expect(dlg.locator(".package-warnings")).toContainText("process x is deployed nowhere");
+  await expect(dlg.locator("[data-ok]")).toHaveText("Trotzdem herunterladen");
+  await dlg.locator("[data-ok]").click();
+  const url = "/api/v1/applications/packages?application=a1&application=a2&constants=true&catalog=cat-b";
+  await expect(result(page)).toHaveText(url);
+  expect(await page.evaluate(() => window.__previews)).toEqual([url + "&preview=true"]);
+  expect(page.__errors).toEqual([]);
+});
+
+test("a set without catalogues or constants downloads at once, and cancelling downloads nothing", async ({ page }) => {
+  page.evaluate(([a, n]) => window.__downloadSet(a, n), [setApplications, setNeeds]);
+  const dlg = page.locator(".package-set-download");
+  await dlg.locator('[name="application"][value="a3"]').check();
+  await expect(dlg).toContainText("Kein Katalog zur Auswahl");
+  await dlg.locator('[name="withConstants"]').uncheck();
+  await dlg.locator("[data-ok]").click();
+  await expect(result(page)).toHaveText("/api/v1/applications/packages?application=a3");
+  expect(await page.evaluate(() => window.__previews)).toEqual([]);
+
+  page.evaluate(() => window.__downloadSet([], {}));
+  await expect(dlg).toContainText("Keine Anwendung zur Auswahl");
+  await dlg.locator("[data-cancel]").click();
+  await expect(result(page)).toHaveText("cancelled");
+});
+
+const setIndex = (...paths) => JSON.stringify({ formatVersion: 1, packages: paths.map((path) => ({ path, key: path, name: path })) });
+const packageSet = tarGz([
+  ["atlas-packages.json", setIndex("eins", "zwei")],
+  ["eins/atlas.json", JSON.stringify({ formatVersion: 1, key: "eins", name: "Eins", processes: [{ id: "p1", path: "processes/p1.bpmn" }] })],
+  ["eins/processes/p1.bpmn", "<definitions/>"],
+  ["eins/konstanten.json", JSON.stringify({ constants: [{ name: "TENANT", type: "string", value: "int" }] })],
+  ["zwei/atlas.json", JSON.stringify({ formatVersion: 1, key: "zwei", name: "Zwei", processes: [{ id: "p2", path: "processes/p2.bpmn" }] })],
+  ["zwei/processes/p2.bpmn", "<definitions/>"],
+  ["katalog.json", JSON.stringify({ catalogs: [{ id: "c" }], products: [] })],
+]);
+
+test("a set asks about each application in turn before it writes, then installs them in order and the shop last", async ({ page }) => {
+  const routes = {
+    "POST /api/v1/catalogs/import/answers": { status: 200, data: { document: { catalogs: [{ id: "c" }], products: [] } } },
+    "POST /api/v1/catalogs/import?dryRun=true": { status: 200, data: { artifacts: [{ ref: "catalog:c", status: "new", outcome: "created" }] } },
+    "POST /api/v1/applications/source?dryRun=true": [
+      { status: 200, data: { applicationId: "a1", name: "Eins", artifacts: [{ ref: "process:p1", name: "P1", status: "changed", outcome: "undecided" }] } },
+      { status: 200, data: { applicationId: "a2", name: "Zwei", artifacts: [{ ref: "process:p2", name: "P2", status: "changed", outcome: "undecided" }] } },
+    ],
+    "POST /api/v1/applications/a1/constants/import?dryRun=true": { status: 200, data: { artifacts: [{ ref: "constant:TENANT", name: "TENANT", status: "unchanged", outcome: "unchanged" }] } },
+    "POST /api/v1/applications/source?overwrite=process%3Ap1": { status: 200, data: { applicationId: "a1", name: "Eins",
+      artifacts: [{ ref: "process:p1", status: "changed", outcome: "updated" }] } },
+    "POST /api/v1/applications/a1/constants/import?overwrite=process%3Ap1": { status: 200, data: { set: [], notSet: [] } },
+    "GET /api/v1/applications/a1/releases": { status: 200, data: [{ version: 1 }] },
+    "POST /api/v1/applications/a1/publish": { status: 200, data: { deployed: true, release: { version: 2 }, warnings: ["worker x is not configured"] } },
+    "POST /api/v1/applications/source?keep=process%3Ap2": { status: 200, data: { applicationId: "a2", name: "Zwei",
+      artifacts: [{ ref: "process:p2", status: "changed", outcome: "kept" }] } },
+    "GET /api/v1/applications/a2/releases": { status: 200, data: [{ version: 4 }] },
+    "POST /api/v1/catalogs/import": { status: 200, data: { created: ["catalog:c"], updated: [], releases: [] } },
+  };
+  page.evaluate(([b, r]) => window.__importPackage(b, r), [packageSet, routes]);
+
+  // The first application's dialog names it and where it stands in the set.
+  const choices = page.locator(".import-choices");
+  await expect(choices).toContainText("1 von 2");
+  await expect(choices).toContainText("Eins");
+  await choices.locator('.import-pick[value="process:p1"]').check();
+  // Nothing was written while a question is still open.
+  expect((await page.evaluate(() => window.__calls)).filter((c) => /^POST .*\/source/.test(c.key) && !c.key.includes("dryRun"))).toEqual([]);
+  await choices.locator("[data-ok]").click();
+  await expect(choices).toContainText("2 von 2");
+  await expect(choices).toContainText("Zwei");
+  await choices.locator("[data-ok]").click();
+  await expect(result(page)).toHaveText("done: 2 Anwendungen importiert · 1 veröffentlicht · Shop: 1 neu, 0 aktualisiert, 0 veröffentlicht");
+
+  const calls = await page.evaluate(() => window.__calls);
+  expect(calls.map((c) => c.key)).toEqual([
+    "POST /api/v1/catalogs/import/answers",
+    "POST /api/v1/catalogs/import?dryRun=true",
+    "POST /api/v1/applications/source?dryRun=true",
+    "POST /api/v1/applications/a1/constants/import?dryRun=true",
+    "POST /api/v1/applications/source?dryRun=true",
+    "POST /api/v1/applications/source?overwrite=process%3Ap1",
+    "POST /api/v1/applications/a1/constants/import?overwrite=process%3Ap1",
+    "GET /api/v1/applications/a1/releases",
+    "POST /api/v1/applications/a1/publish",
+    "POST /api/v1/applications/source?keep=process%3Ap2",
+    "GET /api/v1/applications/a2/releases",
+    "POST /api/v1/catalogs/import",
+  ]);
+  // Each application goes as a package of its own, cut out of its folder.
+  expect(calls[2].files).toEqual(["atlas.json", "processes/p1.bpmn", "konstanten.json"]);
+  expect(calls[9].files).toEqual(["atlas.json", "processes/p2.bpmn"]);
+  const out = await page.evaluate(() => window.__out);
+  expect(out.set).toBe(true);
+  expect(out.packages.map((p) => p.source.name)).toEqual(["Eins", "Zwei"]);
+  expect(out.packages[0].warnings).toEqual(["worker x is not configured"]);
+  expect(page.__errors).toEqual([]);
+});
+
+test("cancelling the second application's question installs none of the set", async ({ page }) => {
+  const routes = {
+    "POST /api/v1/catalogs/import/answers": { status: 200, data: { document: {} } },
+    "POST /api/v1/catalogs/import?dryRun=true": { status: 200, data: { artifacts: [] } },
+    "POST /api/v1/applications/source?dryRun=true": [
+      { status: 200, data: { created: true, applicationId: "", name: "Eins", artifacts: [] } },
+      { status: 200, data: { applicationId: "a2", name: "Zwei", artifacts: [{ ref: "process:p2", status: "changed", outcome: "undecided" }] } },
+    ],
+  };
+  page.evaluate(([b, r]) => window.__importPackage(b, r), [packageSet, routes]);
+  await page.locator(".import-choices [data-cancel]").click();
+  await expect(result(page)).toHaveText("cancelled");
+  expect((await page.evaluate(() => window.__calls)).filter((c) => !c.key.includes("dryRun") && !c.key.endsWith("/answers"))).toEqual([]);
+});
+
+test("a set naming a folder that is not a package directly under it is refused before anything is asked", async ({ page }) => {
+  for (const index of [setIndex("../eins"), setIndex("fehlt"), setIndex("eins", "eins"), JSON.stringify({ formatVersion: 1, packages: [] })]) {
+    const bad = tarGz([["atlas-packages.json", index], ["eins/atlas.json", "{}"]]);
+    await page.evaluate(() => { window.__calls.length = 0; document.getElementById("result").textContent = "—"; });
+    page.evaluate(([b]) => window.__importPackage(b, {}), [bad]);
+    await expect(result(page)).toContainText("Nichts wurde importiert");
+    expect(await page.evaluate(() => window.__calls)).toEqual([]);
+  }
+});

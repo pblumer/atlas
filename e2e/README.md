@@ -911,6 +911,13 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   `api/web/packageimport.js` through their own harness, whose mock answers each route as the spec
   gives it.
 
+  Several applications move as one set
+  ([ADR-0593](../docs/adr/0593-application-package-set.md)): the
+  dialog offers each catalogue once however many ticked applications it sells, keeps what the
+  person unticked, and previews a set with catalogues before it downloads; the import asks about
+  each application in a dialog of its own before anything is written, sends each folder as an
+  archive of its own, installs them in the set's order with the catalogues last, installs
+  nothing when a dialog is cancelled, and refuses an index naming a folder outside the set.
 - **`catalog-commanded-by.spec.mjs`** ([ADR-0429](../docs/adr/0429-product-actions-are-commands-with-published-outcomes.md) §10):
   **which process applications may command a product** in the catalogue editor. The
   applications are offered by name and stored by their portable key, the stored ones

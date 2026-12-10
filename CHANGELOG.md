@@ -114,6 +114,19 @@ things differ for whoever runs it:
   `missing` and skipped, so a purge that stopped halfway can be sent again unchanged. As before
   it is the administrator's, and refused on a server started with `--catalogue-purge=false`
   (ADR-0469, amendment of 2026-12-10).
+- **Several applications are exported and imported at once.** Moving an installation's
+  applications from DEV to INT took one export and one import per application. The Modeler's home
+  now has **Export applications…**: tick the applications, and the catalogues that sell them, and
+  download one file — a *package set* with a folder per application and the catalogues once, built
+  against all of them, so a process a product is bound to travels in whichever application holds
+  it. **Import application…** takes that file: it answers the catalogues' questions, asks about
+  what differs application by application, and only then imports them in order, publishes them
+  and imports the catalogues. From a terminal, `atlas export` takes `--application` more than
+  once or `--all` (applications the platform manages are left out) and writes the set into a
+  directory, updated in place on the next export; `atlas import` installs a directory holding a
+  set and refuses it before the first write when an artifact of any application is undecided.
+  The set is also `GET /api/v1/applications/packages?application=…&catalog=…`
+  (ADR-0593).
 - **A process starts when a state of its environment becomes true.** A conditional start event at the
   level of a process (clause 10.5.2, Table 10.84) now deploys and runs. Its condition reads
   *environment values*: named values the installation holds about its environment — a stock

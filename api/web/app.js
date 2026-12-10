@@ -18,7 +18,7 @@ import { renderDrgSvg, openDecisionGraph } from "./decision-graph.js";
 import { copyText } from "./clipboard.js";
 import { failureMessage } from "./apifailure.js";
 import { outcomeSummary } from "./importchoices.js";
-import { openSourceDownload, needsReport, showImportNeeds } from "./sourceneeds.js";
+import { openSourceDownload, openPackageSetDownload, needsReport, showImportNeeds } from "./sourceneeds.js";
 import { importPackage, packageSummary } from "./packageimport.js";
 import { openBlueprintMarketplace } from "./blueprint-marketplace.js";
 import { installFeelAssistant } from "./feel-assistant.js";
@@ -4127,6 +4127,7 @@ async function viewModelerHome() {
         { label: tr("create.importFile"), icon: "📥", act: "import" },
         { label: tr("create.importMim"), icon: "🔁", act: "import-mim" },
         { label: tr("create.importApplication"), icon: "🗂", act: "import-source" },
+        { label: tr("create.exportApplications"), icon: "📤", act: "export-packages" },
         { label: tr("blueprint.browse"), icon: "📦", act: "browse-atlas-hub" },
       ])}
     </div>
@@ -4234,6 +4235,7 @@ async function viewModelerHome() {
     if (act === "import") pickApplication(tr("application.pick.titleImport")).then((pid) => { if (pid) importArtifact(pid, renderProjects); });
     if (act === "import-mim") pickApplication(tr("application.pick.titleImport")).then((pid) => { if (pid) importMIM(pid, renderProjects); });
     if (act === "import-source") importApplicationSource(renderProjects);
+    if (act === "export-packages") downloadApplicationPackages();
     if (act === "browse-atlas-hub") openBlueprintMarketplace({ call: packageCall, reload: renderProjects, notify: toast });
   });
   await renderProjects();
@@ -7237,6 +7239,27 @@ async function downloadApplicationSource(id) {
   if (url) window.location.href = url;
 }
 
+// downloadApplicationPackages downloads several applications as one package set
+// (ADR-0593): the dialog lists the applications this person
+// may read — less those the platform manages, which every installation brings itself
+// — and offers the catalogues that sell the ticked ones, once for all of them. The
+// download is a plain same-origin navigation, as the single application's is.
+async function downloadApplicationPackages() {
+  let applications;
+  try {
+    applications = (await api("GET", "/api/v1/applications")).filter((a) => !a.protected);
+  } catch (e) {
+    toast(tr("transfer.needsFailed", { error: e && e.message || e }), "err");
+    return;
+  }
+  const url = await openPackageSetDownload({
+    applications,
+    needs: (id) => api("GET", `/api/v1/applications/${encodeURIComponent(id)}/needs`),
+    preview: (u) => api("GET", u),
+  });
+  if (url) window.location.href = url;
+}
+
 // packageCall sends one request of a package import and answers its status and body
 // rather than throwing: a 422 with questions is a step of the import, not a failure.
 async function packageCall(method, path, body, type) {
@@ -7275,6 +7298,18 @@ function importApplicationSource(reload) {
     try {
       const out = await importPackage(file, { call: packageCall, title: tr("package.title") });
       if (!out) return;
+      if (out.set) {
+        // A package set: several applications, reported together, and then what
+        // each still lacks here, one after the other.
+        toast(packageSummary(out), "ok");
+        await reload();
+        for (const [i, p] of out.packages.entries()) {
+          const warnings = [...p.warnings, ...(i === out.packages.length - 1 ? out.warnings : [])];
+          const report = { ...p.source, warnings };
+          if (needsReport(report)) await showImportNeeds(report);
+        }
+        return;
+      }
       const data = out.source;
       const shop = packageSummary(out);
       const parts = [tr(data.created ? "home.import.created" : "home.import.imported",

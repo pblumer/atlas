@@ -156,6 +156,7 @@ New Go code needs about 100% statement coverage, because the repository's floor 
   - the switched-off page
 - **How they are shown.** As a page the owner can open, with screenshots in the PR.
 - **Done:** the owner approves them, or asks for changes. No UI code is written before that.
+- **As done (2026-12-10).** The mockups were shown as a design canvas with one artboard per state, and the owner approved them without changes. ADR-0591's As built section lists the states.
 
 ### PR 1 — The projection route and its MCP tool
 
