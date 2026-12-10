@@ -328,6 +328,23 @@ There is ADR-0589's visit cap, and beside it a scan cap, a row cap, a result cap
   - the pure parts on their own
   - Go: `TestDeriveGraphCarriesTheApplicationKey`, and the system key on the mesh route.
 
+**2026-12-10: the element behind a call or use (ADR-0595).**
+- **What.** `calls` and `uses` are one relationship per BPMN element, with the relationship properties `element` and `elementType`. The record says why it is one relationship per element and not a list, and not an activity node.
+- **Where:**
+  - `graphmodel.Edge` carries the element
+  - `api/knowledgeresolve.go` reads it from the compiled definition
+  - the index keeps it in a table of the snapshot, and an edge refers to it by number
+  - `relProp` reads it, and a relationship's identity includes it, for DISTINCT and for a path's once-only rule
+- **Observed.** `taken` counts that element alone.
+- **The estate view** folds the elements of one process and target into one line without an element, as before.
+- **The console** keys a relationship by its element too, so two to one target draw as two lines, labelled with the element. The panel shows the element and its type, and completion explains both properties.
+- **Tested:**
+  - `TestOwnedResolverReadsEveryOwner`: two call activities to one process
+  - `TestAnEdgePerElement` (index)
+  - `TestARelationshipPerElement` (query, with DISTINCT and the estate view)
+  - `TestTakenCountsTheEdgesElement`
+  - e2e: two elements calling one process
+
 ## Links
 
 - [ake11-query-language.md](../architecture/knowledge-engine/ake11-query-language.md)

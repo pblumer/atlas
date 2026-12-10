@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -135,5 +136,52 @@ func TestKnowledgeAnswersCarryObservedNumbersWhenAsked(t *testing.T) {
 		if rec := krServe(f.srv, c.h, kaAdmin, http.MethodPost, "/", c.body); rec.Code != http.StatusServiceUnavailable || rec.Body.Len() != 0 {
 			t.Fatalf("a failed read of the numbers: %d %q", rec.Code, rec.Body.String())
 		}
+	}
+}
+
+// TestTakenCountsTheEdgesElement: an edge read from one element counts that element's
+// activations alone; an edge without one sums every element behind it, as the
+// starmap's line does.
+func TestTakenCountsTheEdgesElement(t *testing.T) {
+	srv := resolveFixture(t)
+	type result struct {
+		taken int64
+		ok    bool
+		err   error
+	}
+	var got []result
+	var setupErr error
+	srv.do(func() {
+		r, err := srv.observedReader()
+		if err != nil {
+			setupErr = err
+			return
+		}
+		cp := srv.deployments[102].cp
+		visits := map[int32]int64{}
+		for i, ca := range cp.CallActivities() {
+			visits[ca.ElementIndex] = int64(10 * (i + 1)) // c1 10, c2 20, c3 30, c4 40
+		}
+		for _, w := range workerRefs(cp) {
+			visits[w.ElementIndex] = 7
+		}
+		r.visits[102] = visits
+		at := func(v query.Via, el string) query.Via { v.Element = el; return v }
+		for _, v := range []query.Via{
+			at(via("calls", "process:orders/Process_Approve", "process:billing/Process_Invoice"), "c1"),
+			at(via("calls", "process:orders/Process_Approve", "process:billing/Process_Invoice"), "c4"),
+			via("calls", "process:orders/Process_Approve", "process:billing/Process_Invoice"),
+			at(via("calls", "process:orders/Process_Approve", "process:billing/Process_Invoice"), "c2"), // c2 calls elsewhere
+			at(via("uses", "process:orders/Process_Approve", "worker:office365"), "m"),
+		} {
+			taken, _, ok, err := r.taken(v)
+			got = append(got, result{taken, ok, err})
+		}
+	})
+	if setupErr != nil {
+		t.Fatal(setupErr)
+	}
+	if want := []result{{10, true, nil}, {40, true, nil}, {50, true, nil}, {0, true, nil}, {7, true, nil}}; !slices.Equal(got, want) {
+		t.Fatalf("taken = %v, want %v", got, want)
 	}
 }

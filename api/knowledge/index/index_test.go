@@ -137,6 +137,44 @@ func edgesAt(p *Pin, s string, dir graphmodel.Direction, mask Mask) []string {
 	return out
 }
 
+// TestAnEdgePerElement: a calls or uses edge is one per element it is read from, so
+// two call activities with one target are two edges, each with its element; the same
+// element reported twice is still one, and an edge with no element reads none.
+func TestAnEdgePerElement(t *testing.T) {
+	at := func(x graphmodel.Edge, el, typ string) graphmodel.Edge { x.Element, x.ElementType = el, typ; return x }
+	src := &fakeSource{
+		nodes: []graphmodel.Node{n(proc, "Approve"), n(proc2, "Ship"), n(work, "HTTP")},
+		edges: []graphmodel.Edge{
+			at(e(proc, "calls", proc2), "c2", "callActivity"), at(e(proc, "calls", proc2), "c1", "callActivity"),
+			at(e(proc, "calls", proc2), "c1", "callActivity"), at(e(proc, "uses", work), "t", "serviceTask"),
+			e(proc2, "uses", work),
+		},
+	}
+	p := pin(t, built(t, []Source{src}, nil))
+	r, _ := p.Lookup(id(proc))
+	var got []string
+	p.Neighbours(r, graphmodel.Out, AllKinds, func(x Edge) bool {
+		got = append(got, x.Kind+" "+x.Element+" "+x.ElementType)
+		return true
+	})
+	if want := []string{"calls c1 callActivity", "calls c2 callActivity", "uses t serviceTask"}; !slices.Equal(got, want) {
+		t.Fatalf("out of %s = %v, want %v", proc, got, want)
+	}
+	r2, _ := p.Lookup(id(proc2))
+	p.Neighbours(r2, graphmodel.Out, AllKinds, func(x Edge) bool {
+		if x.Element != "" || x.ElementType != "" {
+			t.Errorf("an edge with no element reads %q %q", x.Element, x.ElementType)
+		}
+		return true
+	})
+	// Seen from the other end, the same.
+	var in []string
+	p.Neighbours(r2, graphmodel.In, AllKinds, func(x Edge) bool { in = append(in, x.Element); return true })
+	if !slices.Equal(in, []string{"c1", "c2"}) {
+		t.Fatalf("in of %s = %v", proc2, in)
+	}
+}
+
 func TestBuildAndNeighboursInBothDirections(t *testing.T) {
 	st := store{stmt(1, pol, "governs", capOne, 10), stmt(2, pol, "governs", proc, 11)}
 	p := pin(t, built(t, []Source{estate()}, &st))

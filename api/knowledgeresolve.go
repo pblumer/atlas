@@ -8,9 +8,11 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/pblumer/atlas/api/capability"
 	"github.com/pblumer/atlas/api/graphmodel"
+	"github.com/pblumer/atlas/compiler"
 )
 
 // ownedKinds are the node kinds whose owners live in this package (ADR-0420 §1). The
@@ -137,8 +139,8 @@ type factDefinition struct {
 type factProcess struct {
 	app, process, name string
 	calls              []factCall
-	workers            []string // configured worker names (ADR-0203)
-	decisions          []string // decision ids
+	workers            []factUse // configured worker names (ADR-0203)
+	decisions          []factUse // decision ids
 }
 
 // factCall is a call activity's target as the override store resolves it: found is
@@ -146,6 +148,39 @@ type factProcess struct {
 type factCall struct {
 	app, process string
 	found        bool
+	at           factElement
+}
+
+// factUse is a worker or decision a process uses, and the element that uses it.
+type factUse struct {
+	name string
+	at   factElement
+}
+
+// factElement is the BPMN element an edge is read from: its id and its type.
+type factElement struct{ id, typ string }
+
+// elementOf is the element at index i of cp, its type spelled as the BPMN XML does.
+func elementOf(cp *compiler.CompiledProcess, i int32) factElement {
+	return factElement{cp.ElementBpmnId(i), bpmnElementType(cp.Node(i).Type)}
+}
+
+// bpmnElementType is the BPMN XML's name for the element types that call or use
+// something. The compiler's own names for a service task run by a worker are not the
+// modeller's, so they are spelled as the modeller wrote them.
+func bpmnElementType(t compiler.BpmnType) string {
+	switch t {
+	case compiler.TypeCallActivity:
+		return "callActivity"
+	case compiler.TypeConnectorTask:
+		return "serviceTask"
+	case compiler.TypeBusinessRuleTask:
+		return "businessRuleTask"
+	case compiler.TypeAdHocSubProcess:
+		return "adHocSubProcess"
+	}
+	s := t.String()
+	return strings.ToLower(s[:1]) + s[1:]
 }
 
 type factNamed struct{ id, name string }
@@ -194,23 +229,23 @@ func (s *Server) readOwnedFacts() (ownedFacts, error) {
 		}
 		p := factProcess{app: app, process: pid, name: d.Name}
 		for _, ca := range d.cp.CallActivities() {
-			call := factCall{app: app, process: ca.CalledProcessId}
+			call := factCall{app: app, process: ca.CalledProcessId, at: elementOf(d.cp, ca.ElementIndex)}
 			var ov *callOverride
 			if o, ok := ovByPID[ca.CalledProcessId]; ok {
 				ov = &o
 			}
 			if t := s.resolveEffectiveTarget(ca.CalledProcessId, ov); t != nil {
 				if tapp, ok := keyOf[t.ProjectID]; ok {
-					call = factCall{app: tapp, process: t.ProcessID, found: true}
+					call = factCall{app: tapp, process: t.ProcessID, found: true, at: call.at}
 				}
 			}
 			p.calls = append(p.calls, call)
 		}
 		for _, w := range workerRefs(d.cp) {
-			p.workers = append(p.workers, w.Name)
+			p.workers = append(p.workers, factUse{w.Name, elementOf(d.cp, w.ElementIndex)})
 		}
 		for _, dr := range decisionRefs(d.cp) {
-			p.decisions = append(p.decisions, dr.DecisionID)
+			p.decisions = append(p.decisions, factUse{dr.DecisionID, elementOf(d.cp, dr.ElementIndex)})
 		}
 		f.processes = append(f.processes, p)
 	}
@@ -268,9 +303,13 @@ func (f ownedFacts) graph() *ownedGraph {
 			g.nodes[id] = graphmodel.Node{ID: id, State: state, Label: label}
 		}
 	}
-	edge := func(kind, provenance string, from, to graphmodel.ID, err1, err2 error) {
+	edge := func(kind, provenance string, from, to graphmodel.ID, err1, err2 error, at ...factElement) {
 		if err1 == nil && err2 == nil {
-			g.edges = append(g.edges, graphmodel.Edge{Kind: kind, From: from, To: to, Provenance: provenance})
+			e := graphmodel.Edge{Kind: kind, From: from, To: to, Provenance: provenance}
+			if len(at) > 0 {
+				e.Element, e.ElementType = at[0].id, at[0].typ
+			}
+			g.edges = append(g.edges, e)
 		}
 	}
 	for _, a := range f.apps {
@@ -290,15 +329,15 @@ func (f ownedFacts) graph() *ownedGraph {
 		edge("contains", "derived", app, proc, err2, err1)
 		for _, c := range p.calls {
 			to, err := graphmodel.New("process", c.app, c.process)
-			edge("calls", "derived", proc, to, err1, err)
+			edge("calls", "derived", proc, to, err1, err, c.at)
 		}
 		for _, w := range p.workers {
-			to, err := graphmodel.New("worker", w)
-			edge("uses", "derived", proc, to, err1, err)
+			to, err := graphmodel.New("worker", w.name)
+			edge("uses", "derived", proc, to, err1, err, w.at)
 		}
 		for _, d := range p.decisions {
-			to, err := graphmodel.New("decision", d)
-			edge("uses", "derived", proc, to, err1, err)
+			to, err := graphmodel.New("decision", d.name)
+			edge("uses", "derived", proc, to, err1, err, d.at)
 		}
 	}
 	for _, w := range f.workers {

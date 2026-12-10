@@ -87,7 +87,9 @@ func knowledgeTools() []Tool {
 				"avg, length/nodes/relationships of a path, and $parameters. You query the graph as you may see it: a pattern " +
 				"through a node you may not see does not match, and counts and NOT EXISTS answer for your view. Node " +
 				"properties: id, kind, name, state, layer, application; relationship properties: kind, layer, verification, " +
-				"provenance, validFrom, validTo, statement; with observed:true also live, completed, severity and taken. " +
+				"provenance, validFrom, validTo, statement, element, elementType (the BPMN element a calls or uses relationship comes " +
+				"from: one relationship per element, so count targets with count(DISTINCT …)); with observed:true also live, " +
+				"completed, severity and taken. " +
 				"atlas_knowledge_schema lists the kinds. Examples: " +
 				"MATCH (c:capability) WHERE NOT EXISTS { MATCH ()-[:realizes]->(c) } RETURN c; " +
 				"MATCH (a:application)-[:contains]->(:process)-[:uses]->(w:worker) WITH w, count(DISTINCT a) AS apps WHERE apps > 1 RETURN w, apps ORDER BY apps DESC; " +

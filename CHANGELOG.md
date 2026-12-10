@@ -21,6 +21,14 @@ _Changed_ / _Removed_ for each version.
   approval before the cut-over. The wiki answers these routes for administrators only, so
   these four operations need a Worker of their own whose account is a wiki administrator.
   Every other operation still refuses such an account.
+- **Atlas Graph Query names the call activity or task behind a call or use.**
+  A `calls` or `uses` relationship is now one per BPMN element, with its id in `element` and
+  its type in `elementType` (`callActivity`, `serviceTask`, `businessRuleTask`,
+  `adHocSubProcess`). So you can ask which business rule task evaluates a decision, or
+  which service tasks use a worker. A process that calls another from two call activities
+  has two relationships to it; count the processes with `count(DISTINCT …)`. With Observed,
+  `taken` counts that one element. The estate view still draws one line per target
+  (ADR-0595).
 - **Atlas Graph Query proposes what fits, keeps your queries, and opens a node in the starmap.**
   While you type, the editor lists what the schema allows: node kinds, the relationship kinds
   that fit the node beside them, the properties of a variable, your parameters, keywords and

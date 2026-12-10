@@ -92,6 +92,10 @@ type Via struct {
 	ValidFrom    *time.Time `json:"validFrom,omitempty"`
 	ValidTo      *time.Time `json:"validTo,omitempty"` // absent while open
 	Current      bool       `json:"current,omitempty"`
+	// Element and ElementType are the BPMN element a calls or uses edge is read
+	// from (ADR-0595); absent on every other edge.
+	Element     string `json:"element,omitempty"`
+	ElementType string `json:"elementType,omitempty"`
 }
 
 // Restricted is a placeholder: the visible node the walk stood on, and the kind and
@@ -352,7 +356,8 @@ func viaOf(pin *index.Pin, from index.Ref, e index.Edge, past bool) Via {
 	at, _ := pin.Node(from)
 	other, _ := pin.Node(e.Other)
 	edgeLayer := layers[e.Kind]
-	via := Via{Edge: e.Kind, From: at.String(), To: other.String(), Layer: string(edgeLayer), Current: past && edgeLayer != graphmodel.Asserted}
+	via := Via{Edge: e.Kind, From: at.String(), To: other.String(), Layer: string(edgeLayer), Current: past && edgeLayer != graphmodel.Asserted,
+		Element: e.Element, ElementType: e.ElementType}
 	if !e.Out {
 		via.From, via.To = via.To, via.From
 	}

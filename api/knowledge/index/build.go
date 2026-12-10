@@ -58,6 +58,7 @@ type pendingEdge struct {
 	kind      uint8
 	attrs     Attrs
 	assertion native.ID
+	at        site
 }
 
 type builder struct {
@@ -103,7 +104,7 @@ func (b *builder) edge(e graphmodel.Edge) error {
 	}
 	b.name(e.From)
 	b.name(e.To)
-	b.edges = append(b.edges, pendingEdge{from: e.From, to: e.To, kind: o})
+	b.edges = append(b.edges, pendingEdge{from: e.From, to: e.To, kind: o, at: site{e.Element, e.ElementType}})
 	return nil
 }
 
@@ -139,20 +140,32 @@ func (b *builder) finish(builtAt time.Time) *Snapshot {
 		nodes[i] = nodeRec{id: k.id, state: b.nodes[k.id].state, label: b.labels[k.id]}
 		ref[k.id] = Ref(i)
 	}
+	// Sites are numbered in the order of their first edge, which is the owners' scan
+	// order; the edges are ordered by the sites' text, not by these numbers, so two
+	// builds of one estate are equal whatever the scan order was.
+	sites := []site{{}}
+	siteOf := map[site]int32{{}: 0}
 	edges := make([]edgeRec, len(b.edges))
 	for i, e := range b.edges {
 		if at, ok := b.superseded[e.assertion]; ok && !e.assertion.IsZero() {
 			e.attrs.SupersededAt = at
 		}
-		edges[i] = edgeRec{from: ref[e.from], to: ref[e.to], kind: e.kind, attrs: e.attrs, assertion: e.assertion}
+		n, ok := siteOf[e.at]
+		if !ok {
+			n = int32(len(sites))
+			siteOf[e.at] = n
+			sites = append(sites, e.at)
+		}
+		edges[i] = edgeRec{from: ref[e.from], to: ref[e.to], kind: e.kind, attrs: e.attrs, assertion: e.assertion, site: n}
 	}
-	return newSnapshot(nodes, sortEdges(edges, len(nodes)), b.labels, b.skipped, builtAt)
+	return newSnapshot(nodes, sortEdges(edges, len(nodes), sites), sites, b.labels, b.skipped, builtAt)
 }
 
-// sortEdges orders edges by (from, kind, to, assertion) and drops exact duplicates:
-// an owner may report one edge twice, such as a call made from two activities. It
-// places edges by their from node first, so only each node's few edges are sorted.
-func sortEdges(edges []edgeRec, n int) []edgeRec {
+// sortEdges orders edges by (from, kind, to, assertion, element) and drops exact
+// duplicates: an owner may report one edge twice. Two elements with one target are
+// two edges. It places edges by their from node first, so only each node's few edges
+// are sorted.
+func sortEdges(edges []edgeRec, n int, sites []site) []edgeRec {
 	off := make([]int, n+1)
 	for _, e := range edges {
 		off[e.from+1]++
@@ -168,18 +181,20 @@ func sortEdges(edges []edgeRec, n int) []edgeRec {
 	}
 	for v := range n {
 		if off[v+1]-off[v] > 1 {
-			slices.SortFunc(out[off[v]:off[v+1]], compareEdges)
+			slices.SortFunc(out[off[v]:off[v+1]], func(x, y edgeRec) int { return compareEdges(x, y, sites) })
 		}
 	}
-	return slices.CompactFunc(out, func(x, y edgeRec) bool { return compareEdges(x, y) == 0 })
+	return slices.CompactFunc(out, func(x, y edgeRec) bool { return compareEdges(x, y, sites) == 0 })
 }
 
-func compareEdges(x, y edgeRec) int {
+func compareEdges(x, y edgeRec, sites []site) int {
 	return cmp.Or(
 		cmp.Compare(x.from, y.from),
 		cmp.Compare(x.kind, y.kind),
 		cmp.Compare(x.to, y.to),
 		bytes.Compare(x.assertion[:], y.assertion[:]),
+		cmp.Compare(sites[x.site].element, sites[y.site].element),
+		cmp.Compare(sites[x.site].typ, sites[y.site].typ),
 	)
 }
 

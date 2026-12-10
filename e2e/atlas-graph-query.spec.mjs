@@ -604,6 +604,44 @@ test("the starmap opened on a node it does not draw says so, and closes the note
 
 // ---- the pure parts ----
 
+// A call or use is one relationship per BPMN element
+// (ADR-0595): two call activities to one process draw two
+// lines, each with its element, its type and its own taken count.
+test("two elements calling one process are two relationships, each with its element", async ({ page }) => {
+  const c1 = { edge: "calls", from: N.approve.id, to: N.ship.id, layer: "derived", element: "Call_Ship", elementType: "callActivity" };
+  const c2 = { ...c1, element: "Call_Reship" };
+  const CALLS = "MATCH (p:process)-[c:calls]->(q)\nRETURN p, c, q";
+  install(page, {
+    answer: () => ({
+      columns: ["p", "c", "q"], rows: [[N.approve, c1, N.ship], [N.approve, c2, N.ship]],
+      graph: { nodes: [N.approve, N.ship], edges: [c1, c2] }, visits: 2, scanned: 2, indexBuiltAt: "2026-12-10T09:00:00Z",
+      observed: { observedAt: 1, nodes: {}, edges: [
+        { edge: "calls", from: N.approve.id, to: N.ship.id, element: "Call_Ship", taken: 5 },
+        { edge: "calls", from: N.approve.id, to: N.ship.id, element: "Call_Reship", taken: 2 },
+      ] },
+    }),
+  });
+  await open(page, CALLS);
+  await ready(page);
+  await expect(page.locator(".agq-rel")).toHaveCount(2);
+  await expect(page.locator(".agq-elabel", { hasText: "calls · Call_Ship · 5×" })).toHaveCount(1);
+  await expect(page.locator(".agq-elabel", { hasText: "calls · Call_Reship · 2×" })).toHaveCount(1);
+  await page.locator(".agq-rel", { hasText: "Call_Reship" }).locator(".agq-hit").dispatchEvent("click");
+  await expect(page.locator("#ag-side dl")).toContainText("elementCall_Reship");
+  await expect(page.locator("#ag-side dl")).toContainText("element typecallActivity");
+  await expect(page.locator("#ag-side dl")).toContainText("taken2");
+  await page.locator('[data-tab="table"]').click();
+  await expect(page.locator(".agq-relc")).toHaveText(["calls · Call_Ship · 5×", "calls · Call_Reship · 2×"]);
+  // The completion knows the two properties.
+  const r = await page.evaluate(async () => {
+    const c = await import("/atlas-graph-complete.js");
+    const schema = { relationshipProperties: ["kind", "element", "elementType"], observed: {} };
+    const at = c.completionAt("MATCH ()-[c:calls]->() RETURN c.el", 33, schema, {});
+    return at.items.map((i) => i.label + ": " + i.hint);
+  });
+  expect(r).toEqual(['element: the BPMN element it comes from, e.g. "Call_Invoice"', "elementType: callActivity, serviceTask, businessRuleTask or adHocSubProcess"]);
+});
+
 test("the next steps' pure parts: completion, saved queries and starmap ids", async ({ page }) => {
   install(page);
   await page.goto("/index.html#/console");
