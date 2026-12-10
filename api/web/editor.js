@@ -96,7 +96,8 @@ import {
 // shape of its vault secret, and the handbook card that says it at length. The panel is
 // where that question is asked (ADR-0289), so the answer
 // is rendered beside the fields rather than left in another tab.
-import { workerTypeDocHTML } from "./workertypedocs.js";
+import { workerTypeDocHTML, WORKER_TYPE_DOCS, handbookHref } from "./workertypedocs.js";
+import { fieldInfoHTML } from "./fieldhelp.js";
 import { fmtDateTime, fmtTime } from "./datefmt.js";
 import {
   installReadableIds, readableId, takenProcessIds, freshProcessId,
@@ -4818,6 +4819,10 @@ function kindText(s) {
   return out === key ? s : out;
 }
 
+// OPERATION_HINT is the note of a Worker Type's operation select: what the choice does
+// to the form, and where each operation is described.
+const OPERATION_HINT = "What this task does. The fields below follow from the operation; the handbook describes each one.";
+
 const SERVICE_TASK_KINDS = [
   {
     id: "worker", name: "Job worker", group: "No Worker Type", desc: "Handled by an external job worker", icon: "⚙",
@@ -6230,14 +6235,14 @@ const SERVICE_TASK_KINDS = [
         hint: "The account the issue is handed to: an accountId on Jira Cloud, a username on Data Center. Which one is not guessed — it follows from the credential the worker holds. May be a FEEL expression (fx).",
       },
       {
-        key: "jql", label: "JQL", placeholder: "project = OPS AND status = \"To Do\"", fx: true,
+        key: "jql", label: "JQL", placeholder: "project = OPS AND status = 'To Do'", fx: true,
         showIf: (v) => v.operation === "search",
-        hint: "The Jira query the search runs, written exactly as in Jira's own search box. It must restrict what it matches — Jira Cloud refuses an unbounded query outright, so a query that only sorts (order by created DESC) comes back as HTTP 400; name at least a project, an assignee or a label. May be a FEEL expression (fx), so a process can search for what it is actually about — e.g. =\"project = OPS AND reporter = \" + melder.",
+        hint: "The Jira query, written as in Jira's own search box, e.g. project = OPS AND status = 'To Do'. It must restrict what it matches: Jira Cloud answers a query that only sorts with HTTP 400. May be a FEEL expression (fx).",
       },
       {
         key: "query", label: "Search term", placeholder: "=antragsteller.mail", fx: true,
         showIf: (v) => v.operation === "search-users",
-        hint: "A fragment of the account's display name or address — Jira matches it as a substring. On Jira Cloud it searches both; on Data Center it matches the username. Usually a FEEL expression (fx) naming what the process already knows about the person, e.g. =antragsteller.mail. If it finds nobody, that is not necessarily \"no such person\": Jira answers a caller it does not recognise, or one without the global \"Browse users and groups\" permission, by seeing nobody rather than by refusing — and on Cloud an address matches only as far as that account's profile visibility allows, so the display name is the term to fall back to.",
+        hint: "Part of the account's display name or address; Jira matches it as a substring (on Data Center, the username). Usually a FEEL expression (fx), e.g. =antragsteller.mail. Finding nobody can also mean the Worker's account lacks the global permission 'Browse users and groups'.",
       },
       {
         key: "maxResults", label: "Maximum results", placeholder: "50",
@@ -6263,7 +6268,7 @@ const SERVICE_TASK_KINDS = [
         hint: (v) => {
           switch (v.operation) {
             case "search-users":
-              return "The matched accounts are written into this process variable as a JSON array. FEEL lists are 1-based, so the first account's id is =konten[1].accountId — which is what Assign issue takes, and what an assignee field on Create issue takes as ={\"accountId\": konten[1].accountId}.";
+              return "The matched accounts, as a JSON array. FEEL lists start at 1: the first account's id is =konten[1].accountId, which is what Assign issue takes.";
             case "search":
               return "The matched issues are written into this process variable as a JSON array — the issues themselves, not Jira's paging envelope.";
             case "create-issue":
@@ -7250,6 +7255,14 @@ function loadConfiguredKinds(api, onChange) {
   }).catch(() => { /* no configured section; the catalog stands on its own */ });
 }
 
+// kindHandbookHref is the handbook card a field's note links to: the one on what the
+// type's tasks do where it has one, else its setup card.
+function kindHandbookHref(id) {
+  const doc = WORKER_TYPE_DOCS[id];
+  if (!doc) return "";
+  return doc.reference ? handbookHref(doc.reference) : handbookHref(doc);
+}
+
 // stKindFieldsHTML renders the typed field form for one catalog kind over its stored
 // extension, generic over text/select/map fields, section groups, and showIf visibility.
 function stKindFieldsHTML(cur, ext) {
@@ -7268,11 +7281,23 @@ function stKindFieldsHTML(cur, ext) {
     const f = typeof field.placeholder === "function"
       ? { ...field, placeholder: field.placeholder(ext) }
       : field;
+    // The field's note opens from the info button beside its caption (fieldhelp.js)
+    // rather than standing under every field: the panel is 270px wide, and a note an
+    // author has read once is clutter the next time. A hint is usually a static string;
+    // an operation-aware field (the Entra result variable, whose shape differs per
+    // operation) may give a function of the current extension values instead, so the
+    // note describes what THIS operation does. The link is the type's handbook card —
+    // the one on what its tasks do where there is one, else its setup.
+    // An operation select has a note of its own only where it needs one; otherwise it
+    // says what every operation select means.
+    const hint = f.hint !== undefined ? f.hint : (f.key === "operation" ? OPERATION_HINT : "");
+    const hintText = typeof hint === "function" ? hint(ext) : hint;
+    const info = fieldInfoHTML({ text: hintText ? kindText(hintText) : "", href: hintText ? kindHandbookHref(cur.id) : "" });
     if (f.type === "map") {
       const list = Array.isArray(ext[f.key]) ? ext[f.key] : [];
       const valueKey = f.valueKey || "value";
       const rowsHTML = list.map((kv) => stMapRowHTML(f, kv.name, kv[valueKey], f.extraKey ? kv[f.extraKey] : "")).join("");
-      fields += `<div class="field"><span>${esc(kindText(f.label))}</span>
+      fields += `<div class="field"><span>${esc(kindText(f.label))}${info}</span>
         <div class="st-map" data-field="${esc(f.key)}" data-childtype="${esc(f.childType)}">
           <div class="st-map-rows">${rowsHTML}</div>
           <button type="button" class="st-map-add" style="margin-top:2px" title="${esc(tr("bpmn.kind.addTitle"))}">${esc(tr("bpmn.kind.add"))}</button>
@@ -7280,7 +7305,7 @@ function stKindFieldsHTML(cur, ext) {
     } else if (f.type === "number") {
       // A count, not free text (the retry budget): a spinner with the engine's own
       // lower bound, so the field cannot express a value the compiler refuses.
-      fields += `<label class="field"><span>${esc(kindText(f.label))}</span>
+      fields += `<label class="field" for="f-st-${f.key}"><span>${esc(kindText(f.label))}${info}</span>
         <input type="number" id="f-st-${f.key}" ${f.min === undefined ? "" : `min="${esc(String(f.min))}"`} step="1"
                value="${esc(ext[f.key] || "")}" placeholder="${esc(f.placeholder || "")}"/></label>`;
     } else if (f.type === "select") {
@@ -7289,38 +7314,33 @@ function stKindFieldsHTML(cur, ext) {
         const { v, l } = selectOption(o);
         return `<option value="${esc(v)}" ${v === chosen ? "selected" : ""}>${esc(kindText(l))}</option>`;
       }).join("");
-      fields += `<label class="field"><span>${esc(kindText(f.label))}</span><select id="f-st-${f.key}">${opts}</select></label>`;
+      fields += `<label class="field" for="f-st-${f.key}"><span>${esc(kindText(f.label))}${info}</span><select id="f-st-${f.key}">${opts}</select></label>`;
     } else if (f.type === "html") {
       // A markup field: the same textarea the save wiring reads, upgraded to an HTML
       // code editor below (and F2-able into the Developer View, ADR-0145).
-      fields += `<label class="field"><span>${esc(kindText(f.label))}</span>
+      fields += `<label class="field" for="f-st-${f.key}"><span>${esc(kindText(f.label))}${info}</span>
         <textarea id="f-st-${f.key}" rows="${f.rows || 4}" spellcheck="false" placeholder="${esc(f.placeholder || "")}">${esc(ext[f.key] || "")}</textarea></label>`;
     } else if (f.type === "json") {
       // A JSON field: the same textarea the save wiring reads, upgraded to the JSON
       // editor below (highlighting, validation, auto-format). String values with a
       // leading '=' are FEEL, evaluated per field at runtime (compiled to one context).
-      fields += `<label class="field"><span>${esc(kindText(f.label))}</span>
+      fields += `<label class="field" for="f-st-${f.key}"><span>${esc(kindText(f.label))}${info}</span>
         <textarea id="f-st-${f.key}" rows="${f.rows || 8}" spellcheck="false" placeholder="${esc(f.placeholder || "")}">${esc(ext[f.key] || "")}</textarea></label>`;
     } else if (f.fx) {
       // A textarea — 1 row by default, taller for prose like an e-mail body — so the
       // fx toggle can host the FEEL editor in place at that size.
-      fields += `<label class="field"><span>${esc(kindText(f.label))}</span>
+      fields += `<label class="field" for="f-st-${f.key}"><span>${esc(kindText(f.label))}${info}</span>
         <textarea id="f-st-${f.key}" rows="${f.rows || 1}" spellcheck="false" placeholder="${esc(f.placeholder || "")}">${esc(ext[f.key] || "")}</textarea></label>`;
     } else if (f.datalist) {
       // A combobox: a free-text field that also offers this server's configured Workers
       // of the kind as a dropdown (populated after render, see the field wiring).
-      fields += `<label class="field"><span>${esc(kindText(f.label))}</span>
+      fields += `<label class="field" for="f-st-${f.key}"><span>${esc(kindText(f.label))}${info}</span>
         <input type="text" id="f-st-${f.key}" list="dl-st-${f.key}" autocomplete="off" value="${esc(ext[f.key] || "")}" placeholder="${esc(f.placeholder || "")}"/>
         <datalist id="dl-st-${f.key}"></datalist></label>`;
     } else {
-      fields += `<label class="field"><span>${esc(kindText(f.label))}</span>
+      fields += `<label class="field" for="f-st-${f.key}"><span>${esc(kindText(f.label))}${info}</span>
         <input type="text" id="f-st-${f.key}" value="${esc(ext[f.key] || "")}" placeholder="${esc(f.placeholder || "")}"/></label>`;
     }
-    // A hint is usually a static string; an operation-aware field (the Entra result
-    // variable, whose shape differs per operation) may give a function of the current
-    // extension values instead, so the note can describe what THIS operation returns.
-    const hintText = typeof f.hint === "function" ? f.hint(ext) : f.hint;
-    if (hintText) fields += `<p class="muted" style="font-size:12px">${esc(kindText(hintText))}</p>`;
     // The Worker picker's empty state, filled in once the fetch lands (fillWorkerDatalist).
     if (f.datalist) fields += `<p class="muted" id="nt-st-${f.key}" style="font-size:12px"></p>`;
   }

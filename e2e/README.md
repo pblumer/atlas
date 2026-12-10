@@ -393,6 +393,11 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   `<standardLoopCharacteristics>`, and switching to a multi-instance replaces one marker
   with the other. This is the icon-and-property sync check: both directions, in a real
   browser, against the vendored bpmn-js.
+- **`field-info.spec.mjs`** (ADR-0289): the **info button beside every field that configures a
+  Worker** (`api/web/fieldhelp.js`) — it opens the field's note and Escape closes it, the
+  caption still names the field's own control, a Jira Worker's endpoint and credential say
+  what goes in them, and every field of the Console's Worker dialog, for every Worker Type
+  the Console can create, has a note that German does not show in English words.
 - **`worker-fields-modeler.spec.mjs`** (ADR-0067): a **Worker task's extension carries only
   what its operation uses** — choosing Teams Phone writes no `accountType` for the Resolve
   users it starts on, switching an operation drops the previous one's fields and writes the
