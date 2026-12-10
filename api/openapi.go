@@ -2422,6 +2422,12 @@ func (s *Server) apiRoutes() []apiRoute {
 			summary: "Update a configured Worker (endpoint, provider, sender, credential reference, enabled)", tag: "Workers", role: RoleModeler, req: jsonBody("Configured Worker update", tObject()), resp: jsonBody("Updated configured Worker", tObject())}},
 		{"DELETE", "/api/v1/configured-workers/{id}", s.handleDeleteConnector, apiOp{
 			summary: "Delete a configured Worker; refused while deployed models still reference it unless ?force=true", tag: "Workers", role: RoleModeler, status: http.StatusNoContent}},
+		{"GET", "/api/v1/configured-workers/export", s.handleExportWorkers, apiOp{
+			summary: "The named configured Workers as a package carries them (worker.json, ADR-draft-package-carries-workers): Worker Type, endpoint, provider, sender, model, mailbox, scanner, permitted tools and the name of the vault entry holding the credential — never the secret, the id, the owner, the sharing, the identity policy or whether it is switched on. ?name= is repeatable or comma-separated; a name this server lacks is listed under missing, one the caller may not read under withheld", tag: "Workers", role: RoleModeler,
+			resp: jsonBody("worker.json", schemaObj(map[string]any{"formatVersion": tInteger(), "workers": tArray(), "missing": tArray(), "withheld": tArray()}))}},
+		{"POST", "/api/v1/configured-workers/import", s.handleImportWorkers, apiOp{
+			summary: "Import the Workers a package carries (worker.json). A Worker this server lacks is created switched off, owned by the caller; one held as the last import left it is updated; one edited here is kept; one both sides moved is decided with ?overwrite= or ?keep= (refs worker:NAME, or *), and answers 409 with the plan until it is. A Worker is never turned into another Worker Type. ?dryRun=true answers the plan and writes nothing. missingCredentials names the Workers whose vault entry this server does not hold", tag: "Workers", role: RoleModeler,
+			req: jsonBody("worker.json", tObject()), resp: jsonBody("What the import did, or would do", tObject())}},
 		{"GET", "/api/v1/worker-types", s.handleConnectorKinds, apiOp{
 			summary: "List available Worker Types and where this server runs them", tag: "Workers", role: roleAny,
 			resp: jsonBody("Worker Type placements", schemaObj(map[string]any{"kinds": tArray()}))}},
