@@ -21,11 +21,12 @@ import (
 
 // mcpKnowledgeToolRoutes maps each knowledge tool to the route it proxies.
 var mcpKnowledgeToolRoutes = map[string]string{
-	"atlas_knowledge_query":    "POST /api/v1/knowledge/query",
-	"atlas_knowledge_search":   "GET /api/v1/knowledge/search",
-	"atlas_knowledge_read":     "GET /api/v1/knowledge/assertions/{id}",
-	"atlas_knowledge_ontology": "GET /api/v1/knowledge/ontology",
-	"atlas_knowledge_propose":  "POST /api/v1/knowledge/proposals",
+	"atlas_knowledge_query":      "POST /api/v1/knowledge/query",
+	"atlas_knowledge_search":     "GET /api/v1/knowledge/search",
+	"atlas_knowledge_projection": "POST /api/v1/knowledge/projection",
+	"atlas_knowledge_read":       "GET /api/v1/knowledge/assertions/{id}",
+	"atlas_knowledge_ontology":   "GET /api/v1/knowledge/ontology",
+	"atlas_knowledge_propose":    "POST /api/v1/knowledge/proposals",
 }
 
 // mcpKnowledgeOmittedRoutes are the engine's routes no tool offers: agents only
@@ -119,6 +120,7 @@ func TestKnowledgeToolsCallTheirRoutes(t *testing.T) {
 		return text
 	}
 	call("atlas_knowledge_query", map[string]any{"start": []any{"process:a/b"}, "steps": []any{}})
+	call("atlas_knowledge_projection", map[string]any{"layers": []any{"derived", "asserted"}, "applications": []any{"orders"}})
 	call("atlas_knowledge_search", map[string]any{"q": "ord ers", "kind": "process", "limit": 3})
 	call("atlas_knowledge_search", map[string]any{"q": "x"})
 	call("atlas_knowledge_read", map[string]any{"id": "a/b"})
@@ -126,6 +128,7 @@ func TestKnowledgeToolsCallTheirRoutes(t *testing.T) {
 	call("atlas_knowledge_propose", map[string]any{"mint": "policy", "predicate": "label"})
 	want := []string{
 		`POST /api/v1/knowledge/query {"start":["process:a/b"],"steps":[]}`,
+		`POST /api/v1/knowledge/projection {"applications":["orders"],"layers":["derived","asserted"]}`,
 		`GET /api/v1/knowledge/search?kind=process&limit=3&q=ord+ers `,
 		`GET /api/v1/knowledge/search?q=x `,
 		`GET /api/v1/knowledge/assertions/a%2Fb `,

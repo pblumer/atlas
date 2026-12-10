@@ -136,7 +136,7 @@ func (b *builder) finish(builtAt time.Time) *Snapshot {
 	nodes := make([]nodeRec, len(ids))
 	ref := make(map[graphmodel.ID]Ref, len(ids))
 	for i, k := range ids {
-		nodes[i] = nodeRec{id: k.id, state: b.nodes[k.id].state}
+		nodes[i] = nodeRec{id: k.id, state: b.nodes[k.id].state, label: b.labels[k.id]}
 		ref[k.id] = Ref(i)
 	}
 	edges := make([]edgeRec, len(b.edges))

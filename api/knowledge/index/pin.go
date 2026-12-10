@@ -171,6 +171,10 @@ func (p *Pin) Node(r Ref) (graphmodel.ID, graphmodel.State) {
 	return n.id, n.state
 }
 
+// Label returns the name r's owner reported for it, or "" when it reported none. A
+// node the delta added has none until the next rebuild.
+func (p *Pin) Label(r Ref) string { return p.node(r).label }
+
 func (p *Pin) node(r Ref) nodeRec {
 	if int(r) < len(p.snap.nodes) {
 		return p.snap.nodes[r]

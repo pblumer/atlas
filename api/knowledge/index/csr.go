@@ -83,6 +83,7 @@ func MaskOf(names ...string) (Mask, error) {
 type nodeRec struct {
 	id    graphmodel.ID
 	state graphmodel.State
+	label string // the owner's name for it; none for a node only named or added by the delta
 }
 
 type edgeRec struct {

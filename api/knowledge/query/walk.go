@@ -328,15 +328,27 @@ func direction(out bool) string {
 func (w *walk) render(vi visit) Node {
 	id, state := w.pin.Node(vi.e.Other)
 	kind := id.Kind()
-	from, _ := w.pin.Node(vi.from)
-	edgeLayer := layers[vi.e.Kind]
-	via := Via{Edge: vi.e.Kind, From: from.String(), To: id.String(), Layer: string(edgeLayer)}
-	if !vi.e.Out {
+	n := Node{ID: id.String(), Kind: kind, Layer: string(layers[kind]), State: state.String(), Depth: vi.depth,
+		Via: viaOf(w.pin, vi.from, vi.e, w.plan.past)}
+	if w.plan.past {
+		n.Current = layers[kind] != graphmodel.Asserted
+	}
+	return n
+}
+
+// viaOf renders e, an edge at from, from its subject to its object. past marks an
+// owner's edge as current in an answer as of a past time (ADR-0589 §4).
+func viaOf(pin *index.Pin, from index.Ref, e index.Edge, past bool) Via {
+	at, _ := pin.Node(from)
+	other, _ := pin.Node(e.Other)
+	edgeLayer := layers[e.Kind]
+	via := Via{Edge: e.Kind, From: at.String(), To: other.String(), Layer: string(edgeLayer), Current: past && edgeLayer != graphmodel.Asserted}
+	if !e.Out {
 		via.From, via.To = via.To, via.From
 	}
-	if !vi.e.Assertion.IsZero() {
-		a := vi.e.Attrs
-		via.Assertion = vi.e.Assertion.String()
+	if !e.Assertion.IsZero() {
+		a := e.Attrs
+		via.Assertion = e.Assertion.String()
 		via.Verification = a.Verification.String()
 		vf := time.Unix(0, a.ValidFrom).UTC()
 		via.ValidFrom = &vf
@@ -345,12 +357,7 @@ func (w *walk) render(vi visit) Node {
 			via.ValidTo = &vt
 		}
 	}
-	n := Node{ID: id.String(), Kind: kind, Layer: string(layers[kind]), State: state.String(), Depth: vi.depth, Via: via}
-	if w.plan.past {
-		n.Current = layers[kind] != graphmodel.Asserted
-		n.Via.Current = edgeLayer != graphmodel.Asserted
-	}
-	return n
+	return via
 }
 
 // layers holds the layer of every declared node and edge kind; the two share no name.

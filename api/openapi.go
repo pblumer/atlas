@@ -654,6 +654,14 @@ func (s *Server) apiRoutes() []apiRoute {
 				"verification": tString(), "bounds": tObject(),
 			}, "start", "steps")),
 			resp: jsonBody("Reached nodes with the edge that reached each, restricted placeholders, visits, the estimate and partial", tObject())}},
+		{"POST", "/api/v1/knowledge/projection", s.handleKnowledgeProjection, apiOp{
+			summary: "The knowledge graph at one altitude, as the Atlas Graph view opens on it (ADR-0591 §1): the nodes of the chosen layers (derived, modeled, asserted; derived by default) and kinds, optionally scoped to applications, and the edges between them, with validAt and a verification mode. A node the caller may not see is left out and counted nowhere, and an edge is drawn only when its ends and its statement are visible. Above 400 visible nodes it answers clusters instead, one per application and one per kind of the nodes of no application, with the visible edges between them counted. 422 invalid_projection, or projection_too_large when even the clusters are too many, naming the filters that narrow it; 503 with no body when authorization fails", tag: knowledgeRouteTag, role: roleAny,
+			req: jsonBody("The projection", schemaObj(map[string]any{
+				"layers": tStrings(), "kinds": tStrings(), "applications": tStrings(), "time": tObject(), "verification": tString(),
+			})),
+			resp: jsonBody("The drawn nodes and edges, or the clusters that stand for them", schemaObj(map[string]any{
+				"nodes": tArray(), "edges": tArray(), "clustered": tBool(), "clusters": tArray(), "clusterEdges": tArray(), "indexBuiltAt": tString(),
+			}, "nodes", "edges", "clustered", "clusters", "clusterEdges"))}},
 		{"GET", "/api/v1/knowledge/search", s.handleKnowledgeSearch, apiOp{
 			summary: "Find knowledge-graph nodes by a name or identity token prefix (?q=), or by a canonical id prefix when q has a colon; ?kind= keeps one node kind, ?limit= bounds the hits (default 20, at most 100). Hidden nodes are neither returned nor counted", tag: knowledgeRouteTag, role: roleAny,
 			resp: jsonBody("The visible hits", schemaObj(map[string]any{"hits": tArray()}, "hits"))}},

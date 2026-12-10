@@ -95,6 +95,50 @@ func BenchmarkKnowledgeDeepEstate(b *testing.B) {
 // member of as many applications as the run asks.
 var kbAlice = &httpapi.Principal{UserID: "usr_alice", Username: "alice", Roles: []string{RoleOperator}}
 
+// BenchmarkKnowledgeProjection is AKE7 §6's measurement of the projection with the
+// real adapters, on the deep estate of BenchmarkKnowledgeDeepEstate at 10⁵ nodes:
+// the derived estate, all three layers, and all three scoped to one application,
+// for a principal who is a member of 1, 10 and 100 applications. Every node of the
+// drawn kinds is decided, so it is the projection's worst case: what the opening of
+// the Atlas Graph view costs on the server.
+func BenchmarkKnowledgeProjection(b *testing.B) {
+	d := buildKnowledgeDeepEstate(b, 100_000)
+	all := []string{"derived", "modeled", "asserted"}
+	for _, sh := range []struct {
+		name string
+		pr   query.Projection
+	}{
+		{"derived", query.Projection{}},
+		{"all-layers", query.Projection{Layers: all}},
+		{"one-application", query.Projection{Layers: all, Applications: []string{"app0"}}},
+	} {
+		for _, projects := range []int{1, 10, 100} {
+			b.Run(fmt.Sprintf("%s/projects=%d", sh.name, projects), func(b *testing.B) {
+				d.member(b, projects)
+				lat := make([]time.Duration, 0, b.N)
+				nodes, clusters := 0, 0
+				runtime.GC()
+				b.ResetTimer()
+				for range b.N {
+					t := time.Now()
+					a, err := query.New(d.srv.knowledgeAuthorizer(), query.DefaultLimits, time.Now).Project(context.Background(), d.pin, kbAlice, sh.pr)
+					lat = append(lat, time.Since(t))
+					if err != nil {
+						b.Fatalf("%s: %v", sh.name, err)
+					}
+					nodes, clusters = len(a.Nodes), len(a.Clusters)
+				}
+				b.StopTimer()
+				slices.Sort(lat)
+				b.ReportMetric(float64(lat[len(lat)/2].Microseconds()), "p50-µs")
+				b.ReportMetric(float64(lat[len(lat)*99/100].Microseconds()), "p99-µs")
+				b.ReportMetric(float64(nodes), "nodes")
+				b.ReportMetric(float64(clusters), "clusters")
+			})
+		}
+	}
+}
+
 func kbHop(dir string, depth int, edges ...string) query.Step {
 	return query.Step{Edges: edges, Direction: dir, Depth: depth}
 }

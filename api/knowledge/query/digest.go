@@ -40,6 +40,21 @@ func Digest(q Query) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// ProjectionDigest is the audit digest of a projection, made canonical as Digest
+// makes a query: layers, kinds and applications are sets, and times are in UTC.
+func ProjectionDigest(pr Projection) string {
+	c := Projection{Layers: set(pr.Layers), Kinds: set(pr.Kinds), Applications: set(pr.Applications), Verification: pr.Verification}
+	if c.Verification == "" {
+		c.Verification = Default
+	}
+	if pr.Time != nil {
+		c.Time = &Time{ValidAt: utc(pr.Time.ValidAt), KnownAt: utc(pr.Time.KnownAt)}
+	}
+	raw, _ := json.Marshal(c) // a Projection of strings and times always marshals
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
+}
+
 // SearchDigest is the audit digest of a search.
 func SearchDigest(q, kind string, limit int) string {
 	raw, _ := json.Marshal(struct {
