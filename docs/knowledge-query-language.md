@@ -1,6 +1,6 @@
 # Atlas Graph Query — asking the knowledge graph in a Cypher-like language
 
-> Atlas Graph Query is offered on a server started with `--knowledge`, over `POST /api/v1/knowledge/cypher` and the MCP tool `atlas_knowledge_cypher`. The decisions behind it are in [ADR-0592](adr/0592-knowledge-query-language.md).
+> Atlas Graph Query is offered on a server that runs the knowledge engine (on by default, off with `--knowledge=false`), over `POST /api/v1/knowledge/cypher` and the MCP tool `atlas_knowledge_cypher`. The decisions behind it are in [ADR-0592](adr/0592-knowledge-query-language.md).
 
 Atlas Graph Query asks the [knowledge engine](knowledge-engine.md) questions about its graph. That graph holds applications, processes, workers, decisions, capabilities, value streams, policies and the statements between them.
 

@@ -44,6 +44,11 @@ _Changed_ / _Removed_ for each version.
   `atlas_knowledge_cypher`.
 
 ### Changed
+- **The knowledge engine is on by default.** A server now runs it, with Atlas Graph, Atlas
+  Graph Query and the knowledge MCP tools, unless it is started with `--knowledge=false` or
+  `ATLAS_KNOWLEDGE=false`. It needs authentication, so with `--auth=false` it stays off, and
+  asking for it there with `--knowledge` still does not start. On the first start after the
+  upgrade the server creates `<data-dir>/knowledge/` and builds the index in the background.
 - **A Jira Worker's endpoint is checked when you save it.** Creating or editing a Jira Worker
   now refuses a URL that is not the Jira site itself, and says why: a board, issue or dashboard
   page copied from the browser, the `/rest/api/...` path the Worker adds itself, credentials or a

@@ -301,7 +301,8 @@ type Offered struct {
 	// Catalogue: the shop, the catalogue, the orders and the inventory
 	// (--catalogue, on by default).
 	Catalogue bool
-	// Knowledge: the knowledge engine (--knowledge, off by default, AKE10).
+	// Knowledge: the knowledge engine (--knowledge, on by default, AKE10; a server
+	// that does not say is older than the engine and has none).
 	Knowledge bool
 }
 

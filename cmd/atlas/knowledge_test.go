@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"flag"
 	"os"
 	"path/filepath"
 	"strings"
@@ -39,13 +40,49 @@ func TestServeRefusesAKnowledgeSwitchThatIsNoBoolean(t *testing.T) {
 	}
 }
 
-func TestCheckKnowledgeAuth(t *testing.T) {
-	for _, c := range []struct{ knowledge, auth, refused bool }{
-		{false, false, false}, {false, true, false}, {true, true, false}, {true, false, true},
+// TestKnowledgeSetting: the engine is on by default (opt-out). Without
+// authentication it stays off unless somebody asked for it, and then the start is
+// refused, because every answer depends on who asks.
+func TestKnowledgeSetting(t *testing.T) {
+	for _, c := range []struct {
+		on, asked, auth bool
+		want, refused   bool
+	}{
+		{on: true, asked: false, auth: true, want: true},    // the default
+		{on: false, asked: true, auth: true, want: false},   // --knowledge=false
+		{on: true, asked: true, auth: true, want: true},     // --knowledge
+		{on: true, asked: false, auth: false, want: false},  // --auth=false alone: off, and it starts
+		{on: false, asked: true, auth: false, want: false},  // --knowledge=false --auth=false
+		{on: true, asked: true, auth: false, refused: true}, // --knowledge --auth=false
 	} {
-		if err := checkKnowledgeAuth(c.knowledge, c.auth); (err != nil) != c.refused {
-			t.Errorf("knowledge=%v auth=%v: %v", c.knowledge, c.auth, err)
+		got, err := knowledgeSetting(c.on, c.asked, c.auth)
+		if (err != nil) != c.refused || got != c.want {
+			t.Errorf("on=%v asked=%v auth=%v: %v, %v; want %v, refused %v", c.on, c.asked, c.auth, got, err, c.want, c.refused)
 		}
+	}
+}
+
+// TestKnowledgeAsked: the engine counts as asked for when the flag is on the command
+// line or ATLAS_KNOWLEDGE is set, and not when only the default holds.
+func TestKnowledgeAsked(t *testing.T) {
+	parse := func(args ...string) *flag.FlagSet {
+		fs := flag.NewFlagSet("serve", flag.ContinueOnError)
+		fs.Bool("knowledge", true, "")
+		if err := fs.Parse(args); err != nil {
+			t.Fatal(err)
+		}
+		return fs
+	}
+	t.Setenv("ATLAS_KNOWLEDGE", "")
+	if knowledgeAsked(parse()) {
+		t.Error("the default counts as asked for")
+	}
+	if !knowledgeAsked(parse("--knowledge=false")) || !knowledgeAsked(parse("--knowledge")) {
+		t.Error("the flag does not count as asked for")
+	}
+	t.Setenv("ATLAS_KNOWLEDGE", " true ")
+	if !knowledgeAsked(parse()) {
+		t.Error("ATLAS_KNOWLEDGE does not count as asked for")
 	}
 }
 
