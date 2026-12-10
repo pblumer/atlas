@@ -1,6 +1,6 @@
 # ADR-0294: A variable is a record, a collection is a loop's harvest — two budgets
 
-- **Status:** Accepted
+- **Status:** Accepted (amended 2026-12-10 — resolving a refusal raises it again until it can be retried, #1123; see the note under Consequences)
 - **Implementation:** Landed
 - **Date:** 2026-09-09
 - **Deciders:** Atlas engine team
@@ -127,6 +127,16 @@ write that makes the problem smaller must always get through.
   worker a job missing what the model promised it.
 - **Follow-ups / risks to watch:** the quadratic re-serialisation above. It is the
   one thing here that a budget cannot fix.
+- **Amended 2026-12-10 (#1123, interim).** The first decision driver, a refusal that
+  retries on resolve, was not implemented: resolving found no resume for this reason,
+  deleted the incident and resumed by the element's type. For most types nothing ran
+  and the element stood with no incident; a user task was created without its refused
+  input or asked again after it was answered, and a call activity started its child
+  again. Until each site can retry from the point it stopped, resolving raises the same
+  incident again on the same element, with a message that says resolving cannot write
+  the value, and moves nothing. The retry itself — which sites can recompute the value,
+  and what a job's result, a message's payload and a child's output need to be kept for
+  — is the open part of #1123.
 
 ## Pros and cons of the options
 

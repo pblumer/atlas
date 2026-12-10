@@ -618,8 +618,9 @@ func (c *ProcessingContext) AppendVariableEvent(intent model.Intent, v model.Var
 	}
 	// A value past the budget is not written and not silently dropped: an incident
 	// names the variable and both sizes (ADR-0294) — though resolving it does not
-	// write the value again (#1123). Deleting is never refused — a delete carries
-	// no value, and refusing to shrink an instance would be the wrong way round.
+	// write the value again; it raises the incident again (#1123). Deleting is never
+	// refused — a delete carries no value, and refusing to shrink an instance would be
+	// the wrong way round.
 	return c.appendVariable(intent, v, c.p.variableCeiling())
 }
 
@@ -667,9 +668,10 @@ func (c *ProcessingContext) appendVariableElement(v model.VariableValue) bool {
 }
 
 // appendVariable is the shared tail of both: a value past ceiling is not written and
-// not silently dropped — an incident names the variable and both sizes, and resolving
-// retries. Deleting is never refused: a delete carries no value, and refusing to
-// shrink an instance would be the budget working backwards.
+// not silently dropped — an incident names the variable and both sizes. Resolving it
+// does not retry the write; it raises the incident again (#1123). Deleting is never
+// refused: a delete carries no value, and refusing to shrink an instance would be the
+// budget working backwards.
 func (c *ProcessingContext) appendVariable(intent model.Intent, v model.VariableValue, ceiling int64) bool {
 	if intent != model.IntentVariableDeleted && int64(len(v.Text)) > ceiling {
 		parkOversizedWrite(c, v.ScopeKey, v.Name, int64(len(v.Text)), ceiling)

@@ -381,7 +381,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0291](0291-one-place-for-budgets.md) | One place names every resource budget, and one way sets them | Accepted | Landed |
 | [0292](0292-mim-import-worksheet.md) | A MIM import hands over its rows as data, and counts them as work | Accepted | Landed |
 | [0293](0293-open-questions-in-records-expire.md) | A record that rests on an open question says so, and the question expires | Accepted | Landed |
-| [0294](0294-a-variable-is-a-record.md) | A variable is a record, a collection is a loop's harvest — two budgets | Accepted | Landed |
+| [0294](0294-a-variable-is-a-record.md) | A variable is a record, a collection is a loop's harvest — two budgets | Accepted (amended) | Landed |
 | [0295](0295-migration-reindexes-searchable-variables.md) | A migration re-indexes what its target declares | Accepted | Landed |
 | [0296](0296-a-loop-records-its-element.md) | A loop records the element it produced, not the collection so far | Accepted (amended) | Landed |
 | [0297](0297-confine-internal-worker-token.md) | Confine the internal worker token to the worker protocol | Accepted | Landed |

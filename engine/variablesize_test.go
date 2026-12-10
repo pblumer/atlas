@@ -214,9 +214,9 @@ func TestACollectionUnderItsBudgetIsUnchanged(t *testing.T) {
 
 // TestARefusedWriteDoesNotPromiseThatResolvingWritesIt pins what the incident tells
 // an operator. Resolving it does not write the value again — the resume path has
-// nothing to re-run for a refused write (#1123) — so a message that says it does sends
-// the operator to the one action that leaves the element standing with no incident at
-// all, which is harder to find than the refusal was.
+// nothing to re-run for a refused write (#1123), and resolving raises the incident
+// again (TestResolvingARefusedWriteRaisesItAgain) — so a message that says it does
+// sends the operator to an action that cannot work.
 func TestARefusedWriteDoesNotPromiseThatResolvingWritesIt(t *testing.T) {
 	h := openHarness(t, t.TempDir())
 	defer h.close(t)
