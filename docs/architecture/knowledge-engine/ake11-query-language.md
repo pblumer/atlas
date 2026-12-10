@@ -154,6 +154,7 @@ New Go code needs about 100% statement coverage.
 
 - **What.** `api/knowledge/cypher`: the grammar of §2, positions in errors, named refusals, size and token limits. The grammar is written down in a doc comment and in `docs/knowledge-query-language.md`.
 - **Done:** the parser's golden and fuzz tests. Nothing executes yet.
+- **As done (2026-12-10).** ADR-0592's As built section records it.
 
 ### PR 2 — The pattern plan and its executor
 

@@ -91,6 +91,8 @@ Every proposal starts the system process **`atlas-knowledge-verification`**. Its
 - Add `"observed": true` to a query or a projection, and the answer carries the starmap's numbers for what it holds. For each process: how many instances are live and completed, its incidents and severity. For each worker: whether it can do work. For each calls and uses edge: how often it was taken since its process was deployed.
 - `GET /api/v1/knowledge/assertions/{id}` shows a statement with its source, its chain and its verification history.
 
+A Cypher-like query language, [Atlas Graph Query](knowledge-query-language.md), is being built. Atlas parses it already, and queries will run once its route arrives.
+
 **Agents** use the same routes through the MCP tools `atlas_knowledge_query`, `atlas_knowledge_projection`, `atlas_knowledge_search`, `atlas_knowledge_read`, `atlas_knowledge_ontology` and `atlas_knowledge_propose`. An agent reads as its person, and it can only propose.
 
 ## Personal data, erasure and retention
