@@ -1,4 +1,4 @@
-# ADR-DRAFT: A node per activity in the knowledge graph
+# ADR-0597: A node per activity in the knowledge graph
 
 - **Status:** Proposed
 - **Implementation:** Not started
