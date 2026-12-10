@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -1131,6 +1132,66 @@ func catalogTools() []Tool {
 					"?confirm=" + url.QueryEscape(confirm)))
 			},
 		},
+		{
+			Name: "atlas_catalog_products_deletion",
+			Description: "Read what deleting SEVERAL products FOR GOOD in one purge would remove, " +
+				"without removing anything: the plan atlas_catalog_product_deletion answers, for " +
+				"all of `ids` together. One purge is not the same as one product after the other: " +
+				"an order carrying nothing but products named here goes whole. `missing` names " +
+				"the ids no product has, `confirm` is what atlas_delete_catalog_products has to " +
+				"repeat (how many ids were named), and `enabled` says whether this server allows " +
+				"the purge (refused after --catalogue-purge=false; meant for development and " +
+				"test installations). Administrators only.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"ids": map[string]any{"type": "array", "items": map[string]any{"type": "string"},
+						"description": "The product ids whose deletion to preview."},
+				},
+				"required": []any{"ids"},
+			},
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				ids, err := purgeProductIDs(args)
+				if err != nil {
+					return "", err
+				}
+				return asText(c.get("/api/v1/catalog-products/deletion?ids=" + ids))
+			},
+		},
+		{
+			Name: "atlas_delete_catalog_products",
+			Description: "Delete SEVERAL products FOR GOOD in one purge, with everything " +
+				"atlas_catalog_products_deletion names. There is no undo. Meant for development " +
+				"and test installations; refused with 403 on a server started with " +
+				"--catalogue-purge=false. On production withdraw each with " +
+				"atlas_save_catalog_product and state \"withdrawn\". Administrators only. " +
+				"`confirm` must be how many ids are named. An id no product has is answered in " +
+				"`missing` and deletes nothing, so the same call can be repeated after a failure. " +
+				"Only call this when the person asked for exactly these products to be deleted " +
+				"and has seen the preview.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"ids": map[string]any{"type": "array", "items": map[string]any{"type": "string"},
+						"description": "The products to delete."},
+					"confirm": map[string]any{"type": "integer",
+						"description": "How many ids are named. Anything else deletes nothing."},
+				},
+				"required": []any{"ids", "confirm"},
+			},
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				ids, err := purgeProductIDs(args)
+				if err != nil {
+					return "", err
+				}
+				confirm, err := argUint(args, "confirm")
+				if err != nil {
+					return "", err
+				}
+				return asText(c.post("/api/v1/catalog-products/deletion?ids="+ids+
+					"&confirm="+strconv.FormatUint(confirm, 10), "application/json", nil))
+			},
+		},
 	})
 }
 
@@ -1175,4 +1236,22 @@ func productIconEnum() []any {
 		out = append(out, n)
 	}
 	return out
+}
+
+// purgeProductIDs reads the `ids` of a purge of several products as the query the
+// route takes, each id once.
+func purgeProductIDs(args map[string]any) (string, error) {
+	raw, _ := args["ids"].([]any)
+	var ids []string
+	for _, v := range raw {
+		if id, ok := v.(string); ok && id != "" {
+			if e := url.QueryEscape(id); !slices.Contains(ids, e) {
+				ids = append(ids, e)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return "", fmt.Errorf("ids: name at least one product")
+	}
+	return strings.Join(ids, ","), nil
 }

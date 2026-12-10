@@ -126,3 +126,56 @@ func TestThePlanSaysWhatItMeansBeforeAnybodyConfirms(t *testing.T) {
 		}
 	}
 }
+
+// Several products in one purge are one decision and not one after the other: an
+// order whose every line is among them goes whole, where deleting them singly would
+// have kept it for the sake of the product deleted second.
+func TestScopingSeveralProductsTakesTheOrdersOfNothingButThem(t *testing.T) {
+	cats, items, rels, orders := purgeFixture()
+	sc, ok := scopePurgeOf(purgeProducts, []string{"vpn", "phone", "vpn"}, cats, items, rels, orders)
+	if !ok {
+		t.Fatal("the products were not found")
+	}
+	p := sc.plan
+	if p.Kind != purgeProducts || p.ID != "" || p.Confirm != "2" {
+		t.Errorf("kind %q, id %q, confirm %q, want products, no id and the two products named", p.Kind, p.ID, p.Confirm)
+	}
+	if len(p.Catalogs) != 0 || len(p.Releases) != 0 || !slices.Equal(p.Products, []string{"phone", "vpn"}) {
+		t.Errorf("catalogs %v, releases %v, products %v", p.Catalogs, p.Releases, p.Products)
+	}
+	// o-mixed carries the phone and the VPN and nothing else: singly it would stay.
+	if !slices.Equal(p.Orders, []string{"o-mixed", "o-phone", "o-vpn"}) || len(p.KeptOrders) != 0 {
+		t.Errorf("orders = %v, kept = %+v", p.Orders, p.KeptOrders)
+	}
+	if len(p.Missing) != 0 {
+		t.Errorf("missing = %v", p.Missing)
+	}
+}
+
+// A purge that stopped halfway is run again with the same products, and some of
+// them are gone by then. They are named, the rest is scoped, and the confirmation
+// stays the number asked for, so the same request can be sent twice.
+func TestScopingSeveralProductsNamesTheOnesItDidNotFind(t *testing.T) {
+	cats, items, rels, orders := purgeFixture()
+	sc, ok := scopePurgeOf(purgeProducts, []string{"laptop", "nirgends", "home"}, cats, items, rels, orders)
+	if !ok {
+		t.Fatal("the product that exists was not found")
+	}
+	p := sc.plan
+	if !slices.Equal(p.Products, []string{"laptop"}) || !slices.Equal(p.Missing, []string{"home", "nirgends"}) {
+		t.Errorf("products %v, missing %v", p.Products, p.Missing)
+	}
+	if p.Confirm != "3" {
+		t.Errorf("confirm = %q, want the three products named", p.Confirm)
+	}
+	sc.plan.explain(purgeWork{})
+	if all := strings.Join(sc.plan.Warnings, "\n"); !strings.Contains(all, "home, nirgends") {
+		t.Errorf("the warnings do not say which products were not found:\n%s", all)
+	}
+	if _, ok := scopePurgeOf(purgeProducts, []string{"nirgends"}, cats, items, rels, orders); ok {
+		t.Error("a purge of nothing that exists was scoped")
+	}
+	if _, ok := scopePurgeOf(purgeProducts, nil, cats, items, rels, orders); ok {
+		t.Error("a purge of no product at all was scoped")
+	}
+}

@@ -215,6 +215,8 @@ var wantAdminRoutes = []string{
 	"DELETE /api/v1/catalogs/{id}",
 	"GET /api/v1/catalog-products/{id}/deletion",
 	"DELETE /api/v1/catalog-products/{id}",
+	"GET /api/v1/catalog-products/deletion",
+	"POST /api/v1/catalog-products/deletion",
 	// Taking a catalogue back from the system it is maintained in decides which of two
 	// systems wins (ADR-0565).
 	"DELETE /api/v1/catalogs/{id}/maintainer",

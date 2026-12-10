@@ -102,6 +102,18 @@ things differ for whoever runs it:
   `flow.condition-ignored` warn.
 
 ### Added
+- **Several products are deleted from a catalogue at once.** The *Delete for good* card of a
+  catalogue now lists its own products as boxes to tick, with *Select all*, instead of one
+  product to choose. The ticked products are previewed together and deleted in one purge after
+  the number of products is typed. Deleting them together is not the same as deleting them one
+  after the other: an order that carries nothing but the ticked products is deleted whole, where
+  it used to stay with its lines withdrawn. Over HTTP it is
+  `GET`/`POST /api/v1/catalog-products/deletion?ids=a,b` (the POST with `&confirm=` repeating
+  how many products are named), over MCP `atlas_catalog_products_deletion` and
+  `atlas_delete_catalog_products`. A product named that no longer exists is reported as
+  `missing` and skipped, so a purge that stopped halfway can be sent again unchanged. As before
+  it is the administrator's, and refused on a server started with `--catalogue-purge=false`
+  (ADR-0469, amendment of 2026-12-10).
 - **Several applications are exported and imported at once.** Moving an installation's
   applications from DEV to INT took one export and one import per application. The Modeler's home
   now has **Export applications…**: tick the applications, and the catalogues that sell them, and

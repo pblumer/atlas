@@ -5,6 +5,10 @@
 - **Date:** 2026-10-21
 - **Deciders:** Atlas maintainers
 
+> **Amended (2026-12-10).** Several products can be deleted in one purge: one preview, one
+> confirmation that repeats how many products are named, and an order carrying nothing but
+> those products deleted whole; see the amendment at the end of this record.
+
 ## Context and problem statement
 
 [ADR-0312](0312-portal-catalogue-order-inventory.md) gives the catalogue no delete:
@@ -185,6 +189,51 @@ exactly as ADR-0312 describes it.
 - Bad: a fourth inventory event, applied on replay on every installation, for a
   development convenience — and the one family ADR-0346 built to outlive retention
   would gain a way to be emptied.
+
+## Amendment (2026-12-10): several products in one purge
+
+A catalogue filled by an import or by an agent leaves tens of products behind, and the
+record gave two ways to remove them: the whole catalogue, or one product at a time, each
+with its own preview and its own id to type. Deleting a chosen set of products was a loop
+over the single delete, and that loop is not the same decision as deleting the set.
+
+- **One purge, not a loop.** An order goes when every line of it is a product that goes.
+  Deleted one after the other, an order carrying products A and B is kept when A goes
+  (it still carries B) and kept when B goes (it still carries A's withdrawn line); deleted
+  together it goes whole, which is what "the orders of these products" means. The running
+  instances and the holds are also read once and not once per product.
+- **The routes.** `GET /api/v1/catalog-products/deletion?ids=a,b` answers the plan for all
+  of them, with `kind: "products"` and no `id`; `POST /api/v1/catalog-products/deletion?ids=a,b&confirm=2`
+  carries it out. `ids` is spelled as the export of several products spells it
+  ([ADR-0451](0451-catalogue-export.md)). Both are the administrator's, carry the
+  `Catalogue` tag, and the POST is refused with 403 on a server started with
+  `--catalogue-purge=false` and while a catalogue it would write is maintained elsewhere,
+  exactly as the single delete is.
+- **What the delete repeats is the number of products named**, not their ids. The
+  confirmation exists so that no request deletes by accident and so that a person reads
+  before pressing. A person can type a number and cannot type forty ids, and the number is
+  what a list that is longer than somebody thought gets wrong. It is a weaker check than
+  one id typed again: it does not catch a list of the right length holding a wrong product.
+  The plan names every product, and the switch stays the real guard.
+- **A product named that does not exist is answered and not refused.** The plan carries
+  `missing`, the ids no product has, and nothing is deleted for them; 404 is answered only
+  when none of the products exists. A purge that stops halfway must be repeatable, and
+  after it stopped some of the products are gone: the same request, with the same
+  `confirm`, has to go through. The cost is that a mistyped id is skipped with a warning
+  instead of stopping the purge; nothing that was not named is ever deleted for it. The
+  import's memory is forgotten for the missing ids too, since a run that stopped after
+  deleting a product may not have reached that step.
+- **Every surface.** The Console's *Delete for good* card offers the catalogue's own
+  products as boxes to tick, with *Select all*, and sends one or many through these
+  routes. MCP offers `atlas_catalog_products_deletion` and `atlas_delete_catalog_products`.
+  The single-product routes and tools stay as they are.
+- **Not decided here.** `ids` travels in the query, as the export's does, so a very long
+  list can exceed what a proxy in front of Atlas accepts for a URL. Nothing limits the
+  number of products in one purge. Neither has been needed; a request body would be the
+  answer to the first.
+
+No engine event, no change to `applyToState`: the purge of several products is the same
+commands and the same store writes in the same order, over a larger set.
 
 ## Links
 

@@ -1646,13 +1646,15 @@ function wireTakeBack({ api, toast, view }, cat) {
 // the purge off it shows the same preview and says so, because "what would this
 // remove" is still worth knowing where it cannot be done.
 
-// purgeCard is the administrator's panel for deleting this catalogue, or one of the
-// products whose home it is, for good.
+// purgeCard is the administrator's panel for deleting this catalogue, or products
+// whose home it is, for good. The products are boxes to tick and go in one purge,
+// one or forty: one preview names them all, and an order carrying nothing but them
+// goes whole, which deleting them one after the other would not do.
 function purgeCard(cat, items, langs) {
   const own = items.filter((it) => it.homeCatalog === cat.id);
   return {
     about: `<p>For a development or test installation only.</p>
-      <p>Deletes the catalogue, or one of its own products, with every order placed from
+      <p>Deletes the catalogue, or products of its own, with every order placed from
       it, the process instances still working those orders and the rights they granted —
       with no undo.</p>
       <p>On a production installation withdraw a product instead.</p>`,
@@ -1660,10 +1662,14 @@ function purgeCard(cat, items, langs) {
       <div class="row">
         <button class="btn danger" type="button" data-act="purge-catalog">Delete this catalogue…</button>
       </div>
-      ${own.length ? `<label class="field" style="margin-top:12px">Or one of its own products
-        <select name="purgeProduct">${own.map((it) => `<option value="${esc(it.id)}">${
-    esc(textOf(it.texts, langs, it.id))} (${esc(it.id)})</option>`).join("")}</select></label>
-      <div class="row"><button class="btn ghost danger" type="button" data-act="purge-product">Delete this product…</button></div>` : ""}
+      ${own.length ? `<div class="field" style="margin-top:12px">${esc(t("catalog.purge.products"))}
+        <div class="purge-products" style="max-height:16em; overflow:auto; margin-top:4px">${own.map((it) =>
+    `<label style="display:block"><input type="checkbox" name="purgeProduct" value="${esc(it.id)}"> ${
+      esc(textOf(it.texts, langs, it.id))} (${esc(it.id)})</label>`).join("")}</div></div>
+      <div class="row">
+        <button class="btn ghost" type="button" data-act="purge-all">${esc(t("catalog.purge.all"))}</button>
+        <button class="btn ghost danger" type="button" data-act="purge-products">${esc(t("catalog.purge.selected"))}</button>
+      </div>` : ""}
       <div class="purge-report"></div>
     </div>`,
   };
@@ -1680,6 +1686,10 @@ function purgeList(title, ids) {
 // confirmation it needs.
 export function purgePlanHTML(plan) {
   const what = plan.kind === "catalog" ? "catalogue" : "product";
+  // Several products: what is asked for is what was found and what was not, and the
+  // delete names all of it again, so a purge that stopped halfway repeats unchanged.
+  const several = plan.kind === "products";
+  const asked = several ? [...plan.products, ...(plan.missing || [])] : [];
   const counts = [];
   if (plan.instances) counts.push(`${plan.instances} running process instance(s) are cancelled`);
   if (plan.entitlements) counts.push(`${plan.entitlements} right(s) of ${plan.holders} person(s) leave the inventory`);
@@ -1687,10 +1697,12 @@ export function purgePlanHTML(plan) {
     ${plan.enabled ? "" : `<p><b>Deleting for good is switched off on this server.</b> It was
       started with <code>--catalogue-purge=false</code> (or <code>ATLAS_CATALOGUE_PURGE=false</code>),
       as a production installation should be.</p>`}
-    <p style="margin:0 0 4px">Deleting ${esc(what)} <b>${esc(plan.id)}</b> would remove:</p>
+    <p style="margin:0 0 4px">${several ? esc(t("catalog.purge.wouldRemove", { n: asked.length }))
+    : `Deleting ${esc(what)} <b>${esc(plan.id)}</b> would remove:`}</p>
     ${purgeList("Catalogue", plan.catalogs)}
     ${purgeList("Releases", plan.releases)}
     ${purgeList("Products", plan.products)}
+    ${purgeList(t("catalog.purge.missing"), plan.missing)}
     ${purgeList("Orders", plan.orders)}
     ${purgeList("Orders that stay, with these lines withdrawn",
     (plan.keptOrders || []).map((k) => `${k.order}: ${k.products.join(", ")}`))}
@@ -1701,10 +1713,13 @@ export function purgePlanHTML(plan) {
     ${(plan.warnings || []).length ? `<div class="card" style="margin-top:10px; border-color:var(--warn)">
       <b>${plan.enabled ? "Read this before you confirm" : "What deleting would mean"}</b>
       <ul style="margin:6px 0 0">${plan.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
-    ${plan.enabled ? `<label class="field" style="margin-top:12px">Type <code>${esc(plan.confirm)}</code> to confirm
+    ${plan.enabled ? `<label class="field" style="margin-top:12px">${several
+    ? esc(t("catalog.purge.confirmCount", { n: plan.confirm })) : `Type <code>${esc(plan.confirm)}</code> to confirm`}
         <input name="purgeConfirm" autocomplete="off" spellcheck="false"></label>
       <div class="row"><button class="btn danger" type="button" data-act="purge-confirm"
-        data-kind="${esc(plan.kind)}" data-id="${esc(plan.id)}" disabled>Delete ${esc(what)} for good</button></div>` : ""}
+        data-kind="${esc(plan.kind)}" data-id="${esc(plan.id)}" data-ids="${esc(asked.join(","))}"
+        data-confirm="${esc(plan.confirm)}" disabled>${several ? esc(t("catalog.purge.deleteProducts", { n: asked.length }))
+    : `Delete ${esc(what)} for good`}</button></div>` : ""}
   </div>`;
 }
 
@@ -1715,27 +1730,47 @@ function wirePurge({ api, toast, view }, cat) {
   const enc = encodeURIComponent;
   const base = (kind, id) => kind === "catalog"
     ? `/api/v1/catalogs/${enc(id)}` : `/api/v1/catalog-products/${enc(id)}`;
+  // Several products in one purge, one or many: ?ids=a,b.
+  const several = (ids) => `/api/v1/catalog-products/deletion?ids=${ids.map(enc).join(",")}`;
 
   card.addEventListener("input", (e) => {
     if (e.target.name !== "purgeConfirm") return;
     const b = card.querySelector('[data-act="purge-confirm"]');
-    if (b) b.disabled = e.target.value !== b.dataset.id;
+    if (b) b.disabled = e.target.value.trim() !== b.dataset.confirm;
   });
   card.addEventListener("click", async (e) => {
     const b = e.target.closest("button[data-act]");
     if (!b) return;
     const act = b.dataset.act;
     try {
-      if (act === "purge-catalog" || act === "purge-product") {
-        const kind = act === "purge-catalog" ? "catalog" : "product";
-        const id = kind === "catalog" ? cat.id : card.querySelector('[name="purgeProduct"]').value;
-        report.innerHTML = purgePlanHTML(await api("GET", `${base(kind, id)}/deletion`));
+      if (act === "purge-catalog") {
+        report.innerHTML = purgePlanHTML(await api("GET", `${base("catalog", cat.id)}/deletion`));
+        return;
+      }
+      if (act === "purge-all") {
+        // Ticks every product, or clears them when every one is ticked already.
+        const boxes = [...card.querySelectorAll('[name="purgeProduct"]')];
+        const all = boxes.every((x) => x.checked);
+        for (const x of boxes) x.checked = !all;
+        return;
+      }
+      if (act === "purge-products") {
+        const ids = [...card.querySelectorAll('[name="purgeProduct"]:checked')].map((x) => x.value);
+        if (!ids.length) { toast(t("catalog.purge.none"), "err"); return; }
+        report.innerHTML = purgePlanHTML(await api("GET", several(ids)));
         return;
       }
       if (act === "purge-confirm") {
-        const { kind, id } = b.dataset;
-        if (card.querySelector('[name="purgeConfirm"]').value !== id) return;
+        const { kind, id, confirm } = b.dataset;
+        if (card.querySelector('[name="purgeConfirm"]').value.trim() !== confirm) return;
         b.disabled = true;
+        if (kind === "products") {
+          const ids = b.dataset.ids.split(",");
+          await api("POST", `${several(ids)}&confirm=${enc(confirm)}`);
+          toast(t("catalog.purge.done", { n: ids.length }));
+          redraw();
+          return;
+        }
         await api("DELETE", `${base(kind, id)}?confirm=${enc(id)}`);
         toast(`${kind === "catalog" ? "Catalogue" : "Product"} ${id} deleted for good.`);
         if (kind === "catalog") location.hash = "#/catalog";

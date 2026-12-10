@@ -570,11 +570,11 @@ th{color:var(--muted);font-weight:600}
     writes a warning to the log at every start (<code>event=server.catalogue_purge_enabled</code>); that is how you
     find an installation where the setting is missing.</p>
   <p data-l="de">In der Console findest du es auf der Seite eines Katalogs unter <b>Delete for good</b>. Zuerst zeigt
-    atlas, was alles verschwinden würde, und erst wenn du die ID des Katalogs oder Produkts noch einmal eintippst,
-    lässt sich der Knopf drücken. Mit einem Katalog werden gelöscht:</p>
+    atlas, was alles verschwinden würde, und erst wenn du die ID des Katalogs noch einmal eintippst, lässt sich der
+    Knopf drücken. Mit einem Katalog werden gelöscht:</p>
   <p data-l="en">In the Console you find it on a catalogue's page under <b>Delete for good</b>. atlas first shows
-    everything that would go, and the button can only be pressed once you type the id of the catalogue or product
-    again. Deleting a catalogue removes:</p>
+    everything that would go, and the button can only be pressed once you type the id of the catalogue again.
+    Deleting a catalogue removes:</p>
   <ul>
     <li data-l="de">seine Releases, sein Logo und alle Produkte, deren Heimat er ist; andere Kataloge, die eines dieser
       Produkte anbieten, verlieren es;</li>
@@ -596,18 +596,35 @@ th{color:var(--muted);font-weight:600}
   </ul>
   <p data-l="de">Bestehen bleiben die Prozesse, an die die Produkte gebunden waren (lösche sie bei Bedarf separat),
     ein Eintrag «korrigiert» in der Bestandshistorie für jedes entfernte Recht, und ein Release eines anderen
-    Katalogs, das ein gelöschtes Produkt noch anbietet, bis dieser Katalog neu veröffentlicht wird. Ein Produkt allein
-    löschst du auf dieselbe Weise. Einen Papierkorb gibt es nicht; wer etwas davon noch brauchen könnte, macht vorher
+    Katalogs, das ein gelöschtes Produkt noch anbietet, bis dieser Katalog neu veröffentlicht wird. Einen Papierkorb gibt es nicht; wer etwas davon noch brauchen könnte, macht vorher
     eine Sicherung (<code>GET /api/v1/backup/full</code>). Über die API heissen die Schritte
     <code>GET /api/v1/catalogs/{id}/deletion</code> und <code>DELETE /api/v1/catalogs/{id}?confirm={id}</code>, über
     MCP <code>atlas_catalog_deletion</code> und <code>atlas_delete_catalog</code>.</p>
+  <p data-l="de">Einzelne Produkte löschst du auf derselben Karte, ohne den Katalog zu löschen: Setze bei jedem
+    Produkt, das verschwinden soll, ein Häkchen (<b>Alle auswählen</b> markiert alle) und wähle <b>Ausgewählte
+    Produkte löschen</b>. atlas zeigt für alle markierten Produkte zusammen, was verschwinden würde, und der Knopf
+    lässt sich drücken, sobald du die Anzahl der Produkte eintippst. Die markierten Produkte werden gemeinsam
+    gelöscht. Das ist nicht dasselbe wie eines nach dem anderen: Eine Bestellung, die nur markierte Produkte enthält,
+    wird ganz gelöscht; löschst du die Produkte einzeln, bleibt sie mit zurückgezogenen Positionen bestehen. Über die
+    API heissen die Schritte <code>GET /api/v1/catalog-products/deletion?ids=a,b</code> und
+    <code>POST /api/v1/catalog-products/deletion?ids=a,b&amp;confirm=2</code>, über MCP
+    <code>atlas_catalog_products_deletion</code> und <code>atlas_delete_catalog_products</code>.</p>
   <p data-l="en">What stays: the processes the products were bound to (delete them separately if you need to), a
     "corrected" entry in the inventory's history for every right removed, and another catalogue's release that still
-    offers a deleted product until that catalogue is published again. You delete a single product the same way. There
+    offers a deleted product until that catalogue is published again. There
     is no recycle bin; if anything may be needed again, take a backup first (<code>GET /api/v1/backup/full</code>).
     Over the API the steps are <code>GET /api/v1/catalogs/{id}/deletion</code> and
     <code>DELETE /api/v1/catalogs/{id}?confirm={id}</code>, over MCP <code>atlas_catalog_deletion</code> and
     <code>atlas_delete_catalog</code>.</p>
+  <p data-l="en">You delete individual products on the same card, without deleting the catalogue: tick every product
+    that should go (<b>Select all</b> ticks all of them) and choose <b>Delete the selected products</b>. atlas shows
+    what would go for all ticked products together, and the button can be pressed once you type the number of
+    products. The ticked products are deleted together. That is not the same as deleting them one after the other:
+    an order that holds nothing but ticked products is deleted whole; if you delete the products one by one, it stays
+    with its positions withdrawn. Over the API the steps are
+    <code>GET /api/v1/catalog-products/deletion?ids=a,b</code> and
+    <code>POST /api/v1/catalog-products/deletion?ids=a,b&amp;confirm=2</code>, over MCP
+    <code>atlas_catalog_products_deletion</code> and <code>atlas_delete_catalog_products</code>.</p>
 </section>
 
 <section id="beispiel">

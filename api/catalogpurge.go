@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/pblumer/atlas/api/catalog"
@@ -47,6 +48,19 @@ import (
 // for every hold it removed, and another catalogue's published release, which
 // keeps offering the product until that catalogue is published again.
 //
+// # Several products at once
+//
+// Several products go in one purge (purgeProducts), and that is one decision and
+// not a loop over the single delete: an order whose every line is among them goes
+// whole, where deleting them one after the other keeps it for the sake of the
+// product deleted second, and the instances and holds are read once instead of
+// once per product. What the delete repeats is how many products were named — a
+// person can type a number and cannot type forty ids, and the number is the thing
+// a list that is longer than somebody thought gets wrong. A product named that
+// does not exist is said in the plan (Missing) and not refused, as long as one of
+// them exists: after a purge that stopped halfway some of them are gone, and the
+// same request has to be sendable again.
+//
 // # Order of the work
 //
 // The engine first, then the stores, the catalogue last. The purge can fail
@@ -68,6 +82,8 @@ type purgeKind string
 const (
 	purgeCatalog purgeKind = "catalog"
 	purgeProduct purgeKind = "product"
+	// purgeProducts is several products in one purge. Its plan has no ID.
+	purgeProducts purgeKind = "products"
 )
 
 // purgeReason is recorded on every order line the purge withdraws, so the line
@@ -106,7 +122,8 @@ type purgePlan struct {
 	// answered either way, because knowing what a purge would remove is how an
 	// operator decides whether to allow one.
 	Enabled bool `json:"enabled"`
-	// Confirm is what the delete has to repeat as ?confirm=.
+	// Confirm is what the delete has to repeat as ?confirm=: the id, or for several
+	// products how many were named.
 	Confirm string `json:"confirm"`
 	Done    bool   `json:"done"`
 
@@ -129,6 +146,9 @@ type purgePlan struct {
 	Processes []string `json:"processes"`
 	// Warnings say in sentences what the lists mean for whoever confirms.
 	Warnings []string `json:"warnings"`
+	// Missing are the products a purge of several named that do not exist — gone
+	// already, or never there. Nothing is deleted for them.
+	Missing []string `json:"missing"`
 }
 
 // purgeScope is the plan together with what carrying it out needs.
@@ -143,18 +163,31 @@ type purgeScope struct {
 	kept    []order.Order
 }
 
-// scopePurge decides what a purge of one catalogue or one product removes, from
-// the stores' contents alone. It is pure, so the preview and the purge cannot
-// disagree about it, and it answers false when there is nothing of that id.
+// scopePurge decides what a purge of one catalogue or one product removes; see
+// scopePurgeOf.
 func scopePurge(kind purgeKind, id string, cats []catalog.Catalog, items []catalog.Item,
 	rels []catalog.Release, orders []order.Order) (purgeScope, bool) {
+	return scopePurgeOf(kind, []string{id}, cats, items, rels, orders)
+}
 
+// scopePurgeOf decides what a purge removes, from the stores' contents alone: of
+// one catalogue or one product, named by the first id, or of several products. It
+// is pure, so the preview and the purge cannot disagree about it, and it answers
+// false when there is nothing of that id — for several products, when none of them
+// exists.
+func scopePurgeOf(kind purgeKind, ids []string, cats []catalog.Catalog, items []catalog.Item,
+	rels []catalog.Release, orders []order.Order) (purgeScope, bool) {
+
+	id := ""
+	if kind != purgeProducts && len(ids) > 0 {
+		id = ids[0]
+	}
 	sc := purgeScope{
 		plan: purgePlan{Kind: kind, ID: id, Confirm: id,
 			Catalogs: []string{}, Releases: []string{}, Products: []string{},
 			StrippedFrom: []purgeStripped{}, StillOffered: []purgeStillOffered{},
 			Orders: []string{}, KeptOrders: []purgeKeptOrder{},
-			Processes: []string{}, Warnings: []string{}},
+			Processes: []string{}, Warnings: []string{}, Missing: []string{}},
 		products: map[string]bool{},
 		orders:   map[string]bool{},
 	}
@@ -193,6 +226,23 @@ func scopePurge(kind purgeKind, id string, cats []catalog.Catalog, items []catal
 			}
 		}
 		if !sc.products[id] {
+			return sc, false
+		}
+	case purgeProducts:
+		asked := purgeDistinct(ids)
+		sc.plan.Confirm = strconv.Itoa(len(asked))
+		exists := map[string]bool{}
+		for _, it := range items {
+			exists[it.ID] = true
+		}
+		for _, a := range asked {
+			if exists[a] {
+				sc.products[a] = true
+			} else {
+				sc.plan.Missing = append(sc.plan.Missing, a)
+			}
+		}
+		if len(sc.products) == 0 {
 			return sc, false
 		}
 	default:
@@ -389,6 +439,10 @@ func (p *purgePlan) explain(w purgeWork) {
 	warn("Deleting is permanent: there is no undo and no recycle bin. Take a backup first " +
 		"(GET /api/v1/backup/full) if any of it may be needed again. On a production " +
 		"installation, withdraw a product instead and start the server with --catalogue-purge=false.")
+	if len(p.Missing) > 0 {
+		warn("Not found, and so not deleted: %s. A product deleted earlier is gone already; "+
+			"check the spelling of any other.", strings.Join(p.Missing, ", "))
+	}
 	if n := len(p.Orders); n > 0 {
 		warn("%d order(s) are deleted with their approvals and decisions; nobody can look them up again.", n)
 	}
@@ -419,7 +473,7 @@ func (p *purgePlan) explain(w purgeWork) {
 // loadPurgeScope reads the stores and scopes a purge. The order store is read
 // whole, as the fulfilment repair reads it: it is the only way to find the orders
 // placed against a release, and an administrator's purge is not the hot path.
-func (s *Server) loadPurgeScope(kind purgeKind, id string) (purgeScope, bool, error) {
+func (s *Server) loadPurgeScope(kind purgeKind, ids []string) (purgeScope, bool, error) {
 	var (
 		sc    purgeScope
 		found bool
@@ -444,7 +498,7 @@ func (s *Server) loadPurgeScope(kind purgeKind, id string) (purgeScope, bool, er
 		if orders, err = s.orderStore.All(); err != nil {
 			return
 		}
-		sc, found = scopePurge(kind, id, cats, items, rels, orders)
+		sc, found = scopePurgeOf(kind, ids, cats, items, rels, orders)
 	})
 	sc.plan.Enabled = !s.cataloguePurgeOff
 	return sc, found, err
@@ -470,15 +524,65 @@ func (s *Server) handleDeleteProduct(w http.ResponseWriter, r *http.Request) {
 	s.purge(w, r, purgeProduct)
 }
 
+// handleProductsDeletion answers what deleting several products for good, in one
+// purge, would remove.
+func (s *Server) handleProductsDeletion(w http.ResponseWriter, r *http.Request) {
+	if ids, ok := purgeIDs(w, r); ok {
+		s.previewPurgeOf(w, purgeProducts, ids)
+	}
+}
+
+// handleDeleteProducts deletes several products for good, in one purge.
+func (s *Server) handleDeleteProducts(w http.ResponseWriter, r *http.Request) {
+	if s.cataloguePurgeOff {
+		// Before the ids are read, for the reason purgeOf refuses before anything
+		// else: the answer must not depend on what was asked.
+		s.purgeOf(w, r, purgeProducts, nil)
+		return
+	}
+	if ids, ok := purgeIDs(w, r); ok {
+		s.purgeOf(w, r, purgeProducts, ids)
+	}
+}
+
+// purgeIDs reads the products a purge of several names, ?ids=a,b as the export of
+// several products takes them, and refuses a request that names none.
+func purgeIDs(w http.ResponseWriter, r *http.Request) ([]string, bool) {
+	var ids []string
+	for _, id := range strings.Split(r.URL.Query().Get("ids"), ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			ids = append(ids, id)
+		}
+	}
+	ids = purgeDistinct(ids)
+	if len(ids) == 0 {
+		httpapi.Error(w, http.StatusBadRequest, "name the products to delete: ?ids=a,b")
+		return nil, false
+	}
+	return ids, true
+}
+
+// purgeNotFound says that a purge found nothing to delete.
+func purgeNotFound(w http.ResponseWriter, kind purgeKind, ids []string) {
+	if kind == purgeProducts {
+		httpapi.Error(w, http.StatusNotFound, "none of these products exists: "+strings.Join(ids, ", "))
+		return
+	}
+	httpapi.Error(w, http.StatusNotFound, fmt.Sprintf("no %s %s", kind, ids[0]))
+}
+
 func (s *Server) previewPurge(w http.ResponseWriter, r *http.Request, kind purgeKind) {
-	id := r.PathValue("id")
-	sc, found, err := s.loadPurgeScope(kind, id)
+	s.previewPurgeOf(w, kind, []string{r.PathValue("id")})
+}
+
+func (s *Server) previewPurgeOf(w http.ResponseWriter, kind purgeKind, ids []string) {
+	sc, found, err := s.loadPurgeScope(kind, ids)
 	switch {
 	case err != nil:
 		httpapi.Error(w, http.StatusInternalServerError, "read the catalogue: "+err.Error())
 		return
 	case !found:
-		httpapi.Error(w, http.StatusNotFound, fmt.Sprintf("no %s %s", kind, id))
+		purgeNotFound(w, kind, ids)
 		return
 	}
 	work, err := s.workOf(sc)
@@ -491,15 +595,30 @@ func (s *Server) previewPurge(w http.ResponseWriter, r *http.Request, kind purge
 }
 
 func (s *Server) purge(w http.ResponseWriter, r *http.Request, kind purgeKind) {
-	id := r.PathValue("id")
+	s.purgeOf(w, r, kind, []string{r.PathValue("id")})
+}
+
+// purgeOf carries a purge out: of the catalogue or the product ids names first, or
+// of several products.
+func (s *Server) purgeOf(w http.ResponseWriter, r *http.Request, kind purgeKind, ids []string) {
+	what := "a " + string(kind)
+	if kind == purgeProducts {
+		what = "products"
+	}
 	if s.cataloguePurgeOff {
 		// Refused before anything is read: on a server that switched it off, the
 		// answer must not depend on what exists.
-		httpapi.Error(w, http.StatusForbidden, "deleting a "+string(kind)+" for good is switched "+
+		httpapi.Error(w, http.StatusForbidden, "deleting "+what+" for good is switched "+
 			"off on this server: it was started with --catalogue-purge=false (ATLAS_CATALOGUE_PURGE=false)")
 		return
 	}
-	if r.URL.Query().Get("confirm") != id {
+	if kind == purgeProducts {
+		if n := strconv.Itoa(len(ids)); r.URL.Query().Get("confirm") != n {
+			httpapi.Error(w, http.StatusBadRequest, "nothing was deleted: repeat how many products "+
+				"you name as ?confirm="+n+" to delete them for good. GET answers what would go")
+			return
+		}
+	} else if id := ids[0]; r.URL.Query().Get("confirm") != id {
 		httpapi.Error(w, http.StatusBadRequest, "nothing was deleted: repeat the "+string(kind)+
 			" id as ?confirm="+id+" to delete it for good. GET …/deletion answers what would go")
 		return
@@ -517,13 +636,13 @@ func (s *Server) purge(w http.ResponseWriter, r *http.Request, kind purgeKind) {
 		by = "single-user"
 	}
 
-	sc, found, err := s.loadPurgeScope(kind, id)
+	sc, found, err := s.loadPurgeScope(kind, ids)
 	switch {
 	case err != nil:
 		httpapi.Error(w, http.StatusInternalServerError, "read the catalogue: "+err.Error())
 		return
 	case !found:
-		httpapi.Error(w, http.StatusNotFound, fmt.Sprintf("no %s %s", kind, id))
+		purgeNotFound(w, kind, ids)
 		return
 	}
 	// A catalogue maintained in another system is deleted there; deleted here, the
@@ -696,6 +815,12 @@ func (s *Server) deletePurged(sc purgeScope, at int64) error {
 			if err = s.catalogStore.DeleteRelease(id); err != nil {
 				return
 			}
+		}
+		// A product a purge of several did not find may be one an earlier run
+		// deleted before it stopped, short of this step; forgetting what was never
+		// remembered changes nothing.
+		for _, id := range sc.plan.Missing {
+			refs = append(refs, "product:"+id)
 		}
 		for _, id := range sc.plan.Catalogs {
 			refs = append(refs, "catalog:"+id)

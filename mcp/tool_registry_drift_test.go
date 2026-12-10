@@ -64,20 +64,22 @@ var mcpToolRoutes = map[string]string{
 	// atlas hub (ADR-0499): the operator-pinned signed registry, read and installed
 	// as the Console does. The import is a dry run unless asked, refuses changes
 	// nobody decided, and leaves a package's catalogues to a person.
-	"atlas_hub_list_releases":        "GET /api/v1/blueprints",
-	"atlas_hub_preview_release":      "GET /api/v1/blueprints/{id}/releases/{version}/preview",
-	"atlas_hub_import_release":       "POST /api/v1/blueprints/{id}/releases/{version}/import",
-	"atlas_hub_release_architecture": "GET /api/v1/blueprints/{id}/releases/{version}/architecture",
-	"atlas_hub_installations":        "GET /api/v1/blueprints/installations",
-	"atlas_export_catalog":           "GET /api/v1/catalogs/{id}/document",
-	"atlas_export_catalog_products":  "GET /api/v1/catalog-products/document",
-	"atlas_import_catalog_archimate": "POST /api/v1/catalogs/{id}/import",
-	"atlas_catalog_deletion":         "GET /api/v1/catalogs/{id}/deletion",
-	"atlas_release_pruning":          "GET /api/v1/catalogs/{id}/releases/pruning",
-	"atlas_prune_releases":           "POST /api/v1/catalogs/{id}/releases/pruning",
-	"atlas_delete_catalog":           "DELETE /api/v1/catalogs/{id}",
-	"atlas_catalog_product_deletion": "GET /api/v1/catalog-products/{id}/deletion",
-	"atlas_delete_catalog_product":   "DELETE /api/v1/catalog-products/{id}",
+	"atlas_hub_list_releases":         "GET /api/v1/blueprints",
+	"atlas_hub_preview_release":       "GET /api/v1/blueprints/{id}/releases/{version}/preview",
+	"atlas_hub_import_release":        "POST /api/v1/blueprints/{id}/releases/{version}/import",
+	"atlas_hub_release_architecture":  "GET /api/v1/blueprints/{id}/releases/{version}/architecture",
+	"atlas_hub_installations":         "GET /api/v1/blueprints/installations",
+	"atlas_export_catalog":            "GET /api/v1/catalogs/{id}/document",
+	"atlas_export_catalog_products":   "GET /api/v1/catalog-products/document",
+	"atlas_import_catalog_archimate":  "POST /api/v1/catalogs/{id}/import",
+	"atlas_catalog_deletion":          "GET /api/v1/catalogs/{id}/deletion",
+	"atlas_release_pruning":           "GET /api/v1/catalogs/{id}/releases/pruning",
+	"atlas_prune_releases":            "POST /api/v1/catalogs/{id}/releases/pruning",
+	"atlas_delete_catalog":            "DELETE /api/v1/catalogs/{id}",
+	"atlas_catalog_product_deletion":  "GET /api/v1/catalog-products/{id}/deletion",
+	"atlas_delete_catalog_product":    "DELETE /api/v1/catalog-products/{id}",
+	"atlas_catalog_products_deletion": "GET /api/v1/catalog-products/deletion",
+	"atlas_delete_catalog_products":   "POST /api/v1/catalog-products/deletion",
 	// A product's content from an external source
 	// (ADR-0491), maintained like the
 	// rest of the product.
