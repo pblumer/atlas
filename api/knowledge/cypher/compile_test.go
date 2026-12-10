@@ -24,7 +24,7 @@ func compile(t *testing.T, text string, params map[string]any) (query.PatternQue
 	if err != nil {
 		t.Fatalf("Parse(%q): %v", text, err)
 	}
-	return Compile(q, params)
+	return Compile(q, Options{Params: params})
 }
 
 // TestCompileMakesThePlan pins down one plan: slots in order of appearance, node
@@ -148,8 +148,10 @@ func TestCompileRefusesByName(t *testing.T) {
 	}{
 		{"MATCH (n:robot) RETURN n", nil, ErrInvalid, "node kind robot is not declared; the kinds are application, process"},
 		{"MATCH ()-[:likes]->() RETURN 1", nil, ErrInvalid, "relationship kind likes is not declared; the kinds are contains"},
-		{"MATCH (n) RETURN n.color", nil, ErrInvalid, "a node has no property color; it has id, kind, name"},
-		{"MATCH (n) RETURN n.live", nil, ErrUnsupported, "the observed property live is part of Atlas Graph Query, but not executed yet"},
+		{"MATCH (n) RETURN n.color", nil, ErrInvalid, "a node has no property color; it has id, kind, name, state, layer, application, and observed live, completed, severity"},
+		{"MATCH (n) RETURN n.live", nil, ErrInvalid, "live is an observed property; ask for the observed numbers"},
+		{"MATCH ()-[r]->() RETURN r.taken", nil, ErrInvalid, "taken is an observed property"},
+		{"MATCH (n) RETURN n.taken", nil, ErrInvalid, "a node has no property taken"},
 		{"MATCH (n) RETURN m", nil, ErrInvalid, "m is not bound"},
 		{"MATCH (n) RETURN m.id", nil, ErrInvalid, "m is not bound"},
 		{"MATCH (n) RETURN [1, m]", nil, ErrInvalid, "m is not bound"},
@@ -446,5 +448,56 @@ func TestTheTargetQuestionsAnswer(t *testing.T) {
 				t.Fatalf("got %q (partial %q)\nwant %q", have, got.Partial, tc.want)
 			}
 		})
+	}
+}
+
+// TestShapeAndDigest: what the audit records of a query instead of its text.
+func TestShapeAndDigest(t *testing.T) {
+	q, err := Parse("MATCH (a) WHERE a.id = 'x' OPTIONAL MATCH (a)-->(b) WITH a, b WHERE b IS NULL WITH a RETURN a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := q.Shape(); got != "MATCH,WHERE,OPTIONAL MATCH,WITH,WHERE,WITH,RETURN" {
+		t.Fatalf("shape %q", got)
+	}
+	a := Digest("MATCH (n) RETURN n", map[string]any{"a": 1, "b": "x"})
+	if len(a) != 64 || a != Digest("MATCH (n) RETURN n", map[string]any{"b": "x", "a": 1}) ||
+		a == Digest("MATCH (n) RETURN n", map[string]any{"a": 2, "b": "x"}) || a == Digest("MATCH (m) RETURN m", map[string]any{"a": 1, "b": "x"}) {
+		t.Fatal("digest")
+	}
+	if Digest("x", map[string]any{"f": func() {}}) == Digest("x", nil) {
+		t.Fatal("a parameter JSON cannot write has the digest of none")
+	}
+}
+
+// TestTheObservedTargetQuestion: §1's question that needs observed properties, with
+// a stand-in for the counters.
+func TestTheObservedTargetQuestion(t *testing.T) {
+	pin := demo(t)
+	ast, err := Parse(`MATCH (p:policy)-[g:governs]->(x:process)-[u:uses]->(w:worker)
+		WHERE g.verification = 'verified' AND w.severity = 'critical' RETURN x, w, u.taken`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Compile(ast, Options{}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("without observed: %v", err)
+	}
+	q, err := Compile(ast, Options{Observed: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	observer := func(_ context.Context, nodes []string, edges []query.Via) (query.Observed, error) {
+		out := query.Observed{Nodes: map[string]query.ObservedNode{"worker:pdf": {Severity: "critical"}, "worker:erp": {Severity: "ok"}},
+			Taken: map[query.EdgeKey]int64{{Edge: "uses", From: "process:billing/Invoice", To: "worker:pdf"}: 12}}
+		return out, nil
+	}
+	a, err := query.New(hide{}, query.DefaultLimits, func() time.Time { return t0 }).WithObserver(observer).
+		Match(context.Background(), pin, &httpapi.Principal{UserID: "u"}, q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(a.Rows) != 1 || a.Rows[0][0].(query.ProjectedNode).ID != "process:billing/Invoice" ||
+		a.Rows[0][1].(query.ProjectedNode).ID != "worker:pdf" || a.Rows[0][2] != int64(12) {
+		t.Fatalf("rows %v", a.Rows)
 	}
 }

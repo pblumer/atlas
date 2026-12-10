@@ -454,11 +454,11 @@ func TestKnowledgeRoutesAreOfferedOnlyWithTheEngine(t *testing.T) {
 		t.Fatalf("%d knowledge routes offered without the engine", n)
 	}
 	srv.knowledgeOn = true
-	if n := has(); n != 9 {
-		t.Fatalf("%d knowledge routes offered with the engine, want 9", n)
+	if n := has(); n != 11 {
+		t.Fatalf("%d knowledge routes offered with the engine, want 11", n)
 	}
 	srv.catalogueOff = true
-	if n := has(); n != 9 {
+	if n := has(); n != 11 {
 		t.Fatalf("switching the catalogue off took knowledge routes: %d", n)
 	}
 }

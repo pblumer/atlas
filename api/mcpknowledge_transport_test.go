@@ -16,7 +16,7 @@ import (
 // approved it, and nothing it is offered asserts, verifies, imports or extends.
 
 // knowledgeTools are the tools the engine offers.
-var knowledgeTools = []string{"atlas_knowledge_query", "atlas_knowledge_projection", "atlas_knowledge_search", "atlas_knowledge_read", "atlas_knowledge_ontology", "atlas_knowledge_propose"}
+var knowledgeTools = []string{"atlas_knowledge_query", "atlas_knowledge_projection", "atlas_knowledge_cypher", "atlas_knowledge_schema", "atlas_knowledge_search", "atlas_knowledge_read", "atlas_knowledge_ontology", "atlas_knowledge_propose"}
 
 // listedTools answers the names tools/list gives the caller.
 func listedTools(t *testing.T, c *http.Client, ts string) map[string]bool {
@@ -161,6 +161,19 @@ func TestAnAgentProposesKnowledgeOverTheTransport(t *testing.T) {
 	text, isErr = knowledgeCall(t, ts.URL, access, "atlas_knowledge_projection", map[string]any{"layers": []any{"observed"}})
 	if !isErr || !strings.Contains(text, "422") || !strings.Contains(text, `layer "observed"`) {
 		t.Fatalf("invalid projection over MCP = (%s, isErr=%v)", text, isErr)
+	}
+	// Atlas Graph Query reaches its route over MCP, and a write is refused by name.
+	text, isErr = knowledgeCall(t, ts.URL, access, "atlas_knowledge_cypher", map[string]any{"query": "MATCH (p:policy) RETURN count(p) AS n"})
+	if isErr || !strings.Contains(text, `"columns":["n"]`) {
+		t.Fatalf("cypher over MCP = (%s, isErr=%v)", text, isErr)
+	}
+	text, isErr = knowledgeCall(t, ts.URL, access, "atlas_knowledge_cypher", map[string]any{"query": "MATCH (p) DETACH DELETE p"})
+	if !isErr || !strings.Contains(text, "422") || !strings.Contains(text, "line 1, column 11: DETACH DELETE writes") {
+		t.Fatalf("a write over MCP = (%s, isErr=%v)", text, isErr)
+	}
+	text, isErr = knowledgeCall(t, ts.URL, access, "atlas_knowledge_schema", map[string]any{})
+	if isErr || !strings.Contains(text, `"maxHops":16`) {
+		t.Fatalf("schema over MCP = (%s, isErr=%v)", text, isErr)
 	}
 	// The tool sends the query as the route takes it, and hands back the route's
 	// answer: a start the index does not hold is 404, exactly as over HTTP.

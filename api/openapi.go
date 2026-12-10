@@ -664,6 +664,21 @@ func (s *Server) apiRoutes() []apiRoute {
 				"nodes": tArray(), "edges": tArray(), "clustered": tBool(), "clusters": tArray(), "clusterEdges": tArray(), "indexBuiltAt": tString(),
 				"observed": tObject(),
 			}, "nodes", "edges", "clustered", "clusters", "clusterEdges"))}},
+		{"POST", "/api/v1/knowledge/cypher", s.handleKnowledgeCypher, apiOp{
+			summary: "Atlas Graph Query (ADR-0592): a read-only openCypher subset over the knowledge graph as the caller may see it. A pattern through a hidden node or statement does not match, and counts, NOT EXISTS and OPTIONAL MATCH answer for the caller's view. parameters travel beside the text; validAt and verification set the time and the verification mode; observed:true allows the observed properties (live, completed, severity, taken) and adds the starmap's numbers for the answer's graph. The answer has columns, rows (nodes, relationships, paths and values), a graph of the distinct nodes and edges the rows hold, partial with the bound that ended a plain match, and the counts. 422 invalid_query with the line, column and refused feature; 422 query_too_large for a text beyond its bounds, or a query that aggregates, orders, negates or matches optionally and reached a bound; 503 with no body when authorization fails", tag: knowledgeRouteTag, role: roleAny,
+			req: jsonBody("The query", schemaObj(map[string]any{
+				"query": tString(), "parameters": tObject(), "validAt": tString(), "verification": tString(), "observed": tBool(),
+			}, "query")),
+			resp: jsonBody("Columns, rows and the graph they hold", schemaObj(map[string]any{
+				"columns": tStrings(), "rows": tArray(), "graph": tObject(), "partial": tString(), "visits": tInteger(), "scanned": tInteger(),
+				"indexBuiltAt": tString(), "observed": tObject(),
+			}, "columns", "rows", "graph"))}},
+		{"GET", "/api/v1/knowledge/schema", s.handleKnowledgeSchema, apiOp{
+			summary: "The vocabulary of Atlas Graph Query (ADR-0592 §5): the node kinds and relationship kinds with their layers and the kinds a relationship joins, the properties a query reads, the observed properties and what carries them, the functions and the longest variable-length relationship. Derived from the catalogue", tag: knowledgeRouteTag, role: roleAny,
+			resp: jsonBody("The schema", schemaObj(map[string]any{
+				"nodeKinds": tArray(), "relationshipKinds": tArray(), "nodeProperties": tStrings(), "relationshipProperties": tStrings(),
+				"observed": tObject(), "functions": tStrings(), "maxHops": tInteger(),
+			}, "nodeKinds", "relationshipKinds"))}},
 		{"GET", "/api/v1/knowledge/search", s.handleKnowledgeSearch, apiOp{
 			summary: "Find knowledge-graph nodes by a name or identity token prefix (?q=), or by a canonical id prefix when q has a colon; ?kind= keeps one node kind, ?limit= bounds the hits (default 20, at most 100). Hidden nodes are neither returned nor counted", tag: knowledgeRouteTag, role: roleAny,
 			resp: jsonBody("The visible hits", schemaObj(map[string]any{"hits": tArray()}, "hits"))}},

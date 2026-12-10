@@ -16,21 +16,22 @@ import (
 // is not bound, a parameter that is not given, or uses a value where it cannot be.
 var ErrInvalid = errors.New("invalid query")
 
-// observed are the observed properties (ake11-query-language.md §2). They need the
-// observed numbers, which the query route reads; they arrive with it.
-var observed = []string{"live", "completed", "severity", "taken"}
-
-// later refuses a part of the subset that a later pull request of AKE11 executes.
-func later(p Pos, feature string) error {
-	return errorAt(p, ErrUnsupported, feature, "%s is part of Atlas Graph Query, but not executed yet", feature)
+// Options are what a query is compiled with besides its text.
+type Options struct {
+	// Params are the parameters' values, JSON's: null, booleans, numbers, strings and
+	// lists of them.
+	Params map[string]any
+	// Observed allows the observed properties (ADR-0591 §2): live, completed and
+	// severity of a node, taken of a relationship. The request asks for them, and the
+	// engine then needs an observer.
+	Observed bool
 }
 
 // Compile resolves q's names against the catalogue and the parameters, and makes the
-// pattern plan query.Engine.Match runs. Parameter values are JSON's: null, booleans,
-// numbers, strings and lists of them. The caller sets the plan's time and
+// pattern plan query.Engine.Match runs. The caller sets the plan's time and
 // verification mode.
-func Compile(q *Query, params map[string]any) (query.PatternQuery, error) {
-	c := &compiler{params: params, vars: map[string]int{}}
+func Compile(q *Query, opts Options) (query.PatternQuery, error) {
+	c := &compiler{params: opts.Params, observed: opts.Observed, vars: map[string]int{}}
 	for _, cl := range q.Clauses {
 		var err error
 		switch cl := cl.(type) {
@@ -53,10 +54,11 @@ func Compile(q *Query, params map[string]any) (query.PatternQuery, error) {
 }
 
 type compiler struct {
-	params map[string]any
-	slots  []query.Slot
-	vars   map[string]int
-	out    query.PatternQuery
+	params   map[string]any
+	observed bool
+	slots    []query.Slot
+	vars     map[string]int
+	out      query.PatternQuery
 }
 
 // nodeProp is a node property map's entry, compiled once the clause's variables are
@@ -224,17 +226,20 @@ func typeName(t query.SlotType) string {
 		query.SlotHops: "list of relationships", query.SlotPath: "path"}[t]
 }
 
-// key checks a property name for a node or a relationship.
+// key checks a property name for a node or a relationship. An observed one needs
+// the request to ask for the observed numbers.
 func (c *compiler) key(p Pos, t query.SlotType, key string) error {
-	if slices.Contains(observed, key) {
-		return later(p, "the observed property "+key)
-	}
-	keys := query.NodeProperties
+	keys, seen := query.NodeProperties, query.ObservedNodeProperties
 	if t == query.SlotRel {
-		keys = query.RelationshipProperties
+		keys, seen = query.RelationshipProperties, query.ObservedRelationshipProperties
 	}
-	if !slices.Contains(keys, key) {
-		return errorAt(p, ErrInvalid, "", "a %s has no property %s; it has %s", typeName(t), label(key), strings.Join(keys, ", "))
+	switch {
+	case slices.Contains(keys, key):
+	case slices.Contains(seen, key) && !c.observed:
+		return errorAt(p, ErrInvalid, "", "%s is an observed property; ask for the observed numbers (\"observed\": true) to read it", label(key))
+	case !slices.Contains(seen, key):
+		return errorAt(p, ErrInvalid, "", "a %s has no property %s; it has %s, and observed %s", typeName(t), label(key),
+			strings.Join(keys, ", "), strings.Join(seen, ", "))
 	}
 	return nil
 }

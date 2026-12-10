@@ -277,6 +277,33 @@ func (*IsNull) expr()   {}
 func (*Call) expr()     {}
 func (*Exists) expr()   {}
 
+// Shape is the query's clauses in order, as "MATCH,WHERE,WITH,RETURN": what the
+// audit records of it, since its text may carry content.
+func (q *Query) Shape() string {
+	var parts []string
+	for _, c := range q.Clauses {
+		switch c := c.(type) {
+		case *Match:
+			if c.Optional {
+				parts = append(parts, "OPTIONAL MATCH")
+			} else {
+				parts = append(parts, "MATCH")
+			}
+			if c.Where != nil {
+				parts = append(parts, "WHERE")
+			}
+		case *With:
+			parts = append(parts, "WITH")
+			if c.Where != nil {
+				parts = append(parts, "WHERE")
+			}
+		case *Return:
+			parts = append(parts, "RETURN")
+		}
+	}
+	return strings.Join(parts, ",")
+}
+
 // String writes the query in canonical form: keywords in upper case, one space
 // between tokens, every subexpression parenthesized. Parsing it again gives the
 // same tree.

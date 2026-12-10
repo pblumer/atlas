@@ -80,6 +80,51 @@ func knowledgeTools() []Tool {
 			},
 		},
 		{
+			Name: "atlas_knowledge_cypher",
+			Description: "Ask the knowledge graph in Atlas Graph Query (ADR-0592), a read-only openCypher subset: MATCH and " +
+				"OPTIONAL MATCH with patterns (v:kind)-[r:kind*1..3]->(w), WHERE with comparisons, IN, STARTS WITH, CONTAINS, " +
+				"IS NULL and EXISTS { MATCH … }, WITH, RETURN, DISTINCT, ORDER BY, SKIP, LIMIT, count, collect, min, max, sum, " +
+				"avg, length/nodes/relationships of a path, and $parameters. You query the graph as you may see it: a pattern " +
+				"through a node you may not see does not match, and counts and NOT EXISTS answer for your view. Node " +
+				"properties: id, kind, name, state, layer, application; relationship properties: kind, layer, verification, " +
+				"provenance, validFrom, validTo, statement; with observed:true also live, completed, severity and taken. " +
+				"atlas_knowledge_schema lists the kinds. Examples: " +
+				"MATCH (c:capability) WHERE NOT EXISTS { MATCH ()-[:realizes]->(c) } RETURN c; " +
+				"MATCH (a:application)-[:contains]->(:process)-[:uses]->(w:worker) WITH w, count(DISTINCT a) AS apps WHERE apps > 1 RETURN w, apps ORDER BY apps DESC; " +
+				"MATCH path = (a:process)-[:calls*1..16]->(b:process) WHERE length(path) > 5 RETURN path LIMIT 20. " +
+				"A write, CALL or anything outside the subset is refused with the feature named and its place. A plain " +
+				"match that reaches a bound answers partial; one that aggregates, orders, negates or matches optionally is " +
+				"refused as query_too_large instead." + knowledgeContentNote,
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"query":        stringProp("The query text."),
+					"parameters":   objectProp("Optional: the values of $name parameters, e.g. {\"app\": \"orders\"}. Pass values here, never spliced into the text."),
+					"validAt":      stringProp("Optional: an RFC 3339 time, for the statements that held then."),
+					"verification": stringProp("Optional: \"verifiedOnly\", or \"includeRetired\"; the default includes unverified statements."),
+					"observed":     map[string]any{"type": "boolean", "description": "Optional: true allows the observed properties (live, completed, severity, taken) and adds the observed numbers of the answer's graph."},
+				},
+				"required": []any{"query"},
+			},
+			Knowledge: true,
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				body, _ := json.Marshal(args)
+				return asText(c.post("/api/v1/knowledge/cypher", "application/json", body))
+			},
+		},
+		{
+			Name: "atlas_knowledge_schema",
+			Description: "The vocabulary of Atlas Graph Query: the node kinds and relationship kinds with the kinds each " +
+				"relationship joins, the properties a query reads, the observed properties and what carries them, the " +
+				"functions, and the longest variable-length relationship. Read it before writing a query for " +
+				"atlas_knowledge_cypher.",
+			InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
+			Knowledge:   true,
+			Handler: func(c *Client, _ map[string]any) (string, error) {
+				return asText(c.get("/api/v1/knowledge/schema"))
+			},
+		},
+		{
 			Name: "atlas_knowledge_search",
 			Description: "Find knowledge-graph nodes by a name or identity prefix ('q'), or by a canonical id prefix " +
 				"when q has a colon. 'kind' keeps one node kind; 'limit' bounds the hits (default 20, at most 100). " +

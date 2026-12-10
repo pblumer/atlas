@@ -249,6 +249,33 @@ There is ADR-0589's visit cap, and beside it a scan cap, a row cap, a result cap
   - **The fuzz target** now also runs every compiled plan on a small estate. It ran 1.5 million inputs locally without a failure.
   - **Coverage.** Statement coverage of both packages is 100 %.
 
+**2026-12-10: the route, the schema, the MCP tools, the audit (AKE11 PR 4).**
+- **`POST /api/v1/knowledge/cypher`** (`api/knowledgecypher.go`).
+  - **The request:** `{query, parameters, validAt, verification, observed}`. Unknown fields are refused.
+  - **Before anything is read.** The text is parsed and compiled first, so a write clause, `CALL` or any other refused feature reads nothing. It answers 422 `invalid_query` with `line`, `column` and `feature`, or `query_too_large` for a text beyond its bounds.
+  - **The run.** The plan runs on one pin with `query.DefaultLimits`. A strict query refused at a bound answers 422 `query_too_large`. An authorization failure, a failure of the observed numbers, or an abandoned request answers 503 with no body.
+  - **The answer:** `query.PatternAnswer`, plus the `observed` block for its graph when asked.
+- **Observed properties.**
+  - **Where they are read.** `query.Engine.WithObserver` gives the engine an observer, which the route builds over the starmap's counters (`observe`, ADR-0591 §2). The executor asks it a chunk at a time, only for nodes and relationships a row has already bound, so only for what the caller may see, and remembers the answers.
+  - **The properties.** Nodes have `live`, `completed` and `severity`, and relationships have `taken`. Each is null where there is no number.
+  - **Asking for them.** Compiling them needs `"observed": true` (`cypher.Options.Observed`), and running them needs an observer. Each refusal says which is missing.
+- **`GET /api/v1/knowledge/schema`** lists the catalogue's node and relationship kinds (with layers and the kinds each joins), the properties, the observed properties and what carries them, the functions and `maxHops`. It reads no node, so it has no audit line.
+- **MCP.** `atlas_knowledge_cypher` carries the subset, the semantics in one sentence and three examples. `atlas_knowledge_schema` is added beside it, so an agent reads the vocabulary instead of guessing. Both are offered only with `--knowledge`.
+- **Audit.** One `knowledge.cypher` line per request. It records the caller and client, `cypher.Digest` (the SHA-256 of the text and the parameters' JSON), `Query.Shape` (the clauses in order), `observed`, the rows, visits and scanned nodes, `partial`, the refused feature and the status. Never the text.
+- **Tested.**
+  - **The route:**
+    - the answer over a hidden process
+    - an anti-join that a hidden realizer turns
+    - the verification mode and `validAt`
+    - observed numbers on request
+    - every refusal, with its feature and place, each audited once with its status, and the 503 while the index is built
+    - an audit line without the text or what was answered
+  - **The observer:** it reads what `observe` reads.
+  - **The executor:** observed values come null where absent, a hidden worker is never asked about, the observer is called a chunk at a time, and its failure fails the query.
+  - **§1's observed question** runs with a stand-in observer.
+  - **MCP:** both tools reach their routes over the transport, and a write is refused there with its place.
+  - **Off means absent:** the knowledge routes are offered only with the engine, now eleven.
+
 ## Links
 
 - [ake11-query-language.md](../architecture/knowledge-engine/ake11-query-language.md)
