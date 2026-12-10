@@ -111,6 +111,15 @@ things differ for whoever runs it:
   `flow.condition-ignored` warn.
 
 ### Added
+- **Every field that configures a Worker has an info button.** In the Console's Worker form and
+  dialog, the button beside each field says what goes in it for the chosen Worker Type: what to
+  enter, in which form, an example, and a link to the type's handbook card. A Jira Worker's
+  endpoint, for instance, names the site's base URL without `/rest/api`, and its credential
+  reference says it is the name of a secret holding `{email, apiToken}` or `{token}`, not the
+  token itself. In the Modeler's Implement panel, a Worker Type's field notes open from the same
+  button instead of standing under every field; every field of every Worker Type now has one,
+  long notes are shortened to what the field needs, and the handbook link carries the rest.
+  The notes are in German and English.
 - **Several products are withdrawn at once and taken out of the offer.** A catalogue's products
   table offers *Withdraw ticked products…*: the ticked products are set to withdrawn and taken out
   of every catalogue you may change, with the relations that name them, after a preview of what

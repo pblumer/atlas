@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Atlas field info e2e harness</title>
+    <!-- Opens the real api/web/workerdialog.js edit dialog on a Worker of each kind the
+         Console can create, so field-info.spec.mjs can check that every field it shows
+         has an info button with a note. Nothing is saved: the mock api is never called
+         before a save, and the spec closes each dialog with Cancel. -->
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <script type="module">
+      import { editWorkerFlow } from "/workerdialog.js";
+
+      const api = async () => ({});
+      const toast = () => {};
+
+      // Every kind of the Console's "New worker" form (app.js), with each provider that
+      // changes which fields are shown.
+      window.__kinds = [
+        ["temis", ""], ["clio", ""],
+        ["mail", "smtp"], ["mail", "gmail"], ["mail", "microsoft"], ["mail", "preview"],
+        ["sharepoint", ""], ["sharepoint", "mock"], ["sharepointserver", ""], ["remedy", ""], ["jira", ""],
+        ["googlesheets", ""], ["discord", ""], ["s3", ""], ["entra", ""], ["exchange", ""], ["teamsphone", ""],
+        ["googlecontacts", ""], ["calendar", ""], ["carddav", ""], ["wikiwikibangbang", ""], ["atlasreport", ""],
+        ["mcp", ""], ["ad", ""], ["agent", "messages"], ["agent", "chat-completions"], ["cloudevents", ""],
+        ["postgres", ""], ["mariadb", ""], ["mssql", ""],
+      ];
+
+      window.__open = (kind, provider) => {
+        editWorkerFlow({ api, toast, worker: { id: "w1", name: "probe", kind, provider, enabled: true } });
+      };
+      window.__close = () => {
+        const cancel = document.querySelector("[data-conn-cancel]");
+        if (cancel) cancel.click();
+      };
+      window.__ready = true;
+    </script>
+  </body>
+</html>

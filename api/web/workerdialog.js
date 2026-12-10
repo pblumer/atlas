@@ -25,7 +25,9 @@
 // link into this server's own handbook (ADR-0289).
 // An operator opening this dialog on an empty record is the other half of the audience
 // the panel's block was written for.
-import { workerKindDocHTML } from "./workertypedocs.js";
+import { workerKindDocHTML, docForWorkerKind, handbookHref } from "./workertypedocs.js";
+import { t } from "./i18n.js";
+import { fieldInfoHTML } from "./fieldhelp.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -132,6 +134,46 @@ const SQL_DSN_EXAMPLES = {
   mariadb: "atlas:PASSWORT@tcp(mariadb.example.com:3306)/hr?parseTime=true",
   postgres: "postgres://atlas:PASSWORT@db.example.com:5432/hr?sslmode=require",
 };
+
+// WORKER_HELP_FIELDS are the fields of a Worker record the Console asks for, by the
+// name both forms give them. Each has an info button, and what it says depends on the
+// Worker Type — a Jira endpoint is a site, an S3 endpoint is empty for AWS — so the
+// note is looked up most specific first: the field for this kind and provider, for this
+// kind, then the field alone, which every field has. The texts are in the locale files
+// (`workerHelp.*`), in every language the Console speaks.
+export const WORKER_HELP_FIELDS = ["kind", "provider", "name", "endpoint", "sender", "mailboxEndpoint",
+  "scanner", "model", "tools", "connectionString", "credentialsRef"];
+
+export function workerFieldHelp(kind, provider, field) {
+  const keys = [];
+  if (kind && provider) keys.push(`workerHelp.${field}.${kind}.${provider}`);
+  if (kind) keys.push(`workerHelp.${field}.${kind}`);
+  keys.push(`workerHelp.${field}`);
+  for (const key of keys) {
+    const text = t(key);
+    if (text !== key) return text;
+  }
+  return "";
+}
+
+// workerFieldInfoHTML is the info button for one field of a Worker of this kind, with
+// the link to the kind's handbook card. The note is static locale markup, so it is
+// rendered as markup; nothing in it comes from a record or a request.
+export function workerFieldInfoHTML(kind, provider, field) {
+  const html = workerFieldHelp(kind, provider, field);
+  const doc = kind ? docForWorkerKind(kind) : null;
+  return fieldInfoHTML({ html, href: doc ? handbookHref(doc) : "" });
+}
+
+// fillWorkerFieldInfo renders every info slot of a form for the kind and provider now
+// chosen. A slot is an empty element carrying `data-help="<field>"` inside the field's
+// caption; the forms call this whenever the kind or provider changes, because the note
+// changes with them.
+export function fillWorkerFieldInfo(root, kind, provider) {
+  root.querySelectorAll("[data-help]").forEach((slot) => {
+    slot.innerHTML = workerFieldInfoHTML(kind, provider, slot.dataset.help);
+  });
+}
 
 export function workerShape(kind, provider) {
   const mail = kind === "mail";
@@ -482,17 +524,17 @@ function askWorker({ api, worker, intro, extraLabel, create = false }) {
             ? "The name and the Worker Type are the model's, not yours to pick here — they are what the parked task states, and a worker created under anything else would leave it parked. Fill in what it takes to reach the target; it is live as soon as you save."
             : "The name is what every model references, so it is fixed here — changing it would leave those tasks looking for a worker that no longer exists. Everything else takes effect at once; a parked task retries against the new configuration."}</p>
           <div class="conn-fields">
-            <label class="field conn-f-name" style="flex:1 1 200px"><span>Name</span><input id="conn-name" value="${esc(c.name || "")}" disabled/></label>
-            <label class="field"><span>Kind</span><input id="conn-kind" value="${esc(c.kind || "")}" disabled/></label>
-            <label class="field conn-f-provider"><span class="conn-provider-label">Provider</span><select id="conn-provider"></select></label>
-            <label class="field conn-f-endpoint" style="flex:1 1 220px"><span class="conn-endpoint-label">Endpoint</span><input id="conn-endpoint" value="${esc(c.endpoint || "")}"/></label>
-            <label class="field conn-f-sender" style="flex:1 1 200px"><span>Sender</span><input id="conn-sender" value="${esc(c.sender || "")}" placeholder="bot@example.com"/></label>
-            <label class="field conn-f-mailbox" style="flex:1 1 220px"><span>IMAP endpoint (optional)</span><input id="conn-mailbox" value="${esc(c.mailboxEndpoint || "")}" placeholder="imaps://imap.example.com:993"/></label>
-            <label class="field conn-f-scanner" style="flex:1 1 220px" title="Every attachment this Worker forwards, reads into a variable or exports into a store is scanned by this ClamAV daemon first. A scanner that does not answer stops the task rather than letting the attachment through."><span>Malware scanner (optional)</span><input id="conn-scanner" value="${esc(c.scanner || "")}" placeholder="clamd://clamav.internal:3310"/></label>
-            <label class="field conn-f-model" style="flex:1 1 200px"><span>Default model</span><input id="conn-model" value="${esc(c.model || "")}" title="What a task that names no model of its own asks. A task or an agent container may name one, and then that one runs."/></label>
-            <label class="field conn-f-tools" style="flex:1 1 100%"><span>Permitted tools</span><textarea id="conn-tools" rows="5" spellcheck="false" title="One tool per line: its name as the server lists it, then what a second delivery of one call does (natural, key, check or none) and whether a repeated effect can be undone (reversible or irreversible). A tool that is not listed is not called.">${esc(formatToolGrants(c.tools))}</textarea></label>
-            <label class="field conn-f-credref" style="flex:1 1 200px"><span class="conn-credref-label">Token reference</span><input id="conn-credref" value="${esc(c.credentialsRef || "")}"/></label>
-            <label class="field conn-f-connstr" style="flex:1 1 100%"><span>Connection string</span><input id="conn-connstr" type="password" autocomplete="new-password"/></label>
+            <label class="field conn-f-name" for="conn-name" style="flex:1 1 200px"><span>Name<span data-help="name"></span></span><input id="conn-name" value="${esc(c.name || "")}" disabled/></label>
+            <label class="field" for="conn-kind"><span>Kind<span data-help="kind"></span></span><input id="conn-kind" value="${esc(c.kind || "")}" disabled/></label>
+            <label class="field conn-f-provider" for="conn-provider"><span><span class="conn-provider-label">Provider</span><span data-help="provider"></span></span><select id="conn-provider"></select></label>
+            <label class="field conn-f-endpoint" for="conn-endpoint" style="flex:1 1 220px"><span><span class="conn-endpoint-label">Endpoint</span><span data-help="endpoint"></span></span><input id="conn-endpoint" value="${esc(c.endpoint || "")}"/></label>
+            <label class="field conn-f-sender" for="conn-sender" style="flex:1 1 200px"><span>Sender<span data-help="sender"></span></span><input id="conn-sender" value="${esc(c.sender || "")}" placeholder="bot@example.com"/></label>
+            <label class="field conn-f-mailbox" for="conn-mailbox" style="flex:1 1 220px"><span>IMAP endpoint (optional)<span data-help="mailboxEndpoint"></span></span><input id="conn-mailbox" value="${esc(c.mailboxEndpoint || "")}" placeholder="imaps://imap.example.com:993"/></label>
+            <label class="field conn-f-scanner" for="conn-scanner" style="flex:1 1 220px"><span>Malware scanner (optional)<span data-help="scanner"></span></span><input id="conn-scanner" value="${esc(c.scanner || "")}" placeholder="clamd://clamav.internal:3310"/></label>
+            <label class="field conn-f-model" for="conn-model" style="flex:1 1 200px"><span>Default model<span data-help="model"></span></span><input id="conn-model" value="${esc(c.model || "")}"/></label>
+            <label class="field conn-f-tools" for="conn-tools" style="flex:1 1 100%"><span>Permitted tools<span data-help="tools"></span></span><textarea id="conn-tools" rows="5" spellcheck="false">${esc(formatToolGrants(c.tools))}</textarea></label>
+            <label class="field conn-f-credref" for="conn-credref" style="flex:1 1 200px"><span><span class="conn-credref-label">Token reference</span><span data-help="credentialsRef"></span></span><input id="conn-credref" value="${esc(c.credentialsRef || "")}"/></label>
+            <label class="field conn-f-connstr" for="conn-connstr" style="flex:1 1 100%"><span>Connection string<span data-help="connectionString"></span></span><input id="conn-connstr" type="password" autocomplete="new-password"/></label>
           </div>
           <label class="conn-enabled"><input type="checkbox" id="conn-enabled"${c.enabled ? " checked" : ""}/> <span>Enabled — a disabled worker is skipped, and its tasks park</span></label>
           <label class="conn-formlookups"><input type="checkbox" id="conn-formlookups"${c.formLookups ? " checked" : ""}/> <span>Forms may search — a directory field of a task form that names this Worker searches its directory with this Worker's credential, and shows name, mail and the properties the form names to whoever may work on the task; a name field of a form that names it asks whether a name (a group alias, a site address) is still free, and learns only yes or no</span></label>
@@ -562,6 +604,7 @@ function askWorker({ api, worker, intro, extraLabel, create = false }) {
       credRefIn.placeholder = sh.credRefPlaceholder;
       connStrIn.placeholder = sh.dsnPlaceholder;
       ov.querySelector(".conn-hint").innerHTML = sh.hint;
+      fillWorkerFieldInfo(ov, c.kind, sh0.provider ? providerSel.value : c.provider);
     };
     providerSel.addEventListener("change", sync);
     sync();
