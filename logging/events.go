@@ -98,7 +98,7 @@ var (
 	// be. A WARN at every start, so an installation upgraded without the flag says so
 	// in the log, and an alert can match it.
 	ServerCataloguePurgeEnabled = newEvent("server.catalogue_purge_enabled")
-	// KnowledgeEnabled is a server started with --knowledge (AKE10): one line at
+	// KnowledgeEnabled is a server that runs the knowledge engine (AKE10): one line at
 	// start naming the store's directory, so the question "where does it keep its
 	// statements" has an answer in the log.
 	KnowledgeEnabled = newEvent("knowledge.enabled")

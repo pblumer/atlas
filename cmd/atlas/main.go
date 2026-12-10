@@ -378,9 +378,9 @@ func runServe(args []string) error {
 	if err != nil {
 		return err
 	}
-	// The knowledge engine (AKE10): off by default, and read as strictly as the
-	// catalogue's switch, so a typo does not turn on a store nobody asked for.
-	knowledgeDefault, err := envSwitch("ATLAS_KNOWLEDGE", false)
+	// The knowledge engine (AKE10): on by default (ADR-draft-knowledge-on-by-default),
+	// and read as strictly as the catalogue's switch, so a typo does not decide it.
+	knowledgeDefault, err := envSwitch("ATLAS_KNOWLEDGE", true)
 	if err != nil {
 		return err
 	}
@@ -419,7 +419,7 @@ func runServe(args []string) error {
 		fmt.Sprintf("the largest multi-instance body the Operations replay still loads in full, with every step and token of every iteration; an instance with a larger one, or with more than four times this across its bodies, opens in the bounded view with the Multi-Instance Explorer (ADR-0517). 0 to %d, default %d, which is also the ceiling: the full timeline grows with the square of the iteration count. Lower it where iterations run many steps each — a multi-instance subprocess — so a few hundred of them already make the full history slow (or ATLAS_REPLAY_FULL_MAX_ITERATIONS)",
 			api.DefaultFullReplayMaxIterations, api.DefaultFullReplayMaxIterations))
 	catalogue := fs.Bool("catalogue", catalogueDefault, "serve the shop, the catalogue, the orders and the inventory — their routes, the shop page, their Console menus and MCP tools (ADR-0312); on by default (opt-out), --catalogue=false to switch the whole area off. Nothing stored is removed, deployed processes run unchanged, and turning it back on is a restart (or ATLAS_CATALOGUE=false)")
-	knowledgeOn := fs.Bool("knowledge", knowledgeDefault, "run the knowledge engine (AKE10): a store of assertions about applications, processes, capabilities and policies, with their provenance and verification, kept in <data-dir>/knowledge, and an index over it and the owners' objects that its routes under /api/v1/knowledge/ query. Off by default. It needs --auth: every answer is filtered by who asks, so --knowledge with --auth=false does not start. Turning it off again leaves the directory and its data in place (or ATLAS_KNOWLEDGE=true)")
+	knowledgeOn := fs.Bool("knowledge", knowledgeDefault, "run the knowledge engine (AKE10): a store of assertions about applications, processes, capabilities and policies, with their provenance and verification, kept in <data-dir>/knowledge, and an index over it and the owners' objects that its routes under /api/v1/knowledge/ query. On by default (opt-out): pass --knowledge=false to run without it. It needs --auth, since every answer is filtered by who asks: with --auth=false it stays off, and asking for it then with --knowledge or ATLAS_KNOWLEDGE=true does not start. Turning it off again leaves the directory and its data in place (or ATLAS_KNOWLEDGE=false)")
 	knowledgeRetentionSpec := fs.String("knowledge-retention", os.Getenv("ATLAS_KNOWLEDGE_RETENTION"), "how long a retired knowledge statement (superseded or rejected) is kept before its content is purged and a tombstone stays, by the kind of its subject: comma-separated kind=duration pairs over policy, source and assertion, such as source=8760h,assertion=2160h, or kind=keep. A kind not named is kept, which is every kind's default; live statements are never purged (or ATLAS_KNOWLEDGE_RETENTION)")
 	proposalQuota := fs.Int("knowledge-proposal-quota", envIntOr("ATLAS_KNOWLEDGE_PROPOSAL_QUOTA", knowledge.DefaultProposalQuota), "how many knowledge statements one person, or the agents acting for them, may propose per hour (ADR-0587 T14); asserting is not counted. 0 turns proposals off. The count lives in memory, so a restart resets it (or ATLAS_KNOWLEDGE_PROPOSAL_QUOTA)")
 	metricsOn := fs.Bool("metrics", true, "serve the Prometheus exposition at /metrics (ADR-0142); pass --metrics=false to disable. With --auth on (the default) it sits behind the boundary like every other route: a scraper needs an API token of scope metrics (ADR-0198)")
@@ -431,7 +431,7 @@ func runServe(args []string) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if err := checkKnowledgeAuth(*knowledgeOn, *auth); err != nil {
+	if *knowledgeOn, err = knowledgeSetting(*knowledgeOn, knowledgeAsked(fs), *auth); err != nil {
 		return err
 	}
 	if *proposalQuota < 0 {
@@ -577,11 +577,26 @@ type knowledgeConfig struct {
 // (ADR-0587 §6, baseline F4), before anything is opened. It is checked here, where
 // both flags are known, so the operator reads one line naming both; api.New repeats
 // the check for an embedder.
-func checkKnowledgeAuth(knowledge, auth bool) error {
-	if knowledge && !auth {
-		return errors.New("--knowledge needs --auth: the knowledge engine filters every answer by who asks, and with --auth=false nobody asks; drop --auth=false or --knowledge")
+// knowledgeSetting decides whether the knowledge engine runs. It is on by default,
+// and needs authentication, since every answer is filtered by who asks: with
+// --auth=false the default gives way and the engine stays off, so a development
+// server starts as before, but one that asked for the engine does not start.
+func knowledgeSetting(on, asked, auth bool) (bool, error) {
+	if auth {
+		return on, nil
 	}
-	return nil
+	if on && asked {
+		return false, errors.New("--knowledge needs --auth: the knowledge engine filters every answer by who asks, and with --auth=false nobody asks; drop --auth=false or --knowledge")
+	}
+	return false, nil
+}
+
+// knowledgeAsked reports whether somebody chose the knowledge engine's switch, on
+// the command line or in ATLAS_KNOWLEDGE, rather than leaving its default.
+func knowledgeAsked(fs *flag.FlagSet) bool {
+	asked := strings.TrimSpace(os.Getenv("ATLAS_KNOWLEDGE")) != ""
+	fs.Visit(func(f *flag.Flag) { asked = asked || f.Name == "knowledge" })
+	return asked
 }
 
 func envSwitch(key string, def bool) (bool, error) {

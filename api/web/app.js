@@ -302,8 +302,8 @@ function loadFeatures() {
   if (!featuresAsked) {
     featuresAsked = api("GET", "/api/v1/info").then((i) => {
       FEATURES.catalogue = !(i && i.catalogue === false);
-      // The knowledge engine is off unless started with --knowledge (AKE10), so an
-      // answer without the field reads as off: an older server has no engine.
+      // The knowledge engine is on by default (--knowledge, AKE10), but an answer
+      // without the field reads as off: an older server has no engine.
       FEATURES.knowledge = !!(i && i.knowledge === true);
       FEATURES.loaded = true;
       return i;
