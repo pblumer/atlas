@@ -1,9 +1,14 @@
 package cypher
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/pblumer/atlas/api/httpapi"
+	"github.com/pblumer/atlas/api/knowledge/query"
 )
 
 // Every clause of the subset parses, and its canonical form is golden. The
@@ -302,6 +307,8 @@ func FuzzParse(f *testing.F) {
 	} {
 		f.Add(s)
 	}
+	pin := demo(f)
+	small := query.New(hide{}, query.Limits{VisitCap: 500, ScanCap: 50, RowCap: 5_000, ResultCap: 50, Deadline: time.Second}, time.Now)
 	f.Fuzz(func(t *testing.T, in string) {
 		q, err := Parse(in)
 		if err != nil {
@@ -319,12 +326,18 @@ func FuzzParse(f *testing.F) {
 		if again.String() != canon {
 			t.Fatalf("%q: the canonical form is not stable:\n%s\n%s", in, canon, again.String())
 		}
-		// What parses also compiles, or is refused with a kind and a place.
-		if _, err := Compile(q, map[string]any{"p": "x"}); err != nil {
+		// What parses also compiles, or is refused with a kind and a place; and what
+		// compiles is a valid plan that runs, or is refused at a bound.
+		plan, err := Compile(q, map[string]any{"p": "x"})
+		if err != nil {
 			var e *Error
 			if !errors.As(err, &e) || e.Kind == nil || e.Pos.Line < 1 {
 				t.Fatalf("%q: a compile error without a kind or place: %#v", in, err)
 			}
+			return
+		}
+		if _, err := small.Match(context.Background(), pin, &httpapi.Principal{UserID: "u"}, plan); err != nil && !errors.Is(err, query.ErrTooLarge) {
+			t.Fatalf("%q: the compiled plan does not run: %v", in, err)
 		}
 	})
 }

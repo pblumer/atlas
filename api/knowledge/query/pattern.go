@@ -43,19 +43,21 @@ type SlotType uint8
 
 // The slot types.
 const (
-	SlotNode SlotType = iota + 1 // one node
-	SlotRel                      // one relationship
-	SlotHops                     // the relationships of a variable-length pattern
-	SlotPath                     // a path
+	SlotNode  SlotType = iota + 1 // one node
+	SlotRel                       // one relationship
+	SlotHops                      // the relationships of a variable-length pattern
+	SlotPath                      // a path
+	SlotValue                     // what WITH or RETURN computed: any value
 )
 
-// PatternQuery is a compiled query: its variables, its MATCH clauses and what it
-// returns. Package cypher builds it; Match trusts its slot numbers.
+// PatternQuery is a compiled query: its variables, its clauses and what it returns.
+// Package cypher builds it; Match trusts its slot numbers once they are validated.
 type PatternQuery struct {
-	// Slots are the variables, named or anonymous ("").
+	// Slots are the variables, named or anonymous (""), and the columns of WITH and
+	// RETURN.
 	Slots   []Slot
 	Clauses []PatternClause
-	Return  []Column
+	Return  ProjectionStep
 	Time    *Time
 	// Verification is one of Default (also ""), VerifiedOnly and IncludeRetired.
 	Verification string
@@ -68,10 +70,34 @@ type Slot struct {
 }
 
 // PatternClause is one MATCH: its patterns and the conjuncts of its WHERE, which
-// include the patterns' node property maps.
+// include the patterns' node property maps. An Optional one keeps each row its
+// patterns do not extend once, with the clause's new variables null. A clause with
+// With is a WITH instead, and has neither patterns nor conditions of its own.
 type PatternClause struct {
-	Chains []Chain
-	Where  []Expr
+	Chains   []Chain
+	Where    []Expr
+	Optional bool
+	With     *ProjectionStep
+}
+
+// ProjectionStep is WITH or RETURN: its columns, then DISTINCT, ORDER BY, SKIP and
+// LIMIT, then (for WITH) its WHERE. Each column binds a slot of its own. When a
+// column is an aggregate, the others are the grouping keys. ORDER BY reads the
+// projected row: the columns, and the variables before them unless the projection
+// aggregates or is DISTINCT.
+type ProjectionStep struct {
+	Columns  []Column
+	Distinct bool
+	OrderBy  []SortKey
+	Skip     int
+	Limit    *int // nil: no LIMIT
+	Where    []Expr
+}
+
+// SortKey is one ORDER BY key.
+type SortKey struct {
+	Expr Expr
+	Desc bool
 }
 
 // Chain is one pattern: nodes joined by relationships, Rels[i] between Nodes[i] and
@@ -106,9 +132,12 @@ type PropEq struct {
 	Value Expr
 }
 
-// Column is one returned value and its name.
+// Column is one projected value, its name and the slot it binds. A column whose
+// slot is a node, relationship, list of relationships or path is that variable
+// carried on (a SlotRef); every other column's slot is a SlotValue.
 type Column struct {
 	Name string
+	Slot int
 	Expr Expr
 }
 
@@ -152,6 +181,21 @@ type (
 		Name string
 		Slot int
 	}
+	// Agg is an aggregate: count, collect, min, max, sum or avg of X, of its
+	// distinct values with Distinct. X is nil only for count(*). It is a whole
+	// column of a projection, never part of an expression.
+	Agg struct {
+		Fn       string
+		Distinct bool
+		X        Expr
+	}
+	// Exists is true when Clause matches from the row: a semi-join, and with Not
+	// an anti-join. Outer are the slots of the row it reads; its other slots are
+	// its own. Clause has patterns, and is neither optional nor a WITH.
+	Exists struct {
+		Clause *PatternClause
+		Outer  []int
+	}
 )
 
 func (Const) slots(func(int))      {}
@@ -165,6 +209,16 @@ func (e Not) slots(f func(int))    { e.X.slots(f) }
 func (e Neg) slots(f func(int))    { e.X.slots(f) }
 func (e Null) slots(f func(int))   { e.X.slots(f) }
 func (e Fn) slots(f func(int))     { f(e.Slot) }
+func (e Agg) slots(f func(int)) {
+	if e.X != nil {
+		e.X.slots(f)
+	}
+}
+func (e Exists) slots(f func(int)) {
+	for _, s := range e.Outer {
+		f(s)
+	}
+}
 
 // Slots calls f with every slot e reads.
 func Slots(e Expr, f func(int)) { e.slots(f) }
@@ -240,123 +294,218 @@ type PatternAnswer struct {
 }
 
 // validatePattern checks what Match must be able to trust: slot numbers and types,
-// declared kinds, property keys and hop counts.
+// declared kinds, property keys, hop counts, and aggregates only as whole columns.
 func validatePattern(q PatternQuery) error {
-	slot := func(i int, want ...SlotType) error {
-		if i < 0 || i >= len(q.Slots) || !slices.Contains(want, q.Slots[i].Type) {
-			return invalid("slot %d is not a variable of the expected type", i)
-		}
-		return nil
-	}
-	var check func(e Expr) error
-	check = func(e Expr) error {
-		switch e := e.(type) {
-		case ListOf:
-			for _, x := range e.Items {
-				if err := check(x); err != nil {
-					return err
-				}
-			}
-		case SlotRef:
-			return slot(e.Slot, SlotNode, SlotRel, SlotHops, SlotPath)
-		case PropOf:
-			if err := slot(e.Slot, SlotNode, SlotRel); err != nil {
-				return err
-			}
-			keys := NodeProperties
-			if q.Slots[e.Slot].Type == SlotRel {
-				keys = RelationshipProperties
-			}
-			if !slices.Contains(keys, e.Key) {
-				return invalid("property %q is not declared", e.Key)
-			}
-		case Op:
-			if !slices.Contains(operators, e.Op) {
-				return invalid("operator %q is not known", e.Op)
-			}
-			if err := check(e.L); err != nil {
-				return err
-			}
-			return check(e.R)
-		case Not:
-			return check(e.X)
-		case Neg:
-			return check(e.X)
-		case Null:
-			return check(e.X)
-		case Fn:
-			if !slices.Contains([]string{"length", "nodes", "relationships"}, e.Name) {
-				return invalid("function %q is not known", e.Name)
-			}
-			return slot(e.Slot, SlotPath)
-		case Const:
-		default:
-			return invalid("an expression of type %T", e)
-		}
-		return nil
-	}
+	v := &validator{q: q}
 	for _, c := range q.Clauses {
-		for _, ch := range c.Chains {
-			if len(ch.Nodes) != len(ch.Rels)+1 {
-				return invalid("a pattern has %d nodes and %d relationships", len(ch.Nodes), len(ch.Rels))
-			}
-			if ch.Path >= 0 {
-				if err := slot(ch.Path, SlotPath); err != nil {
-					return err
-				}
-			}
-			for _, n := range ch.Nodes {
-				if err := slot(n.Slot, SlotNode); err != nil {
-					return err
-				}
-				for _, k := range n.Kinds {
-					if _, ok := graphmodel.KindOf(k); !ok {
-						return invalid("node kind %q is not declared", k)
-					}
-				}
-			}
-			for _, r := range ch.Rels {
-				want := SlotRel
-				if r.Hops {
-					want = SlotHops
-				}
-				if err := slot(r.Slot, want); err != nil {
-					return err
-				}
-				if _, err := index.MaskOf(r.Kinds...); err != nil {
-					return invalid("%v", err)
-				}
-				if r.Min < 0 || r.Min > r.Max || r.Max > MaxDepth || (!r.Hops && (r.Min != 1 || r.Max != 1)) {
-					return invalid("hops %d..%d are not between 0 and %d", r.Min, r.Max, MaxDepth)
-				}
-				if r.Dir < graphmodel.Out || r.Dir > graphmodel.Both {
-					return invalid("direction %d is not known", r.Dir)
-				}
-				for _, p := range r.Props {
-					if !slices.Contains(RelationshipProperties, p.Key) {
-						return invalid("property %q is not declared", p.Key)
-					}
-					refers := false
-					p.Value.slots(func(int) { refers = true })
-					if refers {
-						return invalid("a relationship property map refers to a variable")
-					}
-					if err := check(p.Value); err != nil {
-						return err
-					}
-				}
-			}
-		}
-		for _, w := range c.Where {
-			if err := check(w); err != nil {
-				return err
-			}
-		}
-	}
-	for _, col := range q.Return {
-		if err := check(col.Expr); err != nil {
+		if err := v.clause(c, true); err != nil {
 			return err
 		}
+	}
+	if len(q.Return.Columns) == 0 {
+		return invalid("RETURN has no columns")
+	}
+	return v.projection(q.Return)
+}
+
+type validator struct{ q PatternQuery }
+
+func (v *validator) slot(i int, want ...SlotType) error {
+	if i < 0 || i >= len(v.q.Slots) || !slices.Contains(want, v.q.Slots[i].Type) {
+		return invalid("slot %d is not a variable of the expected type", i)
+	}
+	return nil
+}
+
+var anySlot = []SlotType{SlotNode, SlotRel, SlotHops, SlotPath, SlotValue}
+
+func (v *validator) clause(c PatternClause, top bool) error {
+	if c.With != nil {
+		if !top || len(c.Chains) > 0 || len(c.Where) > 0 || c.Optional {
+			return invalid("a WITH has neither patterns nor conditions of its own")
+		}
+		return v.projection(*c.With)
+	}
+	if len(c.Chains) == 0 {
+		return invalid("a MATCH has no pattern")
+	}
+	if c.Optional && !top {
+		return invalid("EXISTS takes a plain MATCH")
+	}
+	for _, ch := range c.Chains {
+		if err := v.chain(ch); err != nil {
+			return err
+		}
+	}
+	return v.exprs(c.Where)
+}
+
+func (v *validator) chain(ch Chain) error {
+	if len(ch.Nodes) != len(ch.Rels)+1 {
+		return invalid("a pattern has %d nodes and %d relationships", len(ch.Nodes), len(ch.Rels))
+	}
+	if ch.Path >= 0 {
+		if err := v.slot(ch.Path, SlotPath); err != nil {
+			return err
+		}
+	}
+	for _, n := range ch.Nodes {
+		if err := v.slot(n.Slot, SlotNode); err != nil {
+			return err
+		}
+		for _, k := range n.Kinds {
+			if _, ok := graphmodel.KindOf(k); !ok {
+				return invalid("node kind %q is not declared", k)
+			}
+		}
+	}
+	for _, r := range ch.Rels {
+		want := SlotRel
+		if r.Hops {
+			want = SlotHops
+		}
+		if err := v.slot(r.Slot, want); err != nil {
+			return err
+		}
+		if _, err := index.MaskOf(r.Kinds...); err != nil {
+			return invalid("%v", err)
+		}
+		if r.Min < 0 || r.Min > r.Max || r.Max > MaxDepth || (!r.Hops && (r.Min != 1 || r.Max != 1)) {
+			return invalid("hops %d..%d are not between 0 and %d", r.Min, r.Max, MaxDepth)
+		}
+		if r.Dir < graphmodel.Out || r.Dir > graphmodel.Both {
+			return invalid("direction %d is not known", r.Dir)
+		}
+		for _, p := range r.Props {
+			if !slices.Contains(RelationshipProperties, p.Key) {
+				return invalid("property %q is not declared", p.Key)
+			}
+			if !constant(p.Value) {
+				return invalid("a relationship property map takes a value")
+			}
+		}
+	}
+	return nil
+}
+
+// constant reports whether e reads no row: no slot and no subquery.
+func constant(e Expr) bool {
+	switch e := e.(type) {
+	case Const:
+		return true
+	case ListOf:
+		return !slices.ContainsFunc(e.Items, func(x Expr) bool { return !constant(x) })
+	case Neg:
+		return constant(e.X)
+	}
+	return false
+}
+
+func (v *validator) projection(p ProjectionStep) error {
+	seen := map[int]bool{}
+	for _, c := range p.Columns {
+		if err := v.slot(c.Slot, anySlot...); err != nil {
+			return err
+		}
+		if seen[c.Slot] {
+			return invalid("slot %d is projected twice", c.Slot)
+		}
+		seen[c.Slot] = true
+		// A column carries a variable on only as itself; anything else is a value.
+		if t := v.q.Slots[c.Slot].Type; t != SlotValue {
+			if ref, ok := c.Expr.(SlotRef); !ok || v.slot(ref.Slot, t) != nil {
+				return invalid("column %q is not a variable of its slot's type", c.Name)
+			}
+		}
+		if a, ok := c.Expr.(Agg); ok {
+			if !slices.Contains(aggregates, a.Fn) || (a.X == nil && (a.Fn != "count" || a.Distinct)) {
+				return invalid("aggregate %q is not known", a.Fn)
+			}
+			if a.X == nil {
+				continue
+			}
+			if err := v.expr(a.X); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := v.expr(c.Expr); err != nil {
+			return err
+		}
+	}
+	for _, k := range p.OrderBy {
+		if err := v.expr(k.Expr); err != nil {
+			return err
+		}
+	}
+	if p.Skip < 0 || (p.Limit != nil && *p.Limit < 0) {
+		return invalid("SKIP and LIMIT are not negative")
+	}
+	return v.exprs(p.Where)
+}
+
+var aggregates = []string{"count", "collect", "min", "max", "sum", "avg"}
+
+func (v *validator) exprs(xs []Expr) error {
+	for _, x := range xs {
+		if err := v.expr(x); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (v *validator) expr(e Expr) error {
+	switch e := e.(type) {
+	case ListOf:
+		return v.exprs(e.Items)
+	case SlotRef:
+		return v.slot(e.Slot, anySlot...)
+	case PropOf:
+		if err := v.slot(e.Slot, SlotNode, SlotRel); err != nil {
+			return err
+		}
+		keys := NodeProperties
+		if v.q.Slots[e.Slot].Type == SlotRel {
+			keys = RelationshipProperties
+		}
+		if !slices.Contains(keys, e.Key) {
+			return invalid("property %q is not declared", e.Key)
+		}
+	case Op:
+		if !slices.Contains(operators, e.Op) {
+			return invalid("operator %q is not known", e.Op)
+		}
+		if err := v.expr(e.L); err != nil {
+			return err
+		}
+		return v.expr(e.R)
+	case Not:
+		return v.expr(e.X)
+	case Neg:
+		return v.expr(e.X)
+	case Null:
+		return v.expr(e.X)
+	case Fn:
+		if !slices.Contains([]string{"length", "nodes", "relationships"}, e.Name) {
+			return invalid("function %q is not known", e.Name)
+		}
+		return v.slot(e.Slot, SlotPath)
+	case Exists:
+		if e.Clause == nil {
+			return invalid("EXISTS has no pattern")
+		}
+		for _, s := range e.Outer {
+			if err := v.slot(s, anySlot...); err != nil {
+				return err
+			}
+		}
+		return v.clause(*e.Clause, false)
+	case Const:
+	case Agg:
+		return invalid("an aggregate is a whole column of WITH or RETURN")
+	default:
+		return invalid("an expression of type %T", e)
 	}
 	return nil
 }
