@@ -93,7 +93,7 @@ Every proposal starts the system process **`atlas-knowledge-verification`**. Its
 
 **Atlas Graph.** With the engine on, Panorama has an "Atlas Graph" entry (`#/graph`) that draws this projection: each application a region, the layers switched on and off above it, and the observed numbers on request. Point at a node to light its neighbours, click it for its details. Above 400 nodes it draws one bubble per application; open one to draw it.
 
-A Cypher-like query language, [Atlas Graph Query](knowledge-query-language.md), is being built. Atlas parses it already, and queries will run once its route arrives.
+A Cypher-like query language, [Atlas Graph Query](knowledge-query-language.md), is being built. The engine runs it already, and you can send queries once its route arrives.
 
 **Agents** use the same routes through the MCP tools `atlas_knowledge_query`, `atlas_knowledge_projection`, `atlas_knowledge_search`, `atlas_knowledge_read`, `atlas_knowledge_ontology` and `atlas_knowledge_propose`. An agent reads as its person, and it can only propose.
 

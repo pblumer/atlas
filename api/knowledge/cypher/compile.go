@@ -3,6 +3,8 @@ package cypher
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"math"
 	"slices"
 	"strings"
 
@@ -18,7 +20,7 @@ var ErrInvalid = errors.New("invalid query")
 // observed numbers, which the query route reads; they arrive with it.
 var observed = []string{"live", "completed", "severity", "taken"}
 
-// later are the parts of the subset that compile in a later pull request of AKE11.
+// later refuses a part of the subset that a later pull request of AKE11 executes.
 func later(p Pos, feature string) error {
 	return errorAt(p, ErrUnsupported, feature, "%s is part of Atlas Graph Query, but not executed yet", feature)
 }
@@ -35,9 +37,12 @@ func Compile(q *Query, params map[string]any) (query.PatternQuery, error) {
 		case *Match:
 			err = c.match(cl)
 		case *With:
-			err = later(cl.Pos, "WITH")
+			var step query.ProjectionStep
+			if step, err = c.projection(cl.Pos, cl.Projection, cl.Where, true); err == nil {
+				c.out.Clauses = append(c.out.Clauses, query.PatternClause{With: &step})
+			}
 		case *Return:
-			err = c.ret(cl)
+			c.out.Return, err = c.projection(cl.Pos, cl.Projection, nil, false)
 		}
 		if err != nil {
 			return query.PatternQuery{}, err
@@ -62,40 +67,53 @@ type nodeProp struct {
 }
 
 func (c *compiler) match(m *Match) error {
-	if m.Optional {
-		return later(m.Pos, "OPTIONAL MATCH")
-	}
+	cl, err := c.clause(m.Patterns, m.Where)
+	cl.Optional = m.Optional
+	c.out.Clauses = append(c.out.Clauses, cl)
+	return err
+}
+
+// clause compiles the patterns and condition of a MATCH or an EXISTS.
+func (c *compiler) clause(patterns []Pattern, where Expr) (query.PatternClause, error) {
 	var cl query.PatternClause
 	var props []nodeProp
-	for _, p := range m.Patterns {
+	for _, p := range patterns {
 		ch, np, err := c.pattern(p)
 		if err != nil {
-			return err
+			return cl, err
 		}
 		cl.Chains = append(cl.Chains, ch)
 		props = append(props, np...)
 	}
 	for _, np := range props {
 		if err := c.key(np.prop.Value.Position(), query.SlotNode, np.prop.Key); err != nil {
-			return err
+			return cl, err
 		}
 		v, err := c.expr(np.prop.Value)
 		if err != nil {
-			return err
+			return cl, err
 		}
 		cl.Where = append(cl.Where, query.Op{Op: "=", L: query.PropOf{Slot: np.slot, Key: np.prop.Key}, R: v})
 	}
-	if m.Where != nil {
-		for _, x := range conjuncts(m.Where) {
-			w, err := c.expr(x)
-			if err != nil {
-				return err
-			}
-			cl.Where = append(cl.Where, w)
-		}
+	ws, err := c.conditions(where)
+	cl.Where = append(cl.Where, ws...)
+	return cl, err
+}
+
+// conditions compiles a WHERE into its conjuncts.
+func (c *compiler) conditions(where Expr) ([]query.Expr, error) {
+	if where == nil {
+		return nil, nil
 	}
-	c.out.Clauses = append(c.out.Clauses, cl)
-	return nil
+	var out []query.Expr
+	for _, x := range conjuncts(where) {
+		w, err := c.expr(x)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, w)
+	}
+	return out, nil
 }
 
 // conjuncts splits a condition at its top-level ANDs, so each part can run as soon
@@ -221,46 +239,151 @@ func (c *compiler) key(p Pos, t query.SlotType, key string) error {
 	return nil
 }
 
-func (c *compiler) ret(r *Return) error {
-	pr := r.Projection
-	switch {
-	case pr.Distinct:
-		return later(r.Pos, "DISTINCT")
-	case len(pr.OrderBy) > 0:
-		return later(pr.OrderBy[0].Expr.Position(), "ORDER BY")
-	case pr.Skip != nil:
-		return later(pr.Skip.Position(), "SKIP")
-	case pr.Limit != nil:
-		return later(pr.Limit.Position(), "LIMIT")
-	}
+// projection compiles WITH or RETURN. Each column binds a new slot, and after a WITH
+// its columns are the only variables. A column is named by its alias, else by its
+// variable, else (in RETURN) by its text. ORDER BY reads the columns, by name or by
+// the same text, and the variables before them unless the projection aggregates or is
+// DISTINCT; WITH's WHERE reads the columns.
+func (c *compiler) projection(pos Pos, pr Projection, where Expr, with bool) (query.ProjectionStep, error) {
+	clause := map[bool]string{true: "WITH", false: "RETURN"}[with]
+	step := query.ProjectionStep{Distinct: pr.Distinct}
+	items := pr.Items
 	if pr.Star {
-		for s, sl := range c.slots {
-			if sl.Name != "" {
-				c.out.Return = append(c.out.Return, query.Column{Name: sl.Name, Expr: query.SlotRef{Slot: s}})
-			}
+		for _, v := range c.scope() {
+			items = append(items, Item{Expr: &Var{At: pos, Name: v}})
 		}
-		if len(c.out.Return) == 0 {
-			return errorAt(r.Pos, ErrInvalid, "", "RETURN * needs a named variable")
+		if len(items) == 0 {
+			return step, errorAt(pos, ErrInvalid, "", "%s * needs a named variable", clause)
 		}
-		return nil
 	}
-	for _, it := range pr.Items {
-		x, err := c.expr(it.Expr)
+	scope := map[string]int{}
+	texts := map[string]int{}
+	aggregates := false
+	for _, it := range items {
+		x, err := c.item(it.Expr)
 		if err != nil {
-			return err
+			return step, err
 		}
+		_, isAgg := x.(query.Agg)
+		aggregates = aggregates || isAgg
+		text := canonical(it.Expr)
 		col := it.Alias
+		if v, ok := it.Expr.(*Var); ok && col == "" {
+			col = v.Name
+		}
 		if col == "" {
-			var b strings.Builder
-			writeExpr(&b, it.Expr)
-			col = bare(b.String())
+			if with {
+				return step, errorAt(it.Expr.Position(), ErrInvalid, "", "WITH needs a name for %s; write it AS a name", bare(text))
+			}
+			col = bare(text)
 		}
-		if slices.ContainsFunc(c.out.Return, func(k query.Column) bool { return k.Name == col }) {
-			return errorAt(it.Expr.Position(), ErrInvalid, "", "the column %s is returned twice; name one with AS", col)
+		if _, dup := scope[col]; dup {
+			return step, errorAt(it.Expr.Position(), ErrInvalid, "", "the column %s is in %s twice; name one with AS", col, clause)
 		}
-		c.out.Return = append(c.out.Return, query.Column{Name: col, Expr: x})
+		typ := query.SlotValue
+		if ref, ok := x.(query.SlotRef); ok {
+			typ = c.slots[ref.Slot].Type
+		}
+		c.slots = append(c.slots, query.Slot{Name: col, Type: typ})
+		s := len(c.slots) - 1
+		scope[col], texts[text] = s, s
+		step.Columns = append(step.Columns, query.Column{Name: col, Slot: s, Expr: x})
 	}
-	return nil
+	before := c.vars
+	c.vars = scope
+	if !aggregates && !pr.Distinct {
+		c.vars = maps.Clone(before)
+		maps.Copy(c.vars, scope)
+	}
+	for _, k := range pr.OrderBy {
+		key := query.SortKey{Desc: k.Desc}
+		if s, same := texts[canonical(k.Expr)]; same {
+			key.Expr = query.SlotRef{Slot: s}
+		} else {
+			x, err := c.expr(k.Expr)
+			if err != nil {
+				return step, err
+			}
+			key.Expr = x
+		}
+		step.OrderBy = append(step.OrderBy, key)
+	}
+	c.vars = scope
+	var err error
+	if step.Skip, err = c.count(pr.Skip, "SKIP"); err != nil {
+		return step, err
+	}
+	if pr.Limit != nil {
+		n, err := c.count(pr.Limit, "LIMIT")
+		if err != nil {
+			return step, err
+		}
+		step.Limit = &n
+	}
+	step.Where, err = c.conditions(where)
+	return step, err
+}
+
+// scope lists the named variables in scope, in the order they were bound.
+func (c *compiler) scope() []string {
+	names := slices.Collect(maps.Keys(c.vars))
+	slices.SortFunc(names, func(a, b string) int { return c.vars[a] - c.vars[b] })
+	return names // an anonymous variable is never in scope
+}
+
+func canonical(e Expr) string {
+	var b strings.Builder
+	writeExpr(&b, e)
+	return b.String()
+}
+
+// item compiles a projected expression, which may be an aggregate as a whole.
+func (c *compiler) item(e Expr) (query.Expr, error) {
+	call, ok := e.(*Call)
+	if !ok || !slices.Contains(aggregates, call.Name) {
+		return c.expr(e)
+	}
+	if call.Star { // the parser lets only count take *
+		if call.Distinct {
+			return nil, errorAt(call.At, ErrInvalid, "", "count(*) counts rows, which are not distinct; write count(DISTINCT x)")
+		}
+		return query.Agg{Fn: "count"}, nil
+	}
+	if len(call.Args) != 1 {
+		return nil, errorAt(call.At, ErrInvalid, "", "%s() takes one argument", call.Name)
+	}
+	x, err := c.expr(call.Args[0])
+	return query.Agg{Fn: call.Name, Distinct: call.Distinct, X: x}, err
+}
+
+// count reads SKIP's or LIMIT's number: a whole number of at least 0, written or a
+// parameter's.
+func (c *compiler) count(e Expr, clause string) (int, error) {
+	if e == nil {
+		return 0, nil
+	}
+	var v any
+	switch e := e.(type) {
+	case *Literal:
+		v = e.Value
+	case *Param:
+		x, err := c.expr(e)
+		if err != nil {
+			return 0, err
+		}
+		v = x.(query.Const).Value
+	}
+	switch n := v.(type) {
+	case int64:
+		if n >= 0 && n <= math.MaxInt32 {
+			return int(n), nil
+		}
+	case float64:
+		if n >= 0 && n <= math.MaxInt32 && n == math.Trunc(n) {
+			return int(n), nil
+		}
+	}
+	return 0, errorAt(e.Position(), ErrInvalid, "", "%s takes a whole number of at least 0, or a parameter that is one", clause)
 }
 
 // bare drops the parentheses the canonical form puts around a whole expression, so
@@ -343,7 +466,8 @@ func (c *compiler) expr(e Expr) (query.Expr, error) {
 		return query.Null{X: x, Not: e.Not}, err
 	case *Call:
 		if slices.Contains(aggregates, e.Name) {
-			return nil, later(e.At, "aggregation with "+e.Name+"()")
+			return nil, errorAt(e.At, ErrUnsupported, "aggregate inside an expression",
+				"%s() is a whole column of WITH or RETURN, as WITH a, %s(…) AS n; filter or compute on n after it", e.Name, e.Name)
 		}
 		if len(e.Args) == 1 {
 			if v, ok := e.Args[0].(*Var); ok {
@@ -354,7 +478,35 @@ func (c *compiler) expr(e Expr) (query.Expr, error) {
 		}
 		return nil, errorAt(e.At, ErrInvalid, "", "%s() takes one path variable, as %s(p) for MATCH p = (…)", e.Name, e.Name)
 	}
-	return nil, later(e.Position(), "EXISTS")
+	return c.exists(e.(*Exists))
+}
+
+// exists compiles EXISTS { … }: its new variables are its own, and Outer are the
+// slots of the row it reads.
+func (c *compiler) exists(e *Exists) (query.Expr, error) {
+	before, start := c.vars, len(c.slots)
+	c.vars = maps.Clone(before)
+	cl, err := c.clause(e.Patterns, e.Where)
+	c.vars = before
+	if err != nil {
+		return nil, err
+	}
+	var outer []int
+	add := func(s int) {
+		if s < start && !slices.Contains(outer, s) {
+			outer = append(outer, s)
+		}
+	}
+	for _, ch := range cl.Chains {
+		for _, n := range ch.Nodes {
+			add(n.Slot)
+		}
+	}
+	for _, w := range cl.Where {
+		query.Slots(w, add)
+	}
+	slices.Sort(outer)
+	return query.Exists{Clause: &cl, Outer: outer}, nil
 }
 
 func (c *compiler) exprs(xs []Expr) ([]query.Expr, error) {

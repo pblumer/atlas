@@ -166,6 +166,7 @@ New Go code needs about 100% statement coverage.
 
 - **What.** `WITH`, the aggregates, `DISTINCT`, `ORDER BY`, `SKIP`, `LIMIT`, `EXISTS` and `NOT EXISTS`, and `OPTIONAL MATCH`. These refuse at a bound instead of answering partial.
 - **Done:** the differential test extended to them, and the refusal at bounds.
+- **As done (2026-12-10).** ADR-0592's As built section records it. An aggregate is a whole column of `WITH` or `RETURN`; an aggregate inside an expression is refused by name, as arithmetic is.
 
 ### PR 4 — The route, the schema, the MCP tool, the audit
 

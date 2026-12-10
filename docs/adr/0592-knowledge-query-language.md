@@ -213,6 +213,42 @@ There is ADR-0589's visit cap, and beside it a scan cap, a row cap, a result cap
     - the target questions of the plan's §1 that need no aggregation, ordering or negation, against hand-computed answers
   - **Fuzz and coverage.** The fuzz test also compiles whatever parses; it ran 320,000 inputs locally without a failure. Statement coverage of both packages is 100 %.
 
+**2026-12-10: aggregation, ordering, negation and optional matches (AKE11 PR 3).**
+- **The plan.**
+  - **Projections.** `PatternQuery` ends in a `ProjectionStep` for `RETURN`, and a clause is a `MATCH`, an optional one, or a `WITH`'s `ProjectionStep`. A projection's columns bind slots of their own, and after a `WITH` only its columns are in scope.
+  - **Aggregates and EXISTS.** An aggregate (`query.Agg`) is a whole column. `EXISTS` is an expression (`query.Exists`) holding its pattern clause and the outer slots it reads.
+- **The executor.** The physical plan is a pipe of operators.
+  - **Barriers.** Aggregation and `ORDER BY` are barriers: they take all their rows, then hand on what they make. Everything else streams in chunks, `DISTINCT`, `SKIP` and `LIMIT` included.
+  - **LIMIT.** A met `LIMIT` cuts the operators before it, so the query stops early with a whole answer.
+  - **EXISTS** is a semi-join, and `NOT EXISTS` an anti-join. The pattern runs from the row in a pipe of its own and stops at the first match. Its pipe is built once per query, so a scan in it decides its kind once.
+  - **OPTIONAL MATCH** runs its patterns from a whole chunk in a pipe of its own, so the chunk's decisions are still batched. A tag slot tells which row each match grew from, and a row nothing extends is kept once with nulls. A later pattern from a null node matches nothing.
+  - **Values.** Grouping and `DISTINCT` use a value key under which equal numbers are equal. `ORDER BY`, `min` and `max` share one total order: nodes by id, then relationships, lists, paths, strings, booleans, numbers and null last.
+- **Refusal at bounds.** A query that aggregates, orders, uses `DISTINCT`, `EXISTS` or `OPTIONAL MATCH` stops at the first bound it reaches, and is refused with `query.ErrTooLarge`, which names the bound. PR 4 maps it to 422 `query_too_large`. The result cap is the exception: it only shortens an answer that is otherwise whole, which is then marked partial as for a plain match.
+- **The compiler.**
+  - **Columns.** A column of `WITH` that is not a variable needs a name. `ORDER BY` finds a column by name or by the same text, and reads the variables before the projection unless it aggregates or is `DISTINCT`.
+  - **SKIP and LIMIT** take a whole number of at least 0, written or a parameter's.
+  - **Refused:** an aggregate inside an expression, or in `WHERE`, is refused as unsupported, with its feature named; `count(DISTINCT *)` is invalid.
+  - **EXISTS.** Its new variables are its own.
+- **Tested.**
+  - **The differential test** now generates:
+    - optional clauses
+    - `EXISTS` and `NOT EXISTS`, with conditions of their own
+    - `WITH`s that carry, count, filter, order and limit
+    - `RETURN`s that aggregate (`count`, `count(DISTINCT)`, `min`, `max`, `sum`, `avg`, `collect`), are `DISTINCT`, or are ordered with `SKIP` and `LIMIT`
+
+    Each feature occurs in hundreds of the 2,500 random queries, and many of those have rows. The executor answers what the naive evaluator answers, which runs each `OPTIONAL MATCH` and `EXISTS` row by row and each projection over all rows at once. Unordered `SKIP` and `LIMIT` keep the right number of rows, each of them in the whole answer.
+  - **Mutations.** Mutants of the executor (an optional match that drops its unmatched rows, a lost empty group, `SKIP` off by one or halved, an `EXISTS` that never matches, `DESC` ignored) each fail the differential test.
+  - **Refusal at bounds.** Strict queries are refused at the scan, row and visit caps and the deadline. An ordered answer at the result cap is the first rows of the whole one.
+  - **Hand-computed answers** on the fixture estate cover:
+    - optional matches and a later match from a null
+    - semi- and anti-joins, the aggregates of a group and of no rows
+    - a `WITH` that aggregates and goes on matching, and a `LIMIT` in `WITH` that cuts the plan
+    - `DESC` with null first
+    - failing closed inside `EXISTS`, `OPTIONAL MATCH` and after a barrier
+  - **The target questions.** All of §1 runs as Cypher on the demo estate, except the one that needs observed properties. That includes a hidden realizer leaving its capability unrealized.
+  - **The fuzz target** now also runs every compiled plan on a small estate. It ran 1.5 million inputs locally without a failure.
+  - **Coverage.** Statement coverage of both packages is 100 %.
+
 ## Links
 
 - [ake11-query-language.md](../architecture/knowledge-engine/ake11-query-language.md)

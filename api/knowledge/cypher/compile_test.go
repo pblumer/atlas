@@ -40,7 +40,10 @@ func TestCompileMakesThePlan(t *testing.T) {
 	}
 	want := query.PatternQuery{
 		Slots: []query.Slot{{Name: "p", Type: query.SlotPath}, {Name: "a", Type: query.SlotNode}, {Name: "r", Type: query.SlotHops},
-			{Name: "b", Type: query.SlotNode}, {Name: "u", Type: query.SlotRel}, {Name: "c", Type: query.SlotNode}},
+			{Name: "b", Type: query.SlotNode}, {Name: "u", Type: query.SlotRel}, {Name: "c", Type: query.SlotNode},
+			{Name: "a", Type: query.SlotNode}, {Name: "r", Type: query.SlotHops}, {Name: "name", Type: query.SlotValue},
+			{Name: "length(p)", Type: query.SlotValue}, {Name: "nodes(p)", Type: query.SlotValue},
+			{Name: "relationships(p)", Type: query.SlotValue}, {Name: "c.id IS NULL", Type: query.SlotValue}},
 		Clauses: []query.PatternClause{{
 			Chains: []query.Chain{
 				{Path: 0, Nodes: []query.NodeStep{{Slot: 1, Kinds: []string{"process"}}, {Slot: 3}},
@@ -56,22 +59,22 @@ func TestCompileMakesThePlan(t *testing.T) {
 				query.Op{Op: "<", L: query.Const{Value: int64(-1)}, R: query.Const{Value: int64(0)}},
 			},
 		}},
-		Return: []query.Column{
-			{Name: "a", Expr: query.SlotRef{Slot: 1}},
-			{Name: "r", Expr: query.SlotRef{Slot: 2}},
-			{Name: "name", Expr: query.PropOf{Slot: 3, Key: "name"}},
-			{Name: "length(p)", Expr: query.Fn{Name: "length", Slot: 0}},
-			{Name: "nodes(p)", Expr: query.Fn{Name: "nodes", Slot: 0}},
-			{Name: "relationships(p)", Expr: query.Fn{Name: "relationships", Slot: 0}},
-			{Name: "c.id IS NULL", Expr: query.Null{X: query.PropOf{Slot: 5, Key: "id"}}},
-		},
+		Return: query.ProjectionStep{Columns: []query.Column{
+			{Name: "a", Slot: 6, Expr: query.SlotRef{Slot: 1}},
+			{Name: "r", Slot: 7, Expr: query.SlotRef{Slot: 2}},
+			{Name: "name", Slot: 8, Expr: query.PropOf{Slot: 3, Key: "name"}},
+			{Name: "length(p)", Slot: 9, Expr: query.Fn{Name: "length", Slot: 0}},
+			{Name: "nodes(p)", Slot: 10, Expr: query.Fn{Name: "nodes", Slot: 0}},
+			{Name: "relationships(p)", Slot: 11, Expr: query.Fn{Name: "relationships", Slot: 0}},
+			{Name: "c.id IS NULL", Slot: 12, Expr: query.Null{X: query.PropOf{Slot: 5, Key: "id"}}},
+		}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("plan\n got %#v\nwant %#v", got, want)
 	}
 
 	star, err := compile(t, "MATCH (a)-[]-()-->(a) RETURN *", nil)
-	if err != nil || len(star.Slots) != 4 || len(star.Return) != 1 || star.Return[0].Name != "a" {
+	if err != nil || len(star.Slots) != 5 || len(star.Return.Columns) != 1 || star.Return.Columns[0].Name != "a" {
 		t.Fatalf("RETURN * returns the named variables only: %+v %v", star.Return, err)
 	}
 	if star.Clauses[0].Chains[0].Rels[0].Dir != graphmodel.Both {
@@ -83,8 +86,53 @@ func TestCompileMakesThePlan(t *testing.T) {
 		}
 	}
 	list, err := compile(t, "MATCH (a) RETURN [a.id, -a.id] AS l", nil)
-	if err != nil || !reflect.DeepEqual(list.Return[0].Expr, query.ListOf{Items: []query.Expr{query.PropOf{Slot: 0, Key: "id"}, query.Neg{X: query.PropOf{Slot: 0, Key: "id"}}}}) {
+	if err != nil || !reflect.DeepEqual(list.Return.Columns[0].Expr, query.ListOf{Items: []query.Expr{query.PropOf{Slot: 0, Key: "id"}, query.Neg{X: query.PropOf{Slot: 0, Key: "id"}}}}) {
 		t.Fatalf("a list: %+v %v", list.Return, err)
+	}
+}
+
+// TestCompileProjections: WITH starts a new scope, ORDER BY finds a column by its
+// text, RETURN * keeps the order variables were bound in, SKIP and LIMIT take
+// parameters, and EXISTS reads the outer slots it names.
+func TestCompileProjections(t *testing.T) {
+	q, err := compile(t, `MATCH (a:application)-[:contains]->(p:process) WITH a, count(DISTINCT p) AS n, collect(p.name) AS names
+		WHERE n > 1 RETURN a.name, n ORDER BY n DESC, a.name SKIP $s LIMIT $l`, map[string]any{"s": int64(1), "l": 2.0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	with := q.Clauses[1].With
+	if len(q.Clauses) != 2 || with == nil || len(with.Columns) != 3 ||
+		!reflect.DeepEqual(with.Columns[1].Expr, query.Agg{Fn: "count", Distinct: true, X: query.SlotRef{Slot: 2}}) ||
+		q.Slots[with.Columns[0].Slot].Type != query.SlotNode || q.Slots[with.Columns[1].Slot].Type != query.SlotValue ||
+		!reflect.DeepEqual(with.Where, []query.Expr{query.Op{Op: ">", L: query.SlotRef{Slot: with.Columns[1].Slot}, R: query.Const{Value: int64(1)}}}) {
+		t.Fatalf("WITH %+v", with)
+	}
+	ret := q.Return
+	if ret.Skip != 1 || ret.Limit == nil || *ret.Limit != 2 || len(ret.OrderBy) != 2 || !ret.OrderBy[0].Desc ||
+		ret.OrderBy[0].Expr != (query.SlotRef{Slot: ret.Columns[1].Slot}) || ret.OrderBy[1].Expr != (query.SlotRef{Slot: ret.Columns[0].Slot}) {
+		t.Fatalf("RETURN %+v", ret)
+	}
+
+	star, err := compile(t, "MATCH (n), (m), (k) RETURN *", nil)
+	if err != nil || len(star.Return.Columns) != 3 || star.Return.Columns[0].Name != "n" || star.Return.Columns[2].Name != "k" {
+		t.Fatalf("RETURN * %+v %v", star.Return, err)
+	}
+	before, err := compile(t, "MATCH (n) RETURN n.kind AS k ORDER BY n.name", nil)
+	if err != nil || before.Return.OrderBy[0].Expr != (query.PropOf{Slot: 0, Key: "name"}) {
+		t.Fatalf("ORDER BY a variable before the projection: %+v %v", before.Return, err)
+	}
+	ex, err := compile(t, "MATCH (n), (o) WHERE NOT EXISTS { MATCH (n)-[:calls]->(m) WHERE m.name <> o.name AND EXISTS { (m)-->(n) } } RETURN n", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := ex.Clauses[0].Where[0].(query.Not).X.(query.Exists)
+	inner := x.Clause.Where[1].(query.Exists)
+	if !slices.Equal(x.Outer, []int{0, 1}) || len(x.Clause.Chains) != 1 || !slices.Equal(inner.Outer, []int{0, 3}) {
+		t.Fatalf("EXISTS outer %v, inner %v, clause %+v", x.Outer, inner.Outer, x.Clause)
+	}
+	opt, err := compile(t, "MATCH (n) OPTIONAL MATCH (n)-->(m) RETURN m", nil)
+	if err != nil || !opt.Clauses[1].Optional {
+		t.Fatalf("OPTIONAL MATCH %+v %v", opt.Clauses, err)
 	}
 }
 
@@ -116,18 +164,34 @@ func TestCompileRefusesByName(t *testing.T) {
 		{"MATCH p = (n) RETURN p.name", nil, ErrInvalid, "p is a path and has no properties"},
 		{"MATCH (n)-[r*1..2]->(m) RETURN r.kind", nil, ErrInvalid, "r is a list of relationships and has no properties"},
 		{"MATCH (n) RETURN [1].x", nil, ErrUnsupported, "a property is read from a variable"},
-		{"MATCH (n) RETURN count(n)", nil, ErrUnsupported, "aggregation with count() is part of Atlas Graph Query, but not executed yet"},
-		{"MATCH (n) WHERE EXISTS { (n)-->() } RETURN n", nil, ErrUnsupported, "EXISTS is part of Atlas Graph Query"},
-		{"OPTIONAL MATCH (n) RETURN n", nil, ErrUnsupported, "OPTIONAL MATCH is part of Atlas Graph Query"},
-		{"MATCH (n) WITH n RETURN n", nil, ErrUnsupported, "WITH is part of Atlas Graph Query"},
-		{"MATCH (n) RETURN DISTINCT n", nil, ErrUnsupported, "DISTINCT is part"},
-		{"MATCH (n) RETURN n ORDER BY n.id", nil, ErrUnsupported, "ORDER BY is part"},
-		{"MATCH (n) RETURN n SKIP 1", nil, ErrUnsupported, "SKIP is part"},
-		{"MATCH (n) RETURN n LIMIT 1", nil, ErrUnsupported, "LIMIT is part"},
 		{"MATCH (n) RETURN length(n)", nil, ErrInvalid, "length() takes one path variable"},
 		{"MATCH (n) RETURN nodes(m)", nil, ErrInvalid, "nodes() takes one path variable"},
 		{"MATCH (n) RETURN length(1)", nil, ErrInvalid, "length() takes one path variable"},
-		{"MATCH (n) RETURN n, n", nil, ErrInvalid, "the column n is returned twice; name one with AS"},
+		{"MATCH (n) RETURN n, n", nil, ErrInvalid, "the column n is in RETURN twice; name one with AS"},
+		{"MATCH (n) WITH n, n.id AS n RETURN n", nil, ErrInvalid, "the column n is in WITH twice"},
+		{"MATCH (n) RETURN [count(n)]", nil, ErrUnsupported, "count() is a whole column of WITH or RETURN"},
+		{"MATCH (n) WHERE count(*) > 1 RETURN n", nil, ErrUnsupported, "count() is a whole column"},
+		{"MATCH (n) RETURN count(DISTINCT *)", nil, ErrInvalid, "count(*) counts rows, which are not distinct"},
+		{"MATCH (n) RETURN min(n, n)", nil, ErrInvalid, "min() takes one argument"},
+		{"MATCH (n) RETURN max(m)", nil, ErrInvalid, "m is not bound"},
+		{"MATCH (n) RETURN count(m)", nil, ErrInvalid, "m is not bound"},
+		{"MATCH (n) WITH n.id RETURN 1", nil, ErrInvalid, "WITH needs a name for n.id; write it AS a name"},
+		{"MATCH (n) WITH m RETURN 1", nil, ErrInvalid, "m is not bound"},
+		{"MATCH (n) WITH n AS m RETURN n", nil, ErrInvalid, "n is not bound"},
+		{"MATCH (n) WITH n AS m WHERE n.id = 1 RETURN m", nil, ErrInvalid, "n is not bound"},
+		{"MATCH (n) WITH count(*) AS c RETURN c ORDER BY n.id", nil, ErrInvalid, "n is not bound"},
+		{"MATCH (n) RETURN DISTINCT n.kind ORDER BY n.name", nil, ErrInvalid, "n is not bound"},
+		{"MATCH (n) RETURN n SKIP -1", nil, ErrInvalid, "SKIP takes a whole number of at least 0"},
+		{"MATCH (n) RETURN n LIMIT 1.5", nil, ErrInvalid, "LIMIT takes a whole number"},
+		{"MATCH (n) RETURN n LIMIT 'x'", nil, ErrInvalid, "LIMIT takes a whole number"},
+		{"MATCH (n) RETURN n LIMIT [1]", nil, ErrInvalid, "LIMIT takes a whole number"},
+		{"MATCH (n) RETURN n LIMIT $l", nil, ErrInvalid, "the parameter $l is not given"},
+		{"MATCH (n) RETURN n LIMIT $l", map[string]any{"l": -2.0}, ErrInvalid, "LIMIT takes a whole number"},
+		{"MATCH (n) RETURN n SKIP $s", map[string]any{"s": "x"}, ErrInvalid, "SKIP takes a whole number"},
+		{"MATCH (n) WHERE EXISTS { MATCH (n)-[r]->(m:robot) } RETURN n", nil, ErrInvalid, "node kind robot is not declared"},
+		{"MATCH (n) WHERE EXISTS { MATCH (n)-->(m) } RETURN m", nil, ErrInvalid, "m is not bound"},
+		{"MATCH (n)-[r]->() WHERE EXISTS { MATCH (r)-->() } RETURN n", nil, ErrInvalid, "r is bound to a relationship, not a node"},
+		{"MATCH () WITH * RETURN 1", nil, ErrInvalid, "WITH * needs a named variable"},
 		{"MATCH ()-[r]->() MATCH (r) RETURN r", nil, ErrInvalid, "r is bound to a relationship, not a node"},
 		{"MATCH (n)-[n]->() RETURN n", nil, ErrInvalid, "n is already bound to a node"},
 		{"MATCH p = (a), p = (b) RETURN p", nil, ErrInvalid, "p is already bound to a path"},
@@ -193,7 +257,7 @@ func uid(i int) native.ID {
 
 func policy(i int) string { return fmt.Sprintf("policy:01890a5d-ac96-774b-bcce-%012d", i) }
 
-func demo(t *testing.T) *index.Pin {
+func demo(t testing.TB) *index.Pin {
 	t.Helper()
 	e := &estate{}
 	for _, a := range []string{"orders", "billing"} {
@@ -219,6 +283,7 @@ func demo(t *testing.T) *index.Pin {
 	e.edge("process:billing/Invoice", "uses", "worker:mail")
 	e.node("capability:capture", "Capture")
 	e.node("capability:billing", "Billing")
+	e.node("capability:audit", "Audit")
 	e.edge("process:orders/Step0", "realizes", "capability:capture")
 	e.edge("process:billing/Invoice", "realizes", "capability:billing")
 	st := []native.Assertion{
@@ -228,7 +293,7 @@ func demo(t *testing.T) *index.Pin {
 		{ID: uid(4), Subject: policy(2), Predicate: "governs", Object: "capability:billing", Verification: native.VerificationDisputed},
 	}
 	for i := range st {
-		st[i].ValidTo, st[i].RecordedAt = native.OpenValidTo, int64(i+1)
+		st[i].ValidFrom, st[i].ValidTo, st[i].RecordedAt = int64(i+1)*int64(time.Second), native.OpenValidTo, int64(i+1)
 	}
 	ix := index.New([]index.Source{e}, func(fn func(native.Assertion) error) error {
 		for _, a := range st {
@@ -260,8 +325,8 @@ func (h hide) Decide(_ context.Context, _ *httpapi.Principal, _ objectauth.Actio
 	return nil
 }
 
-// TestTheTargetQuestionsAnswer: the questions of §1 that need no aggregation,
-// ordering or negation, in Cypher, each against a hand-computed answer.
+// TestTheTargetQuestionsAnswer: the questions of §1, in Cypher, each against a
+// hand-computed answer. Observed properties wait for the route (PR 4).
 func TestTheTargetQuestionsAnswer(t *testing.T) {
 	pin := demo(t)
 	ask := func(az hide, text string, params map[string]any) query.PatternAnswer {
@@ -325,6 +390,42 @@ func TestTheTargetQuestionsAnswer(t *testing.T) {
 			`MATCH (a:application)-[:contains]->(:process)-[:uses]->(w:worker)<-[:uses]-(:process)<-[:contains]-(b:application) WHERE a.id < b.id RETURN a, w, b`,
 			nil, nil,
 			[]string{"application:billing worker:mail application:orders"},
+		},
+		{
+			"workers used by more than one application",
+			`MATCH (a:application)-[:contains]->(:process)-[:uses]->(w:worker) WITH w, count(DISTINCT a) AS apps WHERE apps > 1 RETURN w, apps`,
+			nil, nil,
+			[]string{"worker:mail 2"},
+		},
+		{
+			"capabilities nothing realizes",
+			`MATCH (c:capability) WHERE NOT EXISTS { MATCH ()-[:realizes]->(c) } RETURN c`,
+			nil, nil,
+			[]string{"capability:audit"},
+		},
+		{
+			"a hidden realizer leaves its capability unrealized",
+			`MATCH (c:capability) WHERE NOT EXISTS { MATCH ()-[:realizes]->(c) } RETURN c`,
+			nil, hide{"process:billing/Invoice": true},
+			[]string{"capability:audit", "capability:billing"},
+		},
+		{
+			"policies that govern processes in more than one application",
+			`MATCH (p:policy)-[:governs]->(:process)<-[:contains]-(a:application) WITH p, count(DISTINCT a) AS apps WHERE apps > 1 RETURN p, apps`,
+			nil, nil,
+			[]string{policy(1) + " 2"},
+		},
+		{
+			"the oldest statement that is not verified",
+			`MATCH (:policy)-[g:governs]->() WHERE g.verification <> 'verified' RETURN g.statement, g.verification ORDER BY g.validFrom LIMIT $n`,
+			map[string]any{"n": 1.0}, nil,
+			[]string{uid(3).String() + " unverified"},
+		},
+		{
+			"how many workers each application's processes use, none counted as 0",
+			`MATCH (a:application)-[:contains]->(p:process) OPTIONAL MATCH (p)-[:uses]->(w:worker) RETURN a, count(w) AS uses, count(*) AS rows`,
+			nil, hide{"worker:erp": true},
+			[]string{"application:billing 2 2", "application:orders 1 7"},
 		},
 		{
 			"a hidden process breaks the chain, as if it were not there",

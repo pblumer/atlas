@@ -94,6 +94,11 @@ func (e Neg) eval(r *rowCtx) any {
 
 func (e Null) eval(r *rowCtx) any { return (e.X.eval(r) == nil) != e.Not }
 
+// Agg is read by the projection that groups; as an expression it is nothing.
+func (Agg) eval(*rowCtx) any { return nil }
+
+func (e Exists) eval(r *rowCtx) any { return r.m.sub(e, r.row) }
+
 func (e Fn) eval(r *rowCtx) any {
 	p, ok := r.row[e.Slot].(pathVal)
 	if !ok {
