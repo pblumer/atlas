@@ -28,6 +28,10 @@ import (
 // again, and publishing carries every other unpublished change of that catalogue,
 // which is its maintainer's to decide.
 //
+// The single save does the second half too: a product saved as withdrawn leaves
+// the offers the caller may change (takeOutOfOffers), so the old two-step way and
+// this one end in the same place.
+//
 // It is all or nothing. A product named that does not exist, or whose home the
 // caller may not change, refuses the whole request before anything is written: a
 // list with one wrong entry is a list somebody should read again. Nothing here
@@ -276,4 +280,30 @@ func (p *WithdrawPlan) explain() {
 		warn("Catalogue %s goes on offering %s, because you may not change it. It cannot be "+
 			"published again until its maintainer takes them out.", o.Catalog, strings.Join(o.Products, ", "))
 	}
+}
+
+// takeOutOfOffers removes the products from every catalogue the caller may change,
+// with the edges that name them, advancing each changed catalogue's revision. A
+// catalogue the caller may only read, may not see, or that is maintained in
+// another system is left alone. It runs on the run loop.
+func (s *Service) takeOutOfOffers(gone map[string]bool, p *httpapi.Principal, now int64) error {
+	cats, err := s.store.Catalogs()
+	if err != nil {
+		return err
+	}
+	for _, c := range cats {
+		next, lost := StripProducts(c, gone)
+		if len(lost) == 0 || !s.mayRead(c, p) {
+			continue
+		}
+		if allowed, held := s.mayWrite(c, p); !allowed || held != nil {
+			continue
+		}
+		next.Revision++
+		next.UpdatedAt = now
+		if err := s.store.SaveCatalog(next); err != nil {
+			return err
+		}
+	}
+	return nil
 }

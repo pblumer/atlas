@@ -1376,9 +1376,9 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
       catalogue lists, but a catalogue made mostly of references has become a list of links:
       worth asking whether some of them are things Atlas could fulfil.</p>` : ""}
     <p>Everything offered here is orderable once this catalogue is published. A product
-      in <b>draft</b> or <b>withdrawn</b> state stops the publish until it is active or no
-      longer offered: tick products and choose <b>${esc(t("catalog.withdraw.ticked"))}</b> to
-      withdraw them and take them out of the offer in one step.</p>
+      in <b>draft</b> state stops the publish until it is active or no longer offered. A
+      product saved as <b>withdrawn</b> leaves this catalogue's offer with it; to withdraw
+      several, tick them and choose <b>${esc(t("catalog.withdraw.ticked"))}</b>.</p>
     <p>A row's <b>export</b> downloads that one product as a file another installation
       imports; tick products in the first column to export several at once (tab
       ${tabLink(cat.id, "transfer", "Export and import")}).</p>`, `<div class="product-list">
@@ -2145,7 +2145,7 @@ function unpublishedCard(diff, langs) {
       publishing is what takes them away from the people ordering.`, false)}
     ${block(added, "added", "Not in the shop yet", `Offered here and absent from the release.
       Publishing puts them in front of the people ordering; one that is still in draft
-      or withdrawn stops the publish until it is active or no longer offered.`, true)}
+      stops the publish until it is active or no longer offered.`, true)}
     ${block(changed, "changed", "Edited since the release", `Offered in both. The shop is showing
       the name, description, price or state the product had when it was published.`, false)}
   </div>`;

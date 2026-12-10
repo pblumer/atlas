@@ -112,6 +112,14 @@ things differ for whoever runs it:
   `atlas_catalog_products_withdrawal` and `atlas_withdraw_catalog_products`. The Console no longer
   says that a withdrawn product is published and stays unorderable; publishing refuses it
   (ADR-draft-withdraw-several-products).
+- **A product saved as withdrawn leaves the offer with it.** Saving a single product with
+  `state: withdrawn` (`POST /api/v1/catalog-products`, the Console's product form,
+  `atlas_save_catalog_product`) now also takes it out of every catalogue you may change, with
+  the relations that name it, so those catalogues can be published again. Before, the product
+  stayed offered and every such catalogue refused to publish until it was removed by hand.
+  Saving it active again does not offer it again. A catalogue whose revision you hold is
+  advanced by this, so a write stating the old revision is refused with 409
+  (ADR-draft-withdraw-several-products).
 - **Several products are deleted from a catalogue at once.** The *Delete for good* card of a
   catalogue now lists its own products as boxes to tick, with *Select all*, instead of one
   product to choose. The ticked products are previewed together and deleted in one purge after

@@ -191,3 +191,65 @@ func TestAWithdrawalReportsAStoreItCannotRead(t *testing.T) {
 		}
 	}
 }
+
+// TestSavingAProductAsWithdrawnTakesItOutOfTheOffer: the single save is the other
+// door to the same state, and it used to leave every catalogue that offered the
+// product unable to publish. Withdrawn through the save, the product is taken out
+// of the catalogues the caller may change, as the withdrawal of several does; a
+// catalogue the caller may only read, or not see, is left alone.
+func TestSavingAProductAsWithdrawnTakesItOutOfTheOffer(t *testing.T) {
+	s, alice := withdrawShop(t)
+	body := `{"id":"vpn","homeCatalog":"home","state":"withdrawn","texts":{"de":"vpn"},` +
+		`"approval":{"kind":"none"},"provisionProcess":"prov","deprovisionProcess":"deprov"}`
+	if rec := as(t, s.HandleSaveItem, alice, "POST", body); rec.Code != http.StatusOK {
+		t.Fatalf("save = %d (%s)", rec.Code, rec.Body)
+	}
+	if it, _, _ := s.store.Item("vpn"); it.State != StateWithdrawn {
+		t.Fatalf("the VPN = %+v, want withdrawn", it)
+	}
+	home, _, _ := s.store.Catalog("home")
+	if slices.Contains(home.Items, "vpn") || len(home.Edges) != 1 || home.Revision != 1 {
+		t.Errorf("home = items %v, edges %v, revision %d; want the VPN and its relation gone", home.Items, home.Edges, home.Revision)
+	}
+	if c, _, _ := s.store.Catalog("carols"); slices.Contains(c.Items, "vpn") {
+		t.Errorf("carol's catalogue, which alice may change, still offers the VPN")
+	}
+	for _, id := range []string{"bobs", "hidden"} {
+		if c, _, _ := s.store.Catalog(id); !slices.Contains(c.Items, "vpn") || c.Revision != 0 {
+			t.Errorf("%s, which alice may not change, was changed: %+v", id, c)
+		}
+	}
+	if rec := as(t, s.HandlePublish, alice, "POST", "", "id", "home"); rec.Code != http.StatusCreated {
+		t.Errorf("publishing after the save = %d (%s)", rec.Code, rec.Body)
+	}
+
+	// Saving it again as withdrawn finds nothing to take out and changes no
+	// catalogue; saving it active does not put it back.
+	before, _, _ := s.store.Catalog("home")
+	if rec := as(t, s.HandleSaveItem, alice, "POST", body); rec.Code != http.StatusOK {
+		t.Fatalf("second save = %d (%s)", rec.Code, rec.Body)
+	}
+	if after, _, _ := s.store.Catalog("home"); after.Revision != before.Revision {
+		t.Errorf("saving a withdrawn product again advanced the catalogue to revision %d", after.Revision)
+	}
+	active := strings.Replace(body, `"withdrawn"`, `"active"`, 1)
+	if rec := as(t, s.HandleSaveItem, alice, "POST", active); rec.Code != http.StatusOK {
+		t.Fatalf("reactivate = %d (%s)", rec.Code, rec.Body)
+	}
+	if c, _, _ := s.store.Catalog("home"); slices.Contains(c.Items, "vpn") {
+		t.Errorf("reactivating the VPN offered it again; that is the maintainer's choice")
+	}
+}
+
+// A draft saved for the first time as withdrawn is offered nowhere yet, and the
+// save must not fail looking for offers.
+func TestCreatingAProductAsWithdrawnChangesNoCatalogue(t *testing.T) {
+	s, alice := withdrawShop(t)
+	body := `{"id":"new","homeCatalog":"home","state":"withdrawn","texts":{"de":"neu"},"approval":{"kind":"none"}}`
+	if rec := as(t, s.HandleSaveItem, alice, "POST", body); rec.Code != http.StatusOK {
+		t.Fatalf("save = %d (%s)", rec.Code, rec.Body)
+	}
+	if c, _, _ := s.store.Catalog("home"); c.Revision != 0 {
+		t.Errorf("creating a withdrawn product changed its home: %+v", c)
+	}
+}

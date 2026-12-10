@@ -683,6 +683,9 @@ func catalogTools() []Tool {
 				"overwriting them. Omit `revision` only when creating. " +
 				"TO RETIRE A PRODUCT, SAVE IT WITH state=\"withdrawn\": there is no delete, because " +
 				"an order placed years ago and an entitlement still held both resolve through it. " +
+				"Saved as withdrawn, it also leaves the offer of every catalogue you may change; " +
+				"publish those catalogues to take it out of the shop. To withdraw several, use " +
+				"atlas_withdraw_catalog_products. " +
 				"A product is stored whether or not any catalogue offers it, so add its id to the " +
 				"home catalogue's `items` with atlas_update_catalog, and publish before anybody " +
 				"can order it.",

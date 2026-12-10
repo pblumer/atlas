@@ -41,6 +41,9 @@ installation where nothing may be deleted?**
    caller may change, with the relations that name them.
 3. **Option 2 and publish** every catalogue it changed.
 
+For the single save, decided by the requester on the same day: whether a product saved
+as withdrawn also leaves the offers, or keeps the old behaviour (state only).
+
 ## Decision outcome
 
 Chosen option: **2**, decided by the requester on 2026-12-10, because it is the only
@@ -75,6 +78,14 @@ going live as a side effect.
 - **No confirmation repeated.** Unlike the purge, nothing is lost: a withdrawn product is
   offered again by setting it active and adding it to a catalogue. The preview is the
   Console's first step and the MCP tool's instruction, not a server-side requirement.
+- **The single save does the same.** A product saved with `state: withdrawn` through
+  `POST /api/v1/catalog-products` is taken out of the offer of every catalogue the caller
+  may change, with the relations that name it, in the same turn of the run loop as the
+  save. Otherwise the old door would keep leading into the publish refusal this record
+  removes. The save answers the product as before and has no preview: what it changes is
+  only what the caller may change, and the product stays. Saving it active again does not
+  put it back in any offer; that stays the maintainer's choice. A catalogue the caller may
+  only read goes on offering it, as with several products, but the save does not name it.
 - **Every surface.** The Console's products table offers *Withdraw ticked products…*,
   acting on the same ticks the export uses, with a preview before the withdrawal. MCP
   offers `atlas_catalog_products_withdrawal` and `atlas_withdraw_catalog_products`. The
@@ -89,6 +100,10 @@ going live as a side effect.
   - No change to the engine, the log or `applyToState`; two design-time stores are written
     through the run loop as every catalogue write is.
 - **Negative / trade-offs accepted:**
+  - The single save now changes catalogues besides the product, which a client reading
+    the old contract does not expect: a catalogue's revision advances when one of its
+    products is saved as withdrawn, so a client holding that catalogue's old revision is
+    refused with 409 on its next precondition write and has to read it again.
   - The edges removed with a product are not restored when it is offered again. A
     requirement another product had on it is gone with it. The plan counts them and says
     so.

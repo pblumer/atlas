@@ -724,7 +724,16 @@ func (s *Service) HandleSaveItem(w http.ResponseWriter, r *http.Request) {
 			in.CreatedAt = now
 		}
 
-		opErr = s.store.SaveItem(in)
+		if opErr = s.store.SaveItem(in); opErr != nil {
+			return
+		}
+		// Withdrawn through the save, a product leaves the offer of every
+		// catalogue the caller may change, as the withdrawal of several does: a
+		// catalogue still offering it would refuse to publish, and the publish is
+		// what takes it out of the shop (ADR-draft-withdraw-several-products).
+		if in.State == StateWithdrawn {
+			opErr = s.takeOutOfOffers(map[string]bool{in.ID: true}, p, now)
+		}
 	})
 
 	switch {
