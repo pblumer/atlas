@@ -113,6 +113,15 @@ func runExport(args []string, out io.Writer) error {
 		return err
 	}
 	files, man := exp.files, exp.man
+	workers, err := c.workers(workerNames(man))
+	if err != nil {
+		return err
+	}
+	wf, err := workers.files()
+	if err != nil {
+		return err
+	}
+	files = append(files, wf...)
 
 	var s apppkg.Shop
 	if len(catalogs) > 0 {
@@ -129,7 +138,8 @@ func runExport(args []string, out io.Writer) error {
 		return err
 	}
 
-	exp.report(out)
+	exp.report(out, workers.carried())
+	workers.report(out)
 	install := "atlas import --server <target> " + dir
 	if len(catalogs) == 0 {
 		fmt.Fprintln(out, "no catalogue: the package installs the application alone")
@@ -179,8 +189,8 @@ func (c *exportClient) export(app applicationEntry) (exported, error) {
 }
 
 // report says what the application's package holds, and what the target needs
-// that it does not carry.
-func (e exported) report(out io.Writer) {
+// that it does not carry: workers names the Workers worker.json carries for it.
+func (e exported) report(out io.Writer, workers map[string]bool) {
 	man := e.man
 	fmt.Fprintf(out, "application %q (%s): %d processes, %d forms, %d decisions, %d decision models, %d information models\n",
 		man.Name, man.Key, len(man.Processes), len(man.Forms), len(man.Decisions), man.models(), len(man.InformationModels))
@@ -196,7 +206,7 @@ func (e exported) report(out io.Writer) {
 	}
 	var needs []packageNeed
 	for _, n := range man.Needs {
-		if !(n.Kind == "application-constant" && carried[n.Name]) {
+		if !(n.Kind == "application-constant" && carried[n.Name]) && !(n.Kind == "worker" && workers[n.Name]) {
 			needs = append(needs, n)
 		}
 	}
@@ -293,7 +303,7 @@ func readEarlierSet(dir string) (earlierSet, error) {
 	if err != nil {
 		return earlierSet{}, fmt.Errorf("%s: %w; mend or delete it, and export again", dir, err)
 	}
-	earlier := earlierSet{root: []string{apppkg.SetFile, packageCatalogue, packageQuestions, packageAnswers}}
+	earlier := earlierSet{root: []string{apppkg.SetFile, packageCatalogue, packageQuestions, packageAnswers, packageWorkers}}
 	for _, p := range set.Packages {
 		earlier.folders = append(earlier.folders, p.Path)
 	}
@@ -381,12 +391,24 @@ func exportSet(api apiClient, out io.Writer, dir string, wanted, catalogs []stri
 		set.Packages = append(set.Packages, apppkg.SetEntry{Path: f.path, Key: exp.man.Key, Name: exp.man.Name})
 		union.Processes = append(union.Processes, exp.man.Processes...)
 		union.Forms = append(union.Forms, exp.man.Forms...)
+		union.Needs = append(union.Needs, exp.man.Needs...)
+	}
+	// The Workers every application names, once at the root: a Worker is the
+	// installation's, and two applications naming it name the same one.
+	workers, err := c.workers(workerNames(union))
+	if err != nil {
+		return err
 	}
 	index, err := encodeJSON(set)
 	if err != nil {
 		return err
 	}
 	root := []sourceEntry{{name: apppkg.SetFile, data: index}}
+	wf, err := workers.files()
+	if err != nil {
+		return err
+	}
+	root = append(root, wf...)
 	var shop apppkg.Shop
 	if len(catalogs) > 0 {
 		if shop, err = c.shop(catalogs, union, earlier.questions); err != nil {
@@ -438,8 +460,9 @@ func exportSet(api apiClient, out io.Writer, dir string, wanted, catalogs []stri
 
 	for _, f := range folders {
 		fmt.Fprintf(out, "%s/: ", f.path)
-		f.exp.report(out)
+		f.exp.report(out, workers.carried())
 	}
+	workers.report(out)
 	if len(catalogs) == 0 {
 		fmt.Fprintln(out, "no catalogue: the set installs the applications alone")
 	} else {
@@ -569,7 +592,7 @@ func readEarlierPackage(dir string) (earlierPackage, error) {
 	if err := json.Unmarshal(raw, &man); err != nil {
 		return earlierPackage{}, fmt.Errorf("%s: %w", filepath.Join(dir, packageManifest), err)
 	}
-	earlier := earlierPackage{files: []string{packageCatalogue, packageQuestions, packageAnswers, packageConstants}}
+	earlier := earlierPackage{files: []string{packageCatalogue, packageQuestions, packageAnswers, packageConstants, packageWorkers}}
 	for _, p := range man.paths() {
 		// Only what lies inside: a manifest naming ../x does not get x deleted.
 		if filepath.IsLocal(filepath.FromSlash(p)) {
