@@ -13,6 +13,16 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **A package carries the Workers its processes name, without their secrets.** An
+  application's package, alone or as a set, now carries `worker.json` with every configured
+  Worker its processes call: Worker Type, endpoint, provider, sender, model, mailbox,
+  scanner, permitted tools and the name of the vault entry, never the secret. `atlas export`
+  writes it whenever a process names a configured Worker, and the Console's export dialogs
+  offer it ticked. The import creates a Worker the target lacks switched off, names each one
+  whose secret the target does not hold, and decides one the target already has like a
+  constant, under the ref `worker:NAME`. A Worker of the same name and another Worker Type is
+  never changed. New routes: `GET /api/v1/configured-workers/export` and
+  `POST /api/v1/configured-workers/import`; the package routes take `?workers=true`.
 - **A process can move a Confluence space into wikiwikibangbang, step by step.** The
   wikiwikibangbang Worker can now steer one of the wiki's own import connectors, such as an
   Atlassian import per Confluence space. It can preview a run as a dry run, run it, read
@@ -53,6 +63,10 @@ _Changed_ / _Removed_ for each version.
   Workers already saved keep running; the rule applies the next time one is edited.
 
 ### Fixed
+- **An information model without classes travels with its application.** A model somebody
+  had filed but not drawn yet was written into a package, and the import then refused the whole
+  package. A package may now carry such a model; importing a diagram that holds no classes is
+  still refused.
 - **A failed request shows the text of an answer the server did not write.** When a proxy, a
   gateway or a firewall in front of Atlas answered in the server's place, the Console showed the
   bare status — `HTTP 404` under "Not imported" — and dropped the page that says who answered.
