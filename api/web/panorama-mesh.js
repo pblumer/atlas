@@ -23,6 +23,7 @@ import { fmtCount, spanText } from "./numfmt.js";
 // A release is dated the way the release history it was opened from dates it, in the
 // reader's chosen zone and region (ADR-0459).
 import { fmtDateTime } from "./datefmt.js";
+import { meshNodeFor, RETURN_KEY } from "./atlas-graph-starmap.js";
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (character) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
@@ -4487,7 +4488,8 @@ function pickerIds(source, live) {
   return notationsAvailable().filter((n) => source.offers(n, { live })).map((n) => n.id).join(" ");
 }
 
-export async function mountPanoramaMesh(view, { api, toast, source = liveSource(api) }) {
+// focus is a knowledge graph node to open the starmap on (`?node=`, from Atlas Graph).
+export async function mountPanoramaMesh(view, { api, toast, source = liveSource(api), focus = null }) {
   // Before anything is drawn: every kind on this picture is sized, painted and named
   // through styleOf, and a restatement left over from the last mount would draw this
   // source's kinds in the other one's words.
@@ -4591,6 +4593,8 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
           title="${esc(source.archimate.title)}">${esc(source.archimate.label)}</button>
       </span>
     </div>
+    <!-- Where a link from Atlas Graph landed, and the way back to the query. -->
+    <div id="mesh-focus" class="mesh-focus" role="status" hidden></div>
     <!-- How much of the landscape is on screen, on its own line under the controls.
          It was in the head, where it was the one thing with no fixed size: every
          control kept its width and the sentence was squeezed into a column one word
@@ -6529,6 +6533,26 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
     pending = setTimeout(paint, 120);
   });
   paint();
+  if (focus) openOn(focus);
+
+  // openOn goes into the node a link from Atlas Graph names, as the drill-in arrow
+  // would, and says where the reader came from. A node the starmap does not draw, or
+  // one this reader may not see, is said so instead of an unexplained whole map.
+  function openOn(kid) {
+    const at = meshNodeFor(graph, kid);
+    let back = null;
+    try { back = sessionStorage.getItem(RETURN_KEY); } catch { /* storage off: no way back to offer */ }
+    const name = at ? (graph.nodes.find((n) => n.id === at.id) || {}).name || at.id : "";
+    const box = document.getElementById("mesh-focus");
+    box.innerHTML = (at
+      ? `<span>Opened from Atlas Graph on <b>${esc(name)}</b>.${at.near ? " The starmap draws another version of this process." : ""}</span>`
+      : `<span>The starmap does not show <code>${esc(kid)}</code>: it is not deployed on this server, or you may not see it.</span>`) +
+      (back && back.startsWith("#/graph") ? ` <a class="btn ghost" id="mesh-focus-back" href="${esc(back)}">← Back to the query</a>` : "") +
+      ` <button type="button" class="mesh-focus-x" aria-label="Close" title="Close">×</button>`;
+    box.hidden = false;
+    box.querySelector(".mesh-focus-x").addEventListener("click", () => { box.hidden = true; });
+    if (at) drillTo(at.id);
+  }
 
   // The layout is a function of the frame, so the frame is *watched* rather than
   // assumed — and watched on the surface itself rather than on the window.

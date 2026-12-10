@@ -5997,6 +5997,12 @@ tr.wk-log-row > td { padding: 6px 12px 12px; }
    sit under the search box they belong beside; how much is on screen stays against
    the right edge, where it has always been. */
 .mesh-subhead-gap { flex: 1 1 auto; }
+/* Where a link from Atlas Graph landed (ADR-0592), and the way back to the query. */
+.mesh-focus { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; padding: 6px 8px 6px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--accent-soft); font-size: 13px; }
+.mesh-focus[hidden] { display: none; }
+.mesh-focus > span { flex: 1 1 auto; }
+.mesh-focus .btn { padding: 3px 10px; }
+.mesh-focus-x { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px; }
 /* The Live switch is a footnote on a line of footnotes, not a control in the header
    row: it changes nothing about the picture except whether it stays true. */
 .mesh-live { font-size: 13px; color: var(--muted); }
@@ -9046,6 +9052,37 @@ details.dep-versions li { margin: 2px 0; white-space: nowrap; }
 .agq-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; }
 .agq-menu { position: absolute; z-index: 20; width: 270px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); padding: 4px 0; }
 .agq-menu[hidden], .agq-pop[hidden] { display: none; }
+/* Completion under the caret: what the schema says fits here. */
+.agq-cmp { position: absolute; z-index: 30; width: 400px; max-height: 300px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16); font-size: 13px; }
+.agq-cmp[hidden] { display: none; }
+.agq-cmp-h { padding: 6px 12px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border); }
+.agq-cmp-r { display: flex; align-items: baseline; gap: 10px; padding: 5px 12px; cursor: pointer; }
+.agq-cmp-r b { font: 600 13px var(--font-mono); min-width: 96px; }
+.agq-cmp-r span { color: var(--muted); font-size: 12px; }
+.agq-cmp-r.agq-on, .agq-cmp-r:hover { background: var(--accent-soft); }
+.agq-cmp-r.agq-off b { color: var(--muted); font-weight: 400; }
+.agq-cmp-f { display: flex; gap: 14px; padding: 6px 12px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); }
+/* Saved queries: the list, the name to save under, and the one in the editor. */
+.agq-current { white-space: nowrap; color: var(--text); }
+.agq-current b { font-weight: 600; }
+.agq-changed { color: var(--warn); }
+.agq-tag { display: inline-block; font-size: 11px; font-weight: 400; border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; margin-left: 6px; color: var(--muted); }
+.agq-pop .agq-saved-r { display: flex; align-items: flex-start; gap: 8px; border-bottom: 1px solid var(--border); padding-right: 10px; }
+.agq-pop .agq-saved-r .agq-saved-pick { flex: 1 1 auto; min-width: 0; }
+.agq-pop .agq-saved-r .agq-saved-pick span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%; }
+.agq-saved-a { display: flex; gap: 8px; padding-top: 6px; }
+.agq-pop .agq-saved-a button, .agq-pop .agq-rename button { display: inline; width: auto; padding: 0; color: var(--accent-text); font-size: 12px; }
+.agq-pop .agq-rename { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 12px; width: 100%; }
+.agq-rename input, .agq-savebox input { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); }
+.agq-rename input { flex: 1 1 200px; }
+.agq-savebox { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.agq-savebox label { font-size: 12px; color: var(--muted); }
+.agq-savebox .agq-row { justify-content: flex-end; }
+.agq-savebox .agq-row .muted { margin-right: auto; font-size: 12px; }
+.agq-pop .agq-savebox button { display: inline-flex; width: auto; padding: 5px 12px; }
+.agq-pop .agq-savebox button[type="submit"] { background: var(--accent); color: var(--accent-ink); }
+.agq-save-err { color: var(--danger); font-size: 12px; margin: 0; }
+.agq-saved-f { border-top: 0; }
 .agq-menu .agq-sub { padding-left: 26px; }
 .agq-hr { border-top: 1px solid var(--border); margin: 4px 0; }
 .agq-node .agq-halo { fill: none; stroke: var(--accent); stroke-width: 5; opacity: 0; }

@@ -12747,8 +12747,10 @@ async function viewPanoramaStarmap() {
   const gen = navGen;
   const mod = await import("./panorama-mesh.js");
   if (superseded(gen)) return;
-  const release = new URLSearchParams(location.hash.split("?")[1] || "").get("release");
-  if (release === null) return await mod.mountPanoramaMesh(view, { api, toast });
+  const query = new URLSearchParams(location.hash.split("?")[1] || "");
+  const release = query.get("release");
+  // ?node= opens the live starmap on a node of the knowledge graph (Atlas Graph).
+  if (release === null) return await mod.mountPanoramaMesh(view, { api, toast, focus: query.get("node") });
   // The version is the last segment, so an application id is read whole whatever it
   // holds; the link encodes it, and URLSearchParams has already decoded it.
   const cut = release.lastIndexOf("/");

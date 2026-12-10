@@ -163,8 +163,11 @@ const (
 // resolved by the server against the caller's sharing scope (ADR-0071) before the
 // graph is derived — the mesh never decides access itself, it only honors it.
 type Application struct {
-	ID      string
-	Name    string
+	ID   string
+	Name string
+	// Key is the portable application key (ADR-0134), the name the knowledge graph
+	// gives the application. Empty until one is derived.
+	Key     string
 	CanView bool
 }
 
@@ -545,6 +548,10 @@ type Node struct {
 	Kind       string `json:"kind"`
 	Name       string `json:"name,omitempty"`
 	Provenance string `json:"provenance"`
+	// Key is an application node's portable key (ADR-0134): what the knowledge graph
+	// names it by (`application:<key>`), so a link from Atlas Graph finds it here.
+	// Empty on every other kind, and on an application with no key yet.
+	Key string `json:"key,omitempty"`
 	// Application is the owning application's node id, for grouping. Empty on
 	// application, restricted, and unresolved nodes.
 	Application string `json:"application,omitempty"`
@@ -907,7 +914,7 @@ func DeriveGraph(land Landscape, opts Options) Graph {
 		for _, id := range appIDs {
 			g.Nodes = append(g.Nodes, Node{
 				ID: applicationNodeID(id), Kind: KindApplication,
-				Name: visibleApps[id].Name, Provenance: ProvenanceDerived,
+				Name: visibleApps[id].Name, Key: visibleApps[id].Key, Provenance: ProvenanceDerived,
 			})
 		}
 	}
