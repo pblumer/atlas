@@ -1,0 +1,140 @@
+# ADR-DRAFT: A graph query language for the knowledge engine — a read-only openCypher subset over the graph as the caller may see it
+
+- **Status:** Accepted (2026-12-10, by the programme owner's decision; all six recommendations of the plan's §9 taken)
+- **Implementation:** Not started
+- **Date:** 2026-12-10
+- **Deciders:** Atlas maintainers (programme owner: pblumer)
+- **Open question:** whether the default bounds hold at 10⁶ nodes, and how much
+  shortest paths would cost; PR 6 of
+  [ake11-query-language.md](../architecture/knowledge-engine/ake11-query-language.md)
+  measures the first, part C the second. The owner answered the six questions of §9 on
+  2026-12-10 as recommended.
+- **Question checked:** 2026-12
+
+## Context and problem statement
+
+[ADR-0420](0420-one-graph-model-several-projections.md) left one question open: whether the structured traversal of §6 is enough, or whether the graph needs a textual query language, an openCypher subset, on top of it. The record shaped §6 so that a text front end could compile into the same plan later. [ADR-0589](0589-knowledge-query-model.md) kept the structured query as data, "until a use case needs one". Issue #887 asked for the textual form, and the closed draft PR #911 carried a parser for one over the starmap's graph.
+
+On 2026-12-10 the programme owner answered the question. They want to ask the graph concrete questions in a language like Cypher, because it states graph questions simply, where SQL does not.
+
+Those questions need more than a walk:
+- patterns with branches and joins
+- negation
+- aggregation
+- filters on properties
+- variable-length paths returned as paths
+- scans without a start
+
+[ake11-query-language.md](../architecture/knowledge-engine/ake11-query-language.md) plans the slice.
+
+## Decision drivers
+
+- **Simple to state.** The questions must be easy to write, in a syntax people already know.
+- **Nothing hidden leaks.** Counts, negations and optional matches can disclose what a caller may not see, unless the semantics rule it out (ADR-0587 T1–T3).
+- **Read-only.** Statements are written only through assert and propose, with provenance and verification (ADR-0587 §4).
+- **Bounded work.** Every query's work is bounded, whatever the estate, and nothing runs on the engine's hot path (I3).
+- **One engine.** No second query engine (ADR-0420 §6).
+
+## Considered options
+
+1. **No language:** keep the structured walk alone.
+2. **A read-only openCypher subset compiled into the engine's plan, evaluated over the graph as the caller may see it.**
+3. **A graph database beside atlas** (Neo4j or Memgraph) with a synchronized copy of the graph, exposing its full Cypher.
+4. **ISO GQL now.**
+
+## Decision outcome
+
+Chosen option: **2**.
+
+### 1. The language
+
+**Atlas Graph Query** follows openCypher's syntax for a read-only subset:
+- `MATCH` and `OPTIONAL MATCH` with node and relationship patterns
+- bounded variable-length paths (at most 16 hops)
+- path variables
+- `WHERE` with comparisons, string predicates and `EXISTS` / `NOT EXISTS`
+- `WITH`, `RETURN`, `DISTINCT`, `ORDER BY`, `SKIP`, `LIMIT`
+- `count`, `collect`, `min`, `max`, `sum` and `avg`
+- parameters
+
+What it does not have:
+- **Writes.** Every write clause, `CALL`, `LOAD CSV`, `UNWIND` and `UNION` are refused, with the feature named.
+- **A conformance claim.** It claims conformance neither to openCypher nor to GQL.
+
+### 2. The graph as the caller may see it
+
+A query is evaluated over the visible subgraph:
+- the nodes the caller may see
+- the edges whose ends and statement they may see, and that pass the verification mode and `validAt`
+
+There are no placeholders. A pattern through a hidden node does not match, and counts, negations and optional matches answer for the visible subgraph. The executor decides lazily, in batches per expansion, and a differential test against a naive evaluator over the materialized visible subgraph proves the two equal.
+
+### 3. One plan, two syntaxes
+
+The engine's plan becomes a pattern plan:
+- scans
+- expansions
+- filters
+- joins, including semi- and anti-joins
+- aggregation, sorting and limits
+
+The text compiles into it in `api/knowledge/cypher`. The JSON walk compiles into it too, once a differential test shows equal answers. Its stop placeholders remain a property of the walk syntax.
+
+### 4. Bounds
+
+There is ADR-0589's visit cap, and beside it a scan cap, a row cap, a result cap and the deadline. Each is an installation setting, and a request can only lower it. When a bound ends a query:
+- **A plain match** answers partial, and says so.
+- **Aggregation, ordering, negation or an optional match** is refused with 422 `query_too_large` instead.
+
+### 5. Surfaces
+
+- `POST /api/v1/knowledge/cypher` answers rows, plus a graph when the rows hold graph elements.
+- `GET /api/v1/knowledge/schema` lists the kinds and properties.
+- The MCP tool is `atlas_knowledge_cypher`.
+- Audit is one `knowledge.cypher` line per request, with the digest of the text and parameters, the clause shape and the counts. Never the text.
+- It is offered with `--knowledge`, to every signed-in person and to agents acting for one.
+
+### Consequences
+
+- **Positive:**
+  - The owner's questions can be asked in one or two lines.
+  - Agents get a language they already know.
+  - ADR-0420's open question is closed with one engine.
+- **Negative:**
+  - A parser and a pattern executor to maintain.
+  - The walk's accepted executor is migrated.
+  - People who know Neo4j will meet features the subset does not have.
+- **Neutral:** the answer differs from the walk's on hidden nodes. A walk shows where it stopped, and a pattern does not.
+- **Risks to watch:**
+  - timing as a side channel, as for the walk and the projection
+  - the cost of scans without a start
+
+## Pros and cons of the options
+
+### 1. No language
+
+- **Good:** nothing to build.
+- **Bad:** the owner's questions stay unanswerable, or each needs its own route.
+
+### 2. A read-only subset over the visible graph
+
+- **Good:** familiar syntax, one engine, and one rule for what is hidden.
+- **Good:** bounded, read-only, and testable against a naive evaluator.
+- **Bad:** it is a subset, and every feature beyond it is work.
+
+### 3. A graph database beside atlas
+
+- **Good:** full Cypher on day one.
+- **Bad:** a second copy of the graph to keep in sync, and a second store to secure and operate.
+- **Bad:** authorization after the fact, which leaks through counts, paths and timing.
+- **Bad:** it breaks ADR-0584's boundary that owned kinds are never copied.
+
+### 4. ISO GQL now
+
+- **Good:** the standard.
+- **Bad:** few people write it yet, and openCypher's syntax is what they know. The subset stays close to where the two agree, so it can move towards GQL later.
+
+## Links
+
+- [ake11-query-language.md](../architecture/knowledge-engine/ake11-query-language.md)
+- [ADR-0420](0420-one-graph-model-several-projections.md), [ADR-0589](0589-knowledge-query-model.md), [ADR-0587](0587-knowledge-engine-security.md), [ADR-0591](0591-atlas-graph-view.md)
