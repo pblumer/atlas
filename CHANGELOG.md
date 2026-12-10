@@ -114,7 +114,7 @@ things differ for whoever runs it:
   directory, updated in place on the next export; `atlas import` installs a directory holding a
   set and refuses it before the first write when an artifact of any application is undecided.
   The set is also `GET /api/v1/applications/packages?application=…&catalog=…`
-  (ADR-draft-application-package-set).
+  (ADR-0593).
 - **A process starts when a state of its environment becomes true.** A conditional start event at the
   level of a process (clause 10.5.2, Table 10.84) now deploys and runs. Its condition reads
   *environment values*: named values the installation holds about its environment — a stock

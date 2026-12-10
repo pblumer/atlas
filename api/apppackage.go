@@ -218,7 +218,7 @@ type packageSetEntry struct {
 }
 
 // handleExportApplicationPackages serves GET /api/v1/applications/packages: several
-// applications as one package set (ADR-draft-application-package-set) — each
+// applications as one package set (ADR-0593) — each
 // ?application= in a folder of its own, the package GET …/{id}/package answers for
 // it without catalogues, and every ?catalog= once at the root, built against all of
 // the applications, so a product bound to a process of any of them is carried by

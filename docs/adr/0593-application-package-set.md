@@ -1,4 +1,4 @@
-# ADR-DRAFT: Several applications move as one package set
+# ADR-0593: Several applications move as one package set
 
 - **Status:** Accepted
 - **Implementation:** Landed

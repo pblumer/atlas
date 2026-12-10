@@ -1,6 +1,6 @@
 // The dialogs around moving an application's source to another installation
 // (ADR-0467, amended 2026-10-21), and several applications as one set
-// (ADR-draft-application-package-set).
+// (ADR-0593).
 //
 // A download carries the application's processes, forms and decisions, and its
 // constant values only when that is ticked: they belong to this installation, and a
@@ -202,7 +202,7 @@ export function openSourceDownload({ id, info, preview }) {
 }
 
 // openPackageSetDownload asks which applications move together, and what their set
-// carries (ADR-draft-application-package-set): their constant values, and the
+// carries (ADR-0593): their constant values, and the
 // catalogues that sell them, once for all. applications are those the person may
 // read, as GET /api/v1/applications lists them; needs(id) answers GET
 // /api/v1/applications/{id}/needs for one of them, asked when it is ticked, because

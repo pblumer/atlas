@@ -310,7 +310,7 @@ func readEarlierSet(dir string) (earlierSet, error) {
 }
 
 // exportSet writes several applications as a package set
-// (ADR-draft-application-package-set): atlas-packages.json, a folder per
+// (ADR-0593): atlas-packages.json, a folder per
 // application holding the package it would be alone, and the catalogues once beside
 // them, built against all of the applications — a product bound to a process of any
 // of them is carried by that application. wanted empty means every application the

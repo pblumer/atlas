@@ -473,7 +473,7 @@ func TestTheShopHandbookDocumentsEveryExportFlag(t *testing.T) {
 }
 
 // TestSeveralApplicationsAreExportedAndImportedAsOneSet is the trip for more than one
-// application (ADR-draft-application-package-set): a folder each and the shop once,
+// application (ADR-0593): a folder each and the shop once,
 // installed on another server with one command, and a no-op the second time.
 func TestSeveralApplicationsAreExportedAndImportedAsOneSet(t *testing.T) {
 	src, _ := liveServer(t)

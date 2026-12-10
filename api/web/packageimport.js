@@ -7,7 +7,7 @@
 // with the names the exporting server gives them. A plain source tree is a package
 // without a shop. Several applications come as a package set: atlas-packages.json, a
 // folder per application holding its package, and the shop once at the root
-// (ADR-draft-application-package-set).
+// (ADR-0593).
 //
 // The import takes the steps `atlas import` takes, through the same routes and under
 // the authority each asks: the plan first — the application's, its constants', the
@@ -318,7 +318,7 @@ export async function importPackage(file, { call, title = t("package.title"), im
 
 const SET_FILE = "atlas-packages.json";
 
-// importSet installs a package set (ADR-draft-application-package-set): files are
+// importSet installs a package set (ADR-0593): files are
 // the archive's, by path. Every question is asked before the first write — the
 // shop's questions, then what differs for each application in a dialog of its own,
 // one after the other, then what differs for the catalogues — so cancelling any of

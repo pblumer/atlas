@@ -912,7 +912,7 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   gives it.
 
   Several applications move as one set
-  ([ADR-draft-application-package-set](../docs/adr/draft-application-package-set.md)): the
+  ([ADR-0593](../docs/adr/0593-application-package-set.md)): the
   dialog offers each catalogue once however many ticked applications it sells, keeps what the
   person unticked, and previews a set with catalogues before it downloads; the import asks about
   each application in a dialog of its own before anything is written, sends each folder as an

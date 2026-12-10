@@ -333,7 +333,7 @@ test("tick all takes what another application holds, but never a model other app
   expect(page.__errors).toEqual([]);
 });
 
-// Several applications as one set (ADR-draft-application-package-set).
+// Several applications as one set (ADR-0593).
 
 const setApplications = [{ id: "a1", name: "Bestellung", key: "bestellung" }, { id: "a2", name: "Rückgabe", key: "rueckgabe" },
   { id: "a3", name: "Archiv" }];

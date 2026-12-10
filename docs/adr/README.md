@@ -680,6 +680,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0590](0590-knowledge-engine-first-slice.md) | Knowledge engine first slice — activation, package placement, verification process and file import | Accepted | Partial |
 | [0591](0591-atlas-graph-view.md) | Atlas Graph — the successor view on the knowledge engine, its projection and its observed numbers | Accepted | Partial |
 | [0592](0592-knowledge-query-language.md) | A graph query language for the knowledge engine — a read-only openCypher subset over the graph as the caller may see it | Accepted (2026-12-10, by the programme owner's decision; all six recommendations of the plan's §9 taken) | Not started |
+| [0593](0593-application-package-set.md) | Several applications move as one package set | Accepted | Landed |
 
 ## The two states of a record
 

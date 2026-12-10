@@ -148,7 +148,7 @@ func runImport(args []string, out io.Writer) error {
 		decide: decide, answers: answers, note: *note, dryRun: *dryRun}
 	// A directory with atlas-packages.json holds several applications, each in a
 	// folder of its own, and their shop beside them
-	// (ADR-draft-application-package-set).
+	// (ADR-0593).
 	index, err := readOptional(filepath.Join(fs.Arg(0), apppkg.SetFile))
 	if err != nil {
 		return err

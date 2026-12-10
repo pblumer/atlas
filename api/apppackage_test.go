@@ -278,7 +278,7 @@ func TestAFixedApproverTravelsAsAUsername(t *testing.T) {
 	}
 }
 
-// Several applications move as one set (ADR-draft-application-package-set): a folder
+// Several applications move as one set (ADR-0593): a folder
 // per application, each the package it would be alone, and the catalogues once at the
 // root, built against all of them — a product bound to a process of the second
 // application is carried by that application, not warned about.

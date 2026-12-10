@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// A package set (ADR-draft-application-package-set) is several application packages
+// A package set (ADR-0593) is several application packages
 // that move together: one folder per application, each a package as it would be
 // alone, and the shop — the catalogues that sell them — once, beside the folders.
 //

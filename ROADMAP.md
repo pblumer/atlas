@@ -2780,7 +2780,7 @@ shipped approval and fulfilment models are in `api/systemprocesses/`.
   `atlas export` with several `--application` or `--all`, write a package set: a folder per
   application and the catalogues once, built against all of them. Import application… and
   `atlas import` install it application by application, asking about each before the first is
-  written, then the catalogues (ADR-draft-application-package-set).
+  written, then the catalogues (ADR-0593).
 - ✅ **A target remembers what a package's names mean.** A name chosen once on import — in the
   Console or with `atlas import --set` — is kept in the target's table of names, shown and
   corrected on the catalogue list, and answers the same question on every later import

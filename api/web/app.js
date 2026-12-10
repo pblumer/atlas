@@ -7240,7 +7240,7 @@ async function downloadApplicationSource(id) {
 }
 
 // downloadApplicationPackages downloads several applications as one package set
-// (ADR-draft-application-package-set): the dialog lists the applications this person
+// (ADR-0593): the dialog lists the applications this person
 // may read — less those the platform manages, which every installation brings itself
 // — and offers the catalogues that sell the ticked ones, once for all of them. The
 // download is a plain same-origin navigation, as the single application's is.
