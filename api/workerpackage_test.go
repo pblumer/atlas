@@ -268,6 +268,12 @@ func TestThePackageDownloadCarriesTheWorkersItsProcessesName(t *testing.T) {
 	if _, archive := doReq(t, ts, http.MethodGet, "/api/v1/applications/"+app+"/package", "", ""); archiveFiles(t, archive)["worker.json"] != "" {
 		t.Fatalf("worker.json without ?workers=true")
 	}
+	// The Console uploads the whole archive to the source import, worker.json in it,
+	// and sends worker.json to the Worker import beside it: the source import takes
+	// the archive as it is.
+	if code, b := doReqBytes(t, newTestServer(t), http.MethodPost, "/api/v1/applications/source?dryRun=true", archive, "application/gzip"); code != http.StatusOK {
+		t.Fatalf("the source import refuses a package carrying worker.json: %d %s", code, b)
+	}
 
 	_, archive = doReq(t, ts, http.MethodGet, "/api/v1/applications/packages?application="+app+","+other+"&workers=true", "", "")
 	set := archiveFiles(t, archive)
