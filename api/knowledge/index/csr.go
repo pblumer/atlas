@@ -95,7 +95,7 @@ type edgeRec struct {
 }
 
 // site is the BPMN element a calls or uses edge is read from: its id and its type
-// (ADR-draft-knowledge-edges-per-element). The snapshot keeps each once, so an edge
+// (ADR-0595). The snapshot keeps each once, so an edge
 // pays an index for it, and an edge with none pays nothing more.
 type site struct{ element, typ string }
 

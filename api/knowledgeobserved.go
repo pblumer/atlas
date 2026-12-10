@@ -194,7 +194,7 @@ func (r *observedReader) node(id graphmodel.ID) (observedNode, bool, error) {
 // taken sums the activations of the elements behind a calls or uses edge from a
 // process, over its current deployment, as the starmap's edge does (ADR-0400). An
 // edge read from one element counts that element alone
-// (ADR-draft-knowledge-edges-per-element).
+// (ADR-0595).
 func (r *observedReader) taken(e query.Via) (taken, since int64, ok bool, err error) {
 	if e.Edge != "calls" && e.Edge != "uses" {
 		return 0, 0, false, nil

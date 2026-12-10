@@ -79,7 +79,7 @@ type Node struct {
 //
 // Element and ElementType are the BPMN element a calls or uses edge is read from,
 // by its id and its type as the XML spells it ("callActivity", "serviceTask"); an
-// edge is one per element (ADR-draft-knowledge-edges-per-element). Every other edge
+// edge is one per element (ADR-0595). Every other edge
 // has neither.
 type Edge struct {
 	Kind        string

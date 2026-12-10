@@ -20,7 +20,7 @@ _Changed_ / _Removed_ for each version.
   which service tasks use a worker. A process that calls another from two call activities
   has two relationships to it; count the processes with `count(DISTINCT …)`. With Observed,
   `taken` counts that one element. The estate view still draws one line per target
-  (ADR-draft-knowledge-edges-per-element).
+  (ADR-0595).
 - **Atlas Graph Query proposes what fits, keeps your queries, and opens a node in the starmap.**
   While you type, the editor lists what the schema allows: node kinds, the relationship kinds
   that fit the node beside them, the properties of a variable, your parameters, keywords and

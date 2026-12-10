@@ -172,7 +172,7 @@ export function valueKind(v) {
 }
 
 // A calls or uses relationship is one per BPMN element, so two from one process to
-// one target differ only by their element (ADR-draft-knowledge-edges-per-element).
+// one target differ only by their element (ADR-0595).
 export const edgeKey = (e) => `${e.edge}|${e.from}|${e.to}|${e.assertion || ""}|${e.element || ""}`;
 const takenKey = (e) => `${e.edge}|${e.from}|${e.to}|${e.element || ""}`;
 

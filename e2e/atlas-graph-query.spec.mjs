@@ -605,7 +605,7 @@ test("the starmap opened on a node it does not draw says so, and closes the note
 // ---- the pure parts ----
 
 // A call or use is one relationship per BPMN element
-// (ADR-draft-knowledge-edges-per-element): two call activities to one process draw two
+// (ADR-0595): two call activities to one process draw two
 // lines, each with its element, its type and its own taken count.
 test("two elements calling one process are two relationships, each with its element", async ({ page }) => {
   const c1 = { edge: "calls", from: N.approve.id, to: N.ship.id, layer: "derived", element: "Call_Ship", elementType: "callActivity" };

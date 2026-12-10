@@ -328,7 +328,7 @@ There is ADR-0589's visit cap, and beside it a scan cap, a row cap, a result cap
   - the pure parts on their own
   - Go: `TestDeriveGraphCarriesTheApplicationKey`, and the system key on the mesh route.
 
-**2026-12-10: the element behind a call or use (ADR-draft-knowledge-edges-per-element).**
+**2026-12-10: the element behind a call or use (ADR-0595).**
 - **What.** `calls` and `uses` are one relationship per BPMN element, with the relationship properties `element` and `elementType`. The record says why it is one relationship per element and not a list, and not an activity node.
 - **Where:**
   - `graphmodel.Edge` carries the element

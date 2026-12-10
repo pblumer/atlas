@@ -1,4 +1,4 @@
-# ADR-DRAFT: A calls or uses relationship per BPMN element, with its id and type
+# ADR-0595: A calls or uses relationship per BPMN element, with its id and type
 
 - **Status:** Accepted (2026-12-10, by the programme owner's decision: one relationship per element, the smaller of the two options offered)
 - **Implementation:** Landed

@@ -93,7 +93,7 @@ type Via struct {
 	ValidTo      *time.Time `json:"validTo,omitempty"` // absent while open
 	Current      bool       `json:"current,omitempty"`
 	// Element and ElementType are the BPMN element a calls or uses edge is read
-	// from (ADR-draft-knowledge-edges-per-element); absent on every other edge.
+	// from (ADR-0595); absent on every other edge.
 	Element     string `json:"element,omitempty"`
 	ElementType string `json:"elementType,omitempty"`
 }

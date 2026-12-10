@@ -205,7 +205,7 @@ type candidate struct {
 
 // oneLinePerTarget folds the relationships one process has to one target, one per
 // element, into one line without an element: the estate view is a landscape, and a
-// line per element would only thicken it (ADR-draft-knowledge-edges-per-element).
+// line per element would only thicken it (ADR-0595).
 func oneLinePerTarget(cands []candidate) []candidate {
 	type line struct {
 		from, other index.Ref
