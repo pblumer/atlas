@@ -1,4 +1,4 @@
-# ADR-DRAFT: The knowledge engine is on by default
+# ADR-0598: The knowledge engine is on by default
 
 - **Status:** Accepted (2026-12-10, by the programme owner)
 - **Implementation:** Landed

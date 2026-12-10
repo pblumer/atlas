@@ -378,7 +378,7 @@ func runServe(args []string) error {
 	if err != nil {
 		return err
 	}
-	// The knowledge engine (AKE10): on by default (ADR-draft-knowledge-on-by-default),
+	// The knowledge engine (AKE10): on by default (ADR-0598),
 	// and read as strictly as the catalogue's switch, so a typo does not decide it.
 	knowledgeDefault, err := envSwitch("ATLAS_KNOWLEDGE", true)
 	if err != nil {

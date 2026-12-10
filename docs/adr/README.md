@@ -685,6 +685,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0595](0595-knowledge-edges-per-element.md) | A calls or uses relationship per BPMN element, with its id and type | Accepted (2026-12-10, by the programme owner's decision: one relationship per element, the smaller of the two options offered) | Landed |
 | [0596](0596-wiki-import-connector.md) | The wikiwikibangbang Worker steers the wiki's import connectors, through an administrator's Worker of its own | Accepted | Landed |
 | [0597](0597-knowledge-activity-nodes.md) | A node per activity in the knowledge graph | Accepted | Partial |
+| [0598](0598-knowledge-on-by-default.md) | The knowledge engine is on by default | Accepted (2026-12-10, by the programme owner) | Landed |
 
 ## The two states of a record
 
