@@ -195,6 +195,8 @@ Each needs its own approval.
     - results drawn in the view (the `graph`), and a table for rows
     - saved queries beside saved views
   - Gate: AKE7 PR 3 (the view's frame) and this slice's PR 4. **The mockups come first and need the owner's approval.**
+  - **Approved (2026-12-10).** The owner approved five mockups without changes: the answer as a graph, as a table, exploring by click, double-click and a context menu with a trail of steps, an answer of values with a refused query, and exploring from the estate. Exploring was the owner's own wish: click a node, show its relationships and move through the graph that way.
+  - **As done (2026-12-10).** ADR-0592's As built section records the console. It deviates from the list above in two points. Completion from the schema route and saved queries beside saved views are not built yet; the schema is a panel whose names go into the query on a click, and History keeps the last 20 queries in the browser. The context menu has no "Open in Starmap", because the starmap cannot be opened on one node.
 - **Part C, shortest paths.**
   - What: `shortestPath` and `allShortestPaths`, bounded.
   - Gate: PR 6's measurements.

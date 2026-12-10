@@ -40,6 +40,18 @@ WHERE length(path) > 5
 RETURN path LIMIT 20
 ```
 
+## Asking in the Console
+
+In Panorama, open **Atlas Graph** and switch from **Estate** to **Query**.
+
+- **Write** the query in the editor and press **Run** or Ctrl+Enter. **Examples** has questions that read any estate, **History** the queries you ran in this browser, and **Schema** the kinds and properties; a click on one puts it into the query. **Observed** allows the observed properties, and **Parameters** takes their values as JSON.
+- **The answer** comes as a **Graph**, a **Table** or **JSON**. An answer of values only, such as counts, has no graph and opens as the table. A refused query underlines its place in the editor and says why above the answer.
+- **Explore from the graph.** Click a node to list its relationships beside it, grouped by kind and direction, and show a group or all of them. Double-click a node to show all its relationships at once. Right-click for more: show only one kind, hide its relationships, hide the node, pin it in place, or start a query from it. A small **+n** on a node says how many relationships it has that the graph does not show yet. Each step is kept in the trail above the graph: step back one at a time, to any earlier step, or reset to the answer.
+- **From the estate.** Click a node there and choose **Explore from here** to open the console on that node alone.
+- **Share** a query by its address: the text, Observed and the parameters are kept in it.
+
+Exploring is a query like any other: it lists only what you may see, a relationship to something hidden is not counted in **+n**, and each step writes its audit line. A node lists at most its first 200 relationships; query from it to see them all.
+
 ## Sending a query
 
 `POST /api/v1/knowledge/cypher` takes the text and, beside it, the values of its parameters:

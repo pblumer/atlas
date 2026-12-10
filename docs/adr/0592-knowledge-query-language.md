@@ -276,6 +276,30 @@ There is ADR-0589's visit cap, and beside it a scan cap, a row cap, a result cap
   - **MCP:** both tools reach their routes over the transport, and a write is refused there with its place.
   - **Off means absent:** the knowledge routes are offered only with the engine, now eleven.
 
+**2026-12-10: the console in Atlas Graph (AKE11 part B, first PR).**
+- **Where.** Atlas Graph has an **Estate | Query** switch, kept in the route (`#/graph?mode=query&q=…&observed=1&p=…`), so a query is shared by its address. `api/web/atlas-graph-query.js` is the console; what it shares with the estate view (kinds, shapes, panning and zooming) moved to `api/web/atlas-graph-shared.js`.
+- **The editor.** A textarea over a coloured copy of its text: keywords, kinds after a colon, strings, numbers, parameters, functions and comments. A refusal's `line`, `column` and `feature` underline its place. Examples, a history of the last 20 queries kept in the browser only (its text can carry content, as the audit log's digest assumes), the schema route as a panel, Observed, and parameters as JSON.
+- **The answer.** Graph, Table and JSON. The graph draws `graph` in the estate's shapes and colours, with arrows, the relationship's kind and, with Observed, how often it was taken. An answer with no nodes opens as the table, its graph tab disabled. `partial` is a banner.
+- **Exploring.**
+  - **How it asks.** Exploring a node asks the same route, `MATCH (n {id: $id})-[r]-(m) RETURN r, m LIMIT 201`. It starts at the node's id rather than a scan, shows at most 200 relationships, and says when there are more. So exploring lists only what the reader may see, and each step is audited like any query.
+  - **The "+n" badges** come from one aggregate query over the drawn nodes. If it is refused at a bound, the badges are left out.
+  - **The layout** is a force simulation with no randomness. A step moves only the nodes it adds, starting them beside the node they joined. A dragged node is pinned.
+  - **Steps** are kept as what they added and removed, so the trail undoes any number of them.
+- **From the estate.** A node's panel has "Explore from here", which opens the console on that node alone.
+- **Tested** (`e2e/atlas-graph-query.spec.mjs`, against a mocked server):
+  - the mode switch and the route
+  - the answer as graph, table and JSON
+  - the click panel, double-click, group by group, hide all and the trail
+  - the context menu: one kind, hide, pin, Escape, query from here
+  - values only and partial
+  - a refusal underlined in the editor, and too large
+  - observed numbers
+  - parameters
+  - examples, history and the schema panel
+  - exploring from the estate
+  - the pure parts: tokens, marks, CSV, the route state, and a layout that is the same each time, has no overlaps and moves only what a step adds
+  - The estate's own tests pass unchanged.
+
 ## Links
 
 - [ake11-query-language.md](../architecture/knowledge-engine/ake11-query-language.md)
