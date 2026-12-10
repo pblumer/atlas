@@ -91,6 +91,8 @@ Every proposal starts the system process **`atlas-knowledge-verification`**. Its
 - Add `"observed": true` to a query or a projection, and the answer carries the starmap's numbers for what it holds. For each process: how many instances are live and completed, its incidents and severity. For each worker: whether it can do work. For each calls and uses edge: how often it was taken since its process was deployed.
 - `GET /api/v1/knowledge/assertions/{id}` shows a statement with its source, its chain and its verification history.
 
+**Atlas Graph.** With the engine on, Panorama has an "Atlas Graph" entry (`#/graph`) that draws this projection: each application a region, the layers switched on and off above it, and the observed numbers on request. Point at a node to light its neighbours, click it for its details. Above 400 nodes it draws one bubble per application; open one to draw it.
+
 A Cypher-like query language, [Atlas Graph Query](knowledge-query-language.md), is being built. Atlas parses it already, and queries will run once its route arrives.
 
 **Agents** use the same routes through the MCP tools `atlas_knowledge_query`, `atlas_knowledge_projection`, `atlas_knowledge_search`, `atlas_knowledge_read`, `atlas_knowledge_ontology` and `atlas_knowledge_propose`. An agent reads as its person, and it can only propose.

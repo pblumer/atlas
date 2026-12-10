@@ -173,6 +173,7 @@ New Go code needs about 100% statement coverage, because the repository's floor 
 
 - **What.** The route `#/graph`, the menu entry switched by `info.knowledge`, the switched-off page, and the projection drawn at the opening altitude with layers and clusters.
 - **Done:** the browser rows "switched by the server" and "paint time".
+- **As done (2026-12-10).** The owner approved screenshots of the real view first. Both rows pass: the view paints 400 nodes in a median of 95–106 ms, against the starmap's 606–621 ms in the same run. ADR-0591's As built section records it.
 
 ### PR 4 — Search, filters, hover adjacency
 
