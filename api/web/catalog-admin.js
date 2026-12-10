@@ -1375,8 +1375,10 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
       reference leads to another portal and is never ordered here. Nothing limits how many a
       catalogue lists, but a catalogue made mostly of references has become a list of links:
       worth asking whether some of them are things Atlas could fulfil.</p>` : ""}
-    <p>Everything offered here is orderable once this catalogue is published — a product
-      in <b>draft</b> or <b>withdrawn</b> state is not.</p>
+    <p>Everything offered here is orderable once this catalogue is published. A product
+      in <b>draft</b> state stops the publish until it is active or no longer offered. A
+      product saved as <b>withdrawn</b> leaves this catalogue's offer with it; to withdraw
+      several, tick them and choose <b>${esc(t("catalog.withdraw.ticked"))}</b>.</p>
     <p>A row's <b>export</b> downloads that one product as a file another installation
       imports; tick products in the first column to export several at once (tab
       ${tabLink(cat.id, "transfer", "Export and import")}).</p>`, `<div class="product-list">
@@ -1388,7 +1390,9 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
       <div class="row" style="margin-top:10px">
         <button class="btn" data-act="new-product">New product</button>
         ${offerable.length ? `<button class="btn ghost" data-act="add-existing">Offer an existing product</button>` : ""}
+        ${offered.length ? `<button class="btn ghost" data-act="withdraw-ticked">${esc(t("catalog.withdraw.ticked"))}</button>` : ""}
       </div>
+      <div class="withdraw-report"></div>
       <!-- Two panels, and never both at once: editing a product and arranging what
            it is made of are two questions about the same row, and a row has one
            answer open at a time. They live here, under the button that opens a new
@@ -1527,6 +1531,7 @@ export async function viewCatalogDetail({ api, apiBytes, toast, view, isSupersed
   mountCatalogRefresh(view.querySelector(".content-catalog"), { api, toast, reload: redraw }, cat.id,
     offered.filter((iid) => byID[iid] && byID[iid].contentSource).length);
   wirePurge({ api, toast, view }, cat);
+  wireWithdraw({ api, toast, view });
   if (held) {
     holdEditing(view, held);
     wireTakeBack({ api, toast, view }, cat);
@@ -1780,6 +1785,66 @@ function wirePurge({ api, toast, view }, cat) {
       toast(err.message, "err");
     }
   });
+}
+
+// ---------- Withdrawing several products at once ----------
+//
+// How products are taken off sale where the catalogue keeps its history
+// (ADR-draft-withdraw-several-products): the products ticked in the table are set
+// to withdrawn and taken out of every catalogue the person may change, with the
+// relations that name them. Nothing is deleted and nothing is published. The
+// button never acts on the first click: it asks the server what would change and
+// shows it, and the withdrawal is a second button under that answer.
+
+// withdrawPlanHTML renders what the server says a withdrawal would change.
+export function withdrawPlanHTML(plan) {
+  const offers = (list) => (list || []).map((o) => `${o.catalog}: ${o.products.join(", ")}`);
+  return `<div class="card" style="margin-top:12px; max-width:62ch">
+    ${purgeList(t("catalog.withdraw.products"), plan.products)}
+    ${purgeList(t("catalog.withdraw.already"), plan.already)}
+    ${purgeList(t("catalog.withdraw.removedFrom"), offers(plan.removedFrom))}
+    ${purgeList(t("catalog.withdraw.leftIn"), offers(plan.leftIn))}
+    ${(plan.warnings || []).length ? `<ul style="margin:8px 0 0">${plan.warnings
+    .map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+    <div class="row" style="margin-top:10px">
+      <button class="btn danger" type="button" data-act="withdraw-confirm"
+        data-ids="${esc([...plan.products, ...plan.already].join(","))}">${esc(t("catalog.withdraw.confirm"))}</button>
+      <button class="btn ghost" type="button" data-act="withdraw-cancel">${esc(t("catalog.withdraw.cancel"))}</button>
+    </div>
+  </div>`;
+}
+
+function wireWithdraw({ api, toast, view }) {
+  const report = view.querySelector(".withdraw-report");
+  if (!report) return;
+  const enc = encodeURIComponent;
+  const route = (ids) => `/api/v1/catalog-products/withdrawal?ids=${ids.map(enc).join(",")}`;
+  view.addEventListener("click", async (e) => {
+    const b = e.target.closest('button[data-act^="withdraw-"]');
+    if (!b) return;
+    try {
+      if (b.dataset.act === "withdraw-ticked") {
+        const ids = [...view.querySelectorAll(".export-pick:checked")].map((c) => c.value);
+        if (!ids.length) { toast(t("catalog.withdraw.none"), "err"); return; }
+        report.innerHTML = withdrawPlanHTML(await api("GET", route(ids)));
+        return;
+      }
+      if (b.dataset.act === "withdraw-cancel") {
+        report.innerHTML = "";
+        return;
+      }
+      if (b.dataset.act === "withdraw-confirm") {
+        b.disabled = true;
+        const ids = b.dataset.ids.split(",").filter(Boolean);
+        await api("POST", route(ids));
+        toast(t("catalog.withdraw.done", { n: ids.length }));
+        redraw();
+      }
+    } catch (err) {
+      b.disabled = false;
+      toast(err.message, "err");
+    }
+  }, { signal: viewListeners.signal });
 }
 
 // ---------- Moving a catalogue between installations ----------
@@ -2080,7 +2145,7 @@ function unpublishedCard(diff, langs) {
       publishing is what takes them away from the people ordering.`, false)}
     ${block(added, "added", "Not in the shop yet", `Offered here and absent from the release.
       Publishing puts them in front of the people ordering; one that is still in draft
-      or withdrawn is published along with the rest and stays unorderable.`, true)}
+      stops the publish until it is active or no longer offered.`, true)}
     ${block(changed, "changed", "Edited since the release", `Offered in both. The shop is showing
       the name, description, price or state the product had when it was published.`, false)}
   </div>`;

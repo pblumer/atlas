@@ -554,6 +554,27 @@ th{color:var(--muted);font-weight:600}
   <p data-l="en">In operation nothing is deleted from a catalogue: you take a product off sale by setting it to
     <b>withdrawn</b>. Orders placed years ago and rights somebody still holds point at the product, and deleting it
     would delete the record of who received what under whose approval.</p>
+  <p data-l="de">Ein zurückgezogenes Produkt, das ein Katalog noch anbietet, verhindert dessen Veröffentlichung.
+    Speicherst du ein Produkt als zurückgezogen, nimmt atlas es darum aus jedem Katalog, den du ändern darfst, samt den
+    Beziehungen, die es nennen; setzt du es später wieder auf aktiv, musst du es selbst wieder anbieten. Um
+    mehrere Produkte auf einmal aus dem Verkauf zu nehmen, setzt du in der Produkttabelle des Katalogs bei jedem ein
+    Häkchen und wählst <b>Markierte Produkte zurückziehen</b>. atlas zeigt zuerst, was sich ändert, und setzt die
+    Produkte dann auf zurückgezogen und nimmt sie aus jedem Katalog, den du ändern darfst, samt den Beziehungen, die sie
+    nennen. Gelöscht wird nichts, und veröffentlicht wird auch nichts: Der Shop bietet die Produkte an, bis du den
+    Katalog neu veröffentlichst. Ein Katalog, den du nur lesen darfst, bietet sie weiter an; atlas nennt ihn, und er
+    lässt sich erst wieder veröffentlichen, wenn seine Verantwortlichen sie herausnehmen. Über die API heisst das
+    <code>GET</code> und <code>POST /api/v1/catalog-products/withdrawal?ids=a,b</code>, über MCP
+    <code>atlas_catalog_products_withdrawal</code> und <code>atlas_withdraw_catalog_products</code>.</p>
+  <p data-l="en">A withdrawn product that a catalogue still offers stops that catalogue from being published. So when
+    you save a product as withdrawn, atlas takes it out of every catalogue you may change, with the relations that name
+    it; if you set it active again later, you offer it again yourself. To take
+    several products off sale at once, tick each of them in the catalogue's products table and choose <b>Withdraw
+    ticked products</b>. atlas first shows what changes, then sets the products to withdrawn and takes them out of every
+    catalogue you may change, with the relations that name them. Nothing is deleted, and nothing is published: the shop
+    offers the products until you publish the catalogue again. A catalogue you may only read goes on offering them;
+    atlas names it, and it cannot be published again until whoever maintains it takes them out. Over the API this is
+    <code>GET</code> and <code>POST /api/v1/catalog-products/withdrawal?ids=a,b</code>, over MCP
+    <code>atlas_catalog_products_withdrawal</code> and <code>atlas_withdraw_catalog_products</code>.</p>
   <p data-l="de">Auf einer Entwicklungs- oder Testinstallation willst du dagegen einen Katalog importieren, daraus
     bestellen, die Abwicklung beobachten und danach von vorne beginnen. Dafür gibt es das endgültige Löschen. Es ist
     eingeschaltet, und nur Administratoren dürfen es ausführen. <b>Auf einer produktiven Installation schaltest du es
