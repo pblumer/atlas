@@ -7,7 +7,7 @@
   "last_reviewed": "2026-12-09",
   "plan": "../../planning/knowledge-engine-program.md",
   "milestone": "../../../ROADMAP.md#milestone-ake--knowledge-engine",
-  "next_action": "The owner reviews the plan of AKE7's first part, the Atlas Graph view (ake7-atlas-graph.md, #1875), and answers its four questions (§9). Approval authorizes PR 0 (mockups for the owner) to PR 8 in order. AKE3 may run beside it.",
+  "next_action": "AKE7's first part, the Atlas Graph view, is approved (2026-12-09, ADR-0591 accepted). Next: PR 0, mockups of every state of the view for the owner's approval; no UI code before that. Then PR 1 to PR 8 of ake7-atlas-graph.md §7, one at a time. AKE3 may run beside it.",
   "slices": [
     {
       "id": "AKE0",
