@@ -16,11 +16,8 @@
 // (numfmt.js, datefmt.js).
 import { fmtCount } from "./numfmt.js";
 import { fmtTime } from "./datefmt.js";
-
-const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
-const SVG = "http://www.w3.org/2000/svg";
+import { esc, SVG, kindOf, SEVERITY, el, panZoom, applicationOf } from "./atlas-graph-shared.js";
+import { mountGraphQuery, exploreHash } from "./atlas-graph-query.js";
 
 // The opening altitude: the kinds each layer adds. Definitions and statements are
 // left to later views, as the starmap leaves them.
@@ -36,34 +33,8 @@ export const LAYERS = [
   { id: "asserted", label: "Asserted", title: "What people and agents stated: policies and their statements" },
 ];
 
-// How each kind is drawn and named. Colour tells the layer, shape the kind.
-const KIND = {
-  application: { label: "Application", plural: "Applications", layer: "derived", shape: "rect" },
-  process: { label: "Process", plural: "Processes", layer: "derived", shape: "rect" },
-  worker: { label: "Worker", plural: "Workers", layer: "derived", shape: "circle" },
-  decision: { label: "Decision", plural: "Decisions", layer: "derived", shape: "diamond" },
-  definition: { label: "Definition", plural: "Definitions", layer: "derived", shape: "rect" },
-  capability: { label: "Capability", plural: "Capabilities", layer: "modeled", shape: "rect" },
-  valuestream: { label: "Value stream", plural: "Value streams", layer: "modeled", shape: "rect" },
-  stage: { label: "Stage", plural: "Stages", layer: "modeled", shape: "rect" },
-  class: { label: "Class", plural: "Classes", layer: "modeled", shape: "rect" },
-  policy: { label: "Policy", plural: "Policies", layer: "asserted", shape: "rect" },
-  source: { label: "Source", plural: "Sources", layer: "asserted", shape: "rect" },
-  assertion: { label: "Statement", plural: "Statements", layer: "asserted", shape: "rect" },
-};
-
-const kindOf = (k) => KIND[k] || { label: k, plural: k, layer: "derived", shape: "rect" };
-
-// applicationOf names the application a node belongs to, from its canonical id, the
-// rule the server scopes by (query.applicationOf).
-export function applicationOf(id) {
-  const colon = id.indexOf(":");
-  const kind = id.slice(0, colon);
-  const rest = id.slice(colon + 1);
-  if (kind === "application") return rest;
-  if (kind === "process" || kind === "definition" || kind === "class") return rest.split("/")[0];
-  return "";
-}
+// applicationOf names the application a node belongs to (atlas-graph-shared.js).
+export { applicationOf };
 
 // Above this many nodes a node is a small shape and its name appears on zoom, on
 // pointing or as the selection (the approved "dense" state).
@@ -135,10 +106,12 @@ export function bubbles(clusters) {
 }
 
 // readState is the view's state from its route: #/graph?layers=…&observed=1&apps=….
+// mode=query opens the query console instead (atlas-graph-query.js).
 export function readState(hash) {
   const q = new URLSearchParams((hash.split("?")[1]) || "");
   const layers = (q.get("layers") || "derived").split(",").filter((l) => LAYER_KINDS[l]);
   return {
+    mode: q.get("mode") === "query" ? "query" : "estate",
     layers: layers.length ? layers : ["derived"],
     observed: q.get("observed") === "1",
     apps: (q.get("apps") || "").split(",").filter(Boolean),
@@ -163,15 +136,6 @@ export function request(st) {
   return body;
 }
 
-const SEVERITY = { critical: "#c0392b", attention: "#b45309" };
-
-function el(name, attrs, parent) {
-  const e = document.createElementNS(SVG, name);
-  for (const [k, v] of Object.entries(attrs || {})) if (v !== undefined && v !== null) e.setAttribute(k, v);
-  if (parent) parent.appendChild(e);
-  return e;
-}
-
 const fmt = (n) => fmtCount(n);
 
 // mountAtlasGraph draws the view into root. features.knowledge false shows the
@@ -189,8 +153,15 @@ export async function mountAtlasGraph(root, { api, features = {}, now = () => pe
     return;
   }
   const st = readState(location.hash);
+  if (st.mode === "query") {
+    // The console draws its frame before it first waits, so its switch binds here.
+    const mounted = mountGraphQuery(root, { api, now, modes: modeSwitch("query") });
+    bindModes(root);
+    return mounted;
+  }
   root.innerHTML = `<div class="ag-root" id="ag-root">
     <div class="ag-bar">
+      ${modeSwitch("estate")}
       <div class="ag-layers" role="group" aria-label="Layers">
         ${LAYERS.map((l) => `<button type="button" class="ag-chip" data-layer="${l.id}" title="${esc(l.title)}"
           aria-pressed="${st.layers.includes(l.id)}">${esc(l.label)}</button>`).join("")}
@@ -216,44 +187,17 @@ export async function mountAtlasGraph(root, { api, features = {}, now = () => pe
   </div>`;
   const $ = (sel) => root.querySelector(sel);
   const svg = $("#ag-canvas");
-  const view = { x: 0, y: 0, w: 1, h: 1, full: null };
   let drawn = null;
-
-  const setView = (v) => {
-    Object.assign(view, v);
-    svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
-    const scale = view.full ? view.full.w / view.w : 1;
-    svg.classList.toggle("ag-named", scale >= 1.8);
-  };
-  const fit = (w, h) => {
-    const m = 24;
-    view.full = { x: -m, y: -m, w: w + 2 * m, h: h + 2 * m };
-    setView({ ...view.full });
-  };
-  const zoom = (factor, cx, cy) => {
-    if (!view.full) return;
-    const w = Math.min(view.full.w * 2, Math.max(view.full.w / 12, view.w / factor));
-    const h = w * (view.h / view.w);
-    const px = cx ?? view.x + view.w / 2, py = cy ?? view.y + view.h / 2;
-    setView({ x: px - (px - view.x) * (w / view.w), y: py - (py - view.y) * (h / view.h), w, h });
-  };
-  root.querySelectorAll("[data-zoom]").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.zoom === "fit") setView({ ...view.full });
-    else zoom(b.dataset.zoom === "in" ? 1.5 : 1 / 1.5);
-  }));
-  svg.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    const r = svg.getBoundingClientRect();
-    zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, view.x + ((e.clientX - r.left) / r.width) * view.w, view.y + ((e.clientY - r.top) / r.height) * view.h);
-  }, { passive: false });
-  let drag = null;
-  svg.addEventListener("pointerdown", (e) => { if (e.target === svg || e.target.classList.contains("ag-region")) drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; });
-  window.addEventListener("pointerup", () => { drag = null; });
-  svg.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    const r = svg.getBoundingClientRect();
-    setView({ x: drag.vx - ((e.clientX - drag.x) / r.width) * view.w, y: drag.vy - ((e.clientY - drag.y) / r.height) * view.h });
+  const pz = panZoom(svg, {
+    canPan: (t) => t === svg || t.classList.contains("ag-region"),
+    onScale: (scale) => svg.classList.toggle("ag-named", scale >= 1.8),
   });
+  const fit = (w, h) => pz.fit(w, h);
+  root.querySelectorAll("[data-zoom]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.zoom === "fit") pz.reset();
+    else pz.zoom(b.dataset.zoom === "in" ? 1.5 : 1 / 1.5);
+  }));
+  bindModes(root);
 
   const go = (next) => {
     const hash = writeState(next);
@@ -495,7 +439,9 @@ export async function mountAtlasGraph(root, { api, features = {}, now = () => pe
         <dt>Severity</dt><dd>${esc(o.severity)}</dd></dl>
         ${o.reason ? `<p class="muted">${esc(o.reason)}</p>` : ""}` : ""}
       <h3>Edges</h3>
-      ${rel.length ? `<ul class="ag-rel">${rel.map((e) => `<li>${e.from === n.id ? "→" : "←"} <b>${esc(e.edge)}</b> ${esc(e.from === n.id ? e.to : e.from)}${e.verification ? ` <span class="muted">(${esc(e.verification)})</span>` : ""}</li>`).join("")}</ul>` : `<p class="muted">None drawn.</p>`}`);
+      ${rel.length ? `<ul class="ag-rel">${rel.map((e) => `<li>${e.from === n.id ? "→" : "←"} <b>${esc(e.edge)}</b> ${esc(e.from === n.id ? e.to : e.from)}${e.verification ? ` <span class="muted">(${esc(e.verification)})</span>` : ""}</li>`).join("")}</ul>` : `<p class="muted">None drawn.</p>`}
+      <p><a class="btn ghost" id="ag-explore" href="${esc(exploreHash(n.id))}">Explore from here</a></p>
+      <p class="muted">Opens the query console with this node alone, to follow its relationships one click at a time.</p>`);
   }
 
   function drawClusters(answer) {
@@ -537,4 +483,20 @@ export async function mountAtlasGraph(root, { api, features = {}, now = () => pe
   }
 
   await load();
+}
+
+// modeSwitch is the Estate | Query switch both modes carry.
+function modeSwitch(mode) {
+  return `<div class="ag-modes" role="group" aria-label="Mode">
+    <button type="button" class="ag-mode" data-mode="estate" aria-pressed="${mode === "estate"}">Estate</button>
+    <button type="button" class="ag-mode" data-mode="query" aria-pressed="${mode === "query"}">Query</button>
+  </div>`;
+}
+
+// bindModes switches mode through the route, so the back button and a bookmark keep it.
+export function bindModes(root) {
+  root.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+    if (b.getAttribute("aria-pressed") === "true") return;
+    location.hash = b.dataset.mode === "query" ? "#/graph?mode=query" : "#/graph";
+  }));
 }

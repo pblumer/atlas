@@ -12,6 +12,15 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+### Added
+- **Ask the knowledge graph in Cypher, and explore the answer.** With `--knowledge`, Atlas
+  Graph in Panorama has a Query mode beside the estate: Atlas Graph Query, a read-only Cypher
+  subset, in an editor with examples, a schema and the queries you ran. The answer is a graph,
+  a table or JSON. Click a node to list its relationships, double-click to show them all,
+  right-click to show one kind, hide or pin; a trail steps back. Everything shows only what you
+  may see. The same language is offered over `POST /api/v1/knowledge/cypher` and the MCP tool
+  `atlas_knowledge_cypher`.
+
 ### Fixed
 - **A failed request shows the text of an answer the server did not write.** When a proxy, a
   gateway or a firewall in front of Atlas answered in the server's place, the Console showed the
