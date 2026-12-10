@@ -95,6 +95,26 @@ func TestDeriveGraphContainsProcessesInTheirApplication(t *testing.T) {
 	}
 }
 
+// TestDeriveGraphCarriesTheApplicationKey: an application node names the portable
+// key the knowledge graph knows it by, so a link from there can find it here. A hidden
+// application is not drawn at all, so its key goes nowhere.
+func TestDeriveGraphCarriesTheApplicationKey(t *testing.T) {
+	keyed := app("a1", "Billing")
+	keyed.Key = "billing"
+	hidden := Application{ID: "a2", Name: "HR", Key: "hr"}
+	g := DeriveGraph(Landscape{Applications: []Application{keyed, app("a3", "Unkeyed"), hidden}}, Options{})
+	if got := nodeByID(t, g, "application:a1").Key; got != "billing" {
+		t.Errorf("key = %q, want billing", got)
+	}
+	if got := nodeByID(t, g, "application:a3").Key; got != "" {
+		t.Errorf("an unkeyed application has key %q", got)
+	}
+	raw, _ := json.Marshal(g)
+	if strings.Contains(string(raw), `"hr"`) {
+		t.Errorf("a hidden application's key left the server: %s", raw)
+	}
+}
+
 // TestDeriveGraphDrawsResolvedCallActivityEdges is the claim that makes the mesh
 // worth building: a call activity is a dependency Atlas can point at, so it becomes
 // an edge between the two deployments the call actually resolves to.

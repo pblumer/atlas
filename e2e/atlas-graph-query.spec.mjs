@@ -25,6 +25,23 @@ const E = [
 ];
 const byId = Object.fromEntries(Object.values(N).map((n) => [n.id, n]));
 
+// The starmap names the same things its own way: the application by its project id
+// (keyed "orders"), the process by its deployment, the worker as an unresolved one.
+const MESH = {
+  nodes: [
+    { id: "application:p-77", kind: "application", name: "Orders", key: "orders", provenance: "derived", state: "unbound", severity: "unknown" },
+    { id: "process:9", kind: "process", name: "Approve", provenance: "derived", application: "application:p-77", processId: "Approve", version: 2, state: "healthy", severity: "ok" },
+    { id: "process:10", kind: "process", name: "Ship", provenance: "derived", application: "application:p-77", processId: "Ship", version: 1, state: "healthy", severity: "ok" },
+    { id: "unresolved:worker:mail", kind: "unresolved", name: "mail", provenance: "derived", state: "unbound", severity: "unknown" },
+  ],
+  edges: [
+    { from: "application:p-77", to: "process:9", kind: "contains" },
+    { from: "application:p-77", to: "process:10", kind: "contains" },
+    { from: "process:9", to: "unresolved:worker:mail", kind: "uses" },
+  ],
+  restricted: 0, clustered: false,
+};
+
 const USES = "MATCH (p:process)-[u:uses]->(w:worker)\nRETURN p, u, w";
 const usesAnswer = () => ({
   columns: ["p", "u", "w"],
@@ -45,8 +62,13 @@ function install(page, { answer = usesAnswer(), knowledge = true } = {}) {
     if (path === "/api/v1/info") return route.fulfill({ json: { version: "test", catalogue: true, knowledge } });
     if (path === "/api/v1/knowledge/schema") {
       return route.fulfill({ json: {
-        nodeKinds: [{ name: "process", layer: "derived" }, { name: "policy", layer: "asserted" }],
-        relationshipKinds: [{ name: "uses", layer: "derived", from: ["process"], to: ["worker", "decision"] }],
+        nodeKinds: [{ name: "application", layer: "derived" }, { name: "process", layer: "derived" }, { name: "worker", layer: "derived" }, { name: "policy", layer: "asserted" }],
+        relationshipKinds: [
+          { name: "contains", layer: "derived", from: ["application"], to: ["process", "class"] },
+          { name: "uses", layer: "derived", from: ["process"], to: ["worker", "decision"] },
+          { name: "requires", layer: "modeled", from: ["capability"], to: ["capability"] },
+          { name: "calls", layer: "derived", from: ["process"], to: ["process"] },
+        ],
         nodeProperties: ["id", "kind", "name"], relationshipProperties: ["kind", "verification"],
         observed: { nodeProperties: ["live", "severity"], nodeKinds: ["process", "worker"], relationshipProperties: ["taken"], relationshipKinds: ["calls", "uses"] },
         functions: ["count", "collect"], maxHops: 16,
@@ -72,7 +94,8 @@ function install(page, { answer = usesAnswer(), knowledge = true } = {}) {
       if (a && a.status) return route.fulfill({ status: a.status, json: a.json });
       return route.fulfill({ json: a });
     }
-    if (path === "/api/v1/panorama/mesh") return route.fulfill({ json: { nodes: [], edges: [] } });
+    if (path === "/api/v1/panorama/mesh") return route.fulfill({ json: MESH });
+    if (path === "/api/v1/panorama/notations") return route.fulfill({ json: [{ id: "atlas", label: "Atlas (derived)", short: "Atlas", projection: false, mappingVersion: 2, types: {}, relations: {}, loss: [] }] });
     return route.fulfill({ json: [] });
   });
   return asked;
@@ -340,4 +363,364 @@ test("the text, the answer and the layout: tokens, marks, CSV, the route and a s
   expect(r.st).toEqual({ q: "MATCH (n) RETURN n", observed: true, params: { a: 1 } });
   expect(decodeURIComponent(r.explore.replace(/\+/g, " "))).toContain('MATCH (n {id: "policy:a\\"b"})');
   expect(r.literal).toBe('"a\\\\\\"b"');
+});
+
+// ---- completion ----
+
+const cmp = (page) => page.locator("#agq-cmp .agq-cmp-r b");
+
+test("completion proposes what fits where the caret stands, and inserts it", async ({ page }) => {
+  install(page);
+  await open(page);
+  const t = page.locator("#agq-text");
+  await t.pressSequentially("MATCH (p:pro");
+  await expect(page.locator("#agq-cmp")).toBeVisible();
+  await expect(page.locator("#agq-cmp .agq-cmp-h")).toHaveText("Node kinds");
+  await expect(cmp(page)).toHaveText(["process"]);
+  await expect(t).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  await expect(t).toHaveValue("MATCH (p:process");
+  await expect(page.locator("#agq-cmp")).toBeHidden();
+
+  // A relationship leaving a process: those that may leave one first, the rest greyed.
+  await t.pressSequentially(")-[u:");
+  await expect(page.locator("#agq-cmp .agq-cmp-h")).toHaveText("Relationships from a process");
+  await expect(cmp(page)).toHaveText(["uses", "calls", "contains", "requires"]);
+  await expect(page.locator("#agq-cmp .agq-off")).toHaveCount(2);
+  await expect(page.locator("#agq-cmp .agq-cmp-r", { hasText: "contains" })).toContainText("the other way round");
+  await expect(page.locator("#agq-cmp .agq-cmp-r", { hasText: "requires" })).toContainText("not from a process");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#agq-cmp .agq-on b")).toHaveText("calls");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(t).toHaveValue("MATCH (p:process)-[u:uses");
+
+  // Into a process, the other way round fits.
+  await t.pressSequentially("]->(w:worker)<-[x:");
+  await expect(page.locator("#agq-cmp .agq-cmp-h")).toHaveText("Relationships into a worker");
+  await expect(cmp(page).first()).toHaveText("uses");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#agq-cmp")).toBeHidden();
+  await expect(t).toBeFocused();
+
+  // Properties of what a variable stands for; the observed ones need Observed.
+  await t.fill("MATCH (p:process)-[u:uses]->(w:worker)\nWHERE w.");
+  await page.keyboard.press("Control+Space");
+  await expect(page.locator("#agq-cmp .agq-cmp-h")).toHaveText("Properties of w · a worker");
+  await expect(page.locator("#agq-cmp .agq-cmp-r", { hasText: "severity" })).toHaveClass(/agq-off/);
+  await expect(page.locator("#agq-cmp .agq-cmp-r", { hasText: "severity" })).toContainText("switch on Observed");
+  await page.keyboard.press("Escape");
+  await page.locator("#agq-observed").click();
+  await t.focus();
+  await page.keyboard.press("Control+Space");
+  await expect(page.locator("#agq-cmp .agq-cmp-r", { hasText: "severity" })).not.toHaveClass(/agq-off/);
+  await t.pressSequentially("na");
+  await expect(cmp(page)).toHaveText(["name"]);
+  await page.locator("#agq-cmp .agq-cmp-r").first().click();
+  await expect(t).toHaveValue("MATCH (p:process)-[u:uses]->(w:worker)\nWHERE w.name");
+
+  // Keywords and functions in an expression, parameters after a dollar.
+  await t.pressSequentially(" = $");
+  await expect(page.locator("#agq-cmp")).toBeHidden(); // no parameters yet
+  await page.locator("#agq-params-toggle").click();
+  await page.locator("#agq-params").fill('{"who": "mail"}');
+  await t.focus();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Control+Space");
+  await expect(cmp(page)).toHaveText(["$who"]);
+  await page.keyboard.press("Tab");
+  await t.pressSequentially("\nRE");
+  await expect(cmp(page).first()).toHaveText("RETURN");
+  await page.keyboard.press("Tab");
+  await t.pressSequentially(" co");
+  await expect(page.locator("#agq-cmp .agq-cmp-r", { hasText: "count" })).toContainText("function");
+  await page.locator("#agq-cmp .agq-cmp-r", { hasText: "count" }).click();
+  await expect(t).toHaveValue('MATCH (p:process)-[u:uses]->(w:worker)\nWHERE w.name = $who\nRETURN count(');
+  // Nothing is proposed inside a string, and Ctrl+Enter still runs.
+  await t.fill('MATCH (n) WHERE n.name = "pro');
+  await page.keyboard.press("Control+Space");
+  await expect(page.locator("#agq-cmp")).toBeHidden();
+});
+
+// ---- saved queries ----
+
+test("a query is saved with its Observed and parameters, opened, changed, renamed and deleted", async ({ page }) => {
+  const asked = install(page);
+  await open(page, USES);
+  await ready(page);
+  await page.locator("#agq-saved").click();
+  await expect(page.locator("#agq-pop")).toContainText("Save a query with Save…");
+  await page.keyboard.press("Escape");
+
+  await page.locator("#agq-observed").click();
+  await page.locator("#agq-params-toggle").click();
+  await page.locator("#agq-params").fill('{"w": "mail"}');
+  await page.locator("#agq-save").click();
+  await expect(page.locator("#agq-pop")).toHaveAttribute("role", "dialog");
+  await expect(page.locator("#agq-pop")).toContainText("with Observed, 1 parameter");
+  await page.locator("#agq-save-name").fill("   ");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#agq-save-err")).toHaveText("Give it a name.");
+  await page.locator("#agq-save-name").fill("Mail users");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#agq-pop")).toBeHidden();
+  await expect(page.locator("#ag-banner")).toContainText("Saved as Mail users");
+  await expect(page.locator("#agq-what")).toHaveText("Saved query: Mail users");
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("atlas.graph.saved")));
+  expect(kept.version).toBe(1);
+  expect(kept.queries).toMatchObject([{ name: "Mail users", q: USES, observed: true, params: { w: "mail" } }]);
+
+  // A change is marked, and saved over or as a new one.
+  await page.locator("#agq-text").fill(USES + "\nLIMIT 1");
+  await expect(page.locator("#agq-what")).toContainText("● changed");
+  await page.locator("#agq-saveas").click();
+  await page.locator("#agq-save-name").fill("Mail users, one");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#agq-what")).toHaveText("Saved query: Mail users, one");
+  await page.locator("#agq-text").fill(USES + "\nLIMIT 2");
+  await page.locator("#agq-resave").click();
+  await expect(page.locator("#agq-what")).toHaveText("Saved query: Mail users, one");
+  await page.locator("#agq-observed").click();
+  await expect(page.locator("#agq-what")).toContainText("● changed");
+  await page.locator("#agq-observed").click();
+  await expect(page.locator("#agq-what")).not.toContainText("changed");
+
+  // Another browser state: the list opens a saved query and runs it.
+  await page.locator("#agq-text").fill("MATCH (n) RETURN n");
+  await page.locator("#agq-params").fill("");
+  await page.locator("#agq-saved").click();
+  await expect(page.locator("#agq-pop .agq-saved-r")).toHaveCount(2);
+  await expect(page.locator("#agq-pop .agq-saved-r").nth(1)).toContainText("observed");
+  await expect(page.locator("#agq-pop .agq-saved-r").nth(1)).toContainText("$w");
+  const before = own(asked).length;
+  await page.locator("#agq-pop .agq-saved-pick", { hasText: "Mail users" }).last().click();
+  await ready(page);
+  await expect(page.locator("#agq-text")).toHaveValue(USES);
+  await expect(page.locator("#agq-observed")).toHaveAttribute("aria-pressed", "true");
+  expect(own(asked).slice(before)).toEqual([{ query: USES, parameters: { w: "mail" }, observed: true }]);
+
+  // Rename: a name another one has is refused; then it is renamed, also in the bar.
+  await page.locator("#agq-saved").click();
+  await page.locator("#agq-pop [data-rename]").nth(1).click();
+  await page.locator("#agq-pop .agq-rename input").fill("mail users, ONE");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#agq-pop .agq-save-err")).toContainText("is the name of another saved query");
+  await page.locator("#agq-pop .agq-rename input").fill("Who uses mail");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#agq-pop .agq-saved-r").nth(1)).toContainText("Who uses mail");
+  await expect(page.locator("#agq-what")).toHaveText("Saved query: Who uses mail");
+
+  // Delete asks once more, and the bar lets go of it.
+  await page.locator("#agq-pop [data-del]").nth(1).click();
+  await expect(page.locator("#agq-pop [data-del]").nth(1)).toHaveText("Really delete?");
+  await page.locator("#agq-pop [data-del]").nth(1).click();
+  await expect(page.locator("#agq-pop .agq-saved-r")).toHaveCount(1);
+  await expect(page.locator("#agq-what")).toHaveText("Atlas Graph Query, a read-only Cypher subset");
+
+  // An example is not a saved query.
+  await page.keyboard.press("Escape");
+  await page.locator("#agq-saved").click();
+  await page.locator("#agq-pop .agq-saved-pick").click();
+  await ready(page);
+  await expect(page.locator("#agq-what")).toContainText("Mail users, one");
+  await page.locator("#agq-examples").click();
+  await page.locator("#agq-pop button", { hasText: "Policies and what they govern" }).click();
+  await expect(page.locator("#agq-what")).toHaveText("Atlas Graph Query, a read-only Cypher subset");
+});
+
+test("a save the parameters do not allow, or the browser does not keep, says so", async ({ page }) => {
+  install(page);
+  await open(page, USES);
+  await ready(page);
+  await page.locator("#agq-params-toggle").click();
+  await page.locator("#agq-params").fill("{nope");
+  await page.locator("#agq-save").click();
+  await page.locator("#agq-save-name").fill("Broken");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#agq-save-err")).toHaveText("The parameters are not a JSON object.");
+  await page.locator("#agq-pop [data-cancel]").click();
+  await expect(page.locator("#agq-pop")).toBeHidden();
+  await page.locator("#agq-params").fill("");
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("full"); }; });
+  await page.locator("#agq-save").click();
+  await page.locator("#agq-save-name").fill("Kept?");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#agq-save-err")).toContainText("did not keep it");
+  await page.locator("#agq-pop [data-cancel]").click();
+  await expect(page.locator("#agq-pop")).toBeHidden();
+  await page.locator("#agq-text").fill("");
+  await page.locator("#agq-save").click();
+  await page.locator("#agq-save-name").fill("Empty");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#agq-save-err")).toHaveText("There is no query to save.");
+});
+
+// ---- the starmap ----
+
+test("Open in Starmap goes to the node there, and back to the query", async ({ page }) => {
+  install(page);
+  await open(page, USES);
+  await ready(page);
+  const approve = page.locator('.agq-node[data-node-id="process:orders/Approve"]');
+  await approve.click();
+  await expect(page.locator("#ag-side .agq-starmap")).toHaveAttribute("href", "#/panorama/starmap?node=process%3Aorders%2FApprove");
+  await approve.click({ button: "right" });
+  await page.locator("#agq-menu button", { hasText: "Open in Starmap" }).click();
+  await expect(page).toHaveURL(/#\/panorama\/starmap\?node=process%3Aorders%2FApprove$/);
+  await expect(page.locator("#mesh-focus")).toContainText("Opened from Atlas Graph on Approve.");
+  await expect(page.locator("#mesh-drill-trail")).toContainText("Approve");
+  await expect(page.locator('[data-node-id="process:9"]')).toHaveCount(1);
+  await page.locator("#mesh-focus-back").click();
+  await expect(page).toHaveURL(/mode=query&q=MATCH/);
+  await ready(page);
+
+  // A policy is not on the starmap, so it is not offered.
+  install(page, { answer: { columns: ["p"], rows: [[N.gdpr]], graph: { nodes: [N.gdpr], edges: [] }, visits: 0, scanned: 1, indexBuiltAt: "2026-12-10T09:00:00Z" } });
+  await page.locator("#agq-run").click();
+  await ready(page);
+  const gdpr = page.locator('.agq-node[data-node-id="policy:gdpr"]');
+  await gdpr.click();
+  await expect(page.locator("#ag-side .agq-starmap")).toHaveCount(0);
+  await gdpr.click({ button: "right" });
+  await expect(page.locator("#agq-menu")).not.toContainText("Open in Starmap");
+});
+
+test("the starmap opened on a node it does not draw says so, and closes the note", async ({ page }) => {
+  install(page);
+  await page.goto("/index.html#/panorama/starmap?node=" + encodeURIComponent("process:orders/Gone"));
+  await expect(page.locator("#mesh-focus")).toContainText("The starmap does not show process:orders/Gone");
+  await expect(page.locator("#mesh-focus-back")).toHaveCount(0); // nobody came from a query
+  await expect(page.locator("#mesh-drill-trail")).toBeHidden();
+  await page.locator(".mesh-focus-x").click();
+  await expect(page.locator("#mesh-focus")).toBeHidden();
+  // The application, by its key, and the worker, unresolved on the starmap.
+  await page.goto("/index.html#/panorama/starmap?node=" + encodeURIComponent("application:orders"));
+  await expect(page.locator("#mesh-focus")).toContainText("on Orders.");
+  await page.goto("/index.html#/panorama/starmap?node=" + encodeURIComponent("worker:mail"));
+  await expect(page.locator("#mesh-focus")).toContainText("on mail.");
+  await page.goto("/index.html#/panorama/starmap?node=" + encodeURIComponent("definition:orders/Approve@1"));
+  await expect(page.locator("#mesh-focus")).toContainText("The starmap draws another version of this process.");
+});
+
+// ---- the pure parts ----
+
+test("the next steps' pure parts: completion, saved queries and starmap ids", async ({ page }) => {
+  install(page);
+  await page.goto("/index.html#/console");
+  const r = await page.evaluate(async () => {
+    const c = await import("/atlas-graph-complete.js");
+    const s = await import("/atlas-graph-saved.js");
+    const m = await import("/atlas-graph-starmap.js");
+    const schema = {
+      nodeKinds: [{ name: "process", layer: "derived" }, { name: "worker", layer: "derived" }],
+      relationshipKinds: [{ name: "uses", layer: "derived", from: ["process"], to: ["worker"] }, { name: "calls", layer: "derived", from: ["process"], to: ["process"] }],
+      nodeProperties: ["id", "name"], relationshipProperties: ["kind"],
+      observed: { nodeProperties: ["live"], nodeKinds: ["process"], relationshipProperties: ["taken"], relationshipKinds: ["uses"] },
+      functions: ["count"], maxHops: 16,
+    };
+    const at = (text, opts = {}) => {
+      const x = c.completionAt(text, text.length, schema, opts);
+      return x && { from: x.from, title: x.title, items: x.items.map((i) => (i.off ? "~" : "") + i.insert) };
+    };
+    const store = new Map();
+    const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+    let n = 0;
+    const id = () => "id" + ++n;
+    let list = [];
+    const a = s.saveQuery(list, { name: " Mail ", q: "MATCH (n) RETURN n" }, id);
+    list = a.queries;
+    const b = s.saveQuery(list, { name: "mail", q: "MATCH (m) RETURN m", observed: true, params: {} }, id);
+    list = b.queries;
+    const c2 = s.saveQuery(list, { name: "Other", q: "x" }, id);
+    list = c2.queries;
+    const onto = s.saveQuery(list, { id: c2.saved.id, name: "MAIL", q: "y" }, id);
+    const full = s.saveQuery(Array.from({ length: s.MAX_SAVED }, (_, i) => ({ id: "f" + i, name: "q" + i, q: "" })), { name: "one more", q: "z" }, id);
+    s.writeSaved(storage, list);
+    store.set("bad", "1");
+    const mesh = {
+      nodes: [
+        { id: "application:p1", kind: "application", key: "orders" },
+        { id: "application:system", kind: "application" },
+        { id: "application:p2", kind: "application", key: "billing" },
+        { id: "process:1", kind: "process", processId: "Approve", version: 1, application: "application:p2" },
+        { id: "process:2", kind: "process", processId: "Approve", version: 3, application: "application:p1" },
+        { id: "definition:Ship:2", kind: "definition" },
+        { id: "worker:c9", kind: "worker", name: "mail" },
+        { id: "decision:risk", kind: "decision" },
+      ],
+    };
+    return {
+      kinds: at("MATCH (n:"),
+      rels: at("MATCH (a:process)-[r:"),
+      relsIn: at("MATCH (a:worker)<-[r:"),
+      relsVar: at("MATCH (a:worker) MATCH (a)-[r:"),
+      relsAlt: at("MATCH (a:process)-[r:uses|"),
+      relsBare: at("MATCH ()-[r:"),
+      inMap: at("MATCH (n {name:"),
+      props: at("MATCH (p:process) WHERE p."),
+      propsObs: at("MATCH (p:process) WHERE p.", { observed: true }),
+      relProps: at("MATCH ()-[u:uses]->() RETURN u."),
+      unbound: at("RETURN q."),
+      noSchema: c.completionAt("MATCH (n:", 9, null, {}),
+      params: at("RETURN $", { params: { app: "x", n: 2 } }),
+      word: at("MATCH (p:process) RETURN p, co"),
+      wordAuto: at("MATCH (p) RETURN c", { auto: true }),
+      exact: at("RETURN"),
+      comment: at("MATCH (n) // n:"),
+      string: at("MATCH (n) WHERE n.name = 'a:"),
+      vars: [...c.bindings("MATCH (a:process)-[r:uses]->(b), (a)-[*1..2]->(c:worker) WITH a")].map(([k, v]) => `${k}:${v.rel ? "rel" : "node"}:${v.kind}`),
+      saved: { a: a.saved, bReplaced: b.replaced, bParams: b.saved.params, names: list.map((x) => x.name), onto: onto.queries.map((x) => x.name + "=" + x.q), full: full.error },
+      read: s.readSaved(storage).map((x) => x.name), readNone: s.readSaved(null), readBad: s.readSaved({ getItem: () => "{" }), readOld: s.readSaved({ getItem: () => '{"version":2,"queries":[]}' }),
+      write: s.writeSaved({ setItem: () => { throw new Error("full"); } }, []),
+      rename: s.renameSaved(list, list[0].id, "MAIL").error, renameSelf: s.renameSaved(list, list[0].id, "other").error, renamed: s.renameSaved(list, list[0].id, " New ").queries[0].name, renameEmpty: s.renameSaved(list, "x", "").error,
+      long: s.nameProblem("x".repeat(61)),
+      changed: [s.changedFrom({ q: "a", observed: false, params: null }, { q: "a", observed: false, params: {} }), s.changedFrom({ q: "a", params: { x: 1 } }, { q: "a", params: { x: 2 } }), s.changedFrom({ q: "a", observed: true }, { q: "a", observed: false })],
+      ids: ["application:orders", "application:system", "application:gone", "process:orders/Approve", "process:billing/Approve", "process:nope/Approve", "process:bad",
+        "definition:orders/Approve@3", "definition:orders/Approve@2", "definition:x/Ship@2", "definition:x/Nope@1", "definition:bad", "worker:mail", "worker:none", "decision:risk", "capability:c", "nonsense"]
+        .map((k) => JSON.stringify(m.meshNodeFor(mesh, k))),
+      on: ["process:a/b", "capability:x", "policy:p", "decision:d"].map(m.onStarmap),
+      hash: m.starmapHash("worker:a b"),
+    };
+  });
+  expect(r.kinds).toEqual({ from: 9, title: "Node kinds", items: ["process", "worker"] });
+  expect(r.rels).toEqual({ from: 21, title: "Relationships from a process", items: ["uses", "calls"] });
+  expect(r.relsIn).toEqual({ from: 21, title: "Relationships into a worker", items: ["uses", "~calls"] });
+  expect(r.relsVar.title).toBe("Relationships from a worker");
+  expect(r.relsVar.items).toEqual(["~uses", "~calls"]);
+  expect(r.relsAlt.items).toEqual(["uses", "calls"]);
+  expect(r.relsBare.title).toBe("Relationship kinds");
+  expect(r.inMap).toBeNull();
+  expect(r.props).toEqual({ from: 26, title: "Properties of p · a process", items: ["id", "name", "~live"] });
+  expect(r.propsObs.items).toEqual(["id", "name", "live"]);
+  expect(r.relProps).toEqual({ from: 31, title: "Properties of u · a uses", items: ["kind", "~taken"] });
+  expect(r.unbound).toBeNull();
+  expect(r.noSchema).toBeNull();
+  expect(r.params).toEqual({ from: 7, title: "Parameters", items: ["$app", "$n"] });
+  expect(r.word.items).toEqual(["CONTAINS", "count("]);
+  expect(r.wordAuto).toBeNull();
+  expect(r.exact).toBeNull();
+  expect(r.comment).toBeNull();
+  expect(r.string).toBeNull();
+  expect(r.vars).toEqual(["a:node:process", "b:node:", "c:node:worker", "r:rel:uses"]);
+  expect(r.saved.a).toEqual({ id: "id1", name: "Mail", q: "MATCH (n) RETURN n", observed: false, params: null });
+  expect(r.saved.bReplaced).toBe(true);
+  expect(r.saved.bParams).toBeNull();
+  expect(r.saved.names).toEqual(["Other", "mail"]);
+  expect(r.saved.onto).toEqual(["MAIL=y"]);
+  expect(r.saved.full).toContain("Delete one first");
+  expect(r.read).toEqual(["Other", "mail"]);
+  expect([r.readNone, r.readBad, r.readOld]).toEqual([[], [], []]);
+  expect(r.write).toBe(false);
+  expect(r.rename).toContain("another saved query");
+  expect(r.renameSelf).toBeUndefined();
+  expect(r.renamed).toBe("New");
+  expect(r.renameEmpty).toBe("Give it a name.");
+  expect(r.long).toContain("at most 60");
+  expect(r.changed).toEqual([false, true, true]);
+  expect(r.ids).toEqual([
+    '{"id":"application:p1"}', '{"id":"application:system"}', "null", '{"id":"process:2"}', '{"id":"process:1"}', '{"id":"process:1"}', "null",
+    '{"id":"process:2"}', '{"id":"process:2","near":true}', '{"id":"definition:Ship:2"}', "null", "null", '{"id":"worker:c9"}', "null", '{"id":"decision:risk"}', "null", "null",
+  ]);
+  expect(r.on).toEqual([true, false, false, true]);
+  expect(r.hash).toBe("#/panorama/starmap?node=worker%3Aa%20b");
 });

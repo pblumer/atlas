@@ -300,6 +300,34 @@ There is ADR-0589's visit cap, and beside it a scan cap, a row cap, a result cap
   - the pure parts: tokens, marks, CSV, the route state, and a layout that is the same each time, has no overlaps and moves only what a step adds
   - The estate's own tests pass unchanged.
 
+**2026-12-10: completion, saved queries and the starmap (AKE11 part B, second PR).**
+- **Approval.** The owner approved mockups m6 to m8 without changes. Saved queries are kept in the browser, as the starmap's saved views are (ADR-0211 §7), not on the server; a stored resource with an owner and a sharing scope would be its own decision.
+- **Completion** (`api/web/atlas-graph-complete.js`).
+  - A pure `completionAt(text, caret, schema, …)` decides what fits; the editor draws its list under the caret.
+  - After `:` in a node it offers the node kinds. In a relationship it offers the relationship kinds, those whose `from` (or, after `<-`, whose `to`) holds the node's kind first; the node's kind comes from the pattern or from where its variable was bound. The rest are greyed and say why: "the other way round", or "not from a …".
+  - After `var.` it offers the properties of what `var` is bound to. The observed ones are greyed until Observed is on, and offered only for the kinds the schema says carry them.
+  - After `$` it offers the parameters' names. In an expression it offers keywords, the variables and the schema's functions, while typing only from two letters on. Nothing is offered in a string or a comment.
+  - It reads the schema route only, never the graph, so it discloses nothing a reader could not already read there.
+- **Saved queries** (`api/web/atlas-graph-saved.js`).
+  - `localStorage` under `atlas.graph.saved`, versioned. At most 50 queries, names of at most 60 characters, one name once (case aside).
+  - Each keeps its text, Observed and its parameters.
+  - The bar names the saved query in the editor and marks a change, with Save and Save as new. A save the browser refuses is said so.
+- **Open in Starmap** (`api/web/atlas-graph-starmap.js`).
+  - **The address.** The starmap takes `#/panorama/starmap?node=<knowledge id>` and finds the node from its own payload, because the two graphs name things differently:
+    - an application by its portable key, which the starmap's application nodes now carry as `key` (system as `system`, as the knowledge graph names it; a hidden application is not drawn, so its key goes nowhere)
+    - a process by its process id, preferring the one in the named application
+    - a definition by its own node where one is drawn, else by the process of that version, else by the process with a note that the starmap draws another version
+    - a worker by its name, also where the starmap draws it unresolved
+    - a decision by the same id
+  - **What it does.** It goes into the node as the drill-in arrow does. A note says where the reader came from and leads back to the query, kept for the tab in `sessionStorage`. A node it does not draw, or one the reader may not see, is said so.
+  - **Where it is offered.** Only on the kinds the starmap draws.
+- **Tested** (`e2e/atlas-graph-query.spec.mjs`):
+  - completion of kinds in both directions, properties with and without Observed, parameters, keywords and functions, keyboard and mouse, nothing in a string
+  - saving with Observed and parameters, the change marker, Save and Save as new, renaming onto a taken name, deleting with a second click, a refused save
+  - Open in Starmap there and back, not offered for a policy, the starmap on a node it does not draw, on an application by its key, a worker and a definition of another version
+  - the pure parts on their own
+  - Go: `TestDeriveGraphCarriesTheApplicationKey`, and the system key on the mesh route.
+
 ## Links
 
 - [ake11-query-language.md](../architecture/knowledge-engine/ake11-query-language.md)

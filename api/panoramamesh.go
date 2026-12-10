@@ -418,8 +418,12 @@ func (s *Server) collectLandscape(r *http.Request) (panorama.Landscape, panorama
 		})
 	}
 	for _, p := range projs {
+		key := p.Key
+		if key == "" && p.ID == systemProjectID {
+			key = systemProjectID // the knowledge graph's name for it (projectsByKey)
+		}
 		land.Applications = append(land.Applications, panorama.Application{
-			ID: p.ID, Name: p.Name,
+			ID: p.ID, Name: p.Name, Key: key,
 			CanView: s.canViewArtifact(r, p.ID, p.OwnerID, projs),
 		})
 	}

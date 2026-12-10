@@ -14,6 +14,9 @@
 import { fmtCount } from "./numfmt.js";
 import { fmtTime } from "./datefmt.js";
 import { esc, SVG, kindOf, SEVERITY, el, panZoom, applicationOf } from "./atlas-graph-shared.js";
+import { onStarmap, starmapHash, RETURN_KEY } from "./atlas-graph-starmap.js";
+import { attachCompletion } from "./atlas-graph-complete.js";
+import { readSaved, writeSaved, saveQuery, renameSaved, removeSaved, changedFrom, MAX_NAME } from "./atlas-graph-saved.js";
 
 const CYPHER = "/api/v1/knowledge/cypher";
 const SCHEMA = "/api/v1/knowledge/schema";
@@ -305,8 +308,9 @@ export async function mountGraphQuery(root, { api, now = () => performance.now()
   root.innerHTML = `<div class="ag-root agq-root" id="ag-root">
     <div class="ag-bar">
       ${modes}
-      <span class="muted agq-what">Atlas Graph Query, a read-only Cypher subset</span>
+      <span class="muted agq-what" id="agq-what">Atlas Graph Query, a read-only Cypher subset</span>
       <div class="agq-tools">
+        <button type="button" class="btn ghost" id="agq-saved" aria-haspopup="menu" aria-expanded="false">Saved ▾</button>
         <button type="button" class="btn ghost" id="agq-history" aria-haspopup="menu" aria-expanded="false">History ▾</button>
         <button type="button" class="btn ghost" id="agq-examples" aria-haspopup="menu" aria-expanded="false">Examples ▾</button>
         <button type="button" class="btn ghost" id="agq-schema">Schema</button>
@@ -320,7 +324,8 @@ export async function mountGraphQuery(root, { api, now = () => performance.now()
           aria-label="Query" placeholder="MATCH (p:process)-[:uses]->(w:worker) RETURN p, w"></textarea>
       </div>
       <div class="agq-eside">
-        <div class="agq-row"><button type="button" class="btn" id="agq-run">Run</button><span class="muted">Ctrl+Enter</span></div>
+        <div class="agq-row"><button type="button" class="btn" id="agq-run">Run</button>
+          <button type="button" class="btn ghost" id="agq-save" aria-haspopup="dialog" aria-expanded="false">Save…</button><span class="muted">Ctrl+Enter</span></div>
         <div class="agq-row"><button type="button" class="ag-chip" id="agq-observed" aria-pressed="${st.observed}"
           title="Allows live, completed, severity and taken, and adds the starmap's numbers to the answer">Observed</button>
           <span class="muted">numbers from the starmap</span></div>
@@ -416,35 +421,170 @@ export async function mountGraphQuery(root, { api, now = () => performance.now()
     const open = btn.getAttribute("aria-expanded") === "true";
     closeMenus();
     if (open) return;
+    pop.setAttribute("role", "menu");
+    pop.removeAttribute("aria-label");
     pop.innerHTML = items.length
       ? items.map((it, i) => `<button type="button" role="menuitem" data-i="${i}"><b>${esc(it.title)}</b>${it.sub ? `<span class="muted">${esc(it.sub)}</span>` : ""}</button>`).join("")
       : `<p class="muted">${esc(empty)}</p>`;
-    const r = btn.getBoundingClientRect(), base = root.getBoundingClientRect();
-    pop.style.top = `${r.bottom - base.top + 4}px`;
-    pop.style.right = `${base.right - r.right}px`;
-    pop.hidden = false;
+    placePop(btn);
     btn.setAttribute("aria-expanded", "true");
     pop.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => { closeMenus(); items[+b.dataset.i].pick(); }));
   };
+  // placePop puts the popover under btn, its right edge on btn's.
+  function placePop(btn) {
+    const r = btn.getBoundingClientRect(), base = root.getBoundingClientRect();
+    pop.style.top = `${r.bottom - base.top + 4}px`;
+    pop.style.right = `${Math.max(0, base.right - r.right)}px`;
+    pop.hidden = false;
+  }
   const oneLine = (q) => q.replace(/\s+/g, " ").trim();
   $("#agq-history").addEventListener("click", (e) => openPop(e.currentTarget, readHistory().map((h) => ({
     title: oneLine(h.q).slice(0, 90), sub: h.observed ? "observed" : "",
-    pick: () => { setText(h.q); setObserved(!!h.observed); },
+    pick: () => { current = null; setText(h.q); setObserved(!!h.observed); },
   })), "Queries you run in this browser are listed here."));
   $("#agq-examples").addEventListener("click", (e) => openPop(e.currentTarget, EXAMPLES.map((x) => ({
     title: x.title, sub: oneLine(x.query).slice(0, 70) + (x.observed ? " · observed" : ""),
-    pick: () => { setText(x.query); setObserved(!!x.observed); run(); },
+    pick: () => { current = null; setText(x.query); setObserved(!!x.observed); run(); },
   })), ""));
-  const setObserved = (on) => { observed = on; obsBtn.setAttribute("aria-pressed", String(on)); };
+  function setObserved(on) { observed = on; obsBtn.setAttribute("aria-pressed", String(on)); showWhat(); }
 
-  let schema = null;
+  // The schema is read once, when the panel or the completion first needs it.
+  let schema = null, schemaAsk = null;
+  const loadSchema = () => (schemaAsk ||= api("GET", SCHEMA).then((s) => (schema = s), (err) => { schemaAsk = null; throw err; }));
   $("#agq-schema").addEventListener("click", async () => {
     selected = null;
-    if (!schema) {
-      try { schema = await api("GET", SCHEMA); } catch (err) { side.innerHTML = `<h2>Schema</h2><p>${esc(err.message)}</p>`; return; }
-    }
+    try { await loadSchema(); } catch (err) { side.innerHTML = `<h2>Schema</h2><p>${esc(err.message)}</p>`; return; }
     showSchema();
   });
+
+  // ---- completion ----
+  attachCompletion({
+    text, hl, host: frame,
+    context: async () => {
+      try { await loadSchema(); } catch { /* without the schema, keywords and parameters are still proposed */ }
+      return { schema, observed, params: paramsNow() || null };
+    },
+  });
+
+  // ---- saved queries ----
+  // current is the saved query in the editor, kept to say when the editor has left it.
+  let current = null;
+  function paramsNow() {
+    if (!params.value.trim()) return null;
+    try { const p = JSON.parse(params.value); return p && typeof p === "object" && !Array.isArray(p) ? p : undefined; } catch { return undefined; }
+  }
+  const editorNow = () => ({ q: text.value, observed, params: paramsNow() });
+  function showWhat() {
+    const what = $("#agq-what");
+    if (!current) { what.textContent = "Atlas Graph Query, a read-only Cypher subset"; return; }
+    const changed = changedFrom(current, editorNow());
+    what.innerHTML = `<span class="agq-current">Saved query: <b>${esc(current.name)}</b>${changed
+      ? ` <span class="agq-changed">● changed</span> <button type="button" class="agq-link" id="agq-resave">Save</button> · <button type="button" class="agq-link" id="agq-saveas" aria-haspopup="dialog">Save as new…</button>` : ""}</span>`;
+    what.querySelector("#agq-resave")?.addEventListener("click", () => store({ ...current, ...editorNow() }));
+    what.querySelector("#agq-saveas")?.addEventListener("click", (e) => saveBox(e.currentTarget, true));
+  }
+  text.addEventListener("input", showWhat);
+  obsBtn.addEventListener("click", showWhat);
+  params.addEventListener("input", showWhat);
+
+  // store saves entry and makes it the current one; it says so when it cannot.
+  function store(entry) {
+    if (paramsNow() === undefined) return { error: "The parameters are not a JSON object." };
+    const r = saveQuery(readSaved(localStorage), entry);
+    if (r.error) return r;
+    if (!writeSaved(localStorage, r.queries)) return { error: "This browser did not keep it: its storage is full or switched off." };
+    current = r.saved;
+    showWhat();
+    return r;
+  }
+
+  function saveBox(btn, asNew) {
+    const open = btn.getAttribute("aria-expanded") === "true";
+    closeMenus();
+    if (open) return;
+    const e = editorNow();
+    const what = [e.observed ? "with Observed" : "with Observed off", e.params ? `${fmt(Object.keys(e.params).length)} parameter${Object.keys(e.params).length === 1 ? "" : "s"}` : "no parameters"].join(", ");
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", "Save the query");
+    pop.innerHTML = `<form class="agq-savebox" novalidate>
+      <label for="agq-save-name">Name</label>
+      <input id="agq-save-name" maxlength="${MAX_NAME}" autocomplete="off" value="${esc(current && !asNew ? current.name : "")}">
+      <p class="agq-save-err" id="agq-save-err" role="alert" hidden></p>
+      <div class="agq-row"><span class="muted">${esc(what)}</span>
+        <button type="button" class="btn ghost" data-cancel>Cancel</button><button type="submit" class="btn">Save</button></div>
+      <p class="muted agq-small">Kept in this browser. Share a query by its link.</p></form>`;
+    placePop(btn);
+    btn.setAttribute("aria-expanded", "true");
+    const input = pop.querySelector("input");
+    input.focus(); input.select();
+    pop.querySelector("[data-cancel]").addEventListener("click", closeMenus);
+    pop.querySelector("form").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      if (!text.value.trim()) return fail("There is no query to save.");
+      const r = store({ id: asNew ? undefined : current?.id, name: input.value, ...editorNow() });
+      if (r.error) return fail(r.error);
+      closeMenus();
+      banner(`${r.replaced ? "Saved over" : "Saved as"} <b>${esc(r.saved.name)}</b>.`);
+    });
+    function fail(msg) { const p = pop.querySelector("#agq-save-err"); p.textContent = msg; p.hidden = false; }
+  }
+  $("#agq-save").addEventListener("click", (e) => saveBox(e.currentTarget, !current));
+
+  $("#agq-saved").addEventListener("click", (e) => savedList(e.currentTarget));
+  function savedList(btn, keepOpen) {
+    const open = btn.getAttribute("aria-expanded") === "true";
+    if (!keepOpen) { closeMenus(); if (open) return; }
+    const list = readSaved(localStorage);
+    pop.setAttribute("role", "menu");
+    pop.innerHTML = (list.length ? list.map((s, i) => `<div class="agq-saved-r" data-s="${i}">
+        <button type="button" role="menuitem" class="agq-saved-pick" data-pick="${i}"><b>${esc(s.name)}${s.observed ? `<span class="agq-tag">observed</span>` : ""}${s.params ? Object.keys(s.params).map((k) => `<span class="agq-tag">$${esc(k)}</span>`).join("") : ""}</b>
+          <span class="muted">${esc(oneLine(s.q).slice(0, 80))}</span></button>
+        <span class="agq-saved-a"><button type="button" class="agq-link" data-rename="${i}">Rename</button><button type="button" class="agq-link" data-del="${i}">Delete</button></span></div>`).join("")
+      : `<p class="muted">Save a query with <b>Save…</b> beside Run to find it here.</p>`) +
+      `<p class="muted agq-small agq-saved-f">Kept in this browser, like the starmap's saved views. Share a query by its link.</p>`;
+    placePop(btn);
+    btn.setAttribute("aria-expanded", "true");
+    // Drawn again after a change: the focus stays in the list, so Escape still closes it.
+    if (keepOpen) (pop.querySelector("button") || btn).focus();
+    const again = () => savedList(btn, true);
+    pop.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => {
+      const s = list[+b.dataset.pick];
+      closeMenus();
+      current = s;
+      params.value = s.params ? JSON.stringify(s.params) : "";
+      paramsCount();
+      setObserved(!!s.observed);
+      setText(s.q);
+      showWhat();
+      run();
+    }));
+    pop.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+      const s = list[+b.dataset.del];
+      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Really delete?"; return; }
+      writeSaved(localStorage, removeSaved(list, s.id));
+      if (current && current.id === s.id) { current = null; showWhat(); }
+      again();
+    }));
+    pop.querySelectorAll("[data-rename]").forEach((b) => b.addEventListener("click", () => {
+      const s = list[+b.dataset.rename];
+      const row = b.closest("[data-s]");
+      row.innerHTML = `<form class="agq-rename"><input maxlength="${MAX_NAME}" value="${esc(s.name)}" aria-label="New name">
+        <button type="submit" class="agq-link">Rename</button><button type="button" class="agq-link" data-back>Cancel</button>
+        <p class="agq-save-err" role="alert" hidden></p></form>`;
+      const input = row.querySelector("input");
+      input.focus(); input.select();
+      row.querySelector("[data-back]").addEventListener("click", again);
+      row.querySelector("form").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const r = renameSaved(list, s.id, input.value);
+        if (r.error || !writeSaved(localStorage, r.queries)) {
+          const p = row.querySelector(".agq-save-err"); p.textContent = r.error || "This browser did not keep it."; p.hidden = false; return;
+        }
+        if (current && current.id === s.id) { current = { ...current, name: input.value.trim() }; showWhat(); }
+        again();
+      });
+    }));
+  }
 
   // ---- the answer and its graph ----
   let answer = null, ms = 0, tab = "graph", selected = null, unfitted = false;
@@ -918,6 +1058,7 @@ export async function mountGraphQuery(root, { api, now = () => performance.now()
       { label: "Hide this node", act: () => hideNode(id) },
       { label: p && p.pinned ? "Unpin" : "Pin in place", act: () => { p.pinned = !p.pinned; draw(); } },
       { label: "Query from here", note: "MATCH (n {id: …})", sep: true, act: () => setText(`MATCH (n {id: ${literal(id)}})-[r]-(m)\nRETURN n, r, m`) },
+      ...(onStarmap(id) ? [{ label: "Open in Starmap", note: "↗", act: () => { keepReturn(); location.hash = starmapHash(id); } }] : []),
     ];
     menu.innerHTML = items.map((it, i) => `${it.sep ? `<div class="agq-hr" role="separator"></div>` : ""}<button type="button" role="menuitem" data-i="${i}"${it.sub ? ' class="agq-sub"' : ""}>
       <span>${esc(it.label)}</span><span class="muted">${esc(it.note || "")}</span></button>`).join("");
@@ -929,6 +1070,10 @@ export async function mountGraphQuery(root, { api, now = () => performance.now()
     // Without the node's relationships the menu cannot offer its kinds; ask, then offer.
     if (!k) neighbours(id).then(() => { if (!menu.hidden) openMenu(id, e); badges(); }).catch(() => {});
   }
+
+  // keepReturn remembers this console's address, so the starmap can lead back to it.
+  const keepReturn = () => { try { sessionStorage.setItem(RETURN_KEY, location.hash); } catch { /* storage off: no way back */ } };
+  side.addEventListener("click", (e) => { if (e.target.closest(".agq-starmap")) keepReturn(); });
 
   // ---- the side panel ----
 
@@ -985,6 +1130,7 @@ export async function mountGraphQuery(root, { api, now = () => performance.now()
     const k = kindOf(n.kind), o = g.obsNodes.get(id), app = applicationOf(id);
     const head = `<h2>${esc(nameOf(n))}</h2>
       <div class="muted">${esc(k.label)}${app && n.kind !== "application" ? " · " + esc(app) : ""} · ${esc(n.layer || k.layer)}${n.state === "unresolved" ? " · not held by any owner" : ""}</div>
+      ${onStarmap(id) ? `<div class="agq-row agq-gap"><a class="btn ghost agq-starmap" href="${esc(starmapHash(id))}">Open in Starmap</a></div>` : ""}
       <dl class="ag-dl agq-dl"><dt>id</dt><dd><code>${esc(id)}</code></dd>
       ${o && o.live !== undefined && o.live !== null ? `<dt>live</dt><dd>${fmt(o.live)}</dd>` : ""}
       ${o && o.completed !== undefined && o.completed !== null ? `<dt>completed</dt><dd>${fmt(o.completed)}</dd>` : ""}

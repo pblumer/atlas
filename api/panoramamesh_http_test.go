@@ -17,10 +17,12 @@ type meshNode struct {
 	Name        string `json:"name"`
 	Provenance  string `json:"provenance"`
 	Application string `json:"application"`
-	ProcessID   string `json:"processId"`
-	Version     int32  `json:"version"`
-	WorkerType  string `json:"workerType"`
-	Children    int    `json:"children"`
+	// Key is an application node's portable key, the knowledge graph's name for it.
+	Key        string `json:"key"`
+	ProcessID  string `json:"processId"`
+	Version    int32  `json:"version"`
+	WorkerType string `json:"workerType"`
+	Children   int    `json:"children"`
 	// RuntimeID and Definition are the ADR-0401 §2 split: which runtime holds this
 	// deployment, and the definition node it realises where one is drawn.
 	RuntimeID  string `json:"runtimeId"`
@@ -111,8 +113,8 @@ func TestPanoramaMeshOnAFreshServer(t *testing.T) {
 			t.Errorf("fresh server produced a %s node (%q); only the bootstrap application should exist", n.Kind, n.ID)
 		}
 	}
-	if n := meshNodeByID(t, g, "application:system"); n.Name != "Atlas System" {
-		t.Errorf("bootstrap application node = %+v", n)
+	if n := meshNodeByID(t, g, "application:system"); n.Name != "Atlas System" || n.Key != "system" {
+		t.Errorf("bootstrap application node = %+v, want Atlas System keyed system as the knowledge graph names it", n)
 	}
 }
 

@@ -13,6 +13,12 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **Atlas Graph Query proposes what fits, keeps your queries, and opens a node in the starmap.**
+  While you type, the editor lists what the schema allows: node kinds, the relationship kinds
+  that fit the node beside them, the properties of a variable, your parameters, keywords and
+  functions. Save… keeps a query with Observed and its parameters in this browser, and Saved
+  lists them to run, rename or delete. Open in Starmap goes from a node of the answer to the
+  same node in the starmap and back; the starmap's address takes `?node=` for it.
 - **Ask the knowledge graph in Cypher, and explore the answer.** With `--knowledge`, Atlas
   Graph in Panorama has a Query mode beside the estate: Atlas Graph Query, a read-only Cypher
   subset, in an editor with examples, a schema and the queries you ran. The answer is a graph,
