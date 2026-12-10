@@ -5697,7 +5697,7 @@ export default {
   "workerHelp.provider.sharepoint": "<b>Microsoft Graph</b> für einen echten Tenant, <b>Mockup</b> für eine Website, die atlas im eigenen Speicher hält — zum Ausprobieren ohne Tenant.",
   "workerHelp.name": "Der Name, mit dem eine Task diesen Worker nennt (Feld <i>Worker</i> im Modeler). Ein sprechender Name, z.&nbsp;B. <code>jira-acme</code>. Nach dem Speichern nicht mehr änderbar.",
   "workerHelp.endpoint": "Die Adresse des Zielsystems, so wie dieser Server sie erreicht, z.&nbsp;B. <code>https://dienst.example.com</code>.",
-  "workerHelp.endpoint.jira": "Die Basis-URL der Jira-Site, ohne <code>/rest/api</code>: bei Jira Cloud <code>https://&lt;site&gt;.atlassian.net</code>, bei Data Center die Adresse des Servers samt Kontextpfad, z.&nbsp;B. <code>https://jira.example.com/jira</code>.",
+  "workerHelp.endpoint.jira": "Die Basis-URL der Jira-Site, ohne <code>/rest/api</code>: bei Jira Cloud <code>https://&lt;site&gt;.atlassian.net</code>, bei Data Center die Adresse des Servers samt Kontextpfad, z.&nbsp;B. <code>https://jira.example.com/jira</code>. Eine Board- oder Vorgangs-URL aus dem Browser passt nicht; atlas weist sie beim Speichern zurück.",
   "workerHelp.endpoint.temis": "Die Adresse des temis-Entscheidungsdienstes, z.&nbsp;B. <code>https://temis.example.com</code>.",
   "workerHelp.endpoint.clio": "Die Adresse des clio-Event-Stores, z.&nbsp;B. <code>https://clio.example.com</code>.",
   "workerHelp.endpoint.mail": "Host und Port des Submission-Servers, z.&nbsp;B. <code>smtp.office365.com:587</code>. Ohne Port wird 587 angenommen (465 bei <code>smtps://</code>).",

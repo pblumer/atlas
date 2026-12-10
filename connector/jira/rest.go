@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -614,4 +615,65 @@ func NewProviderClient(cfg ProviderConfig) (Client, error) {
 	default:
 		return nil, fmt.Errorf("jira: credential is neither shape: a Jira Cloud bundle needs \"email\" and \"apiToken\", a Data Center bundle needs \"token\"")
 	}
+}
+
+// CheckEndpoint checks the base URL an operator gives a Jira Worker and returns it
+// normalized (no trailing slash). It runs when the Worker is saved, so a URL copied
+// from the browser is refused with a reason in the form, not discovered on the first
+// job as a 404 or a 401.
+//
+// What it catches is what people paste instead of the site root:
+//   - a page inside Jira (a board, an issue, a dashboard), which the client would put
+//     in front of /rest/api/2 and so call a path that does not exist;
+//   - the REST API's own path, which the client appends itself;
+//   - a URL with credentials in it, which would leave the vault out of the picture.
+//
+// A Data Center site may live under a context path (https://intranet.example.com/jira),
+// so a path is allowed there; a Jira Cloud site (*.atlassian.net) has none.
+//
+// The credential travels with every request, so the URL must be https. Plain http is
+// accepted for a loopback host only, as for a CloudEvents endpoint and a deployment
+// target, where nothing crosses a network.
+func CheckEndpoint(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", fmt.Errorf("the endpoint is required: the Jira site, e.g. https://acme.atlassian.net")
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return "", fmt.Errorf("the endpoint must be an absolute https URL of the Jira site, e.g. https://acme.atlassian.net")
+	}
+	host := strings.ToLower(u.Hostname())
+	if u.Scheme == "http" && !loopbackHost(host) {
+		return "", fmt.Errorf("the endpoint must use https: the credential is sent with every request (plain http is accepted for a loopback host only)")
+	}
+	if u.User != nil {
+		return "", fmt.Errorf("the endpoint carries no credentials in its URL; put them in the vault bundle credentialsRef names")
+	}
+	if u.RawQuery != "" || u.Fragment != "" {
+		return "", fmt.Errorf("the endpoint is the Jira site alone, without ?query or #fragment, e.g. https://acme.atlassian.net")
+	}
+	path := strings.TrimRight(u.EscapedPath(), "/")
+	if path != "" && (strings.HasSuffix(host, ".atlassian.net") || strings.HasSuffix(host, ".jira.com")) {
+		return "", fmt.Errorf("the endpoint is the Jira Cloud site alone, https://%s, not a page inside it (%s)", host, path)
+	}
+	for _, seg := range strings.Split(strings.ToLower(path), "/") {
+		switch {
+		case seg == "rest":
+			return "", fmt.Errorf("the endpoint is the Jira site without the REST API path (%s): the Worker adds /rest/api/... itself", path)
+		case seg == "browse" || seg == "secure" || seg == "projects" || seg == "issues" ||
+			strings.HasSuffix(seg, ".jspa") || strings.HasSuffix(seg, ".action"):
+			return "", fmt.Errorf("the endpoint is the Jira site, not a page inside it (%s); on Data Center keep only a context path such as /jira", path)
+		}
+	}
+	return u.Scheme + "://" + u.Host + path, nil
+}
+
+// loopbackHost reports whether host names this machine.
+func loopbackHost(host string) bool {
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
 }

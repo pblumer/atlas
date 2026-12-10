@@ -5636,7 +5636,7 @@ export default {
   "workerHelp.provider.sharepoint": "<b>Microsoft Graph</b> for a real tenant, <b>Mockup</b> for a site atlas keeps in its own memory — to try it without a tenant.",
   "workerHelp.name": "The name a task uses to refer to this Worker (the <i>Worker</i> field in the Modeler). A telling name, e.g. <code>jira-acme</code>. It cannot be changed once saved.",
   "workerHelp.endpoint": "The address of the target system as this server reaches it, e.g. <code>https://service.example.com</code>.",
-  "workerHelp.endpoint.jira": "The base URL of the Jira site, without <code>/rest/api</code>: <code>https://&lt;site&gt;.atlassian.net</code> for Jira Cloud, the server's address including its context path for Data Center, e.g. <code>https://jira.example.com/jira</code>.",
+  "workerHelp.endpoint.jira": "The base URL of the Jira site, without <code>/rest/api</code>: <code>https://&lt;site&gt;.atlassian.net</code> for Jira Cloud, the server's address including its context path for Data Center, e.g. <code>https://jira.example.com/jira</code>. A board or issue URL copied from the browser does not fit; Atlas refuses it when you save.",
   "workerHelp.endpoint.temis": "The address of the temis decision service, e.g. <code>https://temis.example.com</code>.",
   "workerHelp.endpoint.clio": "The address of the clio event store, e.g. <code>https://clio.example.com</code>.",
   "workerHelp.endpoint.mail": "Host and port of the submission server, e.g. <code>smtp.office365.com:587</code>. Without a port, 587 is assumed (465 for <code>smtps://</code>).",

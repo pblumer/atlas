@@ -21,6 +21,15 @@ _Changed_ / _Removed_ for each version.
   may see. The same language is offered over `POST /api/v1/knowledge/cypher` and the MCP tool
   `atlas_knowledge_cypher`.
 
+### Changed
+- **A Jira Worker's endpoint is checked when you save it.** Creating or editing a Jira Worker
+  now refuses a URL that is not the Jira site itself, and says why: a board, issue or dashboard
+  page copied from the browser, the `/rest/api/...` path the Worker adds itself, credentials or a
+  query in the URL, or plain `http` to anything but this machine. Jira Cloud sites take no path;
+  a Data Center site keeps its context path, such as `/jira`. The URL is stored without a
+  trailing slash. Before, such a URL was accepted and the first job failed with a 404 or 401.
+  Workers already saved keep running; the rule applies the next time one is edited.
+
 ### Fixed
 - **A failed request shows the text of an answer the server did not write.** When a proxy, a
   gateway or a firewall in front of Atlas answered in the server's place, the Console showed the
