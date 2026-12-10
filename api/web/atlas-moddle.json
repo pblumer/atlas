@@ -639,6 +639,7 @@
         { "name": "transition", "type": "String", "isAttr": true },
         { "name": "comment", "type": "String", "isAttr": true },
         { "name": "query", "type": "String", "isAttr": true },
+        { "name": "importConnector", "type": "String", "isAttr": true },
         { "name": "maxResults", "type": "String", "isAttr": true },
         { "name": "resultVariable", "type": "String", "isAttr": true },
         { "name": "retries", "type": "String", "isAttr": true }
