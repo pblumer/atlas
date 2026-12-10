@@ -3074,8 +3074,11 @@ type xmlWikiConnector struct {
 	Transition         string `xml:"transition,attr"`
 	Comment            string `xml:"comment,attr"`
 	Query              string `xml:"query,attr"`
-	MaxResults         string `xml:"maxResults,attr"`
-	ResultVariable     string `xml:"resultVariable,attr"`
+	// ImportConnector is the id of one of the wiki's import connectors, which the
+	// connector operations steer (ADR-draft-wiki-import-connector).
+	ImportConnector string `xml:"importConnector,attr"`
+	MaxResults      string `xml:"maxResults,attr"`
+	ResultVariable  string `xml:"resultVariable,attr"`
 	// Retries is the task's own retry budget (ADR-0135), overriding a
 	// <zeebe:taskDefinition retries> on the same task; blank means the default.
 	Retries string `xml:"retries,attr"`

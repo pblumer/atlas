@@ -13,6 +13,14 @@ _Changed_ / _Removed_ for each version.
 ## [Unreleased]
 
 ### Added
+- **A process can move a Confluence space into wikiwikibangbang, step by step.** The
+  wikiwikibangbang Worker can now steer one of the wiki's own import connectors, such as an
+  Atlassian import per Confluence space. It can preview a run as a dry run, run it, read
+  whether it is still running and how the last run and the last preview went, and cut over.
+  A migration process waits on a timer, decides on the preview's problems and asks for
+  approval before the cut-over. The wiki answers these routes for administrators only, so
+  these four operations need a Worker of their own whose account is a wiki administrator.
+  Every other operation still refuses such an account.
 - **Atlas Graph Query proposes what fits, keeps your queries, and opens a node in the starmap.**
   While you type, the editor lists what the schema allows: node kinds, the relationship kinds
   that fit the node beside them, the properties of a variable, your parameters, keywords and

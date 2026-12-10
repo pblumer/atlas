@@ -6626,7 +6626,7 @@ const SERVICE_TASK_KINDS = [
   },
   {
     id: "wikiwikibangbang", name: "wikiwikibangbang", group: "Applications",
-    desc: "Open, read, change and move tasks in a wikiwikibangbang wiki, comment on them and find them by a query; create a page, read it as Markdown and append to it",
+    desc: "Open, read, change and move tasks in a wikiwikibangbang wiki, comment on them and find them by a query; create a page, read it as Markdown and append to it; preview, run, check and cut over one of the wiki's import connectors",
     icon: "W",
     // A page with a check mark on indigo: knowledge and work in one wiki, told apart at a
     // glance from Jira's blue and the contact Worker Types' cards.
@@ -6714,6 +6714,11 @@ const SERVICE_TASK_KINDS = [
         key: "query", label: "Query", placeholder: "type = task AND assignee = currentUser() AND state != done ORDER BY due", rows: 2,
         showIf: (v) => wikiUses(v.operation || "create-item", "query"),
         hint: "A query in the wiki's own query language: conditions joined with AND, OR and NOT, then ORDER BY. currentUser() is the Worker's account. Only items the account may read are found.",
+      },
+      {
+        key: "importConnector", label: "Import connector", placeholder: "confluence-ops", fx: true,
+        showIf: (v) => wikiUses(v.operation || "create-item", "importConnector"),
+        hint: "The id of one of the wiki's import connectors, as its administration shows it, e.g. confluence-ops: in practice one Atlassian import per Confluence space. The connector, its source and its credential are set up in the wiki. These operations need a Worker whose account is a wiki administrator, a Worker of its own: the Worker that writes items refuses such an account.",
       },
       {
         key: "maxResults", label: "Maximum results",

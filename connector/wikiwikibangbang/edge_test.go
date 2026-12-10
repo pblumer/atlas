@@ -81,7 +81,7 @@ func TestRedirectLoopsAreRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Standing(context.Background()); err == nil || !strings.Contains(err.Error(), "too often") {
+	if _, err := c.Standing(context.Background(), "item"); err == nil || !strings.Contains(err.Error(), "too often") {
 		t.Errorf("err = %v", err)
 	}
 }
@@ -101,7 +101,7 @@ func TestAnUnexpectedAnswer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Standing(context.Background()); err == nil || !strings.Contains(err.Error(), "names no account") {
+	if _, err := c.Standing(context.Background(), "item"); err == nil || !strings.Contains(err.Error(), "names no account") {
 		t.Errorf("err = %v", err)
 	}
 	c.me = "u1"
@@ -119,7 +119,7 @@ func TestAnUnreachableWiki(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Standing(context.Background()); err == nil || !strings.Contains(err.Error(), "could not be reached") || strings.Contains(err.Error(), "wwbb_0123456789") {
+	if _, err := c.Standing(context.Background(), "item"); err == nil || !strings.Contains(err.Error(), "could not be reached") || strings.Contains(err.Error(), "wwbb_0123456789") {
 		t.Errorf("err = %v", err)
 	}
 }

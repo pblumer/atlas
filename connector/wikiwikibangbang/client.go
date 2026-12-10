@@ -32,6 +32,8 @@ type Client struct {
 	// The account's standing, read on the first call and again after standingFor.
 	mu        sync.Mutex
 	me        string
+	admin     bool
+	user      string
 	checkedAt time.Time
 
 	// Seams for the tests of two races no request sequence can produce on its own:
@@ -206,48 +208,54 @@ func (c *Client) scrub(s string) string {
 	return strings.ReplaceAll(s, c.token, "[token]")
 }
 
-// Standing reads the account's own standing — GET /api/me — and refuses an account that
-// holds the wiki's system role admin or erasure: an administrator is not bound by the
-// wiki's restrictions (its ADR-0022), and nothing this Worker Type does needs either
-// role. It answers the account's user id, which the redelivery check of add-comment
-// compares a comment's author with. The answer is kept for [standingFor].
-func (c *Client) Standing(ctx context.Context) (string, error) {
+// Standing reads the account's own standing — GET /api/me — for an operation of the
+// area given, and answers the account's user id, which the redelivery check of
+// add-comment compares a comment's author with. The answer is kept for [standingFor].
+//
+// An item or page operation refuses an account that holds the wiki's system role admin
+// or erasure: an administrator is not bound by the wiki's restrictions (its ADR-0022),
+// and nothing such an operation does needs either role. An import connector operation
+// (ADR-draft-wiki-import-connector) is the other way round: every connector route of the wiki is for
+// administrators, so it needs an account that is one — still without erasure, which
+// no operation needs. One account therefore never does both: a process that writes
+// items and steers an import goes through two Workers, and the account that may steer
+// an import writes no item itself.
+func (c *Client) Standing(ctx context.Context, area string) (string, error) {
 	c.mu.Lock()
-	if c.me != "" && c.now().Sub(c.checkedAt) < standingFor {
-		me := c.me
+	cached := c.me != "" && c.now().Sub(c.checkedAt) < standingFor
+	me, admin, user := c.me, c.admin, c.user
+	c.mu.Unlock()
+	if !cached {
+		var a struct {
+			Admin   bool   `json:"admin"`
+			Erasure bool   `json:"erasure"`
+			Scope   string `json:"scope"`
+			User    struct {
+				ID       string `json:"id"`
+				Username string `json:"username"`
+			} `json:"user"`
+		}
+		if err := c.call(ctx, "read the account's standing", http.MethodGet, "/api/me", nil, nil, &a); err != nil {
+			return "", err
+		}
+		if a.Erasure {
+			return "", fmt.Errorf("wikiwikibangbang: the Worker's account %q holds the wiki's system role erasure; no operation of this Worker Type needs it, so a Worker does not run as such an account", a.User.Username)
+		}
+		if a.User.ID == "" {
+			return "", fmt.Errorf("wikiwikibangbang: the wiki's answer to GET /api/me names no account")
+		}
+		me, admin, user = a.User.ID, a.Admin, a.User.Username
+		c.mu.Lock()
+		c.me, c.admin, c.user, c.checkedAt = me, admin, user, c.now()
 		c.mu.Unlock()
-		return me, nil
 	}
-	c.mu.Unlock()
-	var me struct {
-		Admin   bool   `json:"admin"`
-		Erasure bool   `json:"erasure"`
-		Scope   string `json:"scope"`
-		User    struct {
-			ID       string `json:"id"`
-			Username string `json:"username"`
-		} `json:"user"`
+	switch {
+	case area == "connector" && !admin:
+		return "", fmt.Errorf("wikiwikibangbang: the Worker's account %q is not a wiki administrator; the wiki steers its import connectors for administrators only, so an import connector operation goes through a Worker of its own whose account is one", user)
+	case area != "connector" && admin:
+		return "", fmt.Errorf("wikiwikibangbang: the Worker's account %q holds the wiki's system role admin; a Worker writes as an account that is an editor in the spaces it writes to and holds no system role, because an administrator is not bound by the wiki's restrictions (an administrator's Worker runs the import connector operations only)", user)
 	}
-	if err := c.call(ctx, "read the account's standing", http.MethodGet, "/api/me", nil, nil, &me); err != nil {
-		return "", err
-	}
-	var roles []string
-	if me.Admin {
-		roles = append(roles, "admin")
-	}
-	if me.Erasure {
-		roles = append(roles, "erasure")
-	}
-	if len(roles) > 0 {
-		return "", fmt.Errorf("wikiwikibangbang: the Worker's account %q holds the wiki's system role %s; a Worker writes as an account that is an editor in the spaces it writes to and holds no system role, because an administrator is not bound by the wiki's restrictions", me.User.Username, strings.Join(roles, " and "))
-	}
-	if me.User.ID == "" {
-		return "", fmt.Errorf("wikiwikibangbang: the wiki's answer to GET /api/me names no account")
-	}
-	c.mu.Lock()
-	c.me, c.checkedAt = me.User.ID, c.now()
-	c.mu.Unlock()
-	return me.User.ID, nil
+	return me, nil
 }
 
 // itemPath is the path of an item, or of a route below it, by its id or key.

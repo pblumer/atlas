@@ -1,0 +1,24 @@
+{
+  "type": "default",
+  "id": "cm-start",
+  "components": [
+    {
+      "type": "text",
+      "text": "# Confluence-Bereich umziehen\n\nDer Import gehört dem Wiki: Für jeden Confluence-Bereich richtet eine Administratorin oder ein Administrator im Wiki einen Import-Connector vom Typ *atlassian* ein – Quelle, Bereich, Zuordnung der Konten und Credential. Dieser Prozess startet zuerst einen Probelauf, lässt ihn prüfen, führt dann den Import aus und stellt erst nach einer zweiten Bestätigung um."
+    },
+    {
+      "key": "importConnector",
+      "type": "textfield",
+      "label": "Import-Connector",
+      "description": "Die Kennung des Connectors, wie die Administration des Wikis sie zeigt, z. B. confluence-ops.",
+      "validate": { "required": true, "pattern": "^[a-z0-9][a-z0-9.-]{0,39}$" }
+    },
+    {
+      "key": "bereich",
+      "type": "textfield",
+      "label": "Bereich",
+      "description": "Der Name des Confluence-Bereichs, damit die Aufgaben sagen, worum es geht.",
+      "validate": { "required": true }
+    }
+  ]
+}

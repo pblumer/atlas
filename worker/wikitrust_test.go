@@ -106,7 +106,7 @@ func TestTheWikiWorkerTrustsTheOperatorsCA(t *testing.T) {
 		if !ok {
 			t.Fatal("the registry holds no wiki")
 		}
-		return c.Standing(context.Background())
+		return c.Standing(context.Background(), "item")
 	}
 
 	if me, err := standing(caFile); err != nil || me != "u-bot" {

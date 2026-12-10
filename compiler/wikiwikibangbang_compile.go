@@ -54,20 +54,22 @@ func compileWikiConnectorTask(b *Builder, st xmlServiceTask, retries int32) (int
 		catalog.AttrParent: set(cn.Parent), catalog.AttrTitle: set(cn.Title), catalog.AttrProperties: inline || fromVar,
 		catalog.AttrMatchField: set(cn.MatchField), catalog.AttrLabels: set(cn.Labels), catalog.AttrBody: hasText || hasBlocks,
 		catalog.AttrTransition: set(cn.Transition), catalog.AttrComment: set(cn.Comment), catalog.AttrQuery: set(cn.Query),
+		catalog.AttrImportConnector: set(cn.ImportConnector),
 	}
 	describe := map[string]string{
-		catalog.AttrItem:       "item (the item it acts on, by its id or key, e.g. =aufgabe.id)",
-		catalog.AttrSpace:      "space (the space's key, e.g. OPS)",
-		catalog.AttrItemType:   "itemType (the type's name, e.g. task or page)",
-		catalog.AttrParent:     "parent (the item it is placed under)",
-		catalog.AttrTitle:      "title",
-		catalog.AttrProperties: "properties (inline or in propertiesVariable)",
-		catalog.AttrMatchField: "matchField (the property that finds an existing item)",
-		catalog.AttrLabels:     "labels",
-		catalog.AttrBody:       "text or blocks (the body it writes)",
-		catalog.AttrTransition: "transition (the transition's name, e.g. finish)",
-		catalog.AttrComment:    "comment (the comment's text)",
-		catalog.AttrQuery:      "query (in the wiki's query language)",
+		catalog.AttrItem:            "item (the item it acts on, by its id or key, e.g. =aufgabe.id)",
+		catalog.AttrSpace:           "space (the space's key, e.g. OPS)",
+		catalog.AttrItemType:        "itemType (the type's name, e.g. task or page)",
+		catalog.AttrParent:          "parent (the item it is placed under)",
+		catalog.AttrTitle:           "title",
+		catalog.AttrProperties:      "properties (inline or in propertiesVariable)",
+		catalog.AttrMatchField:      "matchField (the property that finds an existing item)",
+		catalog.AttrLabels:          "labels",
+		catalog.AttrBody:            "text or blocks (the body it writes)",
+		catalog.AttrTransition:      "transition (the transition's name, e.g. finish)",
+		catalog.AttrComment:         "comment (the comment's text)",
+		catalog.AttrQuery:           "query (in the wiki's query language)",
+		catalog.AttrImportConnector: "importConnector (the id of one of the wiki's import connectors, e.g. confluence-ops)",
 	}
 	for _, attr := range catalog.Attributes {
 		switch {
@@ -101,6 +103,11 @@ func compileWikiConnectorTask(b *Builder, st xmlServiceTask, retries int32) (int
 			if err := catalog.CheckRef(ref.what, v); err != nil {
 				return fail("%s", strings.TrimPrefix(err.Error(), "wikiwikibangbang: "))
 			}
+		}
+	}
+	if v, ok := literal(cn.ImportConnector); ok {
+		if err := catalog.CheckConnectorID(v); err != nil {
+			return fail("%s", strings.TrimPrefix(err.Error(), "wikiwikibangbang: "))
 		}
 	}
 	matchField := ""
@@ -172,6 +179,7 @@ func compileWikiConnectorTask(b *Builder, st xmlServiceTask, retries int32) (int
 		{"transition", cn.Transition, &cfg.Transition},
 		{"comment", cn.Comment, &cfg.Comment},
 		{"query", cn.Query, &cfg.Query},
+		{"importConnector", cn.ImportConnector, &cfg.ImportConnector},
 	} {
 		if strings.TrimSpace(v.raw) == "" {
 			continue

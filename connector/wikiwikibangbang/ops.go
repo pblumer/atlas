@@ -69,6 +69,14 @@ func checkJob(j Job, op catalog.Op) error {
 	missing := func(what string) error {
 		return fmt.Errorf("wikiwikibangbang: %s: the %s evaluated to nothing; set the variable it reads before this task", j.Operation, what)
 	}
+	if op.NeedsAttr(catalog.AttrImportConnector) {
+		if strings.TrimSpace(j.ImportConnector) == "" {
+			return missing("import connector")
+		}
+		if err := catalog.CheckConnectorID(strings.TrimSpace(j.ImportConnector)); err != nil {
+			return err
+		}
+	}
 	if op.NeedsAttr(catalog.AttrItem) {
 		if strings.TrimSpace(j.Item) == "" {
 			return missing("item")
@@ -156,6 +164,12 @@ func (c *Client) run(ctx context.Context, j Job, op catalog.Op, me string) (any,
 		return c.appendBlocks(ctx, j)
 	case "query-items":
 		return c.query(ctx, j, op)
+	case "preview-import", "run-import":
+		return nil, c.runImport(ctx, j)
+	case "get-connector":
+		return c.getConnector(ctx, strings.TrimSpace(j.ImportConnector))
+	case "release-import":
+		return c.releaseImport(ctx, strings.TrimSpace(j.ImportConnector))
 	}
 	return nil, fmt.Errorf("wikiwikibangbang: operation %q is in the table but not implemented", j.Operation)
 }

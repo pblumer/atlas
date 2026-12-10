@@ -7816,7 +7816,8 @@ func (s *Server) resolveConnectorTask(jobKey uint64, jv *model.JobValue, ei *mod
 			"itemType": j.ItemType, "parent": j.Parent, "title": j.Title, "properties": j.Properties,
 			"matchField": j.MatchField, "labels": j.Labels, "text": j.Text, "blocks": j.Blocks,
 			"transition": j.Transition, "comment": j.Comment, "query": j.Query,
-			"maxResults": j.MaxResults, "resultVariable": j.ResultVariable, "errorCodes": j.ErrorCodes,
+			"importConnector": j.ImportConnector,
+			"maxResults":      j.MaxResults, "resultVariable": j.ResultVariable, "errorCodes": j.ErrorCodes,
 			"redelivered": j.Redelivered,
 		}}
 	case compiler.ClioWriteJobTypeIndex, compiler.ClioQueryJobTypeIndex, compiler.ClioReadJobTypeIndex:

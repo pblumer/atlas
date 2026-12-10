@@ -2919,9 +2919,12 @@ type WikiConfig struct {
 	Transition    RestExpr
 	Comment       RestExpr
 	Query         RestExpr
-	MaxResults    int32
-	ResultVar     string
-	Retries       int32
+	// ImportConnector is the wiki's import connector a connector operation steers
+	// (ADR-draft-wiki-import-connector), literal-or-FEEL.
+	ImportConnector RestExpr
+	MaxResults      int32
+	ResultVar       string
+	Retries         int32
 }
 
 // AddWikiConnectorTask adds a wikiwikibangbang task and returns its element id. Like a
@@ -2931,33 +2934,34 @@ type WikiConfig struct {
 func (b *Builder) AddWikiConnectorTask(cfg WikiConfig) int32 {
 	detail := int32(len(b.connectorTasks))
 	b.connectorTasks = append(b.connectorTasks, ConnectorTaskDetail{
-		JobType:           b.intern(WikiwikibangbangJobType),
-		Connector:         b.intern(cfg.Worker),
-		WikiConnector:     cfg.WorkerExpr,
-		Subject:           -1, // not a clio task
-		EventType:         -1,
-		ClioQuery:         -1,
-		ReduceSpec:        -1,
-		Method:            -1, // a wiki operation, not an HTTP method, is authored
-		Auth:              -1, // the token lives on the worker
-		ResultVar:         b.intern(cfg.ResultVar),
-		Retries:           cfg.Retries,
-		WikiOp:            b.intern(cfg.Op),
-		WikiItem:          cfg.Item,
-		WikiSpace:         cfg.Space,
-		WikiItemType:      cfg.ItemType,
-		WikiParent:        cfg.Parent,
-		WikiTitle:         cfg.Title,
-		WikiProperties:    cfg.Properties,
-		WikiPropertiesVar: b.intern(cfg.PropertiesVar),
-		WikiMatchField:    cfg.MatchField,
-		WikiLabels:        cfg.Labels,
-		WikiText:          cfg.Text,
-		WikiBlocks:        cfg.Blocks,
-		WikiTransition:    cfg.Transition,
-		WikiComment:       cfg.Comment,
-		WikiQuery:         cfg.Query,
-		WikiMaxResults:    cfg.MaxResults,
+		JobType:             b.intern(WikiwikibangbangJobType),
+		Connector:           b.intern(cfg.Worker),
+		WikiConnector:       cfg.WorkerExpr,
+		Subject:             -1, // not a clio task
+		EventType:           -1,
+		ClioQuery:           -1,
+		ReduceSpec:          -1,
+		Method:              -1, // a wiki operation, not an HTTP method, is authored
+		Auth:                -1, // the token lives on the worker
+		ResultVar:           b.intern(cfg.ResultVar),
+		Retries:             cfg.Retries,
+		WikiOp:              b.intern(cfg.Op),
+		WikiItem:            cfg.Item,
+		WikiSpace:           cfg.Space,
+		WikiItemType:        cfg.ItemType,
+		WikiParent:          cfg.Parent,
+		WikiTitle:           cfg.Title,
+		WikiProperties:      cfg.Properties,
+		WikiPropertiesVar:   b.intern(cfg.PropertiesVar),
+		WikiMatchField:      cfg.MatchField,
+		WikiLabels:          cfg.Labels,
+		WikiText:            cfg.Text,
+		WikiBlocks:          cfg.Blocks,
+		WikiTransition:      cfg.Transition,
+		WikiComment:         cfg.Comment,
+		WikiQuery:           cfg.Query,
+		WikiImportConnector: cfg.ImportConnector,
+		WikiMaxResults:      cfg.MaxResults,
 	})
 	return b.addNode(TypeConnectorTask, detail)
 }
