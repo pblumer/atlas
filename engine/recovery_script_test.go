@@ -22,8 +22,8 @@ import (
 // through the rescue path.
 //
 // It does not resolve the incident to move on. Resolving a VariableTooLarge incident
-// removes the incident and leaves the element standing without one (#1123, open); a
-// restart case that resolves would pin that defect.
+// cannot retry the write yet (#1123, open): it raises the same incident again and the
+// task stays where it is (TestResolvingARefusedWriteRaisesItAgain).
 func TestParkedScriptTaskSurvivesARestartAndLeavesByItsBoundary(t *testing.T) {
 	const dur = int64(30e9)
 	const limit = 64

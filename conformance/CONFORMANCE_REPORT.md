@@ -98,7 +98,7 @@ None: every waiting row has a restart that drives the instance on.
 | FLOW-13 | incident | `TestCON3UnroutableExclusiveGatewaySurvivesARestart`, `TestCON3UnroutableInclusiveGatewaySurvivesARestart` | — | — |
 | ACT-02 | user-task | `TestUserTaskRecovers` | — | — |
 | ACT-03 | job | `TestRecoverAcrossRestart`, `TestLinkGotoAcrossJobRecovers` | service-task | — |
-| ACT-04 | incident | `TestParkedScriptTaskSurvivesARestartAndLeavesByItsBoundary` | — | an inline FEEL script runs within one step, and a script that fails to evaluate yields null without an incident; the one wait is a result past the variable budget, which parks the task with a VariableTooLarge incident (ADR-0294). Resolving that incident does not resume the task (#1123, open), so the restart case leaves by an interrupting boundary timer. A job-kind script task (ADR-0047) has TestScriptJobTaskRecoversAcrossRestart, filed under ACT-03's family |
+| ACT-04 | incident | `TestParkedScriptTaskSurvivesARestartAndLeavesByItsBoundary` | — | an inline FEEL script runs within one step, and a script that fails to evaluate yields null without an incident; the one wait is a result past the variable budget, which parks the task with a VariableTooLarge incident (ADR-0294). Resolving that incident does not resume the task; it raises the incident again (#1123, open), so the restart case leaves by an interrupting boundary timer. A job-kind script task (ADR-0047) has TestScriptJobTaskRecoversAcrossRestart, filed under ACT-03's family |
 | ACT-05 | job | `TestBusinessRuleTaskRecovers` | — | — |
 | ACT-06 | job | `TestSendTaskRecovers` | — | — |
 | ACT-07 | message-subscription | `TestReceiveTaskRecovers` | — | — |

@@ -173,5 +173,6 @@ func (p *Processor) tooLargeVariableMessage(name string, size, ceiling int64) st
 	return "the value written to \"" + name + "\" is " + strconv.FormatInt(size, 10) +
 		" bytes, and the limit is " + strconv.FormatInt(ceiling, 10) +
 		". Check what produced it. Resolving this incident does not write it again, so the " +
-		"limit has to be raised before the work that produces a value this large runs"
+		"limit has to be raised before the work that produces a value this large runs; " +
+		"resolving raises the incident again"
 }

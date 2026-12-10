@@ -381,7 +381,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0291](0291-one-place-for-budgets.md) | One place names every resource budget, and one way sets them | Accepted | Landed |
 | [0292](0292-mim-import-worksheet.md) | A MIM import hands over its rows as data, and counts them as work | Accepted | Landed |
 | [0293](0293-open-questions-in-records-expire.md) | A record that rests on an open question says so, and the question expires | Accepted | Landed |
-| [0294](0294-a-variable-is-a-record.md) | A variable is a record, a collection is a loop's harvest — two budgets | Accepted | Landed |
+| [0294](0294-a-variable-is-a-record.md) | A variable is a record, a collection is a loop's harvest — two budgets | Accepted (amended) | Landed |
 | [0295](0295-migration-reindexes-searchable-variables.md) | A migration re-indexes what its target declares | Accepted | Landed |
 | [0296](0296-a-loop-records-its-element.md) | A loop records the element it produced, not the collection so far | Accepted (amended) | Landed |
 | [0297](0297-confine-internal-worker-token.md) | Confine the internal worker token to the worker protocol | Accepted | Landed |
@@ -684,6 +684,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0594](0594-withdraw-several-products.md) | Several products are withdrawn at once and taken out of the offer | Accepted | Landed |
 | [0595](0595-knowledge-edges-per-element.md) | A calls or uses relationship per BPMN element, with its id and type | Accepted (2026-12-10, by the programme owner's decision: one relationship per element, the smaller of the two options offered) | Landed |
 | [0596](0596-wiki-import-connector.md) | The wikiwikibangbang Worker steers the wiki's import connectors, through an administrator's Worker of its own | Accepted | Landed |
+| [0597](0597-knowledge-activity-nodes.md) | A node per activity in the knowledge graph | Proposed | Not started |
 
 ## The two states of a record
 

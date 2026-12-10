@@ -67,6 +67,15 @@ _Changed_ / _Removed_ for each version.
   had filed but not drawn yet was written into a package, and the import then refused the whole
   package. A package may now carry such a model; importing a diagram that holds no classes is
   still refused.
+- **Resolving an incident for a value that was too large raises it again.** When a write is
+  refused because the value is past `ATLAS_LIMIT_VARIABLE` or `ATLAS_LIMIT_COLLECTION`,
+  resolving the incident cannot write the value again (issue #1123). Until now resolving
+  removed the incident and left the element standing without one. For a user task it created
+  the task without its refused input, or asked a task that was already answered a second time,
+  and for a call activity it started the called process again. Now the same incident is raised
+  again on the same element, its message saying that resolving cannot write the value, and
+  nothing in the instance moves. The element leaves by an interrupting event or when the
+  instance is canceled.
 - **A failed request shows the text of an answer the server did not write.** When a proxy, a
   gateway or a firewall in front of Atlas answered in the server's place, the Console showed the
   bare status — `HTTP 404` under "Not imported" — and dropped the page that says who answered.
