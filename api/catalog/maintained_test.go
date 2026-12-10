@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -203,6 +204,12 @@ func heldWrites() []struct {
 		{"create a product homed in it", func(t *testing.T, s *Service, p *httpapi.Principal) *httptest.ResponseRecorder {
 			return as(t, s.HandleSaveItem, p, "POST",
 				`{"id":"mouse","homeCatalog":"cat-wiki","state":"draft","texts":{"de":"Maus"},"approval":{"kind":"none"}}`)
+		}},
+		{"withdraw several of its products", func(t *testing.T, s *Service, p *httpapi.Principal) *httptest.ResponseRecorder {
+			req := httptest.NewRequest("POST", "/x?ids=laptop", nil).WithContext(httpapi.WithPrincipal(context.Background(), p))
+			rec := httptest.NewRecorder()
+			s.HandleWithdraw(rec, req)
+			return rec
 		}},
 		{"publish it", func(t *testing.T, s *Service, p *httpapi.Principal) *httptest.ResponseRecorder {
 			return as(t, s.HandlePublish, p, "POST", "", "id", "cat-wiki")

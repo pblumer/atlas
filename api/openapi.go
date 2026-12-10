@@ -1589,6 +1589,16 @@ func (s *Server) apiRoutes() []apiRoute {
 			summary: "Delete a product for good, with everything GET …/deletion names (ADR-0469). Permanent and meant for a development or test installation: refused with 403 on a server started with --catalogue-purge=false (ATLAS_CATALOGUE_PURGE=false), and with 400 unless `?confirm=` repeats the product id. On a production installation a product is withdrawn instead (`state: withdrawn`). Answers the plan it carried out, with `done: true`",
 			tag:     "Catalogue", role: RoleAdmin,
 			resp: jsonBody("The purge carried out", tObject())}},
+		// Several products withdrawn at once
+		// (ADR-draft-withdraw-several-products): the GET answers what the POST would
+		// change. Unlike the purge nothing is deleted, so it is the product
+		// manager's and needs no confirmation repeated.
+		{"GET", "/api/v1/catalog-products/withdrawal", s.catalogs.HandleWithdrawal, apiOp{
+			summary: "What withdrawing several products at once would change: name them as `?ids=a,b`. Answers the products that would be set to `withdrawn` and those that are already, the catalogues you may change that would stop offering them (`removedFrom`, with how many relations go with them), the catalogues you may read and not change that go on offering them and cannot be published until their maintainer takes them out (`leftIn`), the catalogues whose published release goes on offering them until published again (`stillOffered`), and `warnings`. Each product must be one whose home catalogue you maintain: one that does not exist answers 404, one whose home you only read 403, and then nothing would be withdrawn. Nothing is changed", tag: "Catalogue", role: RoleProductManager,
+			resp: jsonBody("The withdrawal plan", tObject())}},
+		{"POST", "/api/v1/catalog-products/withdrawal", s.catalogs.HandleWithdraw, apiOp{
+			summary: "Withdraw several products at once, `?ids=a,b`: each is set to `withdrawn` and taken out of the offer of every catalogue you may change, with the relations that name it — so those catalogues can be published again, which a withdrawn product still offered refuses. Nothing is published: the shop goes on offering what each release froze until that catalogue is published again. Nothing is deleted, and no order, instance or held right is touched. All or nothing: a product that does not exist (404), whose home you may not change (403) or whose home is maintained in another system (409) refuses the whole request before anything is written. Withdrawing a product that is withdrawn already changes nothing. Answers the plan it carried out, with `done: true`", tag: "Catalogue", role: RoleProductManager,
+			resp: jsonBody("The withdrawal carried out", tObject())}},
 		// Several products in one purge: one plan, one confirmation, and an order of
 		// nothing but them gone whole. The POST repeats how many products it names.
 		{"GET", "/api/v1/catalog-products/deletion", s.handleProductsDeletion, apiOp{

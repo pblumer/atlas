@@ -1133,6 +1133,57 @@ func catalogTools() []Tool {
 			},
 		},
 		{
+			Name: "atlas_catalog_products_withdrawal",
+			Description: "Read what withdrawing SEVERAL products at once would change, without " +
+				"changing anything: the products that would be set to withdrawn and those that are " +
+				"already, the catalogues you may change that would stop offering them (removedFrom), " +
+				"the catalogues you only read that go on offering them and cannot be published until " +
+				"their maintainer takes them out (leftIn), the catalogues whose published release " +
+				"goes on offering them until published again (stillOffered), and `warnings`. This is " +
+				"how products are taken off sale on a production installation: nothing is deleted.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"ids": map[string]any{"type": "array", "items": map[string]any{"type": "string"},
+						"description": "The product ids to withdraw."},
+				},
+				"required": []any{"ids"},
+			},
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				ids, err := purgeProductIDs(args)
+				if err != nil {
+					return "", err
+				}
+				return asText(c.get("/api/v1/catalog-products/withdrawal?ids=" + ids))
+			},
+		},
+		{
+			Name: "atlas_withdraw_catalog_products",
+			Description: "Withdraw SEVERAL products at once: each is set to withdrawn and taken out " +
+				"of the offer of every catalogue you may change, with the relations that name it, so " +
+				"those catalogues can be published again. Nothing is published — call " +
+				"atlas_publish_catalog afterwards to take them out of the shop — and nothing is " +
+				"deleted: orders and held rights go on resolving through the products. All or " +
+				"nothing: one product that does not exist or whose home you may not change refuses " +
+				"the whole call. Call atlas_catalog_products_withdrawal first and show the person " +
+				"what it says.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"ids": map[string]any{"type": "array", "items": map[string]any{"type": "string"},
+						"description": "The product ids to withdraw."},
+				},
+				"required": []any{"ids"},
+			},
+			Handler: func(c *Client, args map[string]any) (string, error) {
+				ids, err := purgeProductIDs(args)
+				if err != nil {
+					return "", err
+				}
+				return asText(c.post("/api/v1/catalog-products/withdrawal?ids="+ids, "application/json", nil))
+			},
+		},
+		{
 			Name: "atlas_catalog_products_deletion",
 			Description: "Read what deleting SEVERAL products FOR GOOD in one purge would remove, " +
 				"without removing anything: the plan atlas_catalog_product_deletion answers, for " +
@@ -1238,8 +1289,8 @@ func productIconEnum() []any {
 	return out
 }
 
-// purgeProductIDs reads the `ids` of a purge of several products as the query the
-// route takes, each id once.
+// purgeProductIDs reads the `ids` of a call on several products — a purge or a
+// withdrawal — as the query the route takes, each id once.
 func purgeProductIDs(args map[string]any) (string, error) {
 	raw, _ := args["ids"].([]any)
 	var ids []string

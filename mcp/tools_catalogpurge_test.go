@@ -119,6 +119,52 @@ func TestThePurgeToolsDeleteSeveralProductsAtOnce(t *testing.T) {
 	}
 }
 
+// Several products withdrawn in one call: the preview changes nothing, the
+// withdrawal keeps the products and takes them out of the catalogue's offer.
+func TestTheWithdrawToolsTakeSeveralProductsOffSale(t *testing.T) {
+	ts := newAtlas(t)
+	text, isErr := callText(t, ts, "atlas_create_catalog", map[string]any{
+		"texts": map[string]any{"de": "Test"}, "rank": 1, "languages": []any{"de"},
+	})
+	if isErr {
+		t.Fatalf("create catalogue = %q", text)
+	}
+	cat := catalogID(t, text)
+	for _, id := range []string{"vpn", "laptop", "phone"} {
+		if text, isErr := callText(t, ts, "atlas_save_catalog_product", map[string]any{
+			"id": id, "homeCatalog": cat, "state": "active", "texts": map[string]any{"de": id},
+		}); isErr {
+			t.Fatalf("save %s = %q", id, text)
+		}
+	}
+	if text, isErr := callText(t, ts, "atlas_update_catalog", map[string]any{
+		"id": cat, "items": []any{"vpn", "laptop", "phone"},
+	}); isErr {
+		t.Fatalf("offer = %q", text)
+	}
+	ids := []any{"vpn", "laptop"}
+
+	text, isErr = callText(t, ts, "atlas_catalog_products_withdrawal", map[string]any{"ids": ids})
+	if isErr || !strings.Contains(text, `"done":false`) || !strings.Contains(text, `"removedFrom"`) {
+		t.Fatalf("preview = (%q, isErr=%v)", text, isErr)
+	}
+	if text, isErr = callText(t, ts, "atlas_withdraw_catalog_products", map[string]any{"ids": []any{}}); !isErr {
+		t.Fatalf("a withdrawal of no product = %q, want refused", text)
+	}
+	if text, isErr = callText(t, ts, "atlas_withdraw_catalog_products",
+		map[string]any{"ids": ids}); isErr || !strings.Contains(text, `"done":true`) {
+		t.Fatalf("withdraw = (%q, isErr=%v)", text, isErr)
+	}
+	text, isErr = callText(t, ts, "atlas_get_catalog", map[string]any{"id": cat})
+	if isErr || strings.Contains(text, `"vpn"`) || strings.Contains(text, `"laptop"`) || !strings.Contains(text, `"phone"`) {
+		t.Fatalf("catalogue afterwards = (%q, isErr=%v), want the phone alone offered", text, isErr)
+	}
+	text, isErr = callText(t, ts, "atlas_list_catalog_products", map[string]any{})
+	if isErr || !strings.Contains(text, `"withdrawn"`) || !strings.Contains(text, `"vpn"`) {
+		t.Fatalf("products afterwards = (%q, isErr=%v), want the VPN kept and withdrawn", text, isErr)
+	}
+}
+
 // The prune tools (catalogpurge.go): the preview names the releases that would go,
 // and the prune deletes them only with the id repeated, keeping the newest.
 func TestThePruneToolsPreviewAndThenPrune(t *testing.T) {
