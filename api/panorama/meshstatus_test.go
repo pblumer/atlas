@@ -604,3 +604,13 @@ func TestALandscapeWithAPeerDeclaresNothingUnavailable(t *testing.T) {
 		t.Error("the target carries no reason; a finding without one is not actionable")
 	}
 }
+
+// TestSeverityOfIsTheOneMapping: the knowledge engine's observed numbers class a
+// state exactly as the starmap does (ADR-0591 §2).
+func TestSeverityOfIsTheOneMapping(t *testing.T) {
+	for _, state := range []string{StateHealthy, StateDegraded, StateNotReady, StateUnreachable, StateStale, StateUnbound, "", "new"} {
+		if got := SeverityOf(state); got != severityOf(state) {
+			t.Errorf("SeverityOf(%q) = %q, want %q", state, got, severityOf(state))
+		}
+	}
+}

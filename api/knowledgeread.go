@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -73,18 +74,23 @@ func knowledgeAuditActor(r *http.Request, attrs ...slog.Attr) []slog.Attr {
 
 // handleKnowledgeQuery answers POST /api/v1/knowledge/query.
 func (s *Server) handleKnowledgeQuery(w http.ResponseWriter, r *http.Request) {
-	var q query.Query
+	var req struct {
+		query.Query
+		Observed bool `json:"observed"` // ADR-0591 §2
+	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, s.budgets().Request))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&q); err != nil {
+	if err := dec.Decode(&req); err != nil {
 		audit(r, logging.KnowledgeQuery, "knowledge query", knowledgeAuditActor(r, slog.Int("status", http.StatusUnprocessableEntity))...)
 		knowledgeError(w, http.StatusUnprocessableEntity, "invalid_query", "the query is not valid JSON of the query's shape: "+err.Error())
 		return
 	}
+	q := req.Query
 	attrs := []slog.Attr{
 		slog.String("digest", query.Digest(q)),
 		slog.String("start", strings.Join(q.Start, ",")),
 		slog.Int("steps", len(q.Steps)),
+		slog.Bool("observed", req.Observed),
 	}
 	pin, ok := s.knowledgePin(w)
 	if !ok {
@@ -92,10 +98,21 @@ func (s *Server) handleKnowledgeQuery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ans, err := query.New(s.knowledgeAuthz(), query.DefaultLimits, time.Now).Run(r.Context(), pin, httpapi.PrincipalFrom(r.Context()), q)
+	var observed *knowledgeObserved
+	if err == nil && req.Observed {
+		ids, edges := slices.Clone(q.Start), make([]query.Via, 0, len(ans.Nodes))
+		for _, n := range ans.Nodes {
+			ids, edges = append(ids, n.ID), append(edges, n.Via)
+		}
+		observed, err = s.observe(r.Context(), ids, edges)
+	}
 	status := http.StatusOK
 	switch {
 	case err == nil:
-		httpapi.JSON(w, status, ans)
+		httpapi.JSON(w, status, struct {
+			query.Answer
+			Observed *knowledgeObserved `json:"observed,omitempty"`
+		}{ans, observed})
 		attrs = append(attrs, slog.Int("nodes", len(ans.Nodes)), slog.Int("restricted", len(ans.Restricted)),
 			slog.Int("visits", ans.Visits), slog.String("partial", ans.Partial))
 	case errors.Is(err, query.ErrNotFound):

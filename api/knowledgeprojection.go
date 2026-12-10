@@ -27,18 +27,23 @@ import (
 
 // handleKnowledgeProjection answers POST /api/v1/knowledge/projection.
 func (s *Server) handleKnowledgeProjection(w http.ResponseWriter, r *http.Request) {
-	var pr query.Projection
+	var req struct {
+		query.Projection
+		Observed bool `json:"observed"` // ADR-0591 §2
+	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, s.budgets().Request))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&pr); err != nil {
+	if err := dec.Decode(&req); err != nil {
 		audit(r, logging.KnowledgeProjection, "knowledge projection", knowledgeAuditActor(r, slog.Int("status", http.StatusUnprocessableEntity))...)
 		knowledgeError(w, http.StatusUnprocessableEntity, "invalid_projection", "the projection is not valid JSON of the projection's shape: "+err.Error())
 		return
 	}
+	pr := req.Projection
 	attrs := []slog.Attr{
 		slog.String("digest", query.ProjectionDigest(pr)),
 		slog.String("layers", strings.Join(pr.Layers, ",")),
 		slog.Int("applications", len(pr.Applications)),
+		slog.Bool("observed", req.Observed),
 	}
 	pin, ok := s.knowledgePin(w)
 	if !ok {
@@ -46,9 +51,20 @@ func (s *Server) handleKnowledgeProjection(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	ans, err := query.New(s.knowledgeAuthz(), query.DefaultLimits, time.Now).Project(r.Context(), pin, httpapi.PrincipalFrom(r.Context()), pr)
+	var observed *knowledgeObserved
+	if err == nil && req.Observed {
+		ids := make([]string, 0, len(ans.Nodes))
+		for _, n := range ans.Nodes {
+			ids = append(ids, n.ID)
+		}
+		observed, err = s.observe(r.Context(), ids, ans.Edges)
+	}
 	status := http.StatusOK
 	if err == nil {
-		httpapi.JSON(w, status, ans)
+		httpapi.JSON(w, status, struct {
+			query.ProjectionAnswer
+			Observed *knowledgeObserved `json:"observed,omitempty"`
+		}{ans, observed})
 		attrs = append(attrs, slog.Int("nodes", len(ans.Nodes)), slog.Int("edges", len(ans.Edges)),
 			slog.Bool("clustered", ans.Clustered), slog.Int("clusters", len(ans.Clusters)))
 	} else {

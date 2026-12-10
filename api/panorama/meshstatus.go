@@ -69,6 +69,10 @@ func severityOf(state string) string {
 	return SeverityUnknown
 }
 
+// SeverityOf is severityOf for the knowledge engine's observed numbers (ADR-0591
+// §2), so a node there and on the starmap are classed by the one mapping.
+func SeverityOf(state string) string { return severityOf(state) }
+
 // severityRank orders the classes for worst-of aggregation. Unknown ranks below ok
 // on purpose: a parent whose children are all unobserved is unobserved, not well.
 var severityRank = map[string]int{
