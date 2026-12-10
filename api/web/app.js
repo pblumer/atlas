@@ -291,7 +291,7 @@ const mayUse = (role) => {
 // everything is offered — the stance the drawer already takes before /auth/me
 // answers — and a field an older server does not send reads as on, so a Console in
 // front of one keeps the menu it had.
-const FEATURES = { catalogue: true, loaded: false };
+const FEATURES = { catalogue: true, knowledge: undefined, loaded: false };
 
 // loadFeatures asks once — boot and the first navigation share one request — and
 // remembers only an answer: signed out, or the server mid-restart, leaves the menu as
@@ -302,6 +302,9 @@ function loadFeatures() {
   if (!featuresAsked) {
     featuresAsked = api("GET", "/api/v1/info").then((i) => {
       FEATURES.catalogue = !(i && i.catalogue === false);
+      // The knowledge engine is off unless started with --knowledge (AKE10), so an
+      // answer without the field reads as off: an older server has no engine.
+      FEATURES.knowledge = !!(i && i.knowledge === true);
       FEATURES.loaded = true;
       return i;
     }, () => {
@@ -1069,6 +1072,9 @@ const TOPNAV = {
   ],
   panorama: [
     { name: "Starmap", route: "#/panorama/starmap", role: "modeler" },
+    // The successor view on the knowledge engine (ADR-0591): offered only where the
+    // server runs the engine. The Starmap stays beside it until it is retired.
+    { name: "Atlas Graph", route: "#/graph", role: "modeler", feature: "knowledge" },
     // The altitude above the Starmap (ADR-0402): the estate rather
     // than one domain of it. Its own entry rather than a subject inside the Starmap while
     // the altitude is new — the shipped landscape is not touched until this has been read
@@ -1530,7 +1536,7 @@ function handbookHelp(path) {
   // person arrives at without having read anything: the landscape because it is
   // the one view that says something before you have modelled, the information
   // model because a data object's Type field links straight into it.
-  if (path.startsWith("#/panorama")) return H("panorama", "Panorama: the landscape");
+  if (path.startsWith("#/panorama") || path === "#/graph") return H("panorama", "Panorama: the landscape");
   if (path.startsWith("#/data")) return H("infomodell", "The information model");
   // The two Console screens whose chapter is not the Console's own: connecting an
   // assistant and reading the grant history are both access control, and that is
@@ -1929,7 +1935,7 @@ function setChrome(appId, route) {
   // the column withholds comes back off every node and every gap between them. It
   // drops the centred column for the same reason the Tasks inbox does, and keeps the
   // padding.
-  document.body.classList.toggle("starmap-mode", route === "#/panorama/starmap");
+  document.body.classList.toggle("starmap-mode", route === "#/panorama/starmap" || route === "#/graph");
   // A class diagram is a picture of a model for the same reason, and it is read the
   // same way: the canvas fits the whole model into what it is given, so every pixel
   // the centred column keeps is one taken off every box and every line between them.
@@ -12751,6 +12757,16 @@ async function viewPanoramaStarmap() {
   await mod.mountPanoramaMesh(view, { api, toast, source: mod.releaseSource(api, appID, version) });
 }
 
+// viewAtlasGraph opens the Atlas Graph (ADR-0591). The route answers whether or not
+// the menu offered it, so a bookmark on a server without the engine lands on the page
+// that says so rather than on a failure.
+async function viewAtlasGraph() {
+  const gen = navGen;
+  const [mod, info] = await Promise.all([import("./atlas-graph.js"), loadFeatures()]);
+  if (superseded(gen)) return;
+  await mod.mountAtlasGraph(view, { api, features: { knowledge: info ? info.knowledge === true : FEATURES.knowledge } });
+}
+
 async function viewPanoramaEstate() {
   const gen = navGen;
   const mod = await import("./panorama-estate.js");
@@ -13175,7 +13191,7 @@ async function route() {
   if (path.startsWith("#/modeler")) appId = "modeler";
   else if (path.startsWith("#/tasks")) appId = "tasks";
   else if (path.startsWith("#/operations")) appId = "operations";
-  else if (path.startsWith("#/panorama")) appId = "panorama";
+  else if (path.startsWith("#/panorama") || path === "#/graph") appId = "panorama";
   else if (path.startsWith("#/data")) appId = "data";
   else if (path.startsWith("#/catalog")) appId = "catalog";
 
@@ -13440,6 +13456,7 @@ async function route() {
     }
     if (path === "#/operations/call-activities") return await viewCallActivities();
     if (path === "#/panorama/starmap") return await viewPanoramaStarmap();
+    if (path === "#/graph") return await viewAtlasGraph();
     if (path === "#/panorama/estate") return await viewPanoramaEstate();
     if (path === "#/panorama") return await viewPanoramaModels();
     if (path === "#/panorama/capabilities") return await viewCapabilityMap();

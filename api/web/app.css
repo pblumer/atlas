@@ -8901,3 +8901,80 @@ button.im-problem:hover { background: var(--accent-soft); }
 details.dep-versions { margin-top: 4px; font-size: 12px; }
 details.dep-versions ul { margin: 4px 0 0; padding-left: 16px; }
 details.dep-versions li { margin: 2px 0; white-space: nowrap; }
+
+/* Atlas Graph (ADR-0591, AKE7 PR 3). Colour tells the layer and shape the kind, as
+   in the approved mockups: derived blue, modeled green, asserted violet. A status is
+   a ring, never a fill, so it never competes with the layer. */
+.ag-root { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - var(--topbar-h) - 48px); min-height: 420px; }
+.ag-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ag-layers { display: flex; gap: 6px; }
+.ag-chip { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.ag-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ag-chip.ag-observed { margin-left: 8px; }
+.ag-scope { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.ag-zoom { margin-left: auto; display: flex; gap: 4px; }
+.ag-main { flex: 1; display: flex; gap: 10px; min-height: 0; }
+.ag-stage { flex: 1; position: relative; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; min-width: 0; }
+.ag-banner { flex: none; font-size: 13px; padding: 7px 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.ag-banner:empty { display: none; }
+.ag-banner.ag-warn { border-bottom-color: var(--warn); background: var(--warn-soft); }
+.ag-canvas { display: block; width: 100%; flex: 1; min-height: 0; user-select: none; -webkit-user-select: none; cursor: grab; }
+.ag-canvas:active { cursor: grabbing; }
+.ag-message { flex: 1; overflow: auto; padding: 16px; }
+.ag-side { width: 280px; flex: none; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; overflow: auto; font-size: 13px; }
+.ag-side h2 { font-size: 15px; margin: 0 0 6px; }
+.ag-side h3 { font-size: 13px; margin: 12px 0 4px; }
+.ag-dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+.ag-dl dd { margin: 0; }
+.ag-rel, .ag-clusters { list-style: none; padding: 0; margin: 0; }
+.ag-rel li { padding: 2px 0; word-break: break-all; }
+.ag-clusters li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.ag-clusters li span:first-child { flex: 1; }
+.ag-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); align-items: center; }
+.ag-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; border: 1.5px solid; }
+.ag-key.ag-derived { background: #dbe6ff; border-color: #3b6fd8; }
+.ag-key.ag-modeled { background: #dcf2e3; border-color: #2f8a55; }
+.ag-key.ag-asserted { background: #ece3fb; border-color: #7a4fc4; }
+.ag-line { display: inline-block; width: 20px; margin-right: 5px; vertical-align: 3px; border-top: 2px solid #7a4fc4; }
+.ag-line-unverified { border-top-style: dashed; }
+.ag-ring { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 2px solid; }
+.ag-ring-critical { border-color: #c0392b; }
+.ag-ring-attention { border-color: #b45309; }
+
+.ag-region { fill: #f6f8fc; stroke: #c9d3e6; stroke-width: 1; }
+.ag-region.ag-shared { fill: #fafafa; stroke: #dddddd; stroke-dasharray: 4 3; }
+.ag-region-title { font: 600 13px var(--font-sans); fill: var(--text); }
+.ag-dense .ag-region-title { font-size: 11px; }
+.ag-edge { stroke: #9aa7bd; stroke-width: 1.2; fill: none; opacity: 0.75; }
+.ag-edge.ag-modeled { stroke: #2f8a55; }
+.ag-edge.ag-asserted { stroke: #7a4fc4; }
+.ag-edge.ag-unverified, .ag-edge.ag-proposed { stroke-dasharray: 5 4; }
+.ag-cluster-edge { stroke: #9aa7bd; opacity: 0.5; }
+.ag-node { cursor: pointer; }
+.ag-node:focus { outline: none; }
+.ag-node .ag-shape { stroke-width: 1.5; }
+.ag-node.ag-derived .ag-shape { fill: #dbe6ff; stroke: #3b6fd8; }
+.ag-node.ag-modeled .ag-shape { fill: #dcf2e3; stroke: #2f8a55; }
+.ag-node.ag-asserted .ag-shape { fill: #ece3fb; stroke: #7a4fc4; }
+.ag-node.ag-unresolved .ag-shape { fill: var(--surface); stroke-dasharray: 4 3; }
+.ag-sev { fill: none; stroke-width: 2.5; }
+.ag-kind { font: 10px var(--font-sans); fill: var(--muted); }
+.ag-label { font: 600 12px var(--font-sans); fill: var(--text); }
+.ag-badge { font: 11px var(--font-sans); fill: var(--text); }
+.ag-tag { font: 10px var(--font-sans); fill: var(--text); text-anchor: middle; opacity: 0; pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.ag-named .ag-tag, .ag-node.ag-lit .ag-tag, .ag-node.ag-selected .ag-tag { opacity: 1; }
+.ag-hovering .ag-node:not(.ag-lit), .ag-hovering .ag-edge:not(.ag-lit) { opacity: 0.18; }
+.ag-edge.ag-lit { opacity: 1; stroke-width: 2.2; }
+.ag-node.ag-selected .ag-shape { stroke-width: 3; }
+.ag-bubble { cursor: pointer; }
+.ag-bubble circle { fill: #dbe6ff; stroke: #3b6fd8; stroke-width: 1.5; }
+.ag-bubble.ag-by-kind circle { fill: #f2f2f2; stroke: #999999; stroke-dasharray: 4 3; }
+.ag-bubble-n { font: 600 12px var(--font-sans); fill: var(--text); text-anchor: middle; pointer-events: none; }
+.ag-bubble-name { font: 11px var(--font-sans); fill: var(--text); text-anchor: middle; opacity: 0; pointer-events: none; }
+.ag-bubble-name.ag-shown, .ag-named .ag-bubble-name, .ag-bubble:hover .ag-bubble-name { opacity: 1; }
+.ag-chooser { max-width: 560px; margin: 0 auto; }
+.ag-chooser input[type="search"] { width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 6px; font: inherit; }
+.ag-pick { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; margin-bottom: 10px; }
+.ag-pick-row { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+.ag-pick-row[hidden] { display: none; }
+@media (max-width: 800px) { .ag-side { display: none; } }

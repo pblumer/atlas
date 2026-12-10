@@ -180,3 +180,21 @@ They are the design the view's pull requests build.
   - Also covered: the owners' rules for each kind, the edges that carry no count, the failures, and that answers without the flag carry no block.
 - **Not measured.** The cost is the starmap's for the same nodes: one turn, an incident scan bounded at 2,000, constant-time counters per process, and the per-element visits of each process an edge leaves. The benchmark estate has no deployments behind its processes, so it cannot measure that. PR 3 measures it in the browser with the opening paint.
 
+**2026-12-10: the view's frame (AKE7 PR 3).**
+- **The route.** `#/graph`, in `api/web/atlas-graph.js`. The starmap is a separate module and is not touched.
+- **Switched by the server.** The Panorama menu offers "Atlas Graph" only when `/api/v1/info` answers `knowledge: true`; a field an older server does not send reads as off. A bookmark on a server without the engine lands on the switched-off page, which names `--knowledge` and links the starmap, and asks the engine nothing.
+- **What it draws.** The projection at the opening altitude, the derived layer, with chips for the modeled and asserted layers and for the observed numbers. The layers and the observed switch are kept in the route (`#/graph?layers=derived,modeled&observed=1`), so a link opens the same picture.
+  - **Up to 400 nodes.** Each application is a named region with its nodes on a grid; the nodes of no application are grouped by kind. The layout is deterministic: the same answer lands in the same place. Above 120 nodes a node is a small shape by kind, and its name appears on zoom, on pointing or as the selection.
+  - **Colour, shape and rings.** Colour tells the layer, shape the kind. A severity is a ring, never a fill. An unverified statement is a dashed line, and with the observed numbers an edge is thicker the more often it was taken.
+  - **Clustered.** One bubble per cluster, its area the node count, with links thicker for more edges. The largest are named, a side list opens any application, and opening one scopes the view to it.
+  - **Too large.** On `projection_too_large` the view asks which applications to draw (at most 64), with a filter over the list.
+  - **Building.** While the index is built (503 `knowledge_index_building`) the view says so and asks again.
+- **Hover and selection.** Pointing at a node lights its neighbours and dims the rest. Clicking it shows its kind, layer, id, observed numbers and edges in the side panel. Search and filters are PR 4.
+- **Paint time.** The plan's row is measured in the same browser run as the starmap: the same 400-node estate (20 applications of 19 processes), opened and every node drawn, checked on every animation frame. Each is opened three times, alternating, and the medians are compared. On an idle machine Atlas Graph drew it in 95–106 ms, the starmap in 606–621 ms. With the race suite running beside it, a single run measured 1,795 ms against 2,046 ms. The test fails if the view's median is slower than the starmap's. This measures the browser against a mocked answer; the server's share is the projection's p99 above.
+- **Tested.** `e2e/atlas-graph.spec.mjs`:
+  - the switch both ways
+  - layers and observed numbers asked of the server and kept in the route
+  - hover adjacency, the dense state, clusters and opening one, the chooser, the building index and a refusal
+  - the paint time
+- **Look.** The owner approved screenshots of the real view on 2026-12-10, noting it is still plain; its look is to be revisited with real data.
+
