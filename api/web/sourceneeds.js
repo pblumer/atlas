@@ -1,5 +1,6 @@
-// The two dialogs around moving an application's source to another installation
-// (ADR-0467, amended 2026-10-21).
+// The dialogs around moving an application's source to another installation
+// (ADR-0467, amended 2026-10-21), and several applications as one set
+// (ADR-draft-application-package-set).
 //
 // A download carries the application's processes, forms and decisions, and its
 // constant values only when that is ticked: they belong to this installation, and a
@@ -197,6 +198,136 @@ export function openSourceDownload({ id, info, preview }) {
     ok.textContent = t("transfer.downloadAnyway");
   });
   ok.focus();
+  return done;
+}
+
+// openPackageSetDownload asks which applications move together, and what their set
+// carries (ADR-draft-application-package-set): their constant values, and the
+// catalogues that sell them, once for all. applications are those the person may
+// read, as GET /api/v1/applications lists them; needs(id) answers GET
+// /api/v1/applications/{id}/needs for one of them, asked when it is ticked, because
+// that is where the catalogues on offer come from; preview(url) answers the set's
+// preview, asked before a set with catalogues downloads, so its warnings are read
+// first. Resolves to the download's URL, or null on cancel.
+export function openPackageSetDownload({ applications, needs, preview }) {
+  const rows = applications.length
+    ? `<ul class="package-applications">${applications.map((a) => `
+        <li><label><input type="checkbox" name="application" value="${esc(a.id)}">
+          ${esc(a.name)}${a.key ? ` <code>${esc(a.key)}</code>` : ""}</label></li>`).join("")}</ul>`
+    : `<p class="muted">${esc(t("transfer.set.none"))}</p>`;
+  const body = `
+    <p>${esc(t("transfer.set.intro"))}</p>
+    <label class="package-all"><input type="checkbox" name="all"${applications.length ? "" : " disabled"}>
+      ${esc(t("transfer.set.all"))}</label>
+    ${rows}
+    <label class="source-constants"><input type="checkbox" name="withConstants" checked>
+      ${esc(t("transfer.set.withConstants"))}</label>
+    <p class="muted small">${esc(t("transfer.constantsHint"))}</p>
+    <h3 class="needs-title">${esc(t("transfer.catalogues"))}</h3>
+    <p class="muted small">${esc(t("transfer.set.cataloguesHint"))}</p>
+    <div class="package-set-catalogs"><p class="muted small">${esc(t("transfer.set.pick"))}</p></div>
+    <div class="package-warnings" hidden></div>`;
+  const foot = `<button type="button" class="btn ghost" data-cancel>${esc(t("common.cancel"))}</button>
+    <button type="button" class="btn" data-ok disabled>${esc(t("transfer.download"))}</button>`;
+  const { ov, done, finish } = mountModal("source-download package-set-download", t("transfer.set.title"), body, foot);
+  const ok = ov.querySelector("[data-ok]");
+  const all = ov.querySelector('[name="all"]');
+  const constants = ov.querySelector('[name="withConstants"]');
+  const catalogBox = ov.querySelector(".package-set-catalogs");
+  const warnings = ov.querySelector(".package-warnings");
+  const boxes = [...ov.querySelectorAll('[name="application"]')];
+  const ticked = () => boxes.filter((b) => b.checked).map((b) => b.value);
+  // What each application's needs answered, and what the person decided about each
+  // catalogue; a catalogue nobody decided is ticked while it sells a ticked
+  // application.
+  const known = new Map();
+  const decided = new Map();
+  let warned = null;
+  let round = 0;
+  const reset = () => {
+    warned = null;
+    warnings.hidden = true;
+    ok.textContent = t("transfer.download");
+  };
+  const fail = (title, e) => {
+    warnings.hidden = false;
+    warnings.innerHTML = `<div class="deploy-warnings"><b>&#9888; ${esc(title)}</b>
+      <ul><li>${esc((e && e.message) || e)}</li></ul></div>`;
+  };
+  const renderCatalogs = () => {
+    const offered = new Map();
+    for (const id of ticked()) {
+      for (const c of (known.get(id) || {}).catalogs || []) {
+        const seen = offered.get(c.id);
+        offered.set(c.id, { ...c, bound: !!c.bound || !!(seen && seen.bound) });
+      }
+    }
+    if (!ticked().length) {
+      catalogBox.innerHTML = `<p class="muted small">${esc(t("transfer.set.pick"))}</p>`;
+      return;
+    }
+    catalogBox.innerHTML = offered.size
+      ? `<ul class="package-catalogs">${[...offered.values()].map((c) => `
+          <li><label><input type="checkbox" name="catalog" value="${esc(c.id)}"${(decided.has(c.id) ? decided.get(c.id) : c.bound) ? " checked" : ""}>
+            ${esc(catalogueLabel(c))} <code>${esc(c.id)}</code>${c.bound
+              ? ` <span class="need-carried">${esc(t("transfer.set.sells"))}</span>` : ""}</label></li>`).join("")}</ul>`
+      : `<p class="muted small">${esc(t("transfer.noCatalogue"))}</p>`;
+    catalogBox.querySelectorAll('[name="catalog"]').forEach((b) => b.addEventListener("change", () => {
+      decided.set(b.value, b.checked);
+      reset();
+    }));
+  };
+  const changed = async () => {
+    reset();
+    const ids = ticked();
+    all.checked = ids.length > 0 && ids.length === boxes.length;
+    ok.disabled = true;
+    // A slower answer to an earlier selection must not overwrite a later one.
+    const mine = ++round;
+    try {
+      await Promise.all(ids.filter((id) => !known.has(id)).map(async (id) => known.set(id, await needs(id))));
+    } catch (e) {
+      if (mine === round) fail(t("transfer.set.loadFailed"), e);
+      return;
+    }
+    if (mine !== round) return;
+    renderCatalogs();
+    ok.disabled = ids.length === 0;
+  };
+  boxes.forEach((b) => b.addEventListener("change", changed));
+  all.addEventListener("change", () => {
+    boxes.forEach((b) => { b.checked = all.checked; });
+    changed();
+  });
+  constants.addEventListener("change", reset);
+  const url = () => {
+    const q = new URLSearchParams();
+    ticked().forEach((id) => q.append("application", id));
+    if (constants.checked) q.set("constants", "true");
+    [...catalogBox.querySelectorAll('[name="catalog"]:checked')].forEach((b) => q.append("catalog", b.value));
+    return "/api/v1/applications/packages?" + q.toString();
+  };
+  ok.addEventListener("click", async () => {
+    const target = url();
+    if (!target.includes("catalog=") || !preview || warned === target) return finish(target);
+    ok.disabled = true;
+    let p;
+    try {
+      p = await preview(target + "&preview=true");
+    } catch (e) {
+      fail(t("transfer.cannotWrite"), e);
+      ok.disabled = false;
+      return;
+    }
+    ok.disabled = false;
+    if (!(p.warnings || []).length) return finish(target);
+    warned = target;
+    warnings.hidden = false;
+    warnings.innerHTML = `<div class="deploy-warnings"><b>&#9888; ${esc(t("transfer.notAsHere"))}</b>
+      <ul>${p.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
+    ok.textContent = t("transfer.downloadAnyway");
+  });
+  (boxes[0] || ov.querySelector("[data-cancel]")).focus();
   return done;
 }
 

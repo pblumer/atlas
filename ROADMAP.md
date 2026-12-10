@@ -2776,6 +2776,11 @@ shipped approval and fulfilment models are in `api/systemprocesses/`.
   application… answers the questions from the target's directory, asks for the rest, and installs
   the application, its constants and its catalogues in `atlas import`'s order. A fixed approver
   travels as an account by username (ADR-0467, amended 2026-10-21).
+- ✅ **Several applications move as one set.** Export applications… in the Console, and
+  `atlas export` with several `--application` or `--all`, write a package set: a folder per
+  application and the catalogues once, built against all of them. Import application… and
+  `atlas import` install it application by application, asking about each before the first is
+  written, then the catalogues (ADR-draft-application-package-set).
 - ✅ **A target remembers what a package's names mean.** A name chosen once on import — in the
   Console or with `atlas import --set` — is kept in the target's table of names, shown and
   corrected on the catalogue list, and answers the same question on every later import

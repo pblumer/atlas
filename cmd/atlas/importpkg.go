@@ -140,49 +140,48 @@ func runImport(args []string, out io.Writer) error {
 		return err
 	}
 
-	pkg, err := readImportPackage(fs.Arg(0))
-	if err != nil {
-		return err
-	}
 	answers, err := readAnswers(*answersFile, set)
 	if err != nil {
 		return err
 	}
-	c := &importClient{apiClient: newAPIClient(*server, *token)}
+	run := importRun{c: &importClient{apiClient: newAPIClient(*server, *token)}, out: out,
+		decide: decide, answers: answers, note: *note, dryRun: *dryRun}
+	// A directory with atlas-packages.json holds several applications, each in a
+	// folder of its own, and their shop beside them
+	// (ADR-draft-application-package-set).
+	index, err := readOptional(filepath.Join(fs.Arg(0), apppkg.SetFile))
+	if err != nil {
+		return err
+	}
+	if index != nil {
+		return run.installSet(fs.Arg(0), index)
+	}
+	pkg, err := readImportPackage(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	return run.installPackage(fs.Arg(0), pkg)
+}
 
+// importRun is one `atlas import`: the server, and what the flags said.
+type importRun struct {
+	c       *importClient
+	out     io.Writer
+	decide  importplan.Decisions
+	answers map[string]string
+	note    string
+	dryRun  bool
+}
+
+// installPackage installs one package: an application, and its shop when it has one.
+func (r importRun) installPackage(dir string, pkg importPackage) error {
+	c, out := r.c, r.out
 	// Everything that can be refused without writing is refused before the first
 	// write: the answers are resolved and the document filled now, not after the
 	// application is already in.
-	var (
-		document []byte
-		remember []apppkg.Mapping
-	)
-	if pkg.catalogue != nil {
-		// A server started with --catalogue=false has no catalogue to import into
-		// (ADR-0434). Asked first, so the application is not published for a shop
-		// that cannot follow it.
-		if off, err := c.catalogueOff(); err != nil {
-			return err
-		} else if off {
-			return fmt.Errorf("%s carries a shop, and this server has its catalogue switched off (--catalogue=false); nothing was imported", fs.Arg(0))
-		}
-		mappings, err := c.mappings()
-		if err != nil {
-			return err
-		}
-		resolved, notes, learned, err := resolveAnswers(pkg, answers, mappings, c.directory)
-		if err != nil {
-			return err
-		}
-		for _, n := range notes {
-			fmt.Fprintln(out, n)
-		}
-		remember = learned
-		if document, err = fillDocument(pkg.catalogue, resolved); err != nil {
-			return err
-		}
-	} else if len(answers) > 0 {
-		fmt.Fprintf(out, "note: %s has no %s, so its answers are not used\n", fs.Arg(0), packageCatalogue)
+	document, remember, err := r.shopDocument(dir, pkg)
+	if err != nil {
+		return err
 	}
 
 	// The plan, before the first write: what is new, what is unchanged, and what
@@ -191,9 +190,9 @@ func runImport(args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	plan.decide(decide)
-	plan.show(out, *dryRun)
-	if *dryRun {
+	plan.decide(r.decide)
+	plan.show(out, r.dryRun)
+	if r.dryRun {
 		fmt.Fprintln(out, "dry run: nothing was written")
 		return nil
 	}
@@ -201,10 +200,58 @@ func runImport(args []string, out io.Writer) error {
 		return err
 	}
 	decided := plan.query()
-
-	src, err := c.importSource(pkg.archive, decided)
+	appID, err := r.writeApplication(pkg, decided)
 	if err != nil {
 		return err
+	}
+	if err := r.writeShop(document, decided, remember); err != nil {
+		return err
+	}
+	return c.reportConstants(out, appID)
+}
+
+// shopDocument is the package's catalogue document with every question answered,
+// and the answers worth remembering on this server once the shop is in; nil for a
+// package without a shop. It writes nothing.
+func (r importRun) shopDocument(dir string, pkg importPackage) ([]byte, []apppkg.Mapping, error) {
+	c, out := r.c, r.out
+	if pkg.catalogue == nil {
+		if len(r.answers) > 0 {
+			fmt.Fprintf(out, "note: %s has no %s, so its answers are not used\n", dir, packageCatalogue)
+		}
+		return nil, nil, nil
+	}
+	// A server started with --catalogue=false has no catalogue to import into
+	// (ADR-0434). Asked first, so the application is not published for a shop
+	// that cannot follow it.
+	if off, err := c.catalogueOff(); err != nil {
+		return nil, nil, err
+	} else if off {
+		return nil, nil, fmt.Errorf("%s carries a shop, and this server has its catalogue switched off (--catalogue=false); nothing was imported", dir)
+	}
+	mappings, err := c.mappings()
+	if err != nil {
+		return nil, nil, err
+	}
+	resolved, notes, learned, err := resolveAnswers(pkg, r.answers, mappings, c.directory)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, n := range notes {
+		fmt.Fprintln(out, n)
+	}
+	document, err := fillDocument(pkg.catalogue, resolved)
+	return document, learned, err
+}
+
+// writeApplication takes the application's steps with the decisions the plan
+// settled: its source, its constants, and a publish when the import changed it or
+// it was never published here. It answers the application's id on this server.
+func (r importRun) writeApplication(pkg importPackage, decided string) (string, error) {
+	c, out := r.c, r.out
+	src, err := c.importSource(pkg.archive, decided)
+	if err != nil {
+		return "", err
 	}
 	verb := "unchanged"
 	switch {
@@ -238,44 +285,155 @@ func runImport(args []string, out io.Writer) error {
 	// The constants go in before the publish, so what it warns about is what is
 	// still missing, not what the next step sets.
 	if err := c.installConstants(out, src.ApplicationID, pkg.constants, decided); err != nil {
-		return err
+		return "", err
 	}
 
 	// Published only when the import changed the application, or it was never
 	// published here: a package installed every night is not a release every night.
 	latest, err := c.latestRelease(src.ApplicationID)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if latest > 0 && !sourceChanged(src) {
 		fmt.Fprintf(out, "the application is unchanged, so it is not published again; release %d stays\n", latest)
-	} else {
-		pub, err := c.publish(src.ApplicationID, *note)
+		return src.ApplicationID, nil
+	}
+	pub, err := c.publish(src.ApplicationID, r.note)
+	if err != nil {
+		return "", err
+	}
+	fmt.Fprintf(out, "published release %d: %d processes, %d decisions deployed\n",
+		pub.Release.Version, len(pub.Definitions), len(pub.Decisions))
+	for _, w := range pub.Warnings {
+		fmt.Fprintf(out, "  warning: %s\n", w)
+	}
+	return src.ApplicationID, nil
+}
+
+// writeShop imports the filled catalogue document, when the package has one, and
+// then records on this server what an answer chose differently from the names, so
+// the next import needs no --set for it.
+func (r importRun) writeShop(document []byte, decided string, remember []apppkg.Mapping) error {
+	if document == nil {
+		return nil
+	}
+	if err := r.c.installShop(r.out, document, decided); err != nil {
+		return err
+	}
+	if len(remember) == 0 {
+		return nil
+	}
+	if err := r.c.rememberMappings(remember); err != nil {
+		return err
+	}
+	for _, m := range remember {
+		fmt.Fprintf(r.out, "remembered on this server: %s %q is %s\n", m.Kind, m.Answer, m.ID)
+	}
+	return nil
+}
+
+// installSet installs a package set: every application in its folder, then the shop
+// at the root, whose products are bound to processes the applications' publishes
+// deployed. Every plan is shown and every question asked before the first write —
+// application by application, each under its name — so a set refused for an
+// undecided artifact, or for an unanswered question of its shop, leaves the server
+// as it was.
+func (r importRun) installSet(dir string, index []byte) error {
+	c, out := r.c, r.out
+	set, err := apppkg.ReadSet(index)
+	if err != nil {
+		return fmt.Errorf("%s: %w", dir, err)
+	}
+	pkgs := make([]importPackage, 0, len(set.Packages))
+	for _, entry := range set.Packages {
+		folder := filepath.Join(dir, entry.Path)
+		pkg, err := readImportPackage(folder)
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "published release %d: %d processes, %d decisions deployed\n",
-			pub.Release.Version, len(pub.Definitions), len(pub.Decisions))
-		for _, w := range pub.Warnings {
-			fmt.Fprintf(out, "  warning: %s\n", w)
+		if pkg.catalogue != nil {
+			return fmt.Errorf("%s carries a %s; in a set the shop lies beside the folders, in %s", folder, packageCatalogue, dir)
 		}
+		pkgs = append(pkgs, pkg)
 	}
+	shop, err := readShopFiles(dir)
+	if err != nil {
+		return err
+	}
+	document, remember, err := r.shopDocument(dir, shop)
+	if err != nil {
+		return err
+	}
+
+	plans := make([]importPlan, len(pkgs))
+	for i, pkg := range pkgs {
+		if plans[i], err = c.plan(pkg, nil); err != nil {
+			return fmt.Errorf("%s: %w", set.Packages[i].Path, err)
+		}
+		plans[i].decide(r.decide)
+		fmt.Fprintf(out, "application %d of %d, %q (%s):\n", i+1, len(pkgs), plans[i].source.Name, plans[i].source.Key)
+		plans[i].show(out, r.dryRun)
+	}
+	var shopPlan importPlan
 	if document != nil {
-		if err := c.installShop(out, document, decided); err != nil {
+		if shopPlan.catalogue, err = c.importCatalogue(document, "?dryRun=true"); err != nil {
 			return err
 		}
-		// What an answer chose differently from the names is remembered on this
-		// server once the shop is in, so the next import needs no --set for it.
-		if len(remember) > 0 {
-			if err := c.rememberMappings(remember); err != nil {
-				return err
-			}
-			for _, m := range remember {
-				fmt.Fprintf(out, "remembered on this server: %s %q is %s\n", m.Kind, m.Answer, m.ID)
-			}
+		for _, a := range shopPlan.catalogue.Artifacts {
+			shopPlan.artifacts = append(shopPlan.artifacts, planned{Artifact: a})
+		}
+		shopPlan.decide(r.decide)
+		fmt.Fprintln(out, "shop:")
+		shopPlan.show(out, r.dryRun)
+	}
+	if r.dryRun {
+		fmt.Fprintln(out, "dry run: nothing was written")
+		return nil
+	}
+	for i := range plans {
+		if err := plans[i].ask(out); err != nil {
+			return fmt.Errorf("application %q (%s): %w", plans[i].source.Name, plans[i].source.Key, err)
 		}
 	}
-	return c.reportConstants(out, src.ApplicationID)
+	if err := shopPlan.ask(out); err != nil {
+		return fmt.Errorf("shop: %w", err)
+	}
+
+	ids := make([]string, len(pkgs))
+	for i, pkg := range pkgs {
+		if ids[i], err = r.writeApplication(pkg, plans[i].query()); err != nil {
+			return fmt.Errorf("%s, after %d of %d applications were imported: %w", set.Packages[i].Path, i, len(pkgs), err)
+		}
+		if err := c.reportConstants(out, ids[i]); err != nil {
+			return err
+		}
+	}
+	return r.writeShop(document, shopPlan.query(), remember)
+}
+
+// readShopFiles reads the shop of a directory — katalog.json, fragen.json and
+// antworten.json — each absent when the directory has none.
+func readShopFiles(dir string) (importPackage, error) {
+	var pkg importPackage
+	var err error
+	if pkg.catalogue, err = readOptional(filepath.Join(dir, packageCatalogue)); err != nil {
+		return pkg, err
+	}
+	if a, err := readOptional(filepath.Join(dir, apppkg.AnswersFile)); err != nil {
+		return pkg, err
+	} else if a != nil {
+		if err := json.Unmarshal(a, &pkg.answers); err != nil {
+			return pkg, fmt.Errorf("%s: %w", filepath.Join(dir, apppkg.AnswersFile), err)
+		}
+	}
+	if q, err := readOptional(filepath.Join(dir, packageQuestions)); err != nil {
+		return pkg, err
+	} else if q != nil {
+		if err := json.Unmarshal(q, &pkg.questions); err != nil {
+			return pkg, fmt.Errorf("%s: %w", filepath.Join(dir, packageQuestions), err)
+		}
+	}
+	return pkg, nil
 }
 
 // installShop imports the catalogue document with the decisions the plan settled.
@@ -358,25 +516,11 @@ func readImportPackage(dir string) (importPackage, error) {
 	if err != nil {
 		return importPackage{}, err
 	}
-	pkg := importPackage{archive: archive}
-
-	if pkg.catalogue, err = readOptional(filepath.Join(dir, packageCatalogue)); err != nil {
+	pkg, err := readShopFiles(dir)
+	if err != nil {
 		return importPackage{}, err
 	}
-	if a, err := readOptional(filepath.Join(dir, apppkg.AnswersFile)); err != nil {
-		return importPackage{}, err
-	} else if a != nil {
-		if err := json.Unmarshal(a, &pkg.answers); err != nil {
-			return importPackage{}, fmt.Errorf("%s: %w", filepath.Join(dir, apppkg.AnswersFile), err)
-		}
-	}
-	if q, err := readOptional(filepath.Join(dir, packageQuestions)); err != nil {
-		return importPackage{}, err
-	} else if q != nil {
-		if err := json.Unmarshal(q, &pkg.questions); err != nil {
-			return importPackage{}, fmt.Errorf("%s: %w", filepath.Join(dir, packageQuestions), err)
-		}
-	}
+	pkg.archive = archive
 	if k, err := readOptional(filepath.Join(dir, packageConstants)); err != nil {
 		return importPackage{}, err
 	} else if k != nil {

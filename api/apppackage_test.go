@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sort"
 	"strings"
 	"testing"
 
@@ -275,4 +276,106 @@ func TestAFixedApproverTravelsAsAUsername(t *testing.T) {
 	if code != http.StatusOK || !strings.Contains(string(body), `"ref":"fmm"`) {
 		t.Fatalf("answered by username = %d %s", code, body)
 	}
+}
+
+// Several applications move as one set (ADR-draft-application-package-set): a folder
+// per application, each the package it would be alone, and the catalogues once at the
+// root, built against all of them — a product bound to a process of the second
+// application is carried by that application, not warned about.
+func TestSeveralApplicationsMoveAsOneSet(t *testing.T) {
+	src := newTestServer(t)
+	groupID := createGroup(t, http.DefaultClient, src.URL, "Alle Mitarbeitenden")
+	first := mkApp(t, src, "Bestellung")
+	saveDraftIn(t, src, first, "prov-a", "Bereitstellen A")
+	holdConstants(t, src, "/api/v1/applications/"+first+"/constants", `{"name":"TENANT_ID","type":"string","value":"int-01"}`)
+	second := mkApp(t, src, "Rückgabe")
+	saveDraftIn(t, src, second, "prov-b", "Bereitstellen B")
+	doc := `{"catalogs":[{"id":"cat-set","texts":{"de":"Amt"},"rank":7,"languages":["de"],"items":["a","b"],"groups":["` + groupID + `"]}],
+	  "products":[{"id":"a","homeCatalog":"cat-set","state":"active","texts":{"de":"A"},"provisionProcess":"prov-a"},
+	    {"id":"b","homeCatalog":"cat-set","state":"active","texts":{"de":"B"},"provisionProcess":"prov-b"}]}`
+	if code, body := doReq(t, src, http.MethodPost, "/api/v1/catalogs/import", doc, "application/json"); code != http.StatusOK {
+		t.Fatalf("set up the catalogue = %d %s", code, body)
+	}
+	set := "/api/v1/applications/packages?application=" + first + "&application=" + second + "," + first + "&catalog=cat-set&constants=true"
+
+	// Alone, the first application's package cannot carry the second's process.
+	_, body := doReq(t, src, http.MethodGet, "/api/v1/applications/"+first+"/package?catalog=cat-set&preview=true", "", "")
+	if !strings.Contains(string(body), "prov-b") {
+		t.Fatalf("the first application's own package = %s, want a warning about prov-b", body)
+	}
+
+	code, body := doReq(t, src, http.MethodGet, set+"&preview=true", "", "")
+	var preview struct {
+		Packages []struct {
+			ApplicationID string   `json:"applicationId"`
+			Key           string   `json:"key"`
+			Name          string   `json:"name"`
+			Path          string   `json:"path"`
+			Files         []string `json:"files"`
+		} `json:"packages"`
+		Files     []string `json:"files"`
+		Products  int      `json:"products"`
+		Questions int      `json:"questions"`
+		Warnings  []string `json:"warnings"`
+	}
+	if code != http.StatusOK || json.Unmarshal(body, &preview) != nil {
+		t.Fatalf("preview = %d %s", code, body)
+	}
+	if len(preview.Packages) != 2 || preview.Packages[0].ApplicationID != first || preview.Packages[1].Name != "Rückgabe" ||
+		preview.Packages[0].Path == preview.Packages[1].Path {
+		t.Fatalf("preview packages = %+v, want each application once, in the order asked", preview.Packages)
+	}
+	if preview.Products != 2 || preview.Questions != 1 || len(preview.Warnings) != 0 {
+		t.Errorf("preview = %s, want two products, one question and no warning", body)
+	}
+	if got := strings.Join(preview.Files, ","); got != "atlas-packages.json,katalog.json,fragen.json,antworten.json" {
+		t.Errorf("preview root files = %s", got)
+	}
+
+	code, archive := doReq(t, src, http.MethodGet, set, "", "")
+	if code != http.StatusOK {
+		t.Fatalf("set = %d %s", code, archive)
+	}
+	files := archiveFiles(t, archive)
+	a, b := preview.Packages[0].Path, preview.Packages[1].Path
+	for _, want := range []string{"atlas-packages.json", a + "/atlas.json", a + "/constants.json", b + "/atlas.json", "katalog.json", "fragen.json", "antworten.json"} {
+		if files[want] == "" {
+			t.Errorf("the set lacks %s; it holds %v", want, mapKeys(files))
+		}
+	}
+	if files[b+"/constants.json"] != "" {
+		t.Errorf("the second application holds no constants, and its package carries %s", files[b+"/constants.json"])
+	}
+	if !strings.Contains(files["atlas-packages.json"], `"path": "`+b+`"`) || !strings.Contains(files["atlas-packages.json"], `"formatVersion": 1`) {
+		t.Errorf("atlas-packages.json = %s", files["atlas-packages.json"])
+	}
+	if strings.Contains(files["katalog.json"], `"processes"`) || strings.Contains(files["katalog.json"], "missingProcesses") {
+		t.Errorf("katalog.json carries a process the applications carry:\n%s", files["katalog.json"])
+	}
+
+	// Without catalogues the set is the folders and their index.
+	_, archive = doReq(t, src, http.MethodGet, "/api/v1/applications/packages?application="+second, "", "")
+	if plain := archiveFiles(t, archive); plain["katalog.json"] != "" || plain[b+"/atlas.json"] == "" || len(plain) < 2 {
+		t.Errorf("a set without catalogues = %v", mapKeys(plain))
+	}
+
+	for query, want := range map[string]int{
+		"":                                     http.StatusBadRequest,
+		"?application=nope":                    http.StatusNotFound,
+		"?application=" + first + "&catalog=x": http.StatusNotFound,
+		"?application=" + first + "&constants=vielleicht": http.StatusBadRequest,
+	} {
+		if code, body := doReq(t, src, http.MethodGet, "/api/v1/applications/packages"+query, "", ""); code != want {
+			t.Errorf("packages%s = %d %s, want %d", query, code, body, want)
+		}
+	}
+}
+
+func mapKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }
