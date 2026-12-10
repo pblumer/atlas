@@ -1,4 +1,4 @@
-# ADR-DRAFT: A node per activity in the knowledge graph
+# ADR-0597: A node per activity in the knowledge graph
 
 - **Status:** Accepted (2026-12-10, by the programme owner, with the four recommendations below)
 - **Implementation:** Partial
