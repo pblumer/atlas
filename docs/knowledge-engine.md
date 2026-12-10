@@ -88,6 +88,7 @@ Every proposal starts the system process **`atlas-knowledge-verification`**. Its
 **Other reads.**
 - `GET /api/v1/knowledge/search?q=` finds nodes by name.
 - `POST /api/v1/knowledge/projection` draws the whole estate at one altitude: every node of the `layers` you ask for (`derived`, `modeled`, `asserted`), optionally narrowed to some `kinds` or `applications`, with the edges between them. Nodes you may not see are left out and not counted. Above 400 nodes it answers clusters with their sizes instead; narrow it by applications or kinds to see the nodes.
+- Add `"observed": true` to a query or a projection, and the answer carries the starmap's numbers for what it holds. For each process: how many instances are live and completed, its incidents and severity. For each worker: whether it can do work. For each calls and uses edge: how often it was taken since its process was deployed.
 - `GET /api/v1/knowledge/assertions/{id}` shows a statement with its source, its chain and its verification history.
 
 **Agents** use the same routes through the MCP tools `atlas_knowledge_query`, `atlas_knowledge_projection`, `atlas_knowledge_search`, `atlas_knowledge_read`, `atlas_knowledge_ontology` and `atlas_knowledge_propose`. An agent reads as its person, and it can only propose.

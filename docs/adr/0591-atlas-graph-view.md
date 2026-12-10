@@ -157,3 +157,26 @@ They are the design the view's pull requests build.
   - **The cost.** It is linear in the drawn kinds' nodes, because each one is decided, and the walk's visit cap does not apply.
   - **Not yet checked.** Whether these times fit the opening paint is measured against the starmap in the browser, in PR 3.
 
+**2026-12-10: the observed numbers (AKE7 PR 2).**
+- **On request.** `"observed": true` on the query or the projection adds an `observed` block. Without it the answer is unchanged, and so are the MCP tools' answers.
+- **The block:**
+  - `nodes`, by id:
+    - a process's `live`, `completed` and `lastActivity`, its `incidents`, `state`, `severity` and `reason`
+    - a worker's `state`, `severity` and `reason`
+    - a deployed decision as `unbound` and `unknown`, as on the starmap
+  - `edges`: `taken` and `takenSince` for each `calls` and `uses` edge from a process. Its call activities are resolved through the call overrides, as the knowledge graph resolves them.
+  - `observedAt`, and `partial` when the incident scan stopped at its bound.
+- **Where they come from.** `api/knowledgeobserved.go` reads them in one run-loop turn, from the readers the starmap uses:
+  - `processRuntime`
+  - `incidentsByDefinition` with `processStatus`
+  - `workerStatus`
+  - `elementVisits`
+  - the one severity mapping, now exported as `panorama.SeverityOf`
+
+  It reads them only for the nodes and edges in the answer, which are the ones the caller may see. A counter that cannot be read leaves its number out, as on the starmap, and an owner that cannot be read fails the request with 503.
+- **Audit.** The query and projection audit lines say whether `observed` was asked for.
+- **Tested.**
+  - End to end on a real server, with instances that ran, waited on an undeployed call and parked behind an incident: every process's numbers and every edge's count equal the starmap's, and someone outside the application gets none of them.
+  - Also covered: the owners' rules for each kind, the edges that carry no count, the failures, and that answers without the flag carry no block.
+- **Not measured.** The cost is the starmap's for the same nodes: one turn, an incident scan bounded at 2,000, constant-time counters per process, and the per-element visits of each process an edge leaves. The benchmark estate has no deployments behind its processes, so it cannot measure that. PR 3 measures it in the browser with the opening paint.
+

@@ -167,6 +167,7 @@ New Go code needs about 100% statement coverage, because the repository's floor 
 
 - **Files.** `api/knowledgeobserved.go` with its tests.
 - **Done:** the observed rows of §6. Answers without `observed` are unchanged.
+- **As done (2026-12-10).** ADR-0591's As built section records what was built, and the end-to-end test compares the numbers with the starmap's.
 
 ### PR 3 — The view's frame
 
