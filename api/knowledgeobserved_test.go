@@ -30,10 +30,6 @@ func TestKnowledgeObservedNumbersAreTheStarmaps(t *testing.T) {
 			t.Fatalf("deploy: %d %s", code, body)
 		}
 	}
-	// The index is rebuilt when a statement is written, so one is, to draw what was
-	// just deployed.
-	e.must(admin, http.StatusCreated, "POST", "/api/v1/knowledge/assertions",
-		`{"mint":"policy","predicate":"label","literal":{"type":"string","content":"Watched"},"container":"application:`+app.Key+`"}`)
 	// The caller runs the child and then waits on the call nobody deployed; the
 	// notifier parks on a worker nobody configured, behind an incident.
 	for _, pid := range []string{"caller", "caller", "notifier"} {

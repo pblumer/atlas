@@ -203,6 +203,20 @@ Chosen: **option 3.**
 - **Accepted.** The programme owner accepted AKE10's first slice on 2026-12-09, with the two rows *as cut* above: stale sources, and disagreements as findings. Both stay with the slices that bring a refreshing source and findings.
 - **Open:** whether to keep an index of the applications across requests, to remove the floor at 10⁶ nodes (ADR-0589).
 
+**2026-12-10: the index follows its owners.**
+- **What was wrong.** Until then only a native statement asked for a rebuild. A change to an owner, such as a deploy, a new worker, capability, value stream, application or class, or a redirected call, reached the graph only with the next statement or the next start. The Atlas Graph view and the projection would have shown an estate that was out of date, and nothing on screen would have said so. That contradicted the consequence above, that answers lag owner changes only by the debounce plus the rebuild time.
+- **The fix.** `sidecar.Store` has an `OnChange` hook, called after every successful `Save` and `Delete`. With the engine on, the server registers `knowledgeOwnersChanged` on every store the owned kinds are read from:
+  - projects
+  - workers
+  - call overrides
+  - capabilities, and the realizations bundles bring
+  - value streams
+  - information models
+  - deployments and decision deployments
+
+  The starmap's hook for structural changes, `forgetLandscape`, asks too. The index debounces the requests, so a burst of writes costs one rebuild. Runtime writes, such as instances, tasks and jobs, touch none of these stores and ask for nothing.
+- **Tested.** `TestTheKnowledgeIndexFollowsItsOwners` deploys a process and creates a capability and a worker after the first build, with no statement. All three reach the projection, and the capability leaves it once it is deleted. `TestStoreOnChangeHearsEveryWrite` covers the hook. The observed-numbers test no longer writes a statement to force a rebuild.
+
 ## Links
 
 - [ake10-first-slice.md](../architecture/knowledge-engine/ake10-first-slice.md), issue #1846

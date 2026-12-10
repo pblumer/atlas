@@ -166,8 +166,12 @@ type meshCollection struct {
 // [meshFacts]). An application or a worker created or deleted shows up on the next
 // request for the same reason. What still waits out the TTL is structure alone — and
 // the picture says how old it is while it waits.
+//
+// The same changes are the knowledge graph's derived structure, so its index is asked
+// to rebuild too.
 func (s *Server) forgetLandscape() {
 	s.landscapes = meshCollection{}
+	s.knowledgeOwnersChanged()
 }
 
 // landscapeFacts is the structural reading above, cached. Run-loop goroutine only.
