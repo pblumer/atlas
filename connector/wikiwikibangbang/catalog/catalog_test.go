@@ -182,7 +182,7 @@ func TestIsExpression(t *testing.T) {
 	}
 }
 
-// The import connector operations (ADR-draft-wiki-import-connector) each name the connector and nothing else:
+// The import connector operations (ADR-0596) each name the connector and nothing else:
 // the connector's source, spaces and credential are the wiki administrator's, set up
 // there. A run answers at once, so only the read keeps a result it needs.
 func TestTheImportConnectorOperations(t *testing.T) {

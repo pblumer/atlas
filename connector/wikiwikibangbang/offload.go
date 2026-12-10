@@ -45,7 +45,7 @@ type Job struct {
 	Comment    string `json:"comment,omitempty"`
 	Query      string `json:"query,omitempty"`
 	// ImportConnector is the wiki's import connector a connector operation steers
-	// (ADR-draft-wiki-import-connector), by its id.
+	// (ADR-0596), by its id.
 	ImportConnector string `json:"importConnector,omitempty"`
 	// MaxResults bounds a query; the compiler has applied its default. Zero on every
 	// other operation.
@@ -71,7 +71,7 @@ const (
 	// value another item holds, a malformed query. The wiki's sentence is the message.
 	CodeValidationFailed = "WIKIWIKIBANGBANG_VALIDATION_FAILED"
 	// CodeConnectorNotFound: the wiki has no import connector of that id, or the
-	// Worker's account may not see it (ADR-draft-wiki-import-connector).
+	// Worker's account may not see it (ADR-0596).
 	CodeConnectorNotFound = "WIKIWIKIBANGBANG_CONNECTOR_NOT_FOUND"
 	// CodeConnectorBusy: the import connector is running, so it cannot be started or
 	// cut over now; a process waits and asks again.

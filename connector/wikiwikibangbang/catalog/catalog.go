@@ -15,7 +15,7 @@
 // the two Worker Types are interchangeable; ADR-0480 keeps such a claim for a contract
 // that has been shown, and the record lists where they differ.
 //
-// Four more steer one of the wiki's own import connectors (ADR-draft-wiki-import-connector): preview a run,
+// Four more steer one of the wiki's own import connectors (ADR-0596): preview a run,
 // run it, read how it went, and cut over. They are what a process that moves a
 // Confluence space into the wiki waits on and decides between; the connector itself,
 // its source and its credential stay the wiki administrator's to set up.
@@ -46,7 +46,7 @@ const (
 	// ResultComment is one comment: id, author, created and text.
 	ResultComment
 	// ResultConnector is one import connector as a process decides on it: id, name,
-	// kind, enabled, running, and its last run (ADR-draft-wiki-import-connector).
+	// kind, enabled, running, and its last run (ADR-0596).
 	ResultConnector
 	// ResultReleased is a cut-over's answer: the spaces whose items it released.
 	ResultReleased
@@ -71,7 +71,7 @@ const (
 	AttrTransition = "transition"
 	AttrComment    = "comment"
 	AttrQuery      = "query"
-	// AttrImportConnector is the id of one of the wiki's import connectors (ADR-draft-wiki-import-connector),
+	// AttrImportConnector is the id of one of the wiki's import connectors (ADR-0596),
 	// as its administration shows it. Not the task's connector attribute, which names
 	// the atlas Worker the task goes through.
 	AttrImportConnector = "importConnector"
@@ -116,7 +116,7 @@ type Op struct {
 // assigned to is a property of its type, under the type's own name, so assigning is
 // update-item. Spaces, types, permissions, attachments and live editing are not steps a
 // process takes; nor is setting up an import connector, whose credential lives in the
-// wiki's environment. Running one that exists is (ADR-draft-wiki-import-connector).
+// wiki's environment. Running one that exists is (ADR-0596).
 var ops = map[string]Op{
 	"create-item": {
 		Area: "item", Label: "create an item",
@@ -239,7 +239,7 @@ func CheckRef(what, ref string) error {
 // letters, digits, dots and dashes, starting with a letter or digit, at most 40.
 var connectorIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{0,39}$`)
 
-// CheckConnectorID checks an import connector's id (ADR-draft-wiki-import-connector) on its way into a path.
+// CheckConnectorID checks an import connector's id (ADR-0596) on its way into a path.
 func CheckConnectorID(id string) error {
 	if !connectorIDRe.MatchString(id) {
 		return fmt.Errorf("wikiwikibangbang: the import connector %q is not a connector id as the wiki's administration shows it (e.g. confluence-ops)", clip(id))

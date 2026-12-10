@@ -215,7 +215,7 @@ func (c *Client) scrub(s string) string {
 // An item or page operation refuses an account that holds the wiki's system role admin
 // or erasure: an administrator is not bound by the wiki's restrictions (its ADR-0022),
 // and nothing such an operation does needs either role. An import connector operation
-// (ADR-draft-wiki-import-connector) is the other way round: every connector route of the wiki is for
+// (ADR-0596) is the other way round: every connector route of the wiki is for
 // administrators, so it needs an account that is one — still without erasure, which
 // no operation needs. One account therefore never does both: a process that writes
 // items and steers an import goes through two Workers, and the account that may steer

@@ -185,7 +185,7 @@ func TestEveryWikiOperationCompilesFromItsNeeds(t *testing.T) {
 	}
 }
 
-// An import connector operation (ADR-draft-wiki-import-connector) carries the connector's id to the worker, as
+// An import connector operation (ADR-0596) carries the connector's id to the worker, as
 // a literal or FEEL; a literal that is no connector id is refused at deploy, and the
 // value is refused on an operation that does not steer a connector.
 func TestWikiImportConnectorOperations(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// The import connector operations (ADR-draft-wiki-import-connector) steer one of the wiki's own connectors —
+// The import connector operations (ADR-0596) steer one of the wiki's own connectors —
 // in practice an Atlassian import, one per Confluence space — through the wiki's
 // administration API. They need the Worker's account to be a wiki administrator, as
 // every route they call does; the wiki answers anyone else with 403.

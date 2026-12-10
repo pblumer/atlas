@@ -3075,7 +3075,7 @@ type xmlWikiConnector struct {
 	Comment            string `xml:"comment,attr"`
 	Query              string `xml:"query,attr"`
 	// ImportConnector is the id of one of the wiki's import connectors, which the
-	// connector operations steer (ADR-draft-wiki-import-connector).
+	// connector operations steer (ADR-0596).
 	ImportConnector string `xml:"importConnector,attr"`
 	MaxResults      string `xml:"maxResults,attr"`
 	ResultVariable  string `xml:"resultVariable,attr"`

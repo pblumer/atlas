@@ -21,7 +21,7 @@ func withImporter(t *testing.T) (*fakeWiki, *fakeImporter) {
 
 // A preview is a dry run and a run is not; both start in the background and return
 // nothing, and get-connector then tells a process whether it is still running and how
-// the last run and the last preview went (ADR-draft-wiki-import-connector).
+// the last run and the last preview went (ADR-0596).
 func TestPreviewRunAndReadAnImportConnector(t *testing.T) {
 	f, c := withImporter(t)
 	if out, err := run(t, f, Job{Operation: "preview-import", ImportConnector: "confluence-ops"}); err != nil || out != nil {

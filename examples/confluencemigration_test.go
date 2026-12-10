@@ -10,7 +10,7 @@ import (
 
 // TestTheConfluenceMigrationDeploys compiles the Confluence migration example as a
 // deploy would: every import connector task names the connector, the reads keep their
-// answer, and the runs keep none (ADR-draft-wiki-import-connector).
+// answer, and the runs keep none (ADR-0596).
 func TestTheConfluenceMigrationDeploys(t *testing.T) {
 	src, err := os.ReadFile("confluence-migration/confluence-migration.bpmn")
 	if err != nil {

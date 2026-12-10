@@ -2920,7 +2920,7 @@ type WikiConfig struct {
 	Comment       RestExpr
 	Query         RestExpr
 	// ImportConnector is the wiki's import connector a connector operation steers
-	// (ADR-draft-wiki-import-connector), literal-or-FEEL.
+	// (ADR-0596), literal-or-FEEL.
 	ImportConnector RestExpr
 	MaxResults      int32
 	ResultVar       string

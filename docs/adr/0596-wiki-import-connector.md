@@ -1,4 +1,4 @@
-# ADR-DRAFT: The wikiwikibangbang Worker steers the wiki's import connectors, through an administrator's Worker of its own
+# ADR-0596: The wikiwikibangbang Worker steers the wiki's import connectors, through an administrator's Worker of its own
 
 - **Status:** Accepted
 - **Implementation:** Landed

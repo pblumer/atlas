@@ -1361,7 +1361,7 @@ type ConnectorTaskDetail struct {
 	WikiComment       RestExpr
 	WikiQuery         RestExpr
 	// WikiImportConnector is the import connector a connector operation steers
-	// (ADR-draft-wiki-import-connector), literal-or-FEEL.
+	// (ADR-0596), literal-or-FEEL.
 	WikiImportConnector RestExpr
 	WikiMaxResults      int32
 	// Atlas report fields (JobType == AtlasReportJobType, ADR-0555 §3). Connector

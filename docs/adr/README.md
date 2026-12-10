@@ -683,6 +683,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0593](0593-application-package-set.md) | Several applications move as one package set | Accepted | Landed |
 | [0594](0594-withdraw-several-products.md) | Several products are withdrawn at once and taken out of the offer | Accepted | Landed |
 | [0595](0595-knowledge-edges-per-element.md) | A calls or uses relationship per BPMN element, with its id and type | Accepted (2026-12-10, by the programme owner's decision: one relationship per element, the smaller of the two options offered) | Landed |
+| [0596](0596-wiki-import-connector.md) | The wikiwikibangbang Worker steers the wiki's import connectors, through an administrator's Worker of its own | Accepted | Landed |
 
 ## The two states of a record
 

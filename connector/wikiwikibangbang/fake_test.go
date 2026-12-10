@@ -38,7 +38,7 @@ type fakeWiki struct {
 	beforeBody func(it *fakeItem)
 	pageSize   int
 	// importers are the wiki's import connectors, answered as the wiki's
-	// /api/connectors answered them at commit 543e5425 (ADR-draft-wiki-import-connector).
+	// /api/connectors answered them at commit 543e5425 (ADR-0596).
 	importers []*fakeImporter
 }
 
