@@ -1,8 +1,8 @@
 // Package cypher parses Atlas Graph Query, the knowledge engine's read-only
 // openCypher subset (ADR-0592 §1, ake11-query-language.md §2). It turns text into a
-// syntax tree and refuses, by name, every feature outside the subset. It reads
-// nothing and executes nothing: name resolution against the catalogue and the
-// pattern plan are AKE11 PR 2.
+// syntax tree and refuses, by name, every feature outside the subset. Compile
+// resolves the tree's names against the catalogue and makes the pattern plan that
+// query.Engine.Match runs (compile.go). It reads nothing itself.
 //
 // The grammar, with keywords case-insensitive:
 //

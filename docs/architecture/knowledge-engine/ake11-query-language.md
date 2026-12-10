@@ -160,6 +160,7 @@ New Go code needs about 100% statement coverage.
 
 - **What.** Name resolution against the catalogue, the logical plan of §4, and the executor for scans, expansion (including variable length), filters and joins. Authorization happens per expansion in batches.
 - **Done:** the differential visibility test, the no-trace property, fail closed, and the bounds for plain matches.
+- **As done (2026-12-10).** ADR-0592's As built section records it. Scans by name through the postings are left to PR 6's measurement, and the observed properties to the route in PR 4.
 
 ### PR 3 — Aggregation, ordering, negation, optional matches
 

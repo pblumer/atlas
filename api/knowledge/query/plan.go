@@ -108,15 +108,20 @@ type Bounds struct {
 	Deadline string `json:"deadline,omitempty"` // a Go duration, such as "250ms"
 }
 
-// Limits are the installation's ceilings (ADR-0589 §3).
+// Limits are the installation's ceilings (ADR-0589 §3, ADR-0592 §4). The scan,
+// row and result caps bound pattern queries only.
 type Limits struct {
-	VisitCap int
-	Deadline time.Duration
+	VisitCap  int
+	Deadline  time.Duration
+	ScanCap   int
+	RowCap    int
+	ResultCap int
 }
 
 // DefaultLimits are the ceilings an installation starts with. The visit cap is
 // ADR-0589's default of 10,000, which AKE10 PR 14 measures.
-var DefaultLimits = Limits{VisitCap: 10_000, Deadline: time.Second}
+var DefaultLimits = Limits{VisitCap: 10_000, Deadline: time.Second,
+	ScanCap: DefaultScanCap, RowCap: DefaultRowCap, ResultCap: DefaultResultCap}
 
 // plan is a validated query.
 type plan struct {

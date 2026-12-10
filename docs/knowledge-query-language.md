@@ -1,6 +1,6 @@
 # Atlas Graph Query — asking the knowledge graph in a Cypher-like language
 
-> **Status: being built.** Atlas parses the language (AKE11 PR 1), but does not yet run it. Queries run once the route `POST /api/v1/knowledge/cypher` and the MCP tool `atlas_knowledge_cypher` arrive (AKE11 PR 4). This page describes the language that PR settles. The decisions behind it are in [ADR-0592](adr/0592-knowledge-query-language.md).
+> **Status: being built.** Atlas parses the language and runs plain `MATCH … WHERE … RETURN` queries inside the engine (AKE11 PR 1 and PR 2). You can send it queries once the route `POST /api/v1/knowledge/cypher` and the MCP tool `atlas_knowledge_cypher` arrive (AKE11 PR 4). This page describes the language that PR settles. The decisions behind it are in [ADR-0592](adr/0592-knowledge-query-language.md).
 
 Atlas Graph Query asks the [knowledge engine](knowledge-engine.md) questions about its graph. That graph holds applications, processes, workers, decisions, capabilities, value streams, policies and the statements between them.
 
@@ -84,7 +84,7 @@ These bounds on the text keep every query cheap to read:
 - 4,096 tokens
 - nesting 64 deep
 
-Limits on the work a query may do come with its execution (AKE11 PR 2 to PR 4):
+Limits on the work a query may do:
 - 10,000 visits
 - 100,000 nodes in a scan without a start
 - 100,000 intermediate rows
