@@ -6,7 +6,7 @@ import (
 )
 
 // The Console's half of withdrawing several products at once
-// (ADR-draft-withdraw-several-products): the products ticked in the table are
+// (ADR-0594): the products ticked in the table are
 // previewed before anything is withdrawn, and the withdrawal is a second button
 // under that preview.
 

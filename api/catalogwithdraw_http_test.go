@@ -9,7 +9,7 @@ import (
 )
 
 // Withdrawing several products at once through the whole stack
-// (ADR-draft-withdraw-several-products): the routes are mounted, a product
+// (ADR-0594): the routes are mounted, a product
 // manager reaches them and a customer does not, and an order placed before the
 // withdrawal still resolves through the product it names.
 func TestWithdrawingSeveralProductsThroughTheAPI(t *testing.T) {

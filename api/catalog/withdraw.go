@@ -10,7 +10,7 @@ import (
 )
 
 // Withdrawing several products at once
-// (ADR-draft-withdraw-several-products).
+// (ADR-0594).
 //
 // A product is taken off sale by withdrawing it, never by deleting it: an order
 // placed years ago and a right still held resolve through it (ADR-0312). Withdrawn

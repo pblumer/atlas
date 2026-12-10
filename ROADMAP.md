@@ -2797,7 +2797,7 @@ shipped approval and fulfilment models are in `api/systemprocesses/`.
 - ✅ **Several products are withdrawn at once.** The production way to take products off sale:
   ticked in the Console or named in one call, they are set to withdrawn and taken out of every
   catalogue the caller may change, so those catalogues publish again; nothing is deleted or
-  published ([ADR-draft-withdraw-several-products](docs/adr/draft-withdraw-several-products.md)).
+  published ([ADR-0594](docs/adr/0594-withdraw-several-products.md)).
 
 **The shop & ordering**
 - ✅ **The shop over MCP, as the connected person.** An agent connected as a person — OAuth

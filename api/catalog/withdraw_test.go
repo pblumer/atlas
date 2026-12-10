@@ -11,7 +11,7 @@ import (
 	"github.com/pblumer/atlas/api/httpapi"
 )
 
-// Withdrawing several products at once (ADR-draft-withdraw-several-products).
+// Withdrawing several products at once (ADR-0594).
 
 // withdrawShop is alice's catalogue with three products of its own, published, and
 // two catalogues that offer one of them: bob's, which alice may read and not change,

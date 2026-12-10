@@ -1790,7 +1790,7 @@ function wirePurge({ api, toast, view }, cat) {
 // ---------- Withdrawing several products at once ----------
 //
 // How products are taken off sale where the catalogue keeps its history
-// (ADR-draft-withdraw-several-products): the products ticked in the table are set
+// (ADR-0594): the products ticked in the table are set
 // to withdrawn and taken out of every catalogue the person may change, with the
 // relations that name them. Nothing is deleted and nothing is published. The
 // button never acts on the first click: it asks the server what would change and

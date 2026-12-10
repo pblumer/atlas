@@ -1,4 +1,4 @@
-# ADR-DRAFT: Several products are withdrawn at once and taken out of the offer
+# ADR-0594: Several products are withdrawn at once and taken out of the offer
 
 - **Status:** Accepted
 - **Implementation:** Landed
