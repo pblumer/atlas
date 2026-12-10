@@ -203,6 +203,30 @@ type candidate struct {
 	e    index.Edge
 }
 
+// oneLinePerTarget folds the relationships one process has to one target, one per
+// element, into one line without an element: the estate view is a landscape, and a
+// line per element would only thicken it (ADR-draft-knowledge-edges-per-element).
+func oneLinePerTarget(cands []candidate) []candidate {
+	type line struct {
+		from, other index.Ref
+		out         bool
+		kind        string
+		stmt        native.ID
+	}
+	seen := map[line]bool{}
+	out := cands[:0:0]
+	for _, c := range cands {
+		k := line{c.from, c.e.Other, c.e.Out, c.e.Kind, c.e.Assertion}
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		c.e.Element, c.e.ElementType = "", ""
+		out = append(out, c)
+	}
+	return out
+}
+
 // Project answers pr for who over pin. It returns ErrInvalid,
 // ErrProjectionTooLarge or ErrAuthorization (wrapped), or the context's error.
 func (e *Engine) Project(ctx context.Context, pin *index.Pin, who *httpapi.Principal, pr Projection) (ProjectionAnswer, error) {
@@ -367,6 +391,7 @@ func (x *projection) decide(objs []objectauth.Object) ([]bool, error) {
 func (x *projection) answer(edges []candidate) (ProjectionAnswer, error) {
 	a := ProjectionAnswer{Nodes: []ProjectedNode{}, Edges: []Via{}, Clusters: []Cluster{}, ClusterEdges: []ClusterEdge{},
 		IndexBuiltAt: x.pin.BuiltAt()}
+	edges = oneLinePerTarget(edges)
 	drawn := slices.Clone(x.core)
 	for _, r := range x.side {
 		if x.role[r] == joined {

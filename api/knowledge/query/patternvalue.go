@@ -85,7 +85,7 @@ func rank(v any) int {
 func orderRel(a, b relVal) int {
 	x, y := a.key(), b.key()
 	return cmp.Or(cmp.Compare(x.subject, y.subject), cmp.Compare(x.object, y.object),
-		strings.Compare(x.kind, y.kind), strings.Compare(x.stmt.String(), y.stmt.String()))
+		strings.Compare(x.kind, y.kind), strings.Compare(x.stmt.String(), y.stmt.String()), strings.Compare(x.element, y.element))
 }
 
 func orderRels(a, b []relVal) int {
@@ -146,7 +146,7 @@ func writeKey(b *strings.Builder, v any) {
 
 func writeRel(b *strings.Builder, r relVal) {
 	k := r.key()
-	b.WriteString("r" + strconv.Itoa(int(k.subject)) + " " + strconv.Itoa(int(k.object)) + " " + strconv.Quote(k.kind) + " " + k.stmt.String())
+	b.WriteString("r" + strconv.Itoa(int(k.subject)) + " " + strconv.Itoa(int(k.object)) + " " + strconv.Quote(k.kind) + " " + k.stmt.String() + " " + strconv.Quote(k.element))
 }
 
 func writeRels(b *strings.Builder, rs []relVal) {

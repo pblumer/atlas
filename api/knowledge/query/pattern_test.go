@@ -1266,3 +1266,73 @@ func TestPatternExpressions(t *testing.T) {
 		t.Fatal("node properties")
 	}
 }
+
+// TestARelationshipPerElement: a call made from two elements is two relationships,
+// each with its element and type; counting targets needs DISTINCT, and a
+// relationship with no element reads null for both.
+func TestARelationshipPerElement(t *testing.T) {
+	o := estate()
+	for _, el := range []string{"c2", "c1"} {
+		o.edges = append(o.edges, graphmodel.Edge{Kind: "calls", From: graphmodel.MustParse(proc3), To: graphmodel.MustParse(proc1),
+			Provenance: "derived", Element: el, ElementType: "callActivity"})
+	}
+	_, pin := pinOf(t, o, nil)
+
+	b := &pq{}
+	a, r, x := b.slot("a", SlotNode), b.slot("r", SlotRel), b.slot("x", SlotNode)
+	b.q.Clauses = []PatternClause{{Chains: []Chain{chain([]NodeStep{node(a), node(x)}, rel(r, graphmodel.Out, "calls"))},
+		Where: []Expr{Op{Op: "=", L: PropOf{Slot: a, Key: "id"}, R: Const{Value: proc3}}}}}
+	q := b.returns(b.col("el", PropOf{Slot: r, Key: "element"}), b.col("type", PropOf{Slot: r, Key: "elementType"}), b.col("r", SlotRef{Slot: r}))
+	got := match(t, hiding(), unbounded, pin, q)
+	if len(got.Rows) != 2 {
+		t.Fatalf("rows %v", got.Rows)
+	}
+	els := []string{}
+	for _, row := range got.Rows {
+		via := row[2].(Via)
+		if row[1] != "callActivity" || via.Element != row[0] || via.ElementType != "callActivity" {
+			t.Fatalf("row %#v", row)
+		}
+		els = append(els, row[0].(string))
+	}
+	slices.Sort(els)
+	if !slices.Equal(els, []string{"c1", "c2"}) || len(got.Graph.Edges) != 2 {
+		t.Fatalf("elements %v, graph edges %+v", els, got.Graph.Edges)
+	}
+
+	t.Run("counting targets needs DISTINCT", func(t *testing.T) {
+		b := &pq{}
+		a, r, x := b.slot("a", SlotNode), b.slot("r", SlotRel), b.slot("x", SlotNode)
+		b.q.Clauses = []PatternClause{{Chains: []Chain{chain([]NodeStep{node(a), node(x)}, rel(r, graphmodel.Out, "calls"))},
+			Where: []Expr{Op{Op: "=", L: PropOf{Slot: a, Key: "id"}, R: Const{Value: proc3}}}}}
+		q := b.returns(b.col("rels", Agg{Fn: "count", X: SlotRef{Slot: r}}), b.col("targets", Agg{Fn: "count", Distinct: true, X: SlotRef{Slot: x}}),
+			b.col("distinctRels", Agg{Fn: "count", Distinct: true, X: SlotRef{Slot: r}}))
+		if got := match(t, hiding(), unbounded, pin, q); fmt.Sprint(got.Rows) != "[[2 1 2]]" {
+			t.Fatalf("rows %v", got.Rows)
+		}
+	})
+	t.Run("a relationship with no element reads null", func(t *testing.T) {
+		b := &pq{}
+		a, r, x := b.slot("a", SlotNode), b.slot("r", SlotRel), b.slot("x", SlotNode)
+		b.q.Clauses = []PatternClause{{Chains: []Chain{chain([]NodeStep{node(a), node(x)}, rel(r, graphmodel.Out, "uses"))}}}
+		q := b.returns(b.col("p", ListOf{Items: []Expr{PropOf{Slot: r, Key: "element"}, PropOf{Slot: r, Key: "elementType"}}}))
+		if got := match(t, hiding(), unbounded, pin, q); fmt.Sprint(got.Rows) != "[[[<nil> <nil>]]]" {
+			t.Fatalf("rows %v", got.Rows)
+		}
+	})
+	t.Run("the estate view draws one line per target", func(t *testing.T) {
+		a := project(t, hiding(), o, nil, Projection{})
+		n := 0
+		for _, e := range a.Edges {
+			if e.From == proc3 && e.Edge == "calls" {
+				n++
+				if e.Element != "" || e.ElementType != "" {
+					t.Fatalf("the line carries an element: %+v", e)
+				}
+			}
+		}
+		if n != 1 {
+			t.Fatalf("%d lines from %s, want 1: %+v", n, proc3, a.Edges)
+		}
+	})
+}

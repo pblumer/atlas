@@ -55,6 +55,7 @@ type observedEdge struct {
 	Edge       string `json:"edge"`
 	From       string `json:"from"`
 	To         string `json:"to"`
+	Element    string `json:"element,omitempty"` // the element it is read from, when it has one
 	Taken      int64  `json:"taken"`
 	TakenSince int64  `json:"takenSince"` // Unix seconds, the deployment's
 }
@@ -99,7 +100,7 @@ func (s *Server) readObserved(nodes []string, edges []query.Via, now time.Time) 
 			return nil, err
 		}
 		if ok {
-			out.Edges = append(out.Edges, observedEdge{Edge: e.Edge, From: e.From, To: e.To, Taken: taken, TakenSince: since})
+			out.Edges = append(out.Edges, observedEdge{Edge: e.Edge, From: e.From, To: e.To, Element: e.Element, Taken: taken, TakenSince: since})
 		}
 	}
 	return out, nil
@@ -191,7 +192,9 @@ func (r *observedReader) node(id graphmodel.ID) (observedNode, bool, error) {
 }
 
 // taken sums the activations of the elements behind a calls or uses edge from a
-// process, over its current deployment, as the starmap's edge does (ADR-0400).
+// process, over its current deployment, as the starmap's edge does (ADR-0400). An
+// edge read from one element counts that element alone
+// (ADR-draft-knowledge-edges-per-element).
 func (r *observedReader) taken(e query.Via) (taken, since int64, ok bool, err error) {
 	if e.Edge != "calls" && e.Edge != "uses" {
 		return 0, 0, false, nil
@@ -233,7 +236,9 @@ func (r *observedReader) taken(e query.Via) (taken, since int64, ok bool, err er
 		}
 	}
 	for _, el := range elements {
-		taken += visits[el]
+		if e.Element == "" || d.cp.ElementBpmnId(el) == e.Element {
+			taken += visits[el]
+		}
 	}
 	return taken, d.DeployedAt, true, nil
 }

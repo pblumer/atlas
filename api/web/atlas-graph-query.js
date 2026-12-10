@@ -171,7 +171,10 @@ export function valueKind(v) {
   return typeof v;
 }
 
-export const edgeKey = (e) => `${e.edge}|${e.from}|${e.to}|${e.assertion || ""}`;
+// A calls or uses relationship is one per BPMN element, so two from one process to
+// one target differ only by their element (ADR-draft-knowledge-edges-per-element).
+export const edgeKey = (e) => `${e.edge}|${e.from}|${e.to}|${e.assertion || ""}|${e.element || ""}`;
+const takenKey = (e) => `${e.edge}|${e.from}|${e.to}|${e.element || ""}`;
 
 export const nameOf = (n) => (n && (n.label || n.id.slice(n.id.indexOf(":") + 1))) || "";
 
@@ -712,7 +715,7 @@ export async function mountGraphQuery(root, { api, now = () => performance.now()
   function observe(o) {
     if (!o) return;
     for (const [id, n] of Object.entries(o.nodes || {})) g.obsNodes.set(id, n);
-    for (const e of o.edges || []) g.taken.set(`${e.edge}|${e.from}|${e.to}`, e.taken);
+    for (const e of o.edges || []) g.taken.set(takenKey(e), e.taken);
   }
 
   const order = () => [...g.nodes.keys()].sort();
@@ -779,10 +782,10 @@ export async function mountGraphQuery(root, { api, now = () => performance.now()
       const grp = el("g", { class: "agq-rel", "data-edge-key": edgeKey(e) }, gEdges);
       const path = el("path", { class: cls.join(" "), "marker-end": `url(#agq-arrow${layer === "derived" ? "" : "-" + layer})`, fill: "none" }, grp);
       const hit = el("path", { class: "agq-hit", fill: "none" }, grp);
-      const taken = g.taken.get(`${e.edge}|${e.from}|${e.to}`);
+      const taken = g.taken.get(takenKey(e));
       const label = el("text", { class: "agq-elabel", "text-anchor": "middle" }, grp);
-      label.textContent = e.edge + (taken !== undefined ? ` · ${fmt(taken)}×` : "");
-      el("title", {}, grp).textContent = `${e.edge}${e.verification ? " (" + e.verification + ")" : ""}${taken !== undefined ? " · taken " + fmt(taken) : ""}`;
+      label.textContent = e.edge + (e.element ? ` · ${e.element}` : "") + (taken !== undefined ? ` · ${fmt(taken)}×` : "");
+      el("title", {}, grp).textContent = `${e.edge}${e.element ? " from " + e.element + " (" + e.elementType + ")" : ""}${e.verification ? " (" + e.verification + ")" : ""}${taken !== undefined ? " · taken " + fmt(taken) : ""}`;
       const rec = { e, path, hit, label, bend, grp };
       els.edges.push(rec);
       place(rec);
@@ -1154,7 +1157,7 @@ export async function mountGraphQuery(root, { api, now = () => performance.now()
     const list = [...groups.values()].sort((a, b) => (a.dir === b.dir ? 0 : a.dir === "←" ? -1 : 1) || a.edge.localeCompare(b.edge));
     const shownAll = (gr) => gr.items.every(({ rel }) => g.edges.has(edgeKey(rel)));
     const names = (gr) => {
-      const ns = gr.items.map(({ other }) => nameOf(other));
+      const ns = [...new Set(gr.items.map(({ other }) => nameOf(other)))]; // one target may be reached from several elements
       return ns.slice(0, 3).join(", ") + (ns.length > 3 ? `, ${fmt(ns.length - 3)} more` : "");
     };
     const total = kn.rels.length;
@@ -1179,11 +1182,12 @@ export async function mountGraphQuery(root, { api, now = () => performance.now()
     selected = null;
     mark0();
     const from = g.nodes.get(e.from), to = g.nodes.get(e.to);
-    const taken = g.taken.get(`${e.edge}|${e.from}|${e.to}`);
+    const taken = g.taken.get(takenKey(e));
     side.innerHTML = `<h2>${esc(e.edge)}</h2>
       <div class="muted">${esc(nameOf(from))} → ${esc(nameOf(to))} · ${esc(e.layer || "derived")}</div>
       <dl class="ag-dl agq-dl">
         <dt>from</dt><dd><code>${esc(e.from)}</code></dd><dt>to</dt><dd><code>${esc(e.to)}</code></dd>
+        ${e.element ? `<dt>element</dt><dd><code>${esc(e.element)}</code></dd><dt>element type</dt><dd>${esc(e.elementType || "")}</dd>` : ""}
         ${e.assertion ? `<dt>statement</dt><dd><code>${esc(e.assertion)}</code></dd>` : ""}
         ${e.verification ? `<dt>verification</dt><dd>${esc(e.verification)}</dd>` : ""}
         ${e.validFrom ? `<dt>valid from</dt><dd>${esc(fmtTime(e.validFrom))}</dd>` : ""}
@@ -1229,8 +1233,8 @@ export async function mountGraphQuery(root, { api, now = () => performance.now()
       switch (valueKind(v)) {
         case "node": return `<button type="button" class="agq-nc ag-${esc(v.layer || kindOf(v.kind).layer)}" data-node="${esc(v.id)}"><small>${esc(kindOf(v.kind).label)}</small><b>${esc(nameOf(v))}</b></button>`;
         case "rel": {
-          const taken = g.taken.get(`${v.edge}|${v.from}|${v.to}`);
-          return `<button type="button" class="agq-relc${v.verification === "unverified" ? " agq-dash" : ""}" data-rel="${esc(edgeKey(v))}">${esc(v.edge)}${v.verification ? " · " + esc(v.verification) : ""}${taken !== undefined ? " · " + fmt(taken) + "×" : ""}</button>`;
+          const taken = g.taken.get(takenKey(v));
+          return `<button type="button" class="agq-relc${v.verification === "unverified" ? " agq-dash" : ""}" data-rel="${esc(edgeKey(v))}">${esc(v.edge)}${v.element ? " · " + esc(v.element) : ""}${v.verification ? " · " + esc(v.verification) : ""}${taken !== undefined ? " · " + fmt(taken) + "×" : ""}</button>`;
         }
         case "path": return `<span class="agq-relc">path · ${fmt(v.relationships.length)} hop${v.relationships.length === 1 ? "" : "s"}: ${esc(v.nodes.map(nameOf).join(" → "))}</span>`;
         case "null": return `<span class="muted">null</span>`;
