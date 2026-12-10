@@ -5,7 +5,9 @@
 // application's source tree, and optionally katalog.json with the catalogues that sell
 // it, fragen.json with one question per group and person they name, and antworten.json
 // with the names the exporting server gives them. A plain source tree is a package
-// without a shop.
+// without a shop. Several applications come as a package set: atlas-packages.json, a
+// folder per application holding its package, and the shop once at the root
+// (ADR-draft-application-package-set).
 //
 // The import takes the steps `atlas import` takes, through the same routes and under
 // the authority each asks: the plan first — the application's, its constants', the
@@ -20,7 +22,7 @@
 // whole console on import, so anything left inside it is only ever exercised by hand.
 
 import { decisionQuery, needsAsking, openImportChoices } from "./importchoices.js";
-import { t } from "./i18n.js";
+import { t, plural } from "./i18n.js";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -112,26 +114,46 @@ export function openAnswers(problems, directory) {
   });
 }
 
-// importPackage installs a package file. call(method, path, body, type) sends one
-// request — body raw bytes with a type, or anything else as JSON — and resolves to
-// { status, data }, the answer decoded. Resolves to what each step did, or null when
-// the person cancelled; nothing is written before the last question is answered.
-//
-// importSource(query), when given, sends the application step instead of uploading
-// the file to POST /api/v1/applications/source, and resolves as call does: the atlas
-// hub dialog passes the server's own hub import, which fetches the release again,
-// holds it to the previewed digest and records where the application came from
-// (ADR-0499 amendment g). query is the step's query string without its "?".
-export async function importPackage(file, { call, title = t("package.title"), importSource = null }) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const files = await readArchive(bytes);
-  const json = (name) => (files.has(name) ? JSON.parse(text(files.get(name))) : null);
-  const shop = files.has("katalog.json") ? {
-    document: text(files.get("katalog.json")),
-    questions: json("fragen.json") || {},
-    answers: json("antworten.json") || {},
-  } : null;
-  const constants = json("konstanten.json");
+// writeArchive writes files — a Map of path to bytes — as the gzip tar readArchive
+// reads. It is how one application's folder of a package set becomes the archive the
+// source import takes.
+export async function writeArchive(files) {
+  const enc = new TextEncoder();
+  const blocks = [];
+  for (const [path, data] of files) {
+    // ustar keeps a name in 100 bytes and, for a longer one, its folders in 155 more.
+    let name = enc.encode(path);
+    let prefix = new Uint8Array(0);
+    if (name.length > 100) {
+      const cut = path.lastIndexOf("/", path.length - 2);
+      name = enc.encode(path.slice(cut + 1));
+      prefix = enc.encode(path.slice(0, Math.max(cut, 0)));
+      if (cut < 0 || name.length > 100 || prefix.length > 155) throw new Error(t("package.set.pathTooLong", { path }));
+    }
+    const header = new Uint8Array(512);
+    const put = (text, at) => header.set(typeof text === "string" ? enc.encode(text) : text, at);
+    const octal = (n, len) => n.toString(8).padStart(len - 1, "0") + "\0";
+    put(name, 0);
+    put(octal(0o644, 8), 100);
+    put(octal(0, 8), 108);
+    put(octal(0, 8), 116);
+    put(octal(data.length, 12), 124);
+    put(octal(0, 12), 136);
+    put("        ", 148);
+    put("0", 156);
+    put("ustar\0" + "00", 257);
+    put(prefix, 345);
+    put(octal(header.reduce((sum, b) => sum + b, 0), 7) + " ", 148);
+    blocks.push(header, data, new Uint8Array((512 - (data.length % 512)) % 512));
+  }
+  blocks.push(new Uint8Array(1024));
+  const stream = new Blob(blocks).stream().pipeThrough(new CompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+// steps are the requests of a package import, each under the name a failure is
+// reported by. call is importPackage's.
+function steps(call) {
   const ok = (res, what) => {
     if (res.status >= 200 && res.status < 300) return res.data;
     const d = res.data || {};
@@ -142,39 +164,45 @@ export async function importPackage(file, { call, title = t("package.title"), im
     throw new Error(`${what}: ${d.error || d.reason || "HTTP " + res.status}${problems.length ? " — " + problems.join("; ") : ""}`);
   };
   const q = (query, sep = "?") => (query ? sep + query : "");
-  const source = async (query) => ok(await (importSource
-    ? importSource(query)
-    : call("POST", "/api/v1/applications/source" + q(query), bytes, "application/gzip")), t("package.what.application"));
   const constantsPath = (appId, query) => `/api/v1/applications/${encodeURIComponent(appId)}/constants/import${q(query)}`;
 
-  // The plans.
-  const plan = await source("dryRun=true");
-  let constantsPlan = null;
-  if (constants && constants.constants && constants.constants.length) {
-    // An application this server has never seen holds no constants: every one is new.
-    constantsPlan = plan.created || !plan.applicationId
-      ? { artifacts: constants.constants.map((c) => ({ ref: "constant:" + c.name, name: c.name, status: "new", outcome: "created" })) }
-      : ok(await call("POST", constantsPath(plan.applicationId, "dryRun=true"), constants), t("package.what.constants"));
-  }
-  let filled = null;
-  let shopPlan = null;
+  // planApplication asks for one application's plans: its source's and its
+  // constants'. app is { bytes, constants, importSource }.
+  const planApplication = async (app) => {
+    const source = async (query) => ok(await (app.importSource
+      ? app.importSource(query)
+      : call("POST", "/api/v1/applications/source" + q(query), app.bytes, "application/gzip")), t("package.what.application"));
+    const plan = await source("dryRun=true");
+    let constantsPlan = null;
+    const constants = app.constants;
+    if (constants && constants.constants && constants.constants.length) {
+      // An application this server has never seen holds no constants: every one is new.
+      constantsPlan = plan.created || !plan.applicationId
+        ? { artifacts: constants.constants.map((c) => ({ ref: "constant:" + c.name, name: c.name, status: "new", outcome: "created" })) }
+        : ok(await call("POST", constantsPath(plan.applicationId, "dryRun=true"), constants), t("package.what.constants"));
+    }
+    return { source, constants, plan, constantsPlan,
+      artifacts: [...(plan.artifacts || []), ...((constantsPlan && constantsPlan.artifacts) || [])] };
+  };
+
+  // prepareShop answers the shop's questions from this server's directory, asking
+  // the person for what it cannot find, and asks for the catalogues' plan. Nothing
+  // is written. Resolves to null when the person cancelled.
+  //
   // The person's choices go beside the package's answers, not over them: the server
   // remembers a choice against the name the package gave (ADR-0467), and answers
   // which choices are worth remembering (learned) and which questions its table of
   // names answered (remembered).
-  const chosen = {};
-  let learned = [];
-  let remembered = [];
-  if (shop) {
+  const prepareShop = async (shop) => {
+    const chosen = {};
     let directory = null;
     for (;;) {
       const res = await call("POST", "/api/v1/catalogs/import/answers",
         { document: shop.document, questions: shop.questions, answers: shop.answers, chosen });
       if (res.status === 200) {
-        filled = res.data.document;
-        learned = res.data.learned || [];
-        remembered = res.data.remembered || [];
-        break;
+        const plan = ok(await call("POST", "/api/v1/catalogs/import?dryRun=true", res.data.document), t("package.what.catalogues"));
+        return { filled: res.data.document, learned: res.data.learned || [], remembered: res.data.remembered || [],
+          plan, artifacts: plan.artifacts || [] };
       }
       if (res.status !== 422) ok(res, t("package.what.questions"));
       if (!directory) {
@@ -186,30 +214,22 @@ export async function importPackage(file, { call, title = t("package.title"), im
       if (!picked) return null;
       Object.assign(chosen, picked);
     }
-    shopPlan = ok(await call("POST", "/api/v1/catalogs/import?dryRun=true", filled), t("package.what.catalogues"));
-  }
+  };
 
-  // One dialog for everything that differs from what is here.
-  const artifacts = [...(plan.artifacts || []), ...((constantsPlan && constantsPlan.artifacts) || []),
-    ...((shopPlan && shopPlan.artifacts) || [])];
-  let query = "";
-  if (needsAsking(artifacts)) {
-    const choice = await openImportChoices({ title, artifacts, target: plan.name });
-    if (!choice) return null;
-    query = decisionQuery(choice);
-  }
-
-  // The steps, in the order `atlas import` takes them.
-  const out = { source: await source(query), constants: null, published: null, catalogue: null, warnings: [],
-    remembered, learned: [] };
-  const appId = out.source.applicationId;
-  if (constantsPlan) {
-    out.constants = ok(await call("POST", constantsPath(appId, query), constants), t("package.what.constants"));
-    if ((out.constants.notSet || []).length) {
-      out.source.constantsNotSet = [...(out.source.constantsNotSet || []), ...out.constants.notSet];
+  // writeApplication takes one planned application's steps with the decisions: its
+  // source, its constants, and — when the package brings a shop, whose products are
+  // bound to the processes a publish deploys — a publish, if the import changed the
+  // application or it was never published here.
+  const writeApplication = async (app, query, publish) => {
+    const out = { source: await app.source(query), constants: null, published: null, warnings: [] };
+    const appId = out.source.applicationId;
+    if (app.constantsPlan) {
+      out.constants = ok(await call("POST", constantsPath(appId, query), app.constants), t("package.what.constants"));
+      if ((out.constants.notSet || []).length) {
+        out.source.constantsNotSet = [...(out.source.constantsNotSet || []), ...out.constants.notSet];
+      }
     }
-  }
-  if (shop) {
+    if (!publish) return out;
     const releases = ok(await call("GET", `/api/v1/applications/${encodeURIComponent(appId)}/releases`), t("package.what.releases"));
     const changed = out.source.created || (out.source.artifacts || []).some((a) =>
       (a.outcome === "created" || a.outcome === "updated") && !String(a.ref).startsWith("constant:"));
@@ -220,13 +240,152 @@ export async function importPackage(file, { call, title = t("package.title"), im
       out.published = pub;
       out.warnings.push(...(pub.warnings || []));
     }
-    out.catalogue = ok(await call("POST", "/api/v1/catalogs/import" + q(query), filled), t("package.what.catalogues"));
-    // Only now, with the catalogues in, are the choices kept for the next import.
-    if (learned.length) {
-      ok(await call("POST", "/api/v1/catalogs/import/mappings", { mappings: learned }), t("package.what.mappings"));
-      out.learned = learned;
+    return out;
+  };
+
+  // writeShop imports the filled catalogues, and only then keeps the person's
+  // choices for the next import.
+  const writeShop = async (shop, query) => {
+    const out = { catalogue: null, learned: [], warnings: [] };
+    out.catalogue = ok(await call("POST", "/api/v1/catalogs/import" + q(query), shop.filled), t("package.what.catalogues"));
+    if (shop.learned.length) {
+      ok(await call("POST", "/api/v1/catalogs/import/mappings", { mappings: shop.learned }), t("package.what.mappings"));
+      out.learned = shop.learned;
     }
     out.warnings.push(...(out.catalogue.warnings || []).map((w) => (w.subject ? `${w.subject}: ${w.problem}` : String(w.problem || w))));
+    return out;
+  };
+  return { planApplication, prepareShop, writeApplication, writeShop };
+}
+
+// shopOf reads the shop a package or a set carries at its root, or null.
+function shopOf(files) {
+  const json = (name) => (files.has(name) ? JSON.parse(text(files.get(name))) : null);
+  return files.has("katalog.json") ? {
+    document: text(files.get("katalog.json")),
+    questions: json("fragen.json") || {},
+    answers: json("antworten.json") || {},
+  } : null;
+}
+
+// importPackage installs a package file. call(method, path, body, type) sends one
+// request — body raw bytes with a type, or anything else as JSON — and resolves to
+// { status, data }, the answer decoded. Resolves to what each step did, or null when
+// the person cancelled; nothing is written before the last question is answered.
+//
+// importSource(query), when given, sends the application step instead of uploading
+// the file to POST /api/v1/applications/source, and resolves as call does: the atlas
+// hub dialog passes the server's own hub import, which fetches the release again,
+// holds it to the previewed digest and records where the application came from
+// (ADR-0499 amendment g). query is the step's query string without its "?".
+//
+// A file with atlas-packages.json is a package set — several applications, a folder
+// each, and their shop once at the root — and is installed by importSet, whose answer
+// has set: true.
+export async function importPackage(file, { call, title = t("package.title"), importSource = null }) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const files = await readArchive(bytes);
+  if (files.has(SET_FILE) && !importSource) return importSet(files, { call, title });
+  const { planApplication, prepareShop, writeApplication, writeShop } = steps(call);
+  const shop = shopOf(files);
+  const constants = files.has("konstanten.json") ? JSON.parse(text(files.get("konstanten.json"))) : null;
+
+  // The plans.
+  const app = await planApplication({ bytes, constants, importSource });
+  const prepared = shop ? await prepareShop(shop) : null;
+  if (shop && !prepared) return null;
+
+  // One dialog for everything that differs from what is here.
+  const artifacts = [...app.artifacts, ...((prepared && prepared.artifacts) || [])];
+  let query = "";
+  if (needsAsking(artifacts)) {
+    const choice = await openImportChoices({ title, artifacts, target: app.plan.name });
+    if (!choice) return null;
+    query = decisionQuery(choice);
+  }
+
+  // The steps, in the order `atlas import` takes them.
+  const out = { ...(await writeApplication(app, query, !!shop)), catalogue: null,
+    remembered: (prepared && prepared.remembered) || [], learned: [] };
+  if (shop) {
+    const sold = await writeShop(prepared, query);
+    out.catalogue = sold.catalogue;
+    out.learned = sold.learned;
+    out.warnings.push(...sold.warnings);
+  }
+  return out;
+}
+
+const SET_FILE = "atlas-packages.json";
+
+// importSet installs a package set (ADR-draft-application-package-set): files are
+// the archive's, by path. Every question is asked before the first write — the
+// shop's questions, then what differs for each application in a dialog of its own,
+// one after the other, then what differs for the catalogues — so cancelling any of
+// them installs nothing. The applications are then imported in the set's order, each
+// published when the set brings a shop, and the catalogues last.
+//
+// Resolves to { set: true, packages: [what importPackage answers per application],
+// catalogue, remembered, learned, warnings }, or null when the person cancelled.
+async function importSet(files, { call, title }) {
+  const { planApplication, prepareShop, writeApplication, writeShop } = steps(call);
+  const index = JSON.parse(text(files.get(SET_FILE)));
+  const entries = index.packages || [];
+  const seen = new Set();
+  const apps = [];
+  for (const entry of entries) {
+    const path = String(entry.path || "");
+    // A folder is data: one that leaves the set, names it, or comes twice is refused.
+    if (!path || path === "." || path === ".." || /[\\/]/.test(path) || seen.has(path) || !files.has(path + "/atlas.json")) {
+      throw new Error(t("package.set.invalid", { path: path || "—" }));
+    }
+    seen.add(path);
+    const own = new Map();
+    for (const [name, data] of files) {
+      if (name.startsWith(path + "/")) own.set(name.slice(path.length + 1), data);
+    }
+    apps.push({
+      bytes: await writeArchive(own),
+      constants: own.has("konstanten.json") ? JSON.parse(text(own.get("konstanten.json"))) : null,
+    });
+  }
+  if (!apps.length) throw new Error(t("package.set.empty"));
+
+  const shop = shopOf(files);
+  const prepared = shop ? await prepareShop(shop) : null;
+  if (shop && !prepared) return null;
+
+  // The plans and the questions, application by application.
+  const planned = [];
+  for (const [i, app] of apps.entries()) {
+    const plan = await planApplication(app);
+    let query = "";
+    if (needsAsking(plan.artifacts)) {
+      const choice = await openImportChoices({
+        title: t("package.set.step", { title, i: i + 1, n: apps.length }), artifacts: plan.artifacts, target: plan.plan.name,
+      });
+      if (!choice) return null;
+      query = decisionQuery(choice);
+    }
+    planned.push({ plan, query });
+  }
+  let shopQuery = "";
+  if (prepared && needsAsking(prepared.artifacts)) {
+    const choice = await openImportChoices({ title, artifacts: prepared.artifacts, target: t("package.set.shop") });
+    if (!choice) return null;
+    shopQuery = decisionQuery(choice);
+  }
+
+  const out = { set: true, packages: [], catalogue: null, remembered: (prepared && prepared.remembered) || [],
+    learned: [], warnings: [] };
+  for (const { plan, query } of planned) {
+    out.packages.push(await writeApplication(plan, query, !!shop));
+  }
+  if (shop) {
+    const sold = await writeShop(prepared, shopQuery);
+    out.catalogue = sold.catalogue;
+    out.learned = sold.learned;
+    out.warnings.push(...sold.warnings);
   }
   return out;
 }
@@ -234,6 +393,11 @@ export async function importPackage(file, { call, title = t("package.title"), im
 // packageSummary says in a few words what a package import did.
 export function packageSummary(out) {
   const parts = [];
+  if (out.set) {
+    const published = out.packages.filter((p) => p.published).length;
+    parts.push(plural("package.set.summary", out.packages.length));
+    if (published) parts.push(plural("package.set.published", published));
+  }
   if (out.published) parts.push(t("package.summary.published", { version: (out.published.release || {}).version }));
   if (out.catalogue) {
     const n = (k) => (out.catalogue[k] || []).length;

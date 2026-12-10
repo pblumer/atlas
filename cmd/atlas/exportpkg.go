@@ -73,7 +73,10 @@ func runExport(args []string, out io.Writer) error {
 	server := fs.String("server", "http://localhost:8080", "base URL of the atlas server to export from")
 	token := fs.String("token", os.Getenv("ATLAS_TOKEN"),
 		"bearer token, when the server requires authentication (or ATLAS_TOKEN); it needs the modeler role for the application and productmanager, maintaining each catalogue, for the shop")
-	application := fs.String("application", "", "the application to export: its key, its id, or a name only it carries")
+	var applications repeatedFlag
+	fs.Var(&applications, "application",
+		"an application to export: its key, its id, or a name only it carries; repeatable — several are written as a package set, a folder each")
+	all := fs.Bool("all", false, "export every application you may read, as a package set; an application the platform manages is left out")
 	var catalogs repeatedFlag
 	fs.Var(&catalogs, "catalog", "a catalogue to export with the application, by id; repeatable")
 	if err := fs.Parse(args); err != nil {
@@ -82,10 +85,16 @@ func runExport(args []string, out io.Writer) error {
 	if fs.NArg() != 1 {
 		return errors.New("name the directory: atlas export --application KEY [flags] DIR")
 	}
-	if strings.TrimSpace(*application) == "" {
-		return errors.New("name the application: atlas export --application KEY [flags] DIR")
+	if len(applications) == 0 && !*all {
+		return errors.New("name the application: atlas export --application KEY [flags] DIR, or --all for every application")
+	}
+	if len(applications) > 0 && *all {
+		return errors.New("--all exports every application; name applications with --application or pass --all, not both")
 	}
 	dir := fs.Arg(0)
+	if *all || len(applications) > 1 {
+		return exportSet(newAPIClient(*server, *token), out, dir, applications, catalogs)
+	}
 
 	// The directory first: one that is somebody else's is refused before the server
 	// is asked anything.
@@ -95,66 +104,94 @@ func runExport(args []string, out io.Writer) error {
 	}
 
 	c := &exportClient{apiClient: newAPIClient(*server, *token)}
-	app, err := c.application(*application)
+	app, err := c.application(applications[0])
 	if err != nil {
 		return err
 	}
-	files, err := c.source(app.ID)
+	exp, err := c.export(app)
 	if err != nil {
 		return err
 	}
-	man, err := exportManifestOf(files)
-	if err != nil {
-		return err
-	}
-	// The constants as this server holds them, as a suggestion: the import sets
-	// those the target lacks and asks before it replaces one the target holds
-	// otherwise — INT and PROD rightly differ.
-	held, err := c.constants(app.ID)
-	if err != nil {
-		return err
-	}
-	if len(held.Constants) > 0 {
-		sort.Slice(held.Constants, func(i, j int) bool { return held.Constants[i].Name < held.Constants[j].Name })
-		data, err := encodeJSON(constantsFile{Constants: held.Constants})
-		if err != nil {
-			return err
-		}
-		files = append(files, sourceEntry{name: packageConstants, data: data})
-	}
+	files, man := exp.files, exp.man
 
 	var s apppkg.Shop
 	if len(catalogs) > 0 {
 		if s, err = c.shop(catalogs, man, earlier.questions); err != nil {
 			return err
 		}
-		files = append(files, sourceEntry{name: packageCatalogue, data: s.Document})
-		if len(s.Questions) > 0 {
-			q, err := encodeJSON(s.Questions)
-			if err != nil {
-				return err
-			}
-			a, err := encodeJSON(s.Answers)
-			if err != nil {
-				return err
-			}
-			files = append(files, sourceEntry{name: packageQuestions, data: q}, sourceEntry{name: packageAnswers, data: a})
+		extra, err := shopFiles(s)
+		if err != nil {
+			return err
 		}
+		files = append(files, extra...)
 	}
 	if err := writePackage(dir, earlier, files); err != nil {
 		return err
 	}
 
+	exp.report(out)
+	install := "atlas import --server <target> " + dir
+	if len(catalogs) == 0 {
+		fmt.Fprintln(out, "no catalogue: the package installs the application alone")
+	} else {
+		if reportShop(out, catalogs, s) {
+			install = "atlas import --server <target> --answers " + filepath.Join(dir, packageAnswers) + " " + dir
+		}
+	}
+	fmt.Fprintf(out, "wrote %s\ninstall it with: %s\n", dir, install)
+	return nil
+}
+
+// exported is one application as a package carries it: its source, and its
+// constants as this server holds them.
+type exported struct {
+	man       exportManifest
+	files     []sourceEntry
+	constants []packageConstant
+}
+
+// export reads one application's package from the server.
+func (c *exportClient) export(app applicationEntry) (exported, error) {
+	var e exported
+	var err error
+	if e.files, err = c.source(app.ID); err != nil {
+		return e, err
+	}
+	if e.man, err = exportManifestOf(e.files); err != nil {
+		return e, err
+	}
+	// The constants as this server holds them, as a suggestion: the import sets
+	// those the target lacks and asks before it replaces one the target holds
+	// otherwise — INT and PROD rightly differ.
+	held, err := c.constants(app.ID)
+	if err != nil {
+		return e, err
+	}
+	if e.constants = held.Constants; len(e.constants) > 0 {
+		sort.Slice(e.constants, func(i, j int) bool { return e.constants[i].Name < e.constants[j].Name })
+		data, err := encodeJSON(constantsFile{Constants: e.constants})
+		if err != nil {
+			return e, err
+		}
+		e.files = append(e.files, sourceEntry{name: packageConstants, data: data})
+	}
+	return e, nil
+}
+
+// report says what the application's package holds, and what the target needs
+// that it does not carry.
+func (e exported) report(out io.Writer) {
+	man := e.man
 	fmt.Fprintf(out, "application %q (%s): %d processes, %d forms, %d decisions, %d decision models\n",
 		man.Name, man.Key, len(man.Processes), len(man.Forms), len(man.Decisions), man.models())
-	if len(held.Constants) > 0 {
+	if len(e.constants) > 0 {
 		fmt.Fprintf(out, "constants: %d in %s, as this server holds them; the import sets those the target lacks and asks before it replaces one it holds otherwise\n",
-			len(held.Constants), packageConstants)
+			len(e.constants), packageConstants)
 	}
 	// What the processes read from the installation and no package carries: the
 	// target has to have it before the application runs there as it does here.
 	carried := map[string]bool{}
-	for _, k := range held.Constants {
+	for _, k := range e.constants {
 		carried[k.Name] = true
 	}
 	var needs []packageNeed
@@ -169,27 +206,246 @@ func runExport(args []string, out io.Writer) error {
 			fmt.Fprintf(out, "  %s, read by %s: %s\n", n.what(), strings.Join(n.Processes, ", "), n.where())
 		}
 	}
-	install := "atlas import --server <target> " + dir
-	if len(catalogs) == 0 {
-		fmt.Fprintln(out, "no catalogue: the package installs the application alone")
-	} else {
-		publish := "not published on import"
-		if s.Publish {
-			publish = "published on import"
+}
+
+// shopFiles are the files a shop is in a package.
+func shopFiles(s apppkg.Shop) ([]sourceEntry, error) {
+	files := []sourceEntry{{name: packageCatalogue, data: s.Document}}
+	if len(s.Questions) == 0 {
+		return files, nil
+	}
+	q, err := encodeJSON(s.Questions)
+	if err != nil {
+		return nil, err
+	}
+	a, err := encodeJSON(s.Answers)
+	if err != nil {
+		return nil, err
+	}
+	return append(files, sourceEntry{name: packageQuestions, data: q}, sourceEntry{name: packageAnswers, data: a}), nil
+}
+
+// reportShop says what the shop carries and what will not work on the target as it
+// does here. It reports whether the shop asks questions.
+func reportShop(out io.Writer, catalogs []string, s apppkg.Shop) bool {
+	publish := "not published on import"
+	if s.Publish {
+		publish = "published on import"
+	}
+	fmt.Fprintf(out, "catalogues: %s (%d products, %s)\n", strings.Join(catalogs, ", "), s.Products, publish)
+	for _, n := range s.Notes {
+		fmt.Fprintf(out, "  %s\n", n)
+	}
+	if len(s.Questions) > 0 {
+		fmt.Fprintf(out, "questions: %d, answered in %s with the names this server gives them\n", len(s.Questions), packageAnswers)
+	}
+	for _, w := range s.Warnings {
+		fmt.Fprintf(out, "  warning: %s\n", w)
+	}
+	return len(s.Questions) > 0
+}
+
+// --- a package set --------------------------------------------------------------
+
+// earlierSet is what an earlier export of a set left in the directory: the folders
+// it wrote, and the questions of its shop.
+type earlierSet struct {
+	folders   []string
+	questions map[string]packageQuestion
+	// root are the files an earlier set wrote beside its folders.
+	root []string
+}
+
+// readEarlierSet reads the directory a set is to be written into, as
+// readEarlierPackage reads a package's: absent or empty it is the export's, holding
+// a set it is an earlier export's and is updated, and holding anything else it is
+// refused — a single application's package included, whose files a set would
+// otherwise be written around.
+func readEarlierSet(dir string) (earlierSet, error) {
+	info, err := os.Stat(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return earlierSet{}, nil
+	}
+	if err != nil {
+		return earlierSet{}, err
+	}
+	if !info.IsDir() {
+		return earlierSet{}, fmt.Errorf("%s is not a directory", dir)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return earlierSet{}, err
+	}
+	if len(entries) == 0 {
+		return earlierSet{}, nil
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, apppkg.SetFile))
+	if errors.Is(err, os.ErrNotExist) {
+		if _, single := os.Stat(filepath.Join(dir, packageManifest)); single == nil {
+			return earlierSet{}, fmt.Errorf("%s holds one application's package; several applications are written as a set, into an empty directory or into one a set was exported to", dir)
 		}
-		fmt.Fprintf(out, "catalogues: %s (%d products, %s)\n", strings.Join(catalogs, ", "), s.Products, publish)
-		for _, n := range s.Notes {
-			fmt.Fprintf(out, "  %s\n", n)
-		}
-		if len(s.Questions) > 0 {
-			fmt.Fprintf(out, "questions: %d, answered in %s with the names this server gives them\n", len(s.Questions), packageAnswers)
-			install = "atlas import --server <target> --answers " + filepath.Join(dir, packageAnswers) + " " + dir
-		}
-		for _, w := range s.Warnings {
-			fmt.Fprintf(out, "  warning: %s\n", w)
+		return earlierSet{}, fmt.Errorf("%s is not empty and holds no package set (no %s); export into an empty directory or into one a set was exported to", dir, apppkg.SetFile)
+	}
+	if err != nil {
+		return earlierSet{}, err
+	}
+	set, err := apppkg.ReadSet(raw)
+	if err != nil {
+		return earlierSet{}, fmt.Errorf("%s: %w; mend or delete it, and export again", dir, err)
+	}
+	earlier := earlierSet{root: []string{apppkg.SetFile, packageCatalogue, packageQuestions, packageAnswers}}
+	for _, p := range set.Packages {
+		earlier.folders = append(earlier.folders, p.Path)
+	}
+	q, err := readOptional(filepath.Join(dir, packageQuestions))
+	if err != nil {
+		return earlierSet{}, err
+	}
+	if q != nil {
+		if err := json.Unmarshal(q, &earlier.questions); err != nil {
+			return earlierSet{}, fmt.Errorf("%s: %w; mend or delete it, and export again", filepath.Join(dir, packageQuestions), err)
 		}
 	}
-	fmt.Fprintf(out, "wrote %s\ninstall it with: %s\n", dir, install)
+	return earlier, nil
+}
+
+// exportSet writes several applications as a package set
+// (ADR-draft-application-package-set): atlas-packages.json, a folder per
+// application holding the package it would be alone, and the catalogues once beside
+// them, built against all of the applications — a product bound to a process of any
+// of them is carried by that application. wanted empty means every application the
+// caller may read, less those the platform manages.
+//
+// Everything is read before anything is written, so a server that refuses one
+// application, or a folder that holds somebody else's files, leaves the directory
+// as it was.
+func exportSet(api apiClient, out io.Writer, dir string, wanted, catalogs []string) error {
+	earlier, err := readEarlierSet(dir)
+	if err != nil {
+		return err
+	}
+	c := &exportClient{apiClient: api}
+	listed, err := c.applications()
+	if err != nil {
+		return err
+	}
+	var apps []applicationEntry
+	if len(wanted) == 0 {
+		// By name, then id: the same server writes the same set.
+		sort.Slice(listed, func(i, j int) bool {
+			if listed[i].Name != listed[j].Name {
+				return listed[i].Name < listed[j].Name
+			}
+			return listed[i].ID < listed[j].ID
+		})
+		for _, a := range listed {
+			if !a.Protected {
+				apps = append(apps, a)
+			}
+		}
+	}
+	for _, want := range wanted {
+		app, err := findApplication(listed, want)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(apps, func(a applicationEntry) bool { return a.ID == app.ID }) {
+			apps = append(apps, app)
+		}
+	}
+	if len(apps) == 0 {
+		return errors.New("no application on this server that you may read")
+	}
+
+	type folder struct {
+		path    string
+		earlier earlierPackage
+		exp     exported
+	}
+	var (
+		folders []folder
+		set     = apppkg.Set{FormatVersion: apppkg.SetFormatVersion}
+		union   exportManifest
+		taken   = map[string]bool{}
+	)
+	for _, app := range apps {
+		exp, err := c.export(app)
+		if err != nil {
+			return err
+		}
+		f := folder{path: apppkg.Folder(exp.man.Key, taken), exp: exp}
+		if f.earlier, err = readEarlierPackage(filepath.Join(dir, f.path)); err != nil {
+			return err
+		}
+		folders = append(folders, f)
+		set.Packages = append(set.Packages, apppkg.SetEntry{Path: f.path, Key: exp.man.Key, Name: exp.man.Name})
+		union.Processes = append(union.Processes, exp.man.Processes...)
+		union.Forms = append(union.Forms, exp.man.Forms...)
+	}
+	index, err := encodeJSON(set)
+	if err != nil {
+		return err
+	}
+	root := []sourceEntry{{name: apppkg.SetFile, data: index}}
+	var shop apppkg.Shop
+	if len(catalogs) > 0 {
+		if shop, err = c.shop(catalogs, union, earlier.questions); err != nil {
+			return err
+		}
+		files, err := shopFiles(shop)
+		if err != nil {
+			return err
+		}
+		root = append(root, files...)
+	}
+	// A folder the earlier set wrote and this one does not: its package goes, as far
+	// as an export wrote it. Read before the first write, like everything else.
+	type dropped struct {
+		path    string
+		earlier earlierPackage
+	}
+	var gone []dropped
+	for _, p := range earlier.folders {
+		if taken[p] {
+			continue
+		}
+		e, err := readEarlierPackage(filepath.Join(dir, p))
+		if err != nil {
+			return err
+		}
+		// The manifest too: writePackage leaves it to the export that rewrites it,
+		// and nothing rewrites this one.
+		e.files = append(e.files, packageManifest)
+		gone = append(gone, dropped{path: p, earlier: e})
+	}
+
+	for _, f := range folders {
+		if err := writePackage(filepath.Join(dir, f.path), f.earlier, f.exp.files); err != nil {
+			return err
+		}
+	}
+	if err := writePackage(dir, earlierPackage{files: earlier.root}, root); err != nil {
+		return err
+	}
+	for _, g := range gone {
+		if err := writePackage(filepath.Join(dir, g.path), g.earlier, nil); err != nil {
+			return err
+		}
+		// The folder itself goes when the export emptied it; one somebody put a
+		// README in stays.
+		_ = os.Remove(filepath.Join(dir, g.path))
+	}
+
+	for _, f := range folders {
+		fmt.Fprintf(out, "%s/: ", f.path)
+		f.exp.report(out)
+	}
+	if len(catalogs) == 0 {
+		fmt.Fprintln(out, "no catalogue: the set installs the applications alone")
+	} else {
+		reportShop(out, catalogs, shop)
+	}
+	fmt.Fprintf(out, "wrote %s: %d applications\ninstall them with: atlas import --server <target> %s\n", dir, len(folders), dir)
 	return nil
 }
 
@@ -434,15 +690,29 @@ type applicationEntry struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Key  string `json:"key"`
+	// Protected marks an application the platform manages (ADR-0122). Every
+	// installation brings its own, so --all leaves it out.
+	Protected bool `json:"protected"`
+}
+
+// applications lists the applications the caller may read.
+func (c *exportClient) applications() ([]applicationEntry, error) {
+	var apps []applicationEntry
+	err := c.do(http.MethodGet, "/api/v1/applications", nil, &apps)
+	return apps, err
 }
 
 // application finds the application by id, then by key, then by a name only one
 // application carries.
 func (c *exportClient) application(want string) (applicationEntry, error) {
-	var apps []applicationEntry
-	if err := c.do(http.MethodGet, "/api/v1/applications", nil, &apps); err != nil {
+	apps, err := c.applications()
+	if err != nil {
 		return applicationEntry{}, err
 	}
+	return findApplication(apps, want)
+}
+
+func findApplication(apps []applicationEntry, want string) (applicationEntry, error) {
 	for _, a := range apps {
 		if a.ID == want {
 			return a, nil
