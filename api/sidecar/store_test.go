@@ -462,3 +462,34 @@ func TestABrokenStoreDirectoryIsNeverAnEmptyStore(t *testing.T) {
 		t.Errorf("LoadAll = %v, nil error; want an error", recs)
 	}
 }
+
+// TestStoreOnChangeHearsEveryWrite: a registered reader hears each successful Save
+// and Delete, nothing for a refused key, and nothing once it is removed.
+func TestStoreOnChangeHearsEveryWrite(t *testing.T) {
+	isHex := func(stem string) bool { _, err := hex.DecodeString(stem); return stem != "" && err == nil }
+	s := newItemStore(t, Names[item](func(k string) string { return k }, isHex))
+	heard := 0
+	s.OnChange(func() { heard++ })
+	if err := s.Save(item{ID: "aa"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Delete("aa"); err != nil {
+		t.Fatal(err)
+	}
+	if heard != 2 {
+		t.Fatalf("heard %d writes, want 2", heard)
+	}
+	if err := s.Save(item{ID: "not hex"}); err == nil {
+		t.Fatal("an unsafe key was saved")
+	}
+	if heard != 2 {
+		t.Fatalf("a refused save was heard: %d", heard)
+	}
+	s.OnChange(nil)
+	if err := s.Save(item{ID: "bb"}); err != nil {
+		t.Fatal(err)
+	}
+	if heard != 2 {
+		t.Fatalf("a removed reader still hears: %d", heard)
+	}
+}

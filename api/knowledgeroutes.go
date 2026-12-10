@@ -88,8 +88,36 @@ func (s *Server) openKnowledge() error {
 		return errors.Join(fmt.Errorf("knowledge: the ontology's extensions: %w", err), svc.Close())
 	}
 	s.knowledge = svc
+	s.followKnowledgeOwners()
 	logging.Info(logging.KnowledgeEnabled, "knowledge engine enabled", slog.String("dir", dir))
 	return nil
+}
+
+// followKnowledgeOwners makes the index follow the stores the owned kinds are read
+// from: a write to any of them asks for a rebuild, which the index debounces
+// (knowledge.DefaultDebounce), so a burst of writes costs one build. A deployment's
+// registry entry changes in the same run-loop turn as its record, before the debounced
+// build reads it; forgetLandscape, the starmap's own hook for structural changes,
+// asks too.
+func (s *Server) followKnowledgeOwners() {
+	changed := s.knowledgeOwnersChanged
+	s.projects.OnChange(changed)            // applications
+	s.connectors.OnChange(changed)          // workers
+	s.callOverrides.OnChange(changed)       // where calls go
+	s.capabilityRecords.OnChange(changed)   // capabilities, requires, realizes
+	s.bundledRealizations.OnChange(changed) // realizations a bundle brought
+	s.valueStreamRecords.OnChange(changed)  // value streams, stages, needs
+	s.infomodelModels.OnChange(changed)     // classes
+	s.deploys.OnChange(changed)             // processes and definitions
+	s.decisionDeploys.OnChange(changed)     // decisions
+}
+
+// knowledgeOwnersChanged asks the knowledge index for a rebuild, when the engine is
+// on. It never blocks.
+func (s *Server) knowledgeOwnersChanged() {
+	if s.knowledge != nil {
+		s.knowledge.Index().RequestRebuild()
+	}
 }
 
 // startKnowledge starts the first index build. It runs once the run loop serves.

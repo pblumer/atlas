@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"syscall"
 
 	"github.com/pblumer/atlas/internal/sharedread"
@@ -43,6 +44,26 @@ type Store[T any] struct {
 	enc  func(string) string
 	ok   func(string) bool
 	less func(a, b T) bool
+	// changed is called after every successful Save and Delete; see OnChange.
+	changed atomic.Pointer[func()]
+}
+
+// OnChange registers fn to be called after every successful Save and Delete, so a
+// reader that derives something from the store, such as the knowledge index,
+// learns that it changed. fn must not block: it runs on the writer's goroutine.
+// A second call replaces the first; nil removes it.
+func (s *Store[T]) OnChange(fn func()) {
+	if fn == nil {
+		s.changed.Store(nil)
+		return
+	}
+	s.changed.Store(&fn)
+}
+
+func (s *Store[T]) notify() {
+	if fn := s.changed.Load(); fn != nil {
+		(*fn)()
+	}
 }
 
 // Option configures a Store at construction. The defaults cover the common case
@@ -121,7 +142,11 @@ func (s *Store[T]) Save(rec T) error {
 	if !s.addressable(key) {
 		return fmt.Errorf("%s: refusing unsafe key %q", s.name, key)
 	}
-	return WriteJSON(s.dir, s.FileFor(key), rec)
+	err := WriteJSON(s.dir, s.FileFor(key), rec)
+	if err == nil {
+		s.notify()
+	}
+	return err
 }
 
 // Get returns the record filed under key, or ok=false if there is none. A
@@ -162,7 +187,11 @@ func (s *Store[T]) Delete(key string) error {
 			return err
 		}
 	}
-	return FsyncDir(s.dir)
+	err := FsyncDir(s.dir)
+	if err == nil {
+		s.notify()
+	}
+	return err
 }
 
 // brokenDir is the error for a read, remove or listing that found no record because
