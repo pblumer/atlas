@@ -410,6 +410,41 @@ func TestAnExportCarriesTheArchitectureAndInstallsElsewhere(t *testing.T) {
 	}
 }
 
+// TestAModelThatIsOnlyNamedTravels: a person files an information model and gives it
+// classes later. Until then the export writes the model without classes, and that
+// tree has to install elsewhere and read as unchanged against its own server; a
+// model without classes is a fact of the application, not a broken document.
+func TestAModelThatIsOnlyNamedTravels(t *testing.T) {
+	src := newTestServer(t)
+	code, ans := importArch(t, src, archTree("named", archModel, archFile), "?adopt=capability:konten,valuestream:arbeitsfaehig")
+	if code != http.StatusOK {
+		t.Fatalf("import: %d %+v", code, ans)
+	}
+	if code, b := doReq(t, src, http.MethodPost, "/api/v1/infomodel/models",
+		`{"applicationId":"`+ans.ApplicationID+`","name":"Später"}`, "application/json"); code != http.StatusCreated {
+		t.Fatalf("create an empty model: %d %s", code, b)
+	}
+	code, body := doReq(t, src, http.MethodGet, "/api/v1/applications/"+ans.ApplicationID+"/source", "", "")
+	if code != http.StatusOK {
+		t.Fatalf("export: %d %s", code, body)
+	}
+	files := untarGz(t, body)
+	if !strings.Contains(files["atlas.json"], `"name": "Später"`) {
+		t.Fatalf("the empty model is not named in the manifest: %s", files["atlas.json"])
+	}
+	exported := make([][2]string, 0, len(files))
+	for p, data := range files {
+		exported = append(exported, [2]string{p, data})
+	}
+	if code, plan := importArch(t, src, exported, "?dryRun=true"); code != http.StatusOK || plan.of("infomodel:Später") != "unchanged/unchanged" {
+		t.Fatalf("the export against its own server: %d %+v", code, plan)
+	}
+	dst := newTestServer(t)
+	if code, ans := importArch(t, dst, exported, "?adopt=capability:konten,valuestream:arbeitsfaehig"); code != http.StatusOK || ans.of("infomodel:Später") == "" {
+		t.Fatalf("install the export: %d %+v", code, ans)
+	}
+}
+
 func untarGz(t *testing.T, body []byte) map[string]string {
 	t.Helper()
 	gz, err := gzip.NewReader(bytes.NewReader(body))
