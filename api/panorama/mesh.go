@@ -37,7 +37,7 @@ const (
 	// runtime a definition has exactly one, always — the collector reads the latest
 	// deployment per process id — so a definition node there would stand in a fixed
 	// 1:1 relation to a process node, which is a field rather than a second thing,
-	// and would spend the measured 400-node budget (ADR-0211 §7) to restate what the
+	// and would spend the measured node budget (ADR-0211 §7) to restate what the
 	// deployment already says. Where there are several it is the thing they have in
 	// common, which is what makes "this process runs in three domains" a drawing.
 	KindDefinition = "definition"

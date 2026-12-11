@@ -12,7 +12,7 @@ import "testing"
 // always: the collector reads `latestDeploymentByProcessID`, one node per process id.
 // Drawing both halves there would put a permanent satellite beside every process —
 // a node in a fixed 1:1 relation to another node is not a second thing, it is a field —
-// and it would spend the measured 400-node budget (ADR-0211 §7, meshMaxNodes) to say
+// and it would spend the measured node budget (ADR-0211 §7, meshMaxNodes) to say
 // nothing. So the definition is *derived* always and *drawn* only where it carries
 // something a reader cannot get from the deployment: more than one deployment.
 //

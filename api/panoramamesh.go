@@ -14,22 +14,29 @@ import (
 	"github.com/pblumer/atlas/compiler"
 )
 
-// meshMaxNodes is the landscape mesh's size budget (ADR-0211 §7). Over it the
-// graph collapses to applications and says so, rather than handing the browser a
-// graph it cannot lay out.
+// meshMaxNodes is the landscape mesh's size budget (ADR-0211 §7, amended by
+// ADR-draft-starmap-canvas). Over it the graph collapses to applications and says
+// so, rather than handing the browser a graph it cannot lay out.
 //
-// The number is measured, not guessed. The browser-side layout is an all-pairs
-// force simulation, so its cost is quadratic in node count; timed in Chromium
-// (e2e/panorama-mesh.spec.mjs, "stays inside its size budget"):
+// The number is measured, not guessed. Up to 400 nodes the browser draws an SVG
+// whose layout is an all-pairs force simulation, quadratic in node count; timed in
+// Chromium (e2e/panorama-mesh.spec.mjs, "stays inside its size budget"):
 //
 //	200 nodes / 370 edges   148 ms layout,  486 ms to first paint
 //	400 nodes / 740 edges   438 ms layout, 1036 ms to first paint
 //	800 nodes / 1480 edges 1385 ms layout, 2203 ms to first paint
 //
-// 400 is the last size that still paints in about a second on a warm machine.
-// Raising it is a decision about the layout algorithm — Barnes-Hut, or the
-// server-side pipeline in api/layout (ADR-0124/0127) — not about this constant.
-const meshMaxNodes = 400
+// Above 400 it draws on a canvas, laid out by Barnes-Hut (api/web/starmap-canvas.js),
+// whose cost grows as n·log n. Timed the same way, on estates shaped like a real
+// one (a few processes per application, two workers most of them call):
+//
+//	 618 nodes /  1984 edges   277 ms layout,  756 ms to first paint
+//	2256 nodes /  8048 edges  1111 ms layout, 1707 ms to first paint
+//	2802 nodes / 10040 edges  1173 ms layout (Node, no paint)
+//	4440 nodes / 16108 edges  1864 ms layout (Node, no paint)
+//
+// 3000 keeps the first paint near two seconds, where 800 nodes were on the SVG.
+const meshMaxNodes = 3000
 
 // meshCacheTTL is how long one reading of this server's *structure* answers for.
 //

@@ -24,6 +24,8 @@ import { fmtCount, spanText } from "./numfmt.js";
 // reader's chosen zone and region (ADR-0459).
 import { fmtDateTime } from "./datefmt.js";
 import { meshNodeFor, RETURN_KEY } from "./atlas-graph-starmap.js";
+// Above CANVAS_ABOVE nodes the starmap is drawn on a canvas (ADR-draft-starmap-canvas).
+import { CANVAS_ABOVE, settleLarge, drawLarge, nodeAt, scaleOf } from "./starmap-canvas.js";
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (character) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
@@ -3655,8 +3657,56 @@ function takenTitle(edge) {
     : `Not taken in ${window}.`;
 }
 
+// sizedNodes copies the graph's nodes with the radius each is drawn at. Connectivity
+// decides it by default — structure is what this view is for — or one of the heat
+// tallies, when that is the question being asked of it. Never two: one channel, one
+// meaning. The SVG and the canvas read the same radii, so a node is the same size
+// whichever of them draws it.
+function sizedNodes(graph, heat, peak, measuredAt) {
+  const degree = degreesOf(graph);
+  return graph.nodes.map((n) => ({
+    ...n,
+    r: heat ? radiusForHeat(n, peak, heat, measuredAt) : radiusFor(n, degree.get(n.id)),
+  }));
+}
+
+// resolveColour turns a stylesheet value — a colour or var(--name, fallback) — into
+// a colour a canvas can paint with, read off the given computed style.
+export function resolveColour(value, css) {
+  const text = String(value || "").trim();
+  const m = /^var\((--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(text);
+  if (!m) return text || "#888888";
+  return css.getPropertyValue(m[1]).trim() || (m[2] ? resolveColour(m[2], css) : "#888888");
+}
+
+// largeNote says why the picture looks the way it does: on a canvas there are no
+// shapes until a node is big enough on screen for one, and no names until there is
+// room, and the way back to the full drawing is to narrow the picture.
+function largeNote(count) {
+  return `<p class="mesh-note mesh-large-note"><b>${fmtCount(count)}</b> nodes are more
+    than the ${CANVAS_ABOVE} an SVG can lay out, so this starmap is drawn on a canvas.
+    Zoom in for names and shapes; point at a node to light what it touches. Narrow it to
+    ${CANVAS_ABOVE} or fewer with the search, the types or a drilldown to get the full
+    drawing back.</p>`;
+}
+
+// layLarge is renderGraph's counterpart for a picture over CANVAS_ABOVE nodes: the
+// same radii, settled by the canvas's own layout (see starmap-canvas.js), and no
+// markup — the canvas is painted from these nodes on every frame.
+//
+// from is where the last canvas picture put each node; a landscape re-read while it
+// is open starts from there and barely moves.
+function layLarge(graph, frame, { pinned, from, notation, peak = 0, at: measuredAt = Date.now() } = {}) {
+  const spoken = notationOf(notation?.id ?? notation);
+  const nodes = sizedNodes(graph, heatOf(spoken), peak, measuredAt);
+  const aspect = Math.max(frame.width, 1) / Math.max(frame.height, 1);
+  const ms = settleLarge(nodes, graph.edges, { pinned, from, aspect });
+  const box = contentBox(nodes, LABEL_MARGIN);
+  return { ms, nodes, margin: LABEL_MARGIN, world: { x: box.x, y: box.y, width: box.width, height: box.height } };
+}
+
 function renderGraph(graph, layoutMs, frame,
-  { pinned, from, notation, peak = 0, at: measuredAt = Date.now(), label = "Derived starmap" } = {}) {
+  { pinned, from, notation, peak = 0, at: measuredAt = Date.now(), label = "Derived starmap", laid = null } = {}) {
   const spoken = notationOf(notation?.id ?? notation);
   // Read off the notation rather than passed in beside it: the numbers under the names
   // and the radii they hang from are one decision, and two arguments that could
@@ -3678,23 +3728,29 @@ function renderGraph(graph, layoutMs, frame,
         bottom: LABEL_MARGIN.bottom + 16 * underlines,
         left: LABEL_MARGIN.left + (spoken.projection ? 44 : 0) }
     : LABEL_MARGIN;
-  // Sized before anything else asks how big they are: connectivity decides the
-  // radius, and the world budget, the separation pass and the circle all read it
-  // back off the node (see radiusOf) rather than working it out again.
-  const degree = degreesOf(graph);
-  // Which quantity the radius is spending itself on. Connectivity by default —
-  // structure is what this view is for — or one of the heat tallies, when that is the
-  // question being asked of it. Never two: one channel, one meaning.
-  const nodes = graph.nodes.map((n) => ({
-    ...n,
-    r: heat ? radiusForHeat(n, peak, heat, measuredAt) : radiusFor(n, degree.get(n.id)),
-  }));
+  // Sized before anything else asks how big they are: the world budget, the
+  // separation pass and the circle all read the radius back off the node (see
+  // radiusOf) rather than working it out again.
+  const nodes = sizedNodes(graph, heat, peak, measuredAt);
   // The graph is laid out in a world of its own size, not in the viewport. The
   // frame only decides that world's shape, so the opening view fills the window
   // without letterboxing.
-  const world = worldFor(nodes, frame);
+  //
+  // laid is a picture that was already settled — the canvas's, when it is exported —
+  // and is drawn where it stands, in a world that is its own content box.
+  let world, ms = layoutMs;
+  if (laid) {
+    for (const n of nodes) {
+      const p = laid.get(n.id);
+      if (p) { n.x = p.x; n.y = p.y; }
+    }
+    const box = contentBox(nodes, margin);
+    world = { x: box.x, y: box.y, width: box.width, height: box.height };
+  } else {
+    world = worldFor(nodes, frame);
+    ms += layout(nodes, graph.edges, { width: world.width, height: world.height, pinned, from, margin });
+  }
   const { width, height } = world;
-  const ms = layout(nodes, graph.edges, { width, height, pinned, from, margin }) + layoutMs;
   const at = new Map(nodes.map((n) => [n.id, n]));
 
   // One class per derived kind; the stylesheet gives each its own stroke and EDGE_KEY
@@ -3809,7 +3865,7 @@ function renderGraph(graph, layoutMs, frame,
   // preserveAspectRatio's default there is nothing to letterbox — the opening
   // picture is the entire landscape, filling the window.
   return { ms, world, nodes, margin, svg: `<svg class="mesh-canvas${
-    beating && beating <= PULSE_BUDGET ? " mesh-beating" : ""}" viewBox="0 0 ${width} ${height}"
+    beating && beating <= PULSE_BUDGET ? " mesh-beating" : ""}" viewBox="${world.x || 0} ${world.y || 0} ${width} ${height}"
     role="img" aria-label="${esc(label)}">${defs}
     <g class="mesh-edges">${edges}</g>${circles}</svg>` };
 }
@@ -5019,6 +5075,14 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
   let placed = [];
   let at = new Map();
   let shown = graph;
+  // Whether the picture on screen is the canvas (more than CANVAS_ABOVE nodes), and
+  // where the canvas last put every node it drew: kept across paints, including
+  // nodes a filter has taken off for now, so a re-read or a filter switched back
+  // starts warm and the map does not reshuffle under the reader.
+  let large = false;
+  const largeFrom = new Map();
+  // The selection's impact, for the canvas to emphasise as the SVG's classes do.
+  let largeImpact = null;
   let nodeEls = new Map();
   let edgeEls = [];
   // frame is the drawing surface in its own units, taken from the element rather
@@ -5088,9 +5152,109 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
     return true;
   }
 
+  const largeCanvas = () => surface.querySelector("canvas.mesh-large");
+
+  // The SVG follows a change of appearance or brand colour through the stylesheet on
+  // its own; the canvas has its colours baked in, so it is told to draw again.
+  if (typeof MutationObserver === "function") {
+    const appearance = new MutationObserver(() => {
+      if (!root.isConnected) { appearance.disconnect(); return; }
+      if (large) drawSoon();
+    });
+    appearance.observe(document.documentElement,
+      { attributes: true, attributeFilter: ["data-appearance", "style", "class"] });
+  }
+
+  // One draw per frame however many wheel ticks, hovers and refreshes asked for it.
+  let drawing = 0;
+  function drawSoon() {
+    if (drawing) return;
+    drawing = requestAnimationFrame(() => { drawing = 0; drawNow(); });
+  }
+
+  function drawNow() {
+    const canvas = largeCanvas();
+    const ctx = canvas?.getContext("2d");
+    if (!ctx) return;
+    const width = canvas.clientWidth || frame.width, height = canvas.clientHeight || frame.height;
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(width * dpr)) canvas.width = Math.round(width * dpr);
+    if (canvas.height !== Math.round(height * dpr)) canvas.height = Math.round(height * dpr);
+    const spoken = notationOf(notationPick.value);
+    const tones = largeTones(spoken);
+    const drawn = drawLarge(ctx, {
+      nodes: placed, edges: shown.edges, view: frameView || baseView(), width, height, dpr,
+      paint: tones.paint, vertices: tones.vertices, colours: tones.colours,
+      label: (n) => (n.kind === "restricted" ? "" : n.name || ""),
+      lit, impact: largeImpact, picked: new Set(picked),
+      context: shown.matched ? new Set(placed.filter((n) => !shown.matched.has(n.id)).map((n) => n.id)) : null,
+    });
+    // How many names this frame could write: what a test waits on, and a cheap way
+    // to see from the console that the canvas drew at all.
+    canvas.dataset.named = String(drawn.named);
+    canvas.dataset.lit = lit || "";
+  }
+
+  // largeTones resolves the starmap's paint into colours a canvas can use: the
+  // stylesheet's variables are read off the surface, so the canvas follows the
+  // theme as the SVG does. A node is painted as the SVG paints it — the notation's
+  // fill and outline for its kind, no fill when only a model declares it, and the
+  // severity's colour as a ring.
+  function largeTones(spoken) {
+    const css = getComputedStyle(surface);
+    const resolve = (value) => resolveColour(value, css);
+    const memo = new Map();
+    return {
+      paint(n) {
+        const key = `${n.kind}|${n.severity}|${n.provenance}`;
+        let p = memo.get(key);
+        if (!p) {
+          const style = paintFor(n, spoken);
+          const prov = PROVENANCE[n.provenance] || PROVENANCE.derived;
+          const sev = SEVERITY[n.severity] || SEVERITY.unknown;
+          p = {
+            fill: resolve(prov.ghost ? "var(--surface)" : style.fill),
+            stroke: resolve(style.stroke),
+            ring: sev.stroke ? resolve(sev.stroke) : null,
+          };
+          memo.set(key, p);
+        }
+        return p;
+      },
+      vertices: (n, r) => shapeVertices(shapeForNode(n, spoken), r),
+      colours: {
+        edge: resolve("var(--mesh-ink)"), accent: resolve("var(--accent)"),
+        ink: resolve("var(--text)"), halo: resolve("var(--surface)"), text: resolve("var(--text)"),
+      },
+    };
+  }
+
+  // offerPoints lets a test, or anything else driving the page, find a node on the
+  // canvas: where it is on screen right now, in client coordinates.
+  function offerPoints() {
+    const canvas = largeCanvas();
+    if (!canvas) return;
+    canvas.pointOf = (id) => {
+      const n = at.get(id);
+      if (!n) return null;
+      const rect = canvas.getBoundingClientRect(), v = frameView || baseView();
+      return {
+        x: rect.left + ((n.x - v.x) / v.w) * rect.width,
+        y: rect.top + ((n.y - v.y) / v.h) * rect.height,
+      };
+    };
+  }
+
   function applyView() {
     const svg = surface.querySelector("svg");
-    if (!svg) return;
+    if (!svg) {
+      const canvas = largeCanvas();
+      if (!canvas) return;
+      reframed();
+      canvas.classList.toggle("mesh-zoomed", frameView !== null);
+      drawSoon();
+      return;
+    }
     reframed();
     const v = frameView || baseView();
     svg.setAttribute("viewBox", `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`);
@@ -5218,21 +5382,41 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
     picked = picked.filter((id) => shown.nodes.some((n) => n.id === id));
 
     measure();
-    // Where everything currently is, so a repaint while something is pinned carries
-    // the picture on screen forward instead of settling a fresh one around the pins.
-    const from = new Map(placed.map((n) => [n.id, { x: n.x, y: n.y }]));
     laidOut = frame;
-    const painted = renderGraph(shown, 0, frame, {
-      pinned, from, notation: spoken, peak, at: measuredAt, label: source.canvasLabel,
-    });
+    // More than the SVG can lay out goes to the canvas, which draws the same nodes at
+    // the same sizes and lights them the same way, from a layout that scales.
+    const wasLarge = large;
+    large = shown.nodes.length > CANVAS_ABOVE;
+    let painted;
+    if (large) {
+      // A first canvas picture after an SVG one starts cold: those positions are in
+      // another world. Pins carry over; they are where a reader put something.
+      painted = layLarge(shown, frame, { pinned, from: largeFrom, notation: spoken, peak, at: measuredAt });
+      for (const n of painted.nodes) largeFrom.set(n.id, { x: n.x, y: n.y });
+    } else {
+      // Where everything currently is, so a repaint while something is pinned carries
+      // the picture on screen forward instead of settling a fresh one around the pins.
+      const from = wasLarge ? new Map() : new Map(placed.map((n) => [n.id, { x: n.x, y: n.y }]));
+      painted = renderGraph(shown, 0, frame, {
+        pinned, from, notation: spoken, peak, at: measuredAt, label: source.canvasLabel,
+      });
+    }
     const { ms, svg } = painted;
     world = painted.world;
     placed = painted.nodes;
     labelMargin = painted.margin;
     at = new Map(placed.map((n) => [n.id, n]));
-    surface.innerHTML = shown.nodes.length
-      ? svg
-      : `<p class="mesh-empty-filter">${emptyBecause(term, band, visible, afterKinds)}</p>`;
+    surface.innerHTML = !shown.nodes.length
+      ? `<p class="mesh-empty-filter">${emptyBecause(term, band, visible, afterKinds)}</p>`
+      : large
+        ? `<canvas class="mesh-canvas mesh-large" role="img" aria-label="${esc(
+          `${source.canvasLabel || "Derived starmap"} of ${placed.length} nodes, drawn on a canvas. ` +
+          "The search, the findings and the ranking reach any node by keyboard.")}"></canvas>`
+        : svg;
+    if (large) offerPoints();
+    // A view zoomed into an SVG picture means nothing in the canvas's world, nor the
+    // other way round.
+    if (wasLarge !== large) frameView = null;
     index();
     nameTheNodes();
     // The rendered SVG carries none of the hover highlight, so the record of what is
@@ -5242,7 +5426,7 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
     refit();
     applyView();
     legendSlot.innerHTML = legendHTML(shown, ms, spoken, peak, bandAt, !graph.nodes.length,
-      source.madeOf(graph));
+      source.madeOf(graph)) + (large ? largeNote(placed.length) : "");
     findingsSlot.innerHTML = findingsHTML(shown);
     paintRanking();
     // The freshness line, on every repaint as well as on every tick: a repaint that
@@ -5311,6 +5495,8 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
     const depth = depthHops();
     const result = picked.length ? impactOf(shown, picked, { direction, depth }) : null;
     const highlight = result ? new Set(result.nodes) : null;
+    largeImpact = highlight;
+    if (large) drawSoon();
     const inWindow = new Set(picked);
     for (const [id, g] of nodeEls) {
       g.classList.toggle("mesh-in-impact", Boolean(highlight?.has(id)));
@@ -5426,6 +5612,7 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
 
   // applyPositions writes the live coordinates into the SVG that is already there.
   function applyPositions() {
+    if (large) drawSoon();
     for (const [id, g] of nodeEls) {
       const n = at.get(id);
       if (n) g.setAttribute("transform", `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`);
@@ -5475,6 +5662,7 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
   function relate(id) {
     if (lit === id) return;
     lit = id;
+    if (large) { drawSoon(); return; }
     const svg = surface.querySelector("svg");
     if (!svg) return;
     svg.classList.toggle("mesh-relating", id !== null);
@@ -5512,8 +5700,29 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
   // pointToFrame maps a browser point onto the frame's own units, through whatever
   // the current viewBox is. Without it a wheel zoom would drift: the pointer is in
   // CSS pixels and the frame is not.
+  // nodeIdAt is the node under a pointer event: the SVG names it on the element, the
+  // canvas has to be asked.
+  function nodeIdAt(event) {
+    const element = event.target.closest?.("[data-node-id]");
+    if (element) return element.getAttribute("data-node-id");
+    const canvas = large && largeCanvas();
+    const point = canvas && pointToFrame(event);
+    if (!point) return null;
+    const k = scaleOf(frameView || baseView(), canvas.clientWidth || frame.width);
+    return nodeAt(placed, point.x, point.y, k)?.id ?? null;
+  }
+
+  // The canvas has no element per node to hover, so it is asked on every move.
+  surface.addEventListener("pointermove", (event) => {
+    if (!large || moving || (panning && dragged)) return;
+    const id = nodeIdAt(event);
+    relate(id);
+    const canvas = largeCanvas();
+    if (canvas) canvas.style.cursor = id ? "pointer" : "";
+  });
+
   function pointToFrame(event) {
-    const svg = surface.querySelector("svg");
+    const svg = surface.querySelector("svg, canvas.mesh-large");
     if (!svg) return null;
     const rect = svg.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
@@ -5630,6 +5839,7 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
     // about where this node is, so the picture must not be the one thing that does not.
     follow(placed, grip.tethers, grip.radii);
     applyPositions();
+    if (large) for (const n of placed) largeFrom.set(n.id, { x: n.x, y: n.y });
     grip = null;
     dragged = true; // the click that ends this drag must not also select
   }
@@ -5650,12 +5860,12 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
     // produces a click, and the flag would then swallow the next real one.
     dragged = false;
     // A node under the pointer is the thing being moved; the background is the view.
-    const node = event.target.closest?.("[data-node-id]");
+    const id = nodeIdAt(event);
     // Not preventDefault() here, however tempting: cancelling pointerdown also
     // cancels the compatibility mouse events behind it, and the click that selects a
     // node is one of them. The browser's own gesture is held off by the stylesheet
     // instead (the canvas takes no text selection) and by the move below.
-    if (node && beginDrag(node.getAttribute("data-node-id"), event)) return;
+    if (id && beginDrag(id, event)) return;
     // Panning always, at any magnification. It used to be refused at the fitted
     // frame — everything was on screen there, so a drag could only push the picture
     // into the empty space the fit exists to remove. That is no longer the whole
@@ -5689,7 +5899,7 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
       return;
     }
     if (!panning || event.pointerId !== panning.id) return;
-    const svg = surface.querySelector("svg");
+    const svg = surface.querySelector("svg, canvas.mesh-large");
     const rect = svg?.getBoundingClientRect();
     if (!rect?.width) return;
     const dx = ((event.clientX - rect.left) / rect.width) * panning.start.w;
@@ -5723,7 +5933,7 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
   // it for whatever is selected, which is the control that gesture was given when the
   // drilldown became a path, and it is the discoverable half of the pair.
   surface.addEventListener("dblclick", (event) => {
-    const id = event.target.closest?.("[data-node-id]")?.getAttribute("data-node-id");
+    const id = nodeIdAt(event);
     if (!id) return;
     event.preventDefault();
     const inside = hrefFor(at.get(id) || {});
@@ -5761,11 +5971,11 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
 
   surface.addEventListener("click", (event) => {
     if (dragged) { dragged = false; return; }
-    const node = event.target.closest("[data-node-id]");
+    const id = nodeIdAt(event);
     // Shift as well as the platform key: it is what a list expects, and on a canvas
     // there is no range for it to mean anything else.
     const add = event.ctrlKey || event.metaKey || event.shiftKey;
-    if (node) select(node.getAttribute("data-node-id"), { add });
+    if (id) select(id, { add });
     else if (!add) select(null); // a modifier-click on the background is a miss, not a clear
   });
   // Drilling into a node: the landscape reduced to it and what it touches.
@@ -5977,7 +6187,21 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
   }
 
   async function exportPicture(kind) {
-    const canvas = surface.querySelector("svg");
+    let canvas = surface.querySelector("svg");
+    let extent = `0 0 ${world.width} ${world.height}`;
+    if (!canvas && large && placed.length) {
+      // The canvas is a bitmap, so the file is drawn again as the SVG would draw this
+      // picture, every node where the canvas put it: a vector a reader can zoom into.
+      const spoken = notationOf(notationPick.value);
+      const drawn = renderGraph(shown, 0, frame, {
+        notation: spoken, peak: heatPeak(graph, heatOf(spoken), measuredAt), at: measuredAt,
+        label: source.canvasLabel, laid: new Map(placed.map((n) => [n.id, n])),
+      });
+      const holder = document.createElement("div");
+      holder.innerHTML = drawn.svg;
+      canvas = holder.firstElementChild;
+      extent = `${drawn.world.x} ${drawn.world.y} ${drawn.world.width} ${drawn.world.height}`;
+    }
     if (!canvas) {
       toast("There is nothing here to export.");
       return;
@@ -6006,7 +6230,7 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
         // The whole world, not the window: the canvas's own viewBox is wherever the
         // reader has zoomed to, and a file cropped to that would drop nodes without
         // saying it had.
-        extent: `0 0 ${world.width} ${world.height}`,
+        extent,
         background,
         ink: token("--text", "#111111"),
         muted: token("--muted", "#666666"),
@@ -6375,8 +6599,10 @@ export async function mountPanoramaMesh(view, { api, toast, source = liveSource(
     // Held at whatever magnification is already in use if the view is zoomed, so a
     // reader working close in is not thrown back out; otherwise close enough to read
     // the node and what is immediately around it.
-    const w = frameView ? frameView.w : world.width * 0.3;
-    const h = frameView ? frameView.h : world.height * 0.3;
+    // On the canvas the whole world is thousands of nodes wide, so a share of it
+    // lands nowhere useful; the node is shown at its own size instead, named.
+    const w = frameView ? frameView.w : large ? frame.width : world.width * 0.3;
+    const h = frameView ? frameView.h : large ? frame.height : world.height * 0.3;
     frameView = { x: node.x - w / 2, y: node.y - h / 2, w, h };
     applyView();
   }
