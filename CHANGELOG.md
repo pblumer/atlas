@@ -35,6 +35,10 @@ _Changed_ / _Removed_ for each version.
 - **Atlas Graph draws a large estate as a map of applications.** Above 400 nodes the view no longer draws a grid of bubbles. It draws the applications that hang together, through calls or through a worker, decision, capability or policy that at most six of them share, as groups of cards with the lines between them. Applications with no such line are listed below the map, and nodes shared more widely are listed beside it. A switch shows the same applications as a list that sorts by every column, groups by capability and, with Observed, shows live instances and incidents. The clustered projection answer gains each cluster's nodes by kind, `linked` with the nodes of no application and the applications they join, and with `"observed": true` the numbers of each application (ADR-0600).
 
 ### Fixed
+- **Open in Starmap finds an application on a large estate.** Over its size budget the
+  starmap collapses to applications, and those nodes lacked the key Atlas Graph names an
+  application by, so the link from there said the starmap did not show it. The collapsed
+  node now carries the key too.
 - **An information model without classes travels with its application.** A model somebody
   had filed but not drawn yet was written into a package, and the import then refused the whole
   package. A package may now carry such a model; importing a diagram that holds no classes is
