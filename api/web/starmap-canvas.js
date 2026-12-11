@@ -1,4 +1,4 @@
-// The starmap for a landscape too large to draw as SVG (ADR-draft-starmap-canvas).
+// The starmap for a landscape too large to draw as SVG (ADR-0601).
 //
 // Up to CANVAS_ABOVE nodes the starmap is an SVG with a node element per resource,
 // and its layout compares every node with every other one: measured, 400 nodes paint

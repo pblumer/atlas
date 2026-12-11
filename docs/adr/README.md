@@ -688,6 +688,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0598](0598-knowledge-on-by-default.md) | The knowledge engine is on by default | Accepted (2026-12-10, by the programme owner) | Landed |
 | [0599](0599-package-carries-workers.md) | A package carries the Workers its processes name, without their secrets | Accepted | Landed |
 | [0600](0600-atlas-graph-estate-map.md) | The clustered estate as a map of applications and a list | Accepted (2026-12-11, by the programme owner, choosing the map with the list as a switch) | Landed |
+| [0601](0601-starmap-canvas.md) | The starmap draws a large landscape on a canvas | Accepted (2026-12-11, by the programme owner, approving the mockup and the starmap as the first view) | Landed |
 
 ## The two states of a record
 

@@ -15,7 +15,7 @@ import (
 )
 
 // meshMaxNodes is the landscape mesh's size budget (ADR-0211 §7, amended by
-// ADR-draft-starmap-canvas). Over it the graph collapses to applications and says
+// ADR-0601). Over it the graph collapses to applications and says
 // so, rather than handing the browser a graph it cannot lay out.
 //
 // The number is measured, not guessed. Up to 400 nodes the browser draws an SVG

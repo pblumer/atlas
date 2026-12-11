@@ -1,4 +1,4 @@
-// The starmap above 400 nodes, drawn on a canvas (ADR-draft-starmap-canvas).
+// The starmap above 400 nodes, drawn on a canvas (ADR-0601).
 //
 // Everything at or under 400 is the SVG and is tested in panorama-mesh.spec.mjs.
 // These tests are about the other picture: that it is chosen at the right size,

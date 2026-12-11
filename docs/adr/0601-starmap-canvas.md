@@ -1,4 +1,4 @@
-# ADR-DRAFT: The starmap draws a large landscape on a canvas
+# ADR-0601: The starmap draws a large landscape on a canvas
 
 - **Status:** Accepted (2026-12-11, by the programme owner, approving the mockup and the starmap as the first view)
 - **Implementation:** Landed

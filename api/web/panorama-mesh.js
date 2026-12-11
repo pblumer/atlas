@@ -24,7 +24,7 @@ import { fmtCount, spanText } from "./numfmt.js";
 // reader's chosen zone and region (ADR-0459).
 import { fmtDateTime } from "./datefmt.js";
 import { meshNodeFor, RETURN_KEY } from "./atlas-graph-starmap.js";
-// Above CANVAS_ABOVE nodes the starmap is drawn on a canvas (ADR-draft-starmap-canvas).
+// Above CANVAS_ABOVE nodes the starmap is drawn on a canvas (ADR-0601).
 import { CANVAS_ABOVE, settleLarge, drawLarge, nodeAt, scaleOf } from "./starmap-canvas.js";
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (character) =>
