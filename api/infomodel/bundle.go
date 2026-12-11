@@ -25,7 +25,7 @@ var ErrBundleModelInvalid = errors.New("the information model is not valid")
 // the document's own; a model without one is refused, because the name is what a later
 // import finds it by.
 func ParseBundleModel(document []byte) (Model, []ImportNote, error) {
-	imported, err := ParseImport("json", document)
+	imported, err := parseImport("json", document, true)
 	if err != nil {
 		return Model{}, nil, err
 	}

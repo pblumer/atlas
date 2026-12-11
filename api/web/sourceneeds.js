@@ -6,7 +6,8 @@
 // constant values only when that is ticked: they belong to this installation, and a
 // tree kept in a repository should not carry INT's values. What the processes read
 // from the installation and no download carries — server constants, application
-// constants without a value here, configured workers — is listed before the download,
+// constants without a value here, configured workers unless ticked (their
+// configuration then travels, never their secret) — is listed before the download,
 // so whoever moves the application knows what the target has to have. The import
 // answers the same list as the target stands, and names what is still missing there
 // before anybody publishes.
@@ -122,14 +123,22 @@ export function openSourceDownload({ id, info, preview }) {
   const unread = (info && info.unread) || [];
   const catalogs = (info && info.catalogs) || [];
   const app = encodeURIComponent(id);
-  const appConstantNote = (n, carried) => {
-    if (n.kind !== "application-constant") return "";
-    return n.state === "set" && carried
-      ? ` <span class="need-carried">${esc(t("transfer.valueTravels"))}</span>`
-      : ` <span class="need-carried">${esc(t("transfer.setOnTarget"))}</span>`;
+  // The workers the processes name and this server configures: those a package can
+  // carry (ADR-draft-package-carries-workers).
+  const workers = needs.filter((n) => n.kind === "worker" && n.state && n.state !== "missing").length;
+  const carriedNote = (n, carried) => {
+    if (n.kind === "application-constant") {
+      return n.state === "set" && carried.constants
+        ? ` <span class="need-carried">${esc(t("transfer.valueTravels"))}</span>`
+        : ` <span class="need-carried">${esc(t("transfer.setOnTarget"))}</span>`;
+    }
+    if (n.kind === "worker" && carried.workers && n.state && n.state !== "missing") {
+      return ` <span class="need-carried">${esc(t("transfer.workerTravels"))}</span>`;
+    }
+    return "";
   };
   const list = (carried) => needs.length
-    ? needGroups(needs, (n) => needLine(n, { state: false, note: appConstantNote(n, carried) }))
+    ? needGroups(needs, (n) => needLine(n, { state: false, note: carriedNote(n, carried) }))
     : `<p class="muted">${esc(t("transfer.readsNothing"))}</p>`;
   const catalogList = catalogs.length
     ? `<ul class="package-catalogs">${catalogs.map((c) => `
@@ -142,18 +151,22 @@ export function openSourceDownload({ id, info, preview }) {
     <label class="source-constants"><input type="checkbox" name="withConstants"${held ? " checked" : " disabled"}>
       ${esc(held ? plural("transfer.withConstants", held) : t("transfer.noConstants"))}</label>
     <p class="muted small">${esc(t("transfer.constantsHint"))}</p>
+    <label class="source-workers"><input type="checkbox" name="withWorkers"${workers ? " checked" : " disabled"}>
+      ${esc(workers ? plural("transfer.withWorkers", workers) : t("transfer.noWorkers"))}</label>
+    <p class="muted small">${esc(t("transfer.workersHint"))}</p>
     <h3 class="needs-title">${esc(t("transfer.catalogues"))}</h3>
     <p class="muted small">${esc(t("transfer.cataloguesHint"))}</p>
     ${catalogList}
     <div class="package-warnings" hidden></div>
     <h3 class="needs-title">${esc(t("transfer.needsTitle"))}</h3>
-    <div class="source-needs">${list(held > 0)}</div>
+    <div class="source-needs">${list({ constants: held > 0, workers: workers > 0 })}</div>
     ${unread.length ? `<p class="muted small source-unread">${esc(plural("transfer.unread", unread.length))}
       ${unread.map((u) => `<code>${esc(u)}</code>`).join(", ")}.</p>` : ""}`;
   const foot = `<button type="button" class="btn ghost" data-cancel>${esc(t("common.cancel"))}</button>
     <button type="button" class="btn" data-ok>${esc(t("transfer.download"))}</button>`;
   const { ov, done, finish } = mountModal("source-download", t("transfer.exportTitle"), body, foot);
   const box = ov.querySelector('[name="withConstants"]');
+  const workerBox = ov.querySelector('[name="withWorkers"]');
   const ok = ov.querySelector("[data-ok]");
   const warnings = ov.querySelector(".package-warnings");
   // A selection the warnings were shown for; downloading it again needs no second look.
@@ -162,18 +175,23 @@ export function openSourceDownload({ id, info, preview }) {
     const ticked = [...ov.querySelectorAll('[name="catalog"]:checked')].map((b) => b.value);
     const q = new URLSearchParams();
     if (box.checked) q.set("constants", "true");
+    // Workers ride in a package; a plain source tree carries none.
+    const withWorkers = workerBox.checked && !workerBox.disabled;
+    if (withWorkers) q.set("workers", "true");
     ticked.forEach((c) => q.append("catalog", c));
     const query = q.toString();
-    return `/api/v1/applications/${app}/${ticked.length ? "package" : "source"}${query ? "?" + query : ""}`;
+    return `/api/v1/applications/${app}/${ticked.length || withWorkers ? "package" : "source"}${query ? "?" + query : ""}`;
   };
   const reset = () => {
     warned = null;
     warnings.hidden = true;
     ok.textContent = t("transfer.download");
   };
-  box.addEventListener("change", () => {
-    ov.querySelector(".source-needs").innerHTML = list(box.checked);
-  });
+  const relist = () => {
+    ov.querySelector(".source-needs").innerHTML = list({ constants: box.checked, workers: workerBox.checked && !workerBox.disabled });
+  };
+  box.addEventListener("change", relist);
+  workerBox.addEventListener("change", () => { reset(); relist(); });
   ov.querySelectorAll('[name="catalog"]').forEach((b) => b.addEventListener("change", reset));
   ok.addEventListener("click", async () => {
     const target = url();
@@ -223,6 +241,9 @@ export function openPackageSetDownload({ applications, needs, preview }) {
     <label class="source-constants"><input type="checkbox" name="withConstants" checked>
       ${esc(t("transfer.set.withConstants"))}</label>
     <p class="muted small">${esc(t("transfer.constantsHint"))}</p>
+    <label class="source-workers"><input type="checkbox" name="withWorkers" checked>
+      ${esc(t("transfer.set.withWorkers"))}</label>
+    <p class="muted small">${esc(t("transfer.workersHint"))}</p>
     <h3 class="needs-title">${esc(t("transfer.catalogues"))}</h3>
     <p class="muted small">${esc(t("transfer.set.cataloguesHint"))}</p>
     <div class="package-set-catalogs"><p class="muted small">${esc(t("transfer.set.pick"))}</p></div>
@@ -233,6 +254,7 @@ export function openPackageSetDownload({ applications, needs, preview }) {
   const ok = ov.querySelector("[data-ok]");
   const all = ov.querySelector('[name="all"]');
   const constants = ov.querySelector('[name="withConstants"]');
+  const workersBox = ov.querySelector('[name="withWorkers"]');
   const catalogBox = ov.querySelector(".package-set-catalogs");
   const warnings = ov.querySelector(".package-warnings");
   const boxes = [...ov.querySelectorAll('[name="application"]')];
@@ -300,10 +322,12 @@ export function openPackageSetDownload({ applications, needs, preview }) {
     changed();
   });
   constants.addEventListener("change", reset);
+  workersBox.addEventListener("change", reset);
   const url = () => {
     const q = new URLSearchParams();
     ticked().forEach((id) => q.append("application", id));
     if (constants.checked) q.set("constants", "true");
+    if (workersBox.checked) q.set("workers", "true");
     [...catalogBox.querySelectorAll('[name="catalog"]:checked')].forEach((b) => q.append("catalog", b.value));
     return "/api/v1/applications/packages?" + q.toString();
   };

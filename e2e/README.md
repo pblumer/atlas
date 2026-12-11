@@ -924,6 +924,15 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   each application in a dialog of its own before anything is written, sends each folder as an
   archive of its own, installs them in the set's order with the catalogues last, installs
   nothing when a dialog is cancelled, and refuses an index naming a folder outside the set.
+
+  Workers travel without their secrets
+  ([ADR-draft-package-carries-workers](../docs/adr/draft-package-carries-workers.md)): the
+  export dialog offers the configured workers the processes name, ticked, which makes the
+  download a package with `?workers=true`, and offers nothing when none is configured here; the
+  import plans `worker.json` first, asks about a changed worker in the application's own dialog,
+  leaves out a worker of another Worker Type that is kept anyway, writes the workers before the
+  application, and says which it created switched off and which have no secret here. A set whose
+  folder carries its own `worker.json` is refused before anything is asked.
 - **`catalog-commanded-by.spec.mjs`** ([ADR-0429](../docs/adr/0429-product-actions-are-commands-with-published-outcomes.md) §10):
   **which process applications may command a product** in the catalogue editor. The
   applications are offered by name and stored by their portable key, the stored ones

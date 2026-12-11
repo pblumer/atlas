@@ -11,7 +11,7 @@
 //
 // The import takes the steps `atlas import` takes, through the same routes and under
 // the authority each asks: the plan first — the application's, its constants', the
-// catalogues' — with the questions answered from this server's directory, one dialog
+// catalogues', the Workers worker.json carries — with the questions answered from this server's directory, one dialog
 // for whatever differs from what is here, then the application, its constants, a
 // publish when the package brings a shop (its products are bound to the processes the
 // publish deploys), and the catalogues. The rules — which artifact is new, behind,
@@ -255,8 +255,37 @@ function steps(call) {
     out.warnings.push(...(out.catalogue.warnings || []).map((w) => (w.subject ? `${w.subject}: ${w.problem}` : String(w.problem || w))));
     return out;
   };
-  return { planApplication, prepareShop, writeApplication, writeShop };
+  // planWorkers asks how the Workers worker.json carries compare with this server's
+  // (ADR-draft-package-carries-workers). A Worker configured here as another Worker
+  // Type is kept whatever is decided, so it is not offered as a choice; it is said.
+  const planWorkers = async (raw) => {
+    if (!raw) return null;
+    const plan = ok(await call("POST", "/api/v1/configured-workers/import?dryRun=true", raw, "application/json"), t("package.what.workers"));
+    const fixed = (a) => !!a.detail && a.outcome === "kept";
+    return { raw, plan, artifacts: (plan.artifacts || []).filter((a) => !fixed(a)),
+      warnings: (plan.artifacts || []).filter(fixed).map((a) => `${a.name}: ${a.detail}`) };
+  };
+
+  // writeWorkers imports the Workers with the decisions, before the applications, so
+  // what a publish warns about is what is still missing. A Worker it creates is
+  // switched off; one whose secret this server does not hold is named.
+  const writeWorkers = async (workers, query) => {
+    if (!workers) return null;
+    const res = ok(await call("POST", "/api/v1/configured-workers/import" + q(query), workers.raw, "application/json"), t("package.what.workers"));
+    const warnings = [...workers.warnings];
+    if ((res.created || []).length) warnings.push(t("package.workers.created", { names: res.created.join(", ") }));
+    if ((res.missingCredentials || []).length) warnings.push(t("package.workers.noSecret", { names: res.missingCredentials.join(", ") }));
+    if ((res.notWritten || []).length) warnings.push(t("package.workers.notWritten", { names: res.notWritten.join(", ") }));
+    return { ...res, warnings };
+  };
+  return { planApplication, prepareShop, writeApplication, writeShop, planWorkers, writeWorkers };
 }
+
+// workersOf reads worker.json at the root of a package or a set, as the bytes it
+// came in, or null.
+const workersOf = (files) => (files.has(WORKERS_FILE) ? files.get(WORKERS_FILE) : null);
+
+const WORKERS_FILE = "worker.json";
 
 // shopOf reads the shop a package or a set carries at its root, or null.
 function shopOf(files) {
@@ -286,17 +315,18 @@ export async function importPackage(file, { call, title = t("package.title"), im
   const bytes = new Uint8Array(await file.arrayBuffer());
   const files = await readArchive(bytes);
   if (files.has(SET_FILE) && !importSource) return importSet(files, { call, title });
-  const { planApplication, prepareShop, writeApplication, writeShop } = steps(call);
+  const { planApplication, prepareShop, writeApplication, writeShop, planWorkers, writeWorkers } = steps(call);
   const shop = shopOf(files);
   const constants = files.has("konstanten.json") ? JSON.parse(text(files.get("konstanten.json"))) : null;
 
   // The plans.
+  const workers = await planWorkers(workersOf(files));
   const app = await planApplication({ bytes, constants, importSource });
   const prepared = shop ? await prepareShop(shop) : null;
   if (shop && !prepared) return null;
 
   // One dialog for everything that differs from what is here.
-  const artifacts = [...app.artifacts, ...((prepared && prepared.artifacts) || [])];
+  const artifacts = [...app.artifacts, ...((prepared && prepared.artifacts) || []), ...((workers && workers.artifacts) || [])];
   let query = "";
   if (needsAsking(artifacts)) {
     const choice = await openImportChoices({ title, artifacts, target: app.plan.name });
@@ -305,8 +335,10 @@ export async function importPackage(file, { call, title = t("package.title"), im
   }
 
   // The steps, in the order `atlas import` takes them.
+  const wrote = await writeWorkers(workers, query);
   const out = { ...(await writeApplication(app, query, !!shop)), catalogue: null,
-    remembered: (prepared && prepared.remembered) || [], learned: [] };
+    remembered: (prepared && prepared.remembered) || [], learned: [], workers: wrote };
+  if (wrote) out.warnings.unshift(...wrote.warnings);
   if (shop) {
     const sold = await writeShop(prepared, query);
     out.catalogue = sold.catalogue;
@@ -328,7 +360,7 @@ const SET_FILE = "atlas-packages.json";
 // Resolves to { set: true, packages: [what importPackage answers per application],
 // catalogue, remembered, learned, warnings }, or null when the person cancelled.
 async function importSet(files, { call, title }) {
-  const { planApplication, prepareShop, writeApplication, writeShop } = steps(call);
+  const { planApplication, prepareShop, writeApplication, writeShop, planWorkers, writeWorkers } = steps(call);
   const index = JSON.parse(text(files.get(SET_FILE)));
   const entries = index.packages || [];
   const seen = new Set();
@@ -340,6 +372,7 @@ async function importSet(files, { call, title }) {
       throw new Error(t("package.set.invalid", { path: path || "—" }));
     }
     seen.add(path);
+    if (files.has(path + "/" + WORKERS_FILE)) throw new Error(t("package.set.workersInFolder", { path }));
     const own = new Map();
     for (const [name, data] of files) {
       if (name.startsWith(path + "/")) own.set(name.slice(path.length + 1), data);
@@ -354,6 +387,7 @@ async function importSet(files, { call, title }) {
   const shop = shopOf(files);
   const prepared = shop ? await prepareShop(shop) : null;
   if (shop && !prepared) return null;
+  const workers = await planWorkers(workersOf(files));
 
   // The plans and the questions, application by application.
   const planned = [];
@@ -376,8 +410,17 @@ async function importSet(files, { call, title }) {
     shopQuery = decisionQuery(choice);
   }
 
+  let workersQuery = "";
+  if (workers && needsAsking(workers.artifacts)) {
+    const choice = await openImportChoices({ title, artifacts: workers.artifacts, target: t("package.set.workers") });
+    if (!choice) return null;
+    workersQuery = decisionQuery(choice);
+  }
+
   const out = { set: true, packages: [], catalogue: null, remembered: (prepared && prepared.remembered) || [],
-    learned: [], warnings: [] };
+    learned: [], warnings: [], workers: null };
+  out.workers = await writeWorkers(workers, workersQuery);
+  if (out.workers) out.warnings.push(...out.workers.warnings);
   for (const { plan, query } of planned) {
     out.packages.push(await writeApplication(plan, query, !!shop));
   }
@@ -393,6 +436,9 @@ async function importSet(files, { call, title }) {
 // packageSummary says in a few words what a package import did.
 export function packageSummary(out) {
   const parts = [];
+  if (out.workers && ((out.workers.created || []).length || (out.workers.updated || []).length)) {
+    parts.push(t("package.summary.workers", { created: (out.workers.created || []).length, updated: (out.workers.updated || []).length }));
+  }
   if (out.set) {
     const published = out.packages.filter((p) => p.published).length;
     parts.push(plural("package.set.summary", out.packages.length));

@@ -58,13 +58,16 @@
       window.__importPackage = async (base64, routes) => {
         const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
         const file = new File([bytes], "paket.tar.gz", { type: "application/gzip" });
-        const call = async (method, path, body) => {
+        const call = async (method, path, body, type) => {
           const key = method + " " + path;
           // A copy: the body is what was sent then, as a request serializes it.
           // An archive is recorded by the files it holds: a package set sends one per
-          // application, cut from the file the person chose.
-          const entry = { key, body: body instanceof Uint8Array ? "<archive>" : JSON.parse(JSON.stringify(body ?? null)) };
-          if (body instanceof Uint8Array) entry.files = [...(await readArchive(body)).keys()];
+          // application, cut from the file the person chose. JSON sent as the bytes it
+          // came in (worker.json) is recorded as what it says.
+          const raw = body instanceof Uint8Array;
+          const json = raw && type === "application/json";
+          const entry = { key, body: json ? JSON.parse(new TextDecoder().decode(body)) : raw ? "<archive>" : JSON.parse(JSON.stringify(body ?? null)) };
+          if (raw && !json) entry.files = [...(await readArchive(body)).keys()];
           window.__calls.push(entry);
           let answer = routes[key];
           if (Array.isArray(answer)) answer = answer.length > 1 ? answer.shift() : answer[0];

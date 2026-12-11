@@ -12,6 +12,24 @@ _Changed_ / _Removed_ for each version.
 
 ## [Unreleased]
 
+### Added
+- **A package carries the Workers its processes name, without their secrets.** An
+  application's package, alone or as a set, now carries `worker.json` with every configured
+  Worker its processes call: Worker Type, endpoint, provider, sender, model, mailbox,
+  scanner, permitted tools and the name of the vault entry, never the secret. `atlas export`
+  writes it whenever a process names a configured Worker, and the Console's export dialogs
+  offer it ticked. The import creates a Worker the target lacks switched off, names each one
+  whose secret the target does not hold, and decides one the target already has like a
+  constant, under the ref `worker:NAME`. A Worker of the same name and another Worker Type is
+  never changed. New routes: `GET /api/v1/configured-workers/export` and
+  `POST /api/v1/configured-workers/import`; the package routes take `?workers=true`.
+
+### Fixed
+- **An information model without classes travels with its application.** A model somebody
+  had filed but not drawn yet was written into a package, and the import then refused the whole
+  package. A package may now carry such a model; importing a diagram that holds no classes is
+  still refused.
+
 ## [0.34.0] — 2026-12-10
 
 **The knowledge graph is on, and it answers questions.** The knowledge engine now runs by default on

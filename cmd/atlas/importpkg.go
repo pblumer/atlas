@@ -31,6 +31,7 @@ import (
 //	katalog.json         optional: the shop, as a catalogue document
 //	fragen.json          optional: what each {{placeholder}} in katalog.json asks for
 //	konstanten.json      optional: the application's constants, as a suggestion
+//	worker.json          optional: the Workers its processes name, without secrets
 //
 // It takes the steps the installer takes, in its order: the application's source
 // goes in through the route a source export comes back through, the application is
@@ -117,7 +118,7 @@ func runImport(args []string, out io.Writer) error {
 	note := fs.String("note", "atlas import", "the note the application's release carries")
 	overwrite, keep := newRefFlag(), newRefFlag()
 	fs.Var(overwrite, "overwrite",
-		"replace artifacts that differ from the server's with the package's: refs such as process:ID, form:ID, model:HANDLE, constant:NAME or product:ID, comma-separated, or all; repeatable")
+		"replace artifacts that differ from the server's with the package's: refs such as process:ID, form:ID, model:HANDLE, constant:NAME, worker:NAME or product:ID, comma-separated, or all; repeatable")
 	fs.Var(keep, "keep", "leave artifacts that differ from the server's as the server has them: refs, comma-separated, or all; repeatable")
 	adopt := newRefFlag()
 	fs.Var(adopt, "adopt",
@@ -183,20 +184,37 @@ func (r importRun) installPackage(dir string, pkg importPackage) error {
 	if err != nil {
 		return err
 	}
+	workersRaw, err := readOptional(filepath.Join(dir, packageWorkers))
+	if err != nil {
+		return err
+	}
 
 	// The plan, before the first write: what is new, what is unchanged, and what
 	// differs from the server's and needs a decision.
+	workerPlan, workerRes, err := c.planWorkers(workersRaw)
+	if err != nil {
+		return err
+	}
 	plan, err := c.plan(pkg, document)
 	if err != nil {
 		return err
 	}
+	plan.dropCarried(workerPlan.carriedWorkers())
 	plan.decide(r.decide)
+	workerPlan.decide(r.decide)
 	plan.show(out, r.dryRun)
+	showWorkers(out, workerPlan, workerRes, r.dryRun)
 	if r.dryRun {
 		fmt.Fprintln(out, "dry run: nothing was written")
 		return nil
 	}
 	if err := plan.ask(out); err != nil {
+		return err
+	}
+	if err := workerPlan.ask(out); err != nil {
+		return fmt.Errorf("workers: %w", err)
+	}
+	if err := r.writeWorkers(workersRaw, workerPlan.query()); err != nil {
 		return err
 	}
 	decided := plan.query()
@@ -354,6 +372,11 @@ func (r importRun) installSet(dir string, index []byte) error {
 		if pkg.catalogue != nil {
 			return fmt.Errorf("%s carries a %s; in a set the shop lies beside the folders, in %s", folder, packageCatalogue, dir)
 		}
+		if w, err := readOptional(filepath.Join(folder, packageWorkers)); err != nil {
+			return err
+		} else if w != nil {
+			return fmt.Errorf("%s carries a %s; in a set the workers lie beside the folders, in %s", folder, packageWorkers, dir)
+		}
 		pkgs = append(pkgs, pkg)
 	}
 	shop, err := readShopFiles(dir)
@@ -364,12 +387,22 @@ func (r importRun) installSet(dir string, index []byte) error {
 	if err != nil {
 		return err
 	}
+	workersRaw, err := readOptional(filepath.Join(dir, packageWorkers))
+	if err != nil {
+		return err
+	}
+	workerPlan, workerRes, err := c.planWorkers(workersRaw)
+	if err != nil {
+		return err
+	}
+	workerPlan.decide(r.decide)
 
 	plans := make([]importPlan, len(pkgs))
 	for i, pkg := range pkgs {
 		if plans[i], err = c.plan(pkg, nil); err != nil {
 			return fmt.Errorf("%s: %w", set.Packages[i].Path, err)
 		}
+		plans[i].dropCarried(workerPlan.carriedWorkers())
 		plans[i].decide(r.decide)
 		fmt.Fprintf(out, "application %d of %d, %q (%s):\n", i+1, len(pkgs), plans[i].source.Name, plans[i].source.Key)
 		plans[i].show(out, r.dryRun)
@@ -386,6 +419,7 @@ func (r importRun) installSet(dir string, index []byte) error {
 		fmt.Fprintln(out, "shop:")
 		shopPlan.show(out, r.dryRun)
 	}
+	showWorkers(out, workerPlan, workerRes, r.dryRun)
 	if r.dryRun {
 		fmt.Fprintln(out, "dry run: nothing was written")
 		return nil
@@ -397,6 +431,12 @@ func (r importRun) installSet(dir string, index []byte) error {
 	}
 	if err := shopPlan.ask(out); err != nil {
 		return fmt.Errorf("shop: %w", err)
+	}
+	if err := workerPlan.ask(out); err != nil {
+		return fmt.Errorf("workers: %w", err)
+	}
+	if err := r.writeWorkers(workersRaw, workerPlan.query()); err != nil {
+		return err
 	}
 
 	ids := make([]string, len(pkgs))

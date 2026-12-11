@@ -44,14 +44,17 @@ type packagePreview struct {
 	Publish bool `json:"publish"`
 	// Questions counts the groups and people the catalogues name, each a question the
 	// importing server answers by name.
-	Questions int      `json:"questions"`
-	Notes     []string `json:"notes"`
-	Warnings  []string `json:"warnings"`
+	Questions int `json:"questions"`
+	// Workers names the Workers worker.json carries, with ?workers=true.
+	Workers  []string `json:"workers,omitempty"`
+	Notes    []string `json:"notes"`
+	Warnings []string `json:"warnings"`
 }
 
 // handleExportApplicationPackage serves GET /api/v1/applications/{id}/package: the
 // application's source tree, ?constants=true with its constants, and every
-// ?catalog= named as katalog.json with fragen.json and antworten.json — the package
+// ?catalog= named as katalog.json with fragen.json and antworten.json, ?workers=true
+// the Workers its processes name as worker.json (ADR-draft-package-carries-workers) — the package
 // `atlas export` writes, as one gzip tar. ?preview=true answers what it would hold
 // instead.
 //
@@ -67,6 +70,11 @@ func (s *Server) handleExportApplicationPackage(w http.ResponseWriter, r *http.R
 	}
 	q := r.URL.Query()
 	withConstants, err := boolQuery(q.Get("constants"), "constants")
+	if err != nil {
+		httpapi.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	withWorkers, err := boolQuery(q.Get("workers"), "workers")
 	if err != nil {
 		httpapi.Error(w, http.StatusBadRequest, err.Error())
 		return
@@ -95,6 +103,18 @@ func (s *Server) handleExportApplicationPackage(w http.ResponseWriter, r *http.R
 		return
 	}
 	out := packagePreview{ApplicationID: id, Key: man.Key, Catalogs: catalogs, Notes: []string{}, Warnings: []string{}}
+	if withWorkers {
+		wf, pkg, err := s.packageWorkerFiles(r, man)
+		if err != nil {
+			httpapi.Error(w, http.StatusInternalServerError, "export package: "+err.Error())
+			return
+		}
+		files = append(files, wf...)
+		for _, wk := range pkg.Workers {
+			out.Workers = append(out.Workers, wk.Name)
+		}
+		out.Notes = append(out.Notes, workerNotes(pkg)...)
+	}
 
 	if len(catalogs) > 0 {
 		shop, code, msg := s.packageShop(p, catalogs, packageApplication(man))
@@ -203,6 +223,7 @@ type packageSetPreview struct {
 	Products  int      `json:"products"`
 	Publish   bool     `json:"publish"`
 	Questions int      `json:"questions"`
+	Workers   []string `json:"workers,omitempty"`
 	Notes     []string `json:"notes"`
 	Warnings  []string `json:"warnings"`
 }
@@ -223,7 +244,8 @@ type packageSetEntry struct {
 // it without catalogues, and every ?catalog= once at the root, built against all of
 // the applications, so a product bound to a process of any of them is carried by
 // that application. ?constants=true carries each application's constants in its
-// tree; ?preview=true answers what the set would hold.
+// tree, ?workers=true the Workers their processes name once at the root as
+// worker.json; ?preview=true answers what the set would hold.
 //
 // Every application needs a viewer's access, as its own download does, and one the
 // caller may not read refuses the whole set: a set that silently left an application
@@ -231,6 +253,11 @@ type packageSetEntry struct {
 func (s *Server) handleExportApplicationPackages(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	withConstants, err := boolQuery(q.Get("constants"), "constants")
+	if err != nil {
+		httpapi.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	withWorkers, err := boolQuery(q.Get("workers"), "workers")
 	if err != nil {
 		httpapi.Error(w, http.StatusBadRequest, err.Error())
 		return
@@ -294,6 +321,18 @@ func (s *Server) handleExportApplicationPackages(w http.ResponseWriter, r *http.
 		return
 	}
 	root := []sourceFile{{Path: apppkg.SetFile, Data: index}}
+	if withWorkers {
+		wf, pkg, err := s.packageWorkerFiles(r, mans...)
+		if err != nil {
+			httpapi.Error(w, http.StatusInternalServerError, "export packages: "+err.Error())
+			return
+		}
+		root = append(root, wf...)
+		for _, wk := range pkg.Workers {
+			out.Workers = append(out.Workers, wk.Name)
+		}
+		out.Notes = append(out.Notes, workerNotes(pkg)...)
+	}
 	if len(catalogs) > 0 {
 		shop, code, msg := s.packageShop(p, catalogs, packageApplication(mans...))
 		if code != 0 {
