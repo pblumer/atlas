@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -222,9 +223,9 @@ func TestProjectionClustersAboveTheBudget(t *testing.T) {
 		t.Fatalf("401 nodes: clustered %v, %d nodes, %d edges", a.Clustered, len(a.Nodes), len(a.Edges))
 	}
 	want := []Cluster{
-		{ID: "cluster:application/a000", By: "application", Key: "a000", Size: 200},
-		{ID: "cluster:application/a001", By: "application", Key: "a001", Size: 200},
-		{ID: "cluster:kind/worker", By: "kind", Key: "worker", Size: 1},
+		{ID: "cluster:application/a000", By: "application", Key: "a000", Size: 200, Kinds: map[string]int{"application": 1, "process": 199}},
+		{ID: "cluster:application/a001", By: "application", Key: "a001", Size: 200, Kinds: map[string]int{"application": 1, "process": 199}},
+		{ID: "cluster:kind/worker", By: "kind", Key: "worker", Size: 1, Kinds: map[string]int{"worker": 1}},
 	}
 	if !reflect.DeepEqual(a.Clusters, want) {
 		t.Fatalf("clusters %+v", a.Clusters)
@@ -235,6 +236,71 @@ func TestProjectionClustersAboveTheBudget(t *testing.T) {
 	}
 	if !reflect.DeepEqual(a.ClusterEdges, wantEdges) {
 		t.Fatalf("cluster edges %+v", a.ClusterEdges)
+	}
+}
+
+// TestAClusteredProjectionNamesWhatLinksApplications: a clustered answer counts each
+// cluster's nodes by kind, and names every node of no application that a drawn edge
+// joins to an application, with the applications it joins (ADR-draft-atlas-graph-estate-map §1).
+func TestAClusteredProjectionNamesWhatLinksApplications(t *testing.T) {
+	o, _ := bigEstate(2, 199, 0)
+	o.node("decision:limit", "Limit")
+	o.node("decision:solo", "")
+	o.edge("process:a000/P0000", "uses", "decision:limit")
+	o.edge("process:a001/P0000", "uses", "decision:limit")
+	o.edge("process:a001/P0001", "uses", "decision:solo")
+	o.edge("process:a001/P0002", "uses", "decision:solo")
+	o.node("application:a002", "")
+	o.node("process:a002/Call", "")
+	o.edge("application:a002", "contains", "process:a002/Call")
+	o.edge("process:a002/Call", "calls", "process:a000/P0000")
+	a := project(t, hiding(), o, nil, Projection{})
+	if !a.Clustered {
+		t.Fatalf("not clustered: %d nodes", len(a.Nodes))
+	}
+	kinds := map[string]map[string]int{}
+	for _, c := range a.Clusters {
+		kinds[c.ID] = c.Kinds
+	}
+	wantKinds := map[string]map[string]int{
+		"cluster:application/a000": {"application": 1, "process": 199},
+		"cluster:application/a001": {"application": 1, "process": 199},
+		"cluster:application/a002": {"application": 1, "process": 1},
+		"cluster:kind/decision":    {"decision": 2},
+		"cluster:kind/worker":      {"worker": 1},
+	}
+	if !reflect.DeepEqual(kinds, wantKinds) {
+		t.Fatalf("kinds %v", kinds)
+	}
+	wantLinked := []LinkedNode{
+		{ID: "decision:limit", Kind: "decision", Label: "Limit", Clusters: []string{"cluster:application/a000", "cluster:application/a001"}},
+		{ID: "decision:solo", Kind: "decision", Clusters: []string{"cluster:application/a001"}},
+		{ID: "worker:shared", Kind: "worker", Label: "Shared", Clusters: []string{"cluster:application/a000", "cluster:application/a001"}},
+	}
+	if !reflect.DeepEqual(a.Linked, wantLinked) {
+		t.Fatalf("linked %+v", a.Linked)
+	}
+	if !slices.Contains(a.ClusterEdges, ClusterEdge{From: "cluster:application/a002", To: "cluster:application/a000", Edges: 1}) {
+		t.Fatalf("the call between applications is not counted: %+v", a.ClusterEdges)
+	}
+	procs := a.ClusterProcesses()
+	if got := procs["cluster:application/a002"]; !reflect.DeepEqual(got, []string{"process:a002/Call"}) {
+		t.Fatalf("a002's processes %v", got)
+	}
+	if got := procs["cluster:application/a000"]; len(got) != 199 || got[0] != "process:a000/P0000" {
+		t.Fatalf("a000's processes: %d, first %v", len(got), got[:1])
+	}
+	if _, has := procs["cluster:kind/worker"]; has {
+		t.Fatal("a cluster of no application has processes")
+	}
+}
+
+// TestAnAnswerDrawnWholeHasNoLinks: links and processes belong to clusters only.
+func TestAnAnswerDrawnWholeHasNoLinks(t *testing.T) {
+	o, _ := bigEstate(1, 3, 0)
+	a := project(t, hiding(), o, nil, Projection{})
+	if a.Clustered || len(a.Linked) != 0 || a.Linked == nil || a.ClusterProcesses() != nil {
+		t.Fatalf("clustered %v, linked %v, processes %v", a.Clustered, a.Linked, a.ClusterProcesses())
 	}
 }
 

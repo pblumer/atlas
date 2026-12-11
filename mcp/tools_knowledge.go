@@ -60,7 +60,9 @@ func knowledgeTools() []Tool {
 				"(\"derived\", \"modeled\", \"asserted\"; derived by default) and the edges between them, as you may see " +
 				"it. 'kinds' keeps some node kinds; 'applications' scopes it to application keys and the nodes of no " +
 				"application their edges reach. Nodes you may not see are left out and never counted. Above 400 nodes " +
-				"it answers clusters with sizes instead; narrow it with applications or kinds to see the nodes. " +
+				"it answers clusters instead: one per application with its nodes by kind, the edges between clusters " +
+				"counted, and 'linked' naming each worker, decision, capability or policy and the applications it " +
+				"is joined to; narrow it with applications or kinds to see the nodes. " +
 				"'verification' \"verifiedOnly\" keeps only verified statements.",
 			InputSchema: map[string]any{
 				"type": "object",

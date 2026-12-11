@@ -31,6 +31,50 @@ type knowledgeObserved struct {
 	Nodes map[string]observedNode `json:"nodes"`
 	// Edges are the traversal counts of the answer's calls and uses edges.
 	Edges []observedEdge `json:"edges"`
+	// Clusters are, in a clustered projection, the numbers of each application
+	// cluster summed over its visible processes (ADR-draft-atlas-graph-estate-map §1).
+	// A cluster none of whose processes has numbers is left out.
+	Clusters map[string]observedCluster `json:"clusters,omitempty"`
+}
+
+// observedCluster is an application cluster's processes' numbers summed, and the
+// worst of their severities.
+type observedCluster struct {
+	Live      int    `json:"live"`
+	Completed int    `json:"completed"`
+	Incidents int    `json:"incidents,omitempty"`
+	Severity  string `json:"severity"`
+}
+
+// clusterObserved sums nodes, the numbers read for processes, into the clusters
+// procs names them under.
+func clusterObserved(procs map[string][]string, nodes map[string]observedNode) map[string]observedCluster {
+	out := map[string]observedCluster{}
+	for c, ids := range procs {
+		var sum observedCluster
+		seen := false
+		for _, id := range ids {
+			n, ok := nodes[id]
+			if !ok {
+				continue
+			}
+			if n.Live != nil {
+				sum.Live += *n.Live
+			}
+			if n.Completed != nil {
+				sum.Completed += *n.Completed
+			}
+			sum.Incidents += n.Incidents
+			if !seen || panorama.SeverityRank(n.Severity) > panorama.SeverityRank(sum.Severity) {
+				sum.Severity = n.Severity
+			}
+			seen = true
+		}
+		if seen {
+			out[c] = sum
+		}
+	}
+	return out
 }
 
 // observedNode is one node's numbers, as the starmap's node for the same thing

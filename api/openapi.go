@@ -648,20 +648,20 @@ func (s *Server) apiRoutes() []apiRoute {
 		// --knowledge; every one answers 503 knowledge_index_building until the index
 		// is built.
 		{"POST", "/api/v1/knowledge/query", s.handleKnowledgeQuery, apiOp{
-			summary: "A structured walk over the knowledge graph (ADR-0589): start ids, typed steps, result kinds, validAt and a verification mode. Every level is authorized for the caller; what they may not see past becomes a restricted placeholder. 404 for a hidden or unknown start, 422 invalid_query or query_too_large, 503 with no body when authorization fails; a bound that ends the walk answers partial. With observed:true the answer adds the starmap's numbers for its processes, workers, decisions and calls and uses edges (ADR-0591 §2)", tag: knowledgeRouteTag, role: roleAny,
+			summary: "A structured walk over the knowledge graph (ADR-0589): start ids, typed steps, result kinds, validAt and a verification mode. Every level is authorized for the caller; what they may not see past becomes a restricted placeholder. 404 for a hidden or unknown start, 422 invalid_query or query_too_large, 503 with no body when authorization fails; a bound that ends the walk answers partial. With observed:true the answer adds the starmap's numbers for its processes, workers, decisions and calls and uses edges (ADR-0591 §2), or, clustered, each application's numbers summed over its processes", tag: knowledgeRouteTag, role: roleAny,
 			req: jsonBody("The query", schemaObj(map[string]any{
 				"start": tStrings(), "steps": tArray(), "result": tObject(), "time": tObject(),
 				"verification": tString(), "bounds": tObject(), "observed": tBool(),
 			}, "start", "steps")),
 			resp: jsonBody("Reached nodes with the edge that reached each, restricted placeholders, visits, the estimate and partial", tObject())}},
 		{"POST", "/api/v1/knowledge/projection", s.handleKnowledgeProjection, apiOp{
-			summary: "The knowledge graph at one altitude, as the Atlas Graph view opens on it (ADR-0591 §1): the nodes of the chosen layers (derived, modeled, asserted; derived by default) and kinds, optionally scoped to applications, and the edges between them, with validAt and a verification mode. A node the caller may not see is left out and counted nowhere, and an edge is drawn only when its ends and its statement are visible. Above 400 visible nodes it answers clusters instead, one per application and one per kind of the nodes of no application, with the visible edges between them counted. 422 invalid_projection, or projection_too_large when even the clusters are too many, naming the filters that narrow it; 503 with no body when authorization fails. With observed:true the answer adds the starmap's numbers for its processes, workers, decisions and calls and uses edges (ADR-0591 §2)", tag: knowledgeRouteTag, role: roleAny,
+			summary: "The knowledge graph at one altitude, as the Atlas Graph view opens on it (ADR-0591 §1): the nodes of the chosen layers (derived, modeled, asserted; derived by default) and kinds, optionally scoped to applications, and the edges between them, with validAt and a verification mode. A node the caller may not see is left out and counted nowhere, and an edge is drawn only when its ends and its statement are visible. Above 400 visible nodes it answers clusters instead, one per application and one per kind of the nodes of no application, with each cluster's nodes by kind and the visible edges between them counted, and linked naming every node of no application an edge joins to applications, with those applications (ADR-draft-atlas-graph-estate-map). 422 invalid_projection, or projection_too_large when even the clusters are too many, naming the filters that narrow it; 503 with no body when authorization fails. With observed:true the answer adds the starmap's numbers for its processes, workers, decisions and calls and uses edges (ADR-0591 §2)", tag: knowledgeRouteTag, role: roleAny,
 			req: jsonBody("The projection", schemaObj(map[string]any{
 				"layers": tStrings(), "kinds": tStrings(), "applications": tStrings(), "time": tObject(), "verification": tString(),
 				"observed": tBool(),
 			})),
 			resp: jsonBody("The drawn nodes and edges, or the clusters that stand for them", schemaObj(map[string]any{
-				"nodes": tArray(), "edges": tArray(), "clustered": tBool(), "clusters": tArray(), "clusterEdges": tArray(), "indexBuiltAt": tString(),
+				"nodes": tArray(), "edges": tArray(), "clustered": tBool(), "clusters": tArray(), "clusterEdges": tArray(), "linked": tArray(), "indexBuiltAt": tString(),
 				"observed": tObject(),
 			}, "nodes", "edges", "clustered", "clusters", "clusterEdges"))}},
 		{"POST", "/api/v1/knowledge/cypher", s.handleKnowledgeCypher, apiOp{

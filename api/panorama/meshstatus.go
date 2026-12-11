@@ -82,6 +82,10 @@ var severityRank = map[string]int{
 	SeverityCritical:  3,
 }
 
+// SeverityRank is a class's place in the worst-of order: higher is worse, and a
+// class it does not know ranks with unknown.
+func SeverityRank(class string) int { return severityRank[class] }
+
 // UnavailableState is one observation state this build cannot produce, with the
 // reason it cannot. It is in the payload rather than in the documentation because
 // the consumer of a status picture is the one who needs to know what the absence of

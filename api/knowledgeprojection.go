@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -53,11 +54,7 @@ func (s *Server) handleKnowledgeProjection(w http.ResponseWriter, r *http.Reques
 	ans, err := query.New(s.knowledgeAuthz(), query.DefaultLimits, time.Now).Project(r.Context(), pin, httpapi.PrincipalFrom(r.Context()), pr)
 	var observed *knowledgeObserved
 	if err == nil && req.Observed {
-		ids := make([]string, 0, len(ans.Nodes))
-		for _, n := range ans.Nodes {
-			ids = append(ids, n.ID)
-		}
-		observed, err = s.observe(r.Context(), ids, ans.Edges)
+		observed, err = s.projectionObserved(r.Context(), ans)
 	}
 	status := http.StatusOK
 	if err == nil {
@@ -71,6 +68,31 @@ func (s *Server) handleKnowledgeProjection(w http.ResponseWriter, r *http.Reques
 		status = knowledgeProjectionFailed(w, err)
 	}
 	audit(r, logging.KnowledgeProjection, "knowledge projection", knowledgeAuditActor(r, append(attrs, slog.Int("status", status))...)...)
+}
+
+// projectionObserved reads the observed numbers of a projection's answer: of its
+// nodes and edges when it is drawn whole, and of each application cluster, summed
+// over its visible processes, when it is clustered.
+func (s *Server) projectionObserved(ctx context.Context, ans query.ProjectionAnswer) (*knowledgeObserved, error) {
+	if !ans.Clustered {
+		ids := make([]string, 0, len(ans.Nodes))
+		for _, n := range ans.Nodes {
+			ids = append(ids, n.ID)
+		}
+		return s.observe(ctx, ids, ans.Edges)
+	}
+	procs := ans.ClusterProcesses()
+	var ids []string
+	for _, ps := range procs {
+		ids = append(ids, ps...)
+	}
+	o, err := s.observe(ctx, ids, nil)
+	if err != nil {
+		return nil, err
+	}
+	o.Clusters = clusterObserved(procs, o.Nodes)
+	o.Nodes = map[string]observedNode{}
+	return o, nil
 }
 
 // knowledgeProjectionFailed answers a projection's error and returns the status: an

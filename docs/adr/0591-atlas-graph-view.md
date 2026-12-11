@@ -97,6 +97,7 @@ They are read from the counters the mesh reads ([ADR-0080](0080-runtime-aggregat
 
 ## Links
 
+- amended by ADR-draft-atlas-graph-estate-map (a clustered estate is drawn as a map of applications and a list)
 - [ake7-atlas-graph.md](../architecture/knowledge-engine/ake7-atlas-graph.md)
 - [ADR-0420](0420-one-graph-model-several-projections.md), [ADR-0589](0589-knowledge-query-model.md), [ADR-0587](0587-knowledge-engine-security.md), [ADR-0211](0211-panorama-derived-landscape-mesh.md), [ADR-0404](0404-the-whole-graph-can-be-walked.md)
 
