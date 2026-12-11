@@ -1603,6 +1603,9 @@ func cluster(full Graph, visible []Process, drafts []Draft, appIDs []string,
 	for _, id := range appIDs {
 		node := Node{
 			ID: applicationNodeID(id), Kind: KindApplication, Name: apps[id].Name,
+			// The key survives the collapse: a link from Atlas Graph names the
+			// application by it, and over budget this node is the only one to find.
+			Key:        apps[id].Key,
 			Provenance: ProvenanceDerived, Children: children[id], Runtime: runtime[id],
 		}
 		if p, ok := worst[id]; ok && p.State != "" {

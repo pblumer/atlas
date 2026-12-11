@@ -318,6 +318,31 @@ func TestDeriveGraphClustersOverTheSizeBudget(t *testing.T) {
 	}
 }
 
+// TestDeriveGraphKeepsTheApplicationKeyWhenClustered: a collapsed application is still
+// the node a link from Atlas Graph has to find, so it names its portable key just as
+// the uncollapsed one does. Without it, Open in Starmap found nothing on any estate
+// over budget.
+func TestDeriveGraphKeepsTheApplicationKeyWhenClustered(t *testing.T) {
+	keyed := app("a1", "Billing")
+	keyed.Key = "billing"
+	land := Landscape{Applications: []Application{keyed, app("a2", "Unkeyed")}}
+	for i := 1; i <= 10; i++ {
+		land.Processes = append(land.Processes, proc(uint64(i), "p", "P", "a1"))
+	}
+
+	g := DeriveGraph(land, Options{MaxNodes: 5})
+
+	if !g.Clustered {
+		t.Fatal("Clustered = false, want the collapsed graph")
+	}
+	if got := nodeByID(t, g, "application:a1").Key; got != "billing" {
+		t.Errorf("collapsed key = %q, want billing", got)
+	}
+	if got := nodeByID(t, g, "application:a2").Key; got != "" {
+		t.Errorf("an unkeyed collapsed application has key %q", got)
+	}
+}
+
 // TestDeriveGraphWithinBudgetIsNotClustered pins the other side of the boundary, so
 // the degrade cannot quietly become the normal path.
 func TestDeriveGraphWithinBudgetIsNotClustered(t *testing.T) {
