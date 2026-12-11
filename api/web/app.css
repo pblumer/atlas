@@ -1348,7 +1348,7 @@ textarea::placeholder {
    be read, not to alarm. */
 .ops-loop {
   margin: 10px 0 0; padding: 10px 12px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface-2, var(--surface));
+  border: 1px solid var(--border); background: var(--surface);
 }
 .ops-loop h4 { margin: 0 0 6px; font-size: 12px; color: var(--accent-text); }
 .ops-loop .ops-props { margin: 0; }
@@ -1373,7 +1373,7 @@ textarea::placeholder {
 .mig-modal .modal-body { max-width: 560px; }
 .mig-plan {
   margin: 10px 0 0; padding: 10px 12px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface-2, var(--surface));
+  border: 1px solid var(--border); background: var(--surface);
   max-height: 240px; overflow-y: auto;
 }
 .mig-verdict { margin: 0; font-size: 13px; font-weight: 600; }
@@ -1420,7 +1420,7 @@ textarea::placeholder {
   overflow-wrap: anywhere; min-width: 0; }
 .vc-field { color: var(--muted); }
 .vc-pre { margin: 0; padding: 4px 6px; max-height: 180px; overflow: auto; white-space: pre; font-size: 11.5px;
-  background: var(--surface-2, var(--surface)); border: 1px solid var(--border); border-radius: 4px; }
+  background: var(--surface); border: 1px solid var(--border); border-radius: 4px; }
 
 /* What a migration meets (ADR-0530): the changed and
    removed elements instances stand on, then the whole comparison folded away. It
@@ -1444,7 +1444,7 @@ textarea::placeholder {
    continues. Dimmed while the rebinding is still on the table, for exactly that reason. */
 .mig-fork {
   margin: 10px 0 0; padding: 10px 12px; border-radius: 8px;
-  border: 1px dashed var(--border); background: var(--surface-2, var(--surface));
+  border: 1px dashed var(--border); background: var(--surface);
 }
 .mig-fork.alt { opacity: 0.72; }
 .mig-fork h4 { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
@@ -2898,7 +2898,7 @@ a.c-ref:hover .c-ref-name { text-decoration: underline; }
 /* Start-variables input, revealed under the live toolbar by "Start instance". */
 .start-panel {
   padding: 12px 16px; border-bottom: 1px solid var(--border);
-  background: var(--surface-2, var(--surface));
+  background: var(--surface);
 }
 .start-panel label.field { margin: 0 0 8px; }
 .start-panel .row { align-items: center; gap: 8px; }
@@ -8987,12 +8987,45 @@ details.dep-versions li { margin: 2px 0; white-space: nowrap; }
 .ag-hovering .ag-node:not(.ag-lit), .ag-hovering .ag-edge:not(.ag-lit) { opacity: 0.18; }
 .ag-edge.ag-lit { opacity: 1; stroke-width: 2.2; }
 .ag-node.ag-selected .ag-shape { stroke-width: 3; }
-.ag-bubble { cursor: pointer; }
-.ag-bubble circle { fill: #dbe6ff; stroke: #3b6fd8; stroke-width: 1.5; }
-.ag-bubble.ag-by-kind circle { fill: #f2f2f2; stroke: #999999; stroke-dasharray: 4 3; }
-.ag-bubble-n { font: 600 12px var(--font-sans); fill: var(--text); text-anchor: middle; pointer-events: none; }
-.ag-bubble-name { font: 11px var(--font-sans); fill: var(--text); text-anchor: middle; opacity: 0; pointer-events: none; }
-.ag-bubble-name.ag-shown, .ag-named .ag-bubble-name, .ag-bubble:hover .ag-bubble-name { opacity: 1; }
+/* The clustered estate as a map of applications and a list
+   (ADR-draft-atlas-graph-estate-map). */
+.ag-estate-tools { flex: none; display: flex; gap: 10px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--border); }
+.ag-estate-tools[hidden], .ag-list[hidden], .ag-lone[hidden] { display: none; }
+.ag-estate-tools input[type="search"] { margin-left: auto; width: 220px; padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: 6px; font: inherit; font-size: 13px; background: var(--surface); color: var(--text); }
+.ag-region.ag-group { fill: none; stroke: var(--border-strong); stroke-dasharray: 5 4; }
+.ag-card { cursor: pointer; }
+.ag-card:focus { outline: none; }
+.ag-card-box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+.ag-card.ag-sev-attention .ag-card-box { stroke: var(--mesh-attention); stroke-width: 2.5; }
+.ag-card.ag-sev-critical .ag-card-box { stroke: var(--danger); stroke-width: 2.5; }
+.ag-card.ag-selected .ag-card-box { stroke-width: 3; }
+.ag-card-title { font: 600 12.5px var(--font-sans); fill: var(--text); pointer-events: none; }
+.ag-card-line { font: 11px var(--font-sans); fill: var(--muted); pointer-events: none; }
+.ag-link-line { stroke: var(--muted); fill: none; }
+.ag-link.ag-shared .ag-link-line { stroke-dasharray: 6 4; }
+.ag-arrow { fill: var(--muted); }
+.ag-link-label { font: 11px var(--font-sans); fill: var(--muted); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; pointer-events: none; }
+.ag-focus .ag-card:not(.ag-lit), .ag-focus .ag-link:not(.ag-lit) { opacity: 0.2; }
+.ag-card.ag-dim, .ag-chip-app.ag-dim { opacity: 0.2; }
+.ag-lone { flex: none; max-height: 26%; overflow: auto; padding: 8px 12px 10px; border-top: 1px solid var(--border); }
+.ag-lone.ag-lone-only { flex: 1; max-height: none; border-top: 0; }
+.ag-lone p { margin: 0 0 6px; font-size: 12px; }
+.ag-chips-apps { display: flex; flex-wrap: wrap; gap: 6px; }
+.ag-chip-app { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); border-radius: 999px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.ag-chip-app b { color: var(--accent-text); margin-left: 4px; font-weight: 600; }
+.ag-chip-app[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ag-goto { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--accent-text); cursor: pointer; text-align: left; }
+.ag-goto:hover { text-decoration: underline; }
+.ag-draw-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ag-list { flex: 1; overflow: auto; }
+.ag-list-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.ag-list-table th, .ag-list-table td { padding: 6px 12px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.ag-list-table thead th { position: sticky; top: 0; background: var(--surface); font-weight: 600; cursor: pointer; user-select: none; }
+.ag-list-table th:first-child, .ag-list-table td:first-child { text-align: left; }
+.ag-list-table .ag-list-name { font-weight: 600; }
+.ag-list-table .ag-list-group th { text-align: left; background: var(--accent-soft); color: var(--accent-text); cursor: default; }
+.ag-list-table tr.ag-sev-critical td { color: var(--danger); }
+.ag-list-table tbody[hidden], .ag-list-table tr[hidden] { display: none; }
 .ag-chooser { max-width: 560px; margin: 0 auto; }
 .ag-chooser input[type="search"] { width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 6px; font: inherit; }
 .ag-pick { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; margin-bottom: 10px; }

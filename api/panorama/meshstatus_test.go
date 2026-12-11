@@ -614,3 +614,16 @@ func TestSeverityOfIsTheOneMapping(t *testing.T) {
 		}
 	}
 }
+
+// SeverityRank orders the classes worst last, and an unknown class with unknown.
+func TestSeverityRankOrdersWorstLast(t *testing.T) {
+	order := []string{SeverityUnknown, SeverityOK, SeverityAttention, SeverityCritical}
+	for i := 1; i < len(order); i++ {
+		if SeverityRank(order[i-1]) >= SeverityRank(order[i]) {
+			t.Fatalf("%s ranks no lower than %s", order[i-1], order[i])
+		}
+	}
+	if SeverityRank("") != SeverityRank(SeverityUnknown) || SeverityRank("bogus") != SeverityRank(SeverityUnknown) {
+		t.Fatal("a class it does not know ranks apart from unknown")
+	}
+}

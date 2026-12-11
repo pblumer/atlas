@@ -34,7 +34,7 @@ export function applicationOf(id) {
   const kind = id.slice(0, colon);
   const rest = id.slice(colon + 1);
   if (kind === "application") return rest;
-  if (kind === "process" || kind === "definition" || kind === "class") return rest.split("/")[0];
+  if (kind === "process" || kind === "definition" || kind === "class" || kind === "activity") return rest.split("/")[0];
   return "";
 }
 

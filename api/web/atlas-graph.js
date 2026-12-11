@@ -8,9 +8,10 @@
 // Layout is deterministic and runs in the browser with no bundler (ADR-0012): every
 // application is a region with its nodes on a grid, the nodes of no application are
 // grouped by kind, and the same answer lands in the same place every time. Above the
-// server's 400-node budget the answer arrives as clusters, drawn as bubbles whose
-// area is their size; above 400 clusters the server refuses, and the view asks which
-// applications to draw instead.
+// server's 400-node budget the answer arrives as clusters, drawn as a map of
+// applications or a list (atlas-graph-estate.js, ADR-draft-atlas-graph-estate-map);
+// above 400 clusters the server refuses, and the view asks which applications to
+// draw instead.
 
 // Counts are grouped and times written the way the reader chose, as everywhere else
 // (numfmt.js, datefmt.js).
@@ -18,6 +19,7 @@ import { fmtCount } from "./numfmt.js";
 import { fmtTime } from "./datefmt.js";
 import { esc, SVG, kindOf, SEVERITY, el, panZoom, applicationOf } from "./atlas-graph-shared.js";
 import { mountGraphQuery, exploreHash } from "./atlas-graph-query.js";
+import { drawEstate } from "./atlas-graph-estate.js";
 
 // The opening altitude: the kinds each layer adds. Definitions and statements are
 // left to later views, as the starmap leaves them.
@@ -91,22 +93,9 @@ export function layout(nodes, dense, aspect = 1.6) {
   return { pos, groups: ordered, width: Math.max(width, 1), height: y + rowH + 1 };
 }
 
-// bubbles places clusters on a grid, the largest first, each a circle whose area is
-// its size.
-export function bubbles(clusters) {
-  const sorted = [...clusters].sort((a, b) => b.size - a.size || a.id.localeCompare(b.id));
-  const cols = Math.max(1, Math.ceil(Math.sqrt(sorted.length * 1.6)));
-  const cell = 96;
-  const pos = new Map();
-  sorted.forEach((c, i) => {
-    const d = Math.min(cell - 18, 16 + Math.sqrt(c.size) * 2.2);
-    pos.set(c.id, { x: (i % cols) * cell + cell / 2, y: Math.floor(i / cols) * cell + cell / 2, d, rank: i, cluster: c });
-  });
-  return { pos, order: sorted, width: cols * cell, height: Math.ceil(sorted.length / cols) * cell };
-}
-
 // readState is the view's state from its route: #/graph?layers=…&observed=1&apps=….
-// mode=query opens the query console instead (atlas-graph-query.js).
+// mode=query opens the query console instead (atlas-graph-query.js); view=list shows
+// a clustered estate as a list rather than a map (atlas-graph-estate.js).
 export function readState(hash) {
   const q = new URLSearchParams((hash.split("?")[1]) || "");
   const layers = (q.get("layers") || "derived").split(",").filter((l) => LAYER_KINDS[l]);
@@ -115,6 +104,7 @@ export function readState(hash) {
     layers: layers.length ? layers : ["derived"],
     observed: q.get("observed") === "1",
     apps: (q.get("apps") || "").split(",").filter(Boolean),
+    view: q.get("view") === "list" ? "list" : "",
   };
 }
 
@@ -123,6 +113,7 @@ export function writeState(st) {
   if (st.layers.join(",") !== "derived") q.set("layers", st.layers.join(","));
   if (st.observed) q.set("observed", "1");
   if (st.apps.length) q.set("apps", st.apps.join(","));
+  if (st.view === "list") q.set("view", "list");
   const s = q.toString();
   return "#/graph" + (s ? "?" + s.replace(/%2C/g, ",") : "");
 }
@@ -179,7 +170,10 @@ export async function mountAtlasGraph(root, { api, features = {}, now = () => pe
     <div class="ag-main">
       <div class="ag-stage" id="ag-stage">
         <div class="ag-banner" id="ag-banner" role="status"></div>
+        <div class="ag-estate-tools" id="ag-estate" hidden></div>
         <svg class="ag-canvas" id="ag-canvas" xmlns="${SVG}" role="img" aria-label="Atlas Graph"></svg>
+        <div class="ag-list" id="ag-list" hidden></div>
+        <div class="ag-lone" id="ag-lone" hidden></div>
         <div class="ag-message" id="ag-message" hidden></div>
       </div>
       <aside class="ag-side" id="ag-side" aria-label="Details"></aside>
@@ -252,12 +246,28 @@ export async function mountAtlasGraph(root, { api, features = {}, now = () => pe
     }
     if (mine !== seq) return;
     message("");
-    if (answer.clustered) drawClusters(answer); else drawNodes(answer);
+    if (answer.clustered) {
+      drawn = null;
+      drawEstate(answer, {
+        root, svg, st, fmt, fit, go, banner,
+        setSide: (html) => { $("#ag-side").innerHTML = html; },
+        legend: (html) => { $("#ag-legend").innerHTML = html; },
+      });
+    } else {
+      estateOff();
+      drawNodes(answer);
+    }
     root.dataset.agPaint = String(Math.round(now() - started));
     root.dataset.agReady = "1";
   }
 
+  // estateOff hides what only a clustered estate shows.
+  function estateOff() {
+    for (const id of ["#ag-estate", "#ag-list", "#ag-lone"]) $(id).hidden = true;
+  }
+
   function failed(err) {
+    estateOff();
     const code = err && err.body && err.body.code;
     if (err && err.status === 503 && code === "knowledge_index_building") {
       banner("Building", "The knowledge index is being built. This view draws as soon as it is ready.");
@@ -443,44 +453,6 @@ export async function mountAtlasGraph(root, { api, features = {}, now = () => pe
       ${rel.length ? `<ul class="ag-rel">${rel.map((e) => `<li>${e.from === n.id ? "→" : "←"} <b>${esc(e.edge)}</b> ${esc(e.from === n.id ? e.to : e.from)}${e.verification ? ` <span class="muted">(${esc(e.verification)})</span>` : ""}</li>`).join("")}</ul>` : `<p class="muted">None drawn.</p>`}
       <p><a class="btn ghost" id="ag-explore" href="${esc(exploreHash(n.id))}">Explore from here</a></p>
       <p class="muted">Opens the query console with this node alone, to follow its relationships one click at a time.</p>`);
-  }
-
-  function drawClusters(answer) {
-    const clusters = answer.clusters || [];
-    const lay = bubbles(clusters);
-    drawn = null;
-    svg.textContent = "";
-    svg.classList.remove("ag-dense");
-    const total = clusters.reduce((s, c) => s + c.size, 0);
-    const gEdges = el("g", { class: "ag-edges" }, svg);
-    const max = Math.max(1, ...(answer.clusterEdges || []).map((e) => e.edges));
-    for (const e of answer.clusterEdges || []) {
-      const a = lay.pos.get(e.from), b = lay.pos.get(e.to);
-      if (!a || !b) continue;
-      const line = el("line", { class: "ag-edge ag-cluster-edge", x1: a.x, y1: a.y, x2: b.x, y2: b.y, "stroke-width": (1 + 5 * e.edges / max).toFixed(2) }, gEdges);
-      el("title", {}, line).textContent = `${fmt(e.edges)} edges`;
-    }
-    const gNodes = el("g", { class: "ag-nodes" }, svg);
-    for (const c of lay.order) {
-      const p = lay.pos.get(c.id);
-      const g = el("g", { class: `ag-bubble ag-by-${c.by}`, transform: `translate(${p.x},${p.y})`, "data-cluster-id": c.id, tabindex: "0" }, gNodes);
-      el("circle", { r: p.d / 2 }, g);
-      if (p.d >= 34) el("text", { class: "ag-bubble-n", y: 4 }, g).textContent = fmt(c.size);
-      const name = c.by === "application" ? c.key : kindOf(c.key).plural;
-      const t = el("text", { class: "ag-bubble-name" + (p.rank < 14 ? " ag-shown" : ""), y: p.d / 2 + 13 }, g);
-      t.textContent = name;
-      el("title", {}, g).textContent = `${name} · ${fmt(c.size)} nodes`;
-      if (c.by === "application") g.addEventListener("click", () => go({ ...st, apps: [c.key] }));
-    }
-    fit(lay.width, lay.height);
-    $("#ag-legend").innerHTML = `<span>Bubble area is the node count · lines are the edges between clusters, thicker for more</span>`;
-    banner("Clustered", `${fmt(total)} nodes you may see in ${fmt(clusters.length)} clusters. Open an application to draw it.`);
-    $("#ag-side").innerHTML = `<h2>${fmt(clusters.length)} clusters</h2>
-      <p>Too many nodes to draw one by one, so each application is a bubble whose area is its node count.</p>
-      <ul class="ag-clusters">${lay.order.slice(0, 12).map((c) => `<li><span>${esc(c.by === "application" ? c.key : kindOf(c.key).plural)}</span>
-        <span class="muted">${fmt(c.size)}</span>${c.by === "application" ? `<button type="button" class="btn ghost" data-open="${esc(c.key)}">Open</button>` : ""}</li>`).join("")}</ul>
-      ${lay.order.length > 12 ? `<p class="muted">${fmt(lay.order.length - 12)} more. Opening one draws that application with its neighbours.</p>` : ""}`;
-    root.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => go({ ...st, apps: [b.dataset.open] })));
   }
 
   await load();

@@ -120,26 +120,102 @@ test("a dense estate draws small shapes whose names appear on zoom", async ({ pa
   await expect(page.locator("#ag-canvas")).toHaveClass(/ag-named/);
 });
 
-test("a clustered answer is drawn as bubbles, and opening one scopes the view", async ({ page }) => {
-  const asked = install(page, {
-    answer: (body) => body.applications ? projection(1, 3) : {
-      nodes: [], edges: [], clustered: true,
-      clusters: [
-        { id: "cluster:application/billing", by: "application", key: "billing", size: 900 },
-        { id: "cluster:application/hr", by: "application", key: "hr", size: 120 },
-        { id: "cluster:kind/worker", by: "kind", key: "worker", size: 40 },
-      ],
-      clusterEdges: [{ from: "cluster:application/billing", to: "cluster:kind/worker", edges: 30 }],
-      indexBuiltAt: "2026-12-10T09:00:00Z",
-    },
-  });
+// clustered builds a clustered answer: billing calls hr, billing and orders share a
+// decision, a mail worker is shared by more applications than draw lines, and solo
+// and six small applications stand on their own.
+function clustered({ observed = false } = {}) {
+  const app = (key, processes, more = {}) => ({ id: `cluster:application/${key}`, by: "application", key,
+    size: 1 + processes + Object.values(more).reduce((s, n) => s + n, 0), kinds: { application: 1, process: processes, ...more } });
+  const smalls = ["s1", "s2", "s3", "s4", "s5", "s6"];
+  const a = {
+    nodes: [], edges: [], clustered: true,
+    clusters: [
+      app("billing", 899), app("hr", 119), app("orders", 50, { class: 9 }), app("solo", 4),
+      ...smalls.map((k) => app(k, 2)),
+      { id: "cluster:kind/worker", by: "kind", key: "worker", size: 40, kinds: { worker: 40 } },
+      { id: "cluster:kind/decision", by: "kind", key: "decision", size: 3, kinds: { decision: 3 } },
+    ],
+    clusterEdges: [
+      { from: "cluster:application/billing", to: "cluster:application/hr", edges: 3 },
+      { from: "cluster:application/billing", to: "cluster:kind/worker", edges: 30 },
+    ],
+    linked: [
+      { id: "decision:limit", kind: "decision", label: "Credit limit", clusters: ["cluster:application/billing", "cluster:application/orders"] },
+      { id: "worker:mail", kind: "worker", label: "mail", clusters: ["billing", "hr", ...smalls].map((k) => `cluster:application/${k}`) },
+    ],
+    indexBuiltAt: "2026-12-10T09:00:00Z",
+  };
+  if (observed) {
+    a.observed = { observedAt: 1, nodes: {}, edges: [], clusters: {
+      "cluster:application/billing": { live: 412, completed: 5, incidents: 2, severity: "critical" },
+      "cluster:application/hr": { live: 17, completed: 0, severity: "ok" },
+    } };
+  }
+  return a;
+}
+
+test("a clustered answer is drawn as a map of applications, and drawing one scopes the view", async ({ page }) => {
+  const asked = install(page, { answer: (body) => body.applications ? projection(1, 3) : clustered() });
   await page.goto("/index.html#/graph");
-  await expect(page.locator(".ag-bubble")).toHaveCount(3);
-  await expect(page.locator("#ag-banner")).toContainText(/1\D?060 nodes/); // grouped as the reader chose
-  await page.locator('[data-open="billing"]').click();
-  await expect(page.locator(".ag-node")).toHaveCount(4);
-  expect(asked.at(-1).applications).toEqual(["billing"]);
+  // billing, hr and orders hang together; the rest stand on their own.
+  await expect(page.locator(".ag-card")).toHaveCount(3);
+  await expect(page.locator(".ag-chip-app")).toHaveCount(7);
+  await expect(page.locator(".ag-link")).toHaveCount(2);
+  await expect(page.locator('.ag-link[data-pair="billing hr"] .ag-link-label')).toHaveText("calls 3");
+  await expect(page.locator('.ag-link[data-pair="billing orders"]')).toHaveClass(/ag-shared/);
+  await expect(page.locator("#ag-banner")).toContainText(/1\D?146 nodes/); // grouped as the reader chose
+  // mail is shared by eight applications: listed, not drawn.
+  await expect(page.locator("#ag-side")).toContainText("Used across the estate");
+  await expect(page.locator("#ag-side")).toContainText("8 apps");
+  await expect(page.locator('.ag-card[data-app="billing"]')).toContainText("899 processes");
+  await expect(page.locator('.ag-card[data-app="billing"]')).toContainText("1 decision · 1 worker");
+
+  await page.locator('.ag-card[data-app="billing"]').click();
+  await expect(page.locator("#ag-canvas")).toHaveClass(/ag-focus/);
+  await expect(page.locator('.ag-card[data-app="solo"]')).toHaveCount(0);
+  await expect(page.locator("#ag-side")).toContainText("Neighbours · 2");
+  await expect(page.locator("#ag-side")).toContainText("shares Credit limit");
+  await page.locator("#ag-draw-nb").click();
+  await expect.poll(() => asked.at(-1).applications).toEqual(["billing", "hr", "orders"]);
+  await expect(page.locator("#ag-estate")).toBeHidden();
+  await expect(page.locator("#ag-lone")).toBeHidden();
   await expect(page.locator("#ag-scope")).toContainText("billing");
+});
+
+test("a clustered estate switches to a list that sorts, filters and draws", async ({ page }) => {
+  const asked = install(page, { answer: (body) => body.applications ? projection(1, 3) : clustered({ observed: body.observed }) });
+  await page.goto("/index.html#/graph?observed=1");
+  await expect(page.locator('.ag-card[data-app="billing"]')).toHaveClass(/ag-sev-critical/);
+  await expect(page.locator('.ag-card[data-app="billing"]')).toContainText("412 live");
+  await page.locator('[data-view="list"]').click();
+  await expect(page).toHaveURL(/view=list/);
+  await expect(page.locator(".ag-list tr[data-app]")).toHaveCount(10);
+  await expect(page.locator("#ag-canvas")).toBeHidden();
+  const heads = await page.locator(".ag-list thead th").allTextContents();
+  expect(heads.slice(0, 7)).toEqual(["Application ▴", "Classes", "Processes", "Decisions", "Workers", "Calls / called", "Live"]);
+  await expect(page.locator(".ag-list tr[data-app]").first()).toHaveAttribute("data-app", "billing");
+  await page.locator('[data-sort="k:process"]').click();
+  await expect(page.locator(".ag-list tr[data-app]").first()).toHaveAttribute("data-app", "billing");
+  await page.locator('[data-sort="k:process"]').click();
+  await expect(page.locator(".ag-list tr[data-app]").first()).not.toHaveAttribute("data-app", "billing");
+  await expect(page.locator('tr[data-app="billing"]')).toHaveClass(/ag-sev-critical/);
+  await expect(page.locator('tr[data-app="billing"]')).toContainText("3 / 0");
+  await expect(page.locator('tr[data-app="solo"]')).toContainText("–");
+  await page.locator("#ag-filter").fill("hr");
+  await expect(page.locator(".ag-list tr[data-app]:visible")).toHaveCount(1);
+  await page.locator('[data-draw="hr"]').click();
+  await expect.poll(() => asked.at(-1).applications).toEqual(["hr"]);
+  await expect(page).not.toHaveURL(/view=list/);
+});
+
+test("a clustered estate with capabilities groups its list by them", async ({ page }) => {
+  install(page, { answer: () => {
+    const a = clustered();
+    a.linked.push({ id: "capability:pay", kind: "capability", label: "Payments", clusters: ["cluster:application/billing", "cluster:application/hr"] });
+    return a;
+  } });
+  await page.goto("/index.html#/graph?layers=derived,modeled&view=list");
+  await expect(page.locator(".ag-list-group")).toHaveText(["Payments · 2", "No capability · 8"]);
 });
 
 test("too large to draw asks which applications to draw", async ({ page }) => {

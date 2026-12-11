@@ -26,8 +26,10 @@ import (
 // what it may.
 //
 // Above ProjectionBudget visible nodes it answers clusters instead: one per
-// application, and one per kind for the nodes of no application, with the visible
-// edges between them counted. A projection that cannot fit even so is refused with
+// application, and one per kind for the nodes of no application, each with its nodes
+// by kind, the visible edges between them counted, and the nodes of no application
+// named with the applications their edges join (ADR-draft-atlas-graph-estate-map
+// §1). A projection that cannot fit even so is refused with
 // ErrProjectionTooLarge.
 
 // ProjectionBudget is the most nodes a projection draws whole: the starmap's budget
@@ -70,9 +72,20 @@ type ProjectionAnswer struct {
 	Clustered    bool          `json:"clustered"`
 	Clusters     []Cluster     `json:"clusters"`
 	ClusterEdges []ClusterEdge `json:"clusterEdges"`
+	// Linked names, in a clustered answer, every visible node of no application
+	// that a drawn edge joins to an application cluster, with those clusters
+	// (ADR-draft-atlas-graph-estate-map §1).
+	Linked []LinkedNode `json:"linked"`
 	// IndexBuiltAt is when the snapshot the projection read was built.
 	IndexBuiltAt time.Time `json:"indexBuiltAt"`
+
+	processes map[string][]string // a clustered answer's visible processes, by cluster
 }
+
+// ClusterProcesses returns, for a clustered answer, the visible processes of each
+// application cluster in id order, from which its observed numbers are summed. It
+// is nil for an answer drawn whole, and not part of the answer's JSON.
+func (a ProjectionAnswer) ClusterProcesses() map[string][]string { return a.processes }
 
 // ProjectedNode is one drawn node.
 type ProjectedNode struct {
@@ -97,6 +110,18 @@ type Cluster struct {
 	By   string `json:"by"` // "application" or "kind"
 	Key  string `json:"key"`
 	Size int    `json:"size"` // visible nodes only
+	// Kinds counts the cluster's visible nodes by kind; they add up to Size.
+	Kinds map[string]int `json:"kinds"`
+}
+
+// LinkedNode is a visible node of no application that a drawn edge joins to one or
+// more application clusters.
+type LinkedNode struct {
+	ID    string `json:"id"`
+	Kind  string `json:"kind"`
+	Label string `json:"label,omitempty"`
+	// Clusters are the application clusters it is joined to, in id order.
+	Clusters []string `json:"clusters"`
 }
 
 // ClusterEdge counts the visible edges from one cluster to another.
@@ -395,7 +420,7 @@ func (x *projection) decide(objs []objectauth.Object) ([]bool, error) {
 // answer renders the drawn nodes and edges, or their clusters.
 func (x *projection) answer(edges []candidate) (ProjectionAnswer, error) {
 	a := ProjectionAnswer{Nodes: []ProjectedNode{}, Edges: []Via{}, Clusters: []Cluster{}, ClusterEdges: []ClusterEdge{},
-		IndexBuiltAt: x.pin.BuiltAt()}
+		Linked: []LinkedNode{}, IndexBuiltAt: x.pin.BuiltAt()}
 	edges = oneLinePerTarget(edges)
 	drawn := slices.Clone(x.core)
 	for _, r := range x.side {
@@ -417,6 +442,7 @@ func (x *projection) answer(edges []candidate) (ProjectionAnswer, error) {
 		return a, nil
 	}
 	a.Clustered = true
+	a.processes = map[string][]string{}
 	of := map[index.Ref]string{}
 	sizes := map[string]*Cluster{}
 	for _, r := range drawn {
@@ -427,9 +453,14 @@ func (x *projection) answer(edges []candidate) (ProjectionAnswer, error) {
 		}
 		c.ID = "cluster:" + c.By + "/" + c.Key
 		if sizes[c.ID] == nil {
+			c.Kinds = map[string]int{}
 			sizes[c.ID] = &c
 		}
 		sizes[c.ID].Size++
+		sizes[c.ID].Kinds[id.Kind()]++
+		if id.Kind() == "process" {
+			a.processes[c.ID] = append(a.processes[c.ID], id.String())
+		}
 		of[r] = c.ID
 	}
 	if len(sizes) > ProjectionBudget {
@@ -441,6 +472,7 @@ func (x *projection) answer(edges []candidate) (ProjectionAnswer, error) {
 	}
 	slices.SortFunc(a.Clusters, func(p, q Cluster) int { return strings.Compare(p.ID, q.ID) })
 	counts := map[[2]string]int{}
+	linked := map[index.Ref]map[string]bool{}
 	for _, c := range edges {
 		from, to := of[c.from], of[c.e.Other]
 		if !c.e.Out {
@@ -449,7 +481,25 @@ func (x *projection) answer(edges []candidate) (ProjectionAnswer, error) {
 		if from != to {
 			counts[[2]string{from, to}]++
 		}
+		for _, end := range [2][2]index.Ref{{c.from, c.e.Other}, {c.e.Other, c.from}} {
+			if sizes[of[end[0]]].By == "kind" && sizes[of[end[1]]].By == "application" {
+				if linked[end[0]] == nil {
+					linked[end[0]] = map[string]bool{}
+				}
+				linked[end[0]][of[end[1]]] = true
+			}
+		}
 	}
+	for r, apps := range linked {
+		id, _ := x.pin.Node(r)
+		n := LinkedNode{ID: id.String(), Kind: id.Kind(), Label: x.pin.Label(r)}
+		for c := range apps {
+			n.Clusters = append(n.Clusters, c)
+		}
+		slices.Sort(n.Clusters)
+		a.Linked = append(a.Linked, n)
+	}
+	slices.SortFunc(a.Linked, func(p, q LinkedNode) int { return strings.Compare(p.ID, q.ID) })
 	for k, n := range counts {
 		a.ClusterEdges = append(a.ClusterEdges, ClusterEdge{From: k[0], To: k[1], Edges: n})
 	}

@@ -4,11 +4,17 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/pblumer/atlas/api/graphmodel"
+	"github.com/pblumer/atlas/api/knowledge"
+	"github.com/pblumer/atlas/api/knowledge/index"
 	"github.com/pblumer/atlas/api/knowledge/query"
 	"github.com/pblumer/atlas/api/panorama"
 )
@@ -183,5 +189,89 @@ func TestTakenCountsTheEdgesElement(t *testing.T) {
 	}
 	if want := []result{{10, true, nil}, {40, true, nil}, {50, true, nil}, {0, true, nil}, {7, true, nil}}; !slices.Equal(got, want) {
 		t.Fatalf("taken = %v, want %v", got, want)
+	}
+}
+
+// TestClusterObservedSumsAndTakesTheWorst: an application cluster's numbers are its
+// processes' summed, with the worst severity; a cluster with none is left out.
+func TestClusterObservedSumsAndTakesTheWorst(t *testing.T) {
+	n := func(v int) *int { return &v }
+	nodes := map[string]observedNode{
+		"process:a/P1": {Live: n(2), Completed: n(5), Incidents: 1, Severity: "attention"},
+		"process:a/P2": {Live: n(3), Severity: "critical"},
+		"process:a/P3": {Severity: "ok"},
+		"process:b/P1": {Live: n(1), Completed: n(1), Severity: "ok"},
+		"process:b/P2": {Severity: "unknown"},
+	}
+	got := clusterObserved(map[string][]string{
+		"cluster:application/a": {"process:a/P1", "process:a/P2", "process:a/P3"},
+		"cluster:application/b": {"process:b/P2", "process:b/P1"},
+		"cluster:application/c": {"process:c/Unread"},
+	}, nodes)
+	want := map[string]observedCluster{
+		"cluster:application/a": {Live: 5, Completed: 5, Incidents: 1, Severity: "critical"},
+		"cluster:application/b": {Live: 1, Completed: 1, Severity: "ok"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+// krManyOwners is an estate above the projection's budget: one application with
+// more processes than it draws whole.
+type krManyOwners struct{}
+
+func (krManyOwners) Scan(_ context.Context, node func(graphmodel.Node) error, edge func(graphmodel.Edge) error) error {
+	app := graphmodel.MustParse("application:orders")
+	if err := node(graphmodel.Node{ID: app, State: graphmodel.Resolved}); err != nil {
+		return err
+	}
+	for i := range query.ProjectionBudget {
+		p := graphmodel.MustParse(fmt.Sprintf("process:orders/P%03d", i))
+		if i == 0 {
+			p = graphmodel.MustParse("process:orders/Process_Approve") // deployed in resolveFixture
+		}
+		if err := node(graphmodel.Node{ID: p, State: graphmodel.Resolved}); err != nil {
+			return err
+		}
+		if err := edge(graphmodel.Edge{Kind: "contains", From: app, To: p, Provenance: "derived"}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// A clustered projection asked for numbers carries them per cluster and none per
+// node, and a failure reading them answers 503 with no body.
+func TestAClusteredProjectionCarriesObservedClusters(t *testing.T) {
+	srv := resolveFixture(t)
+	svc, err := knowledge.Open(knowledge.Config{Dir: filepath.Join(t.TempDir(), knowledgeDir), Sources: []index.Source{krManyOwners{}}})
+	if err != nil {
+		t.Fatalf("knowledge.Open: %v", err)
+	}
+	t.Cleanup(func() { _ = svc.Close() })
+	srv.knowledge, srv.knowledgeOn = svc, true
+	svc.Start()
+	waitKnowledgeReady(t, srv)
+	srv.knowledgeAuthzOverride = &krRule{}
+	rec := krServe(srv, srv.handleKnowledgeProjection, kaAdmin, http.MethodPost, "/api/v1/knowledge/projection", `{"observed":true}`)
+	var a struct {
+		Clustered bool
+		Clusters  []query.Cluster
+		Observed  *knowledgeObserved
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &a); rec.Code != http.StatusOK || err != nil || !a.Clustered || a.Observed == nil ||
+		len(a.Observed.Nodes) != 0 || a.Observed.Nodes == nil {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+	if want := map[string]observedCluster{"cluster:application/orders": {Severity: panorama.SeverityOK}}; !reflect.DeepEqual(a.Observed.Clusters, want) {
+		t.Fatalf("observed clusters %+v", a.Observed.Clusters)
+	}
+	if len(a.Clusters) != 1 || a.Clusters[0].Kinds["process"] != query.ProjectionBudget {
+		t.Fatalf("clusters %+v", a.Clusters)
+	}
+	breakStore(t, srv.dataDir, "projects")
+	if rec := krServe(srv, srv.handleKnowledgeProjection, kaAdmin, http.MethodPost, "/", `{"observed":true}`); rec.Code != http.StatusServiceUnavailable || rec.Body.Len() != 0 {
+		t.Fatalf("a failed read of the numbers: %d %q", rec.Code, rec.Body.String())
 	}
 }
