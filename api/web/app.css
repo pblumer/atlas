@@ -8693,7 +8693,7 @@ button.im-problem:hover { background: var(--accent-soft); }
 
 /* What an application's processes need from the installation and no source download
    carries, before the download and after an import (ADR-0467). */
-.source-download .source-constants { display: flex; gap: 8px; align-items: baseline; margin-top: 10px; cursor: pointer; }
+.source-download .source-constants, .source-download .source-workers { display: flex; gap: 8px; align-items: baseline; margin-top: 10px; cursor: pointer; }
 .source-download .needs-title { font-size: 14px; margin: 16px 0 0; }
 .source-download .need-group, .import-needs .need-group { margin-top: 12px; }
 .source-download .need-group h3, .import-needs .need-group h3 { font-size: 13px; margin: 0 0 2px; }

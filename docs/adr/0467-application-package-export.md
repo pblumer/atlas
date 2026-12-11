@@ -315,6 +315,9 @@ Considered and set aside:
   change it. A worker's endpoint differs between INT and PROD almost always, and a carried one
   would quietly point production at a test system. Its secret cannot travel at all, because the
   vault encrypts it with this installation's key (ADR-0069). The names travel, the values do not.
+  **Reversed for Workers by [ADR-0599](0599-package-carries-workers.md):**
+  a package now carries a Worker's configuration and the name of its vault entry, never the
+  secret, and the target creates a Worker it lacks switched off. Server constants stay named only.
 - **Refusing a publish while a need is open.** ADR-0158 deploys a model before its world
   exists, and that holds here: the list says what is missing, and the person decides when.
 - **Job types served by an external worker process** (`atlas worker`) are not listed. Whether
@@ -527,6 +530,8 @@ silently wrong. ADR-0134 refused to merge for that reason, and it holds here.
     yet. Information models are the likeliest next step: they are design source, and their
     import mints a new id on every run. Server constants and workers are named, by name,
     under `needs` (amended 2026-10-21).
+    Since then information models travel in a format-4 tree (ADR-0528), and Workers in
+    `worker.json` ([ADR-0599](0599-package-carries-workers.md)).
   - **Two ways to carry constants.** The package carries them in `konstanten.json` beside the
     tree, and a Console download in the tree's `constants.json`. Both reach the same plan and
     base. Folding the package onto the tree's file would change a package format that is

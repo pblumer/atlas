@@ -223,6 +223,9 @@ type planned struct {
 	// artifact's is.
 	ifAdopted        string
 	decidedIfAdopted bool
+	// fixed is an outcome the server settled and no decision changes: a Worker of the
+	// package's name configured here as another Worker Type is kept, always.
+	fixed bool
 }
 
 // held says the artifact belongs to another application and is not taken.
@@ -359,6 +362,9 @@ func sharedDetail(a importplan.Artifact) string {
 func (p *importPlan) decide(d importplan.Decisions) {
 	for i := range p.artifacts {
 		a := &p.artifacts[i]
+		if a.fixed {
+			continue
+		}
 		switch a.Status {
 		case importplan.Linked, importplan.Owned:
 			// Nothing to decide: the server's outcome stands.

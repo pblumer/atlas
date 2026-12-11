@@ -38,6 +38,28 @@ test("a download lists what the target needs and carries the constants when tick
   await box.uncheck();
   await expect(dialog(page).locator('[data-need="application-constant/TENANT_ID"]')).toContainText("auf dem Ziel setzen");
   await box.check();
+  // The worker the process names is configured here: its configuration travels, in a
+  // package, and the secret does not.
+  await expect(dialog(page).locator('[name="withWorkers"]')).toBeChecked();
+  await expect(dialog(page).locator('[data-need="worker/Postausgang"]')).toContainText("Konfiguration reist mit");
+  await dialog(page).locator('[name="withWorkers"]').uncheck();
+  await expect(dialog(page).locator('[data-need="worker/Postausgang"]')).not.toContainText("Konfiguration reist mit");
+  await dialog(page).locator("[data-ok]").click();
+  await expect(result(page)).toHaveText("/api/v1/applications/a%201/source?constants=true");
+  expect(page.__errors).toEqual([]);
+});
+
+test("ticked workers make the download a package that carries them", async ({ page }) => {
+  page.evaluate(() => window.__download(window.NEEDS));
+  await expect(dialog(page)).toContainText("Den 1 Worker einbeziehen");
+  await dialog(page).locator("[data-ok]").click();
+  await expect(result(page)).toHaveText("/api/v1/applications/a%201/package?constants=true&workers=true");
+
+  // A worker this server does not configure cannot travel: nothing to tick.
+  page.evaluate(() => window.__download({ ...window.NEEDS,
+    needs: window.NEEDS.needs.map((n) => (n.kind === "worker" ? { ...n, state: "missing" } : n)) }));
+  await expect(dialog(page).locator('[name="withWorkers"]')).toBeDisabled();
+  await expect(dialog(page)).toContainText("nennen keinen Worker, der hier konfiguriert ist");
   await dialog(page).locator("[data-ok]").click();
   await expect(result(page)).toHaveText("/api/v1/applications/a%201/source?constants=true");
   expect(page.__errors).toEqual([]);
@@ -46,6 +68,7 @@ test("a download lists what the target needs and carries the constants when tick
 test("a download without the constants asks for the plain tree", async ({ page }) => {
   page.evaluate(() => window.__download(window.NEEDS));
   await dialog(page).locator('[name="withConstants"]').uncheck();
+  await dialog(page).locator('[name="withWorkers"]').uncheck();
   await dialog(page).locator("[data-ok]").click();
   await expect(result(page)).toHaveText("/api/v1/applications/a%201/source");
 });
@@ -109,21 +132,22 @@ test("ticked catalogues make it a package, and its warnings are shown before it 
   await expect(dialog(page).locator(".package-warnings")).toContainText("form f1 is asked by product p1");
   await expect(dialog(page).locator("[data-ok]")).toHaveText("Trotzdem herunterladen");
   expect(await page.evaluate(() => window.__previews)).toEqual(
-    ["/api/v1/applications/a%201/package?constants=true&catalog=cat-a&preview=true"]);
+    ["/api/v1/applications/a%201/package?constants=true&workers=true&catalog=cat-a&preview=true"]);
   await dialog(page).locator("[data-ok]").click();
-  await expect(result(page)).toHaveText("/api/v1/applications/a%201/package?constants=true&catalog=cat-a");
+  await expect(result(page)).toHaveText("/api/v1/applications/a%201/package?constants=true&workers=true&catalog=cat-a");
 });
 
 test("a package without warnings downloads at once, and no catalogue ticked is the source tree", async ({ page }) => {
   page.evaluate(() => window.__download({ ...window.NEEDS, catalogs: [{ id: "cat-a", bound: true }] }));
   await dialog(page).locator('[name="catalog"]').uncheck();
+  await dialog(page).locator('[name="withWorkers"]').uncheck();
   await dialog(page).locator("[data-ok]").click();
   await expect(result(page)).toHaveText("/api/v1/applications/a%201/source?constants=true");
   expect(await page.evaluate(() => window.__previews)).toEqual([]);
 
   page.evaluate(() => window.__download({ ...window.NEEDS, constants: 0, catalogs: [{ id: "cat-a", bound: true }] }));
   await dialog(page).locator("[data-ok]").click();
-  await expect(result(page)).toHaveText("/api/v1/applications/a%201/package?catalog=cat-a");
+  await expect(result(page)).toHaveText("/api/v1/applications/a%201/package?workers=true&catalog=cat-a");
 });
 
 // tarGz writes the files as the gzip tar a package is.
@@ -375,7 +399,7 @@ test("several applications are chosen at once, and their catalogues are offered 
   await expect(dlg.locator(".package-warnings")).toContainText("process x is deployed nowhere");
   await expect(dlg.locator("[data-ok]")).toHaveText("Trotzdem herunterladen");
   await dlg.locator("[data-ok]").click();
-  const url = "/api/v1/applications/packages?application=a1&application=a2&constants=true&catalog=cat-b";
+  const url = "/api/v1/applications/packages?application=a1&application=a2&constants=true&workers=true&catalog=cat-b";
   await expect(result(page)).toHaveText(url);
   expect(await page.evaluate(() => window.__previews)).toEqual([url + "&preview=true"]);
   expect(page.__errors).toEqual([]);
@@ -387,6 +411,7 @@ test("a set without catalogues or constants downloads at once, and cancelling do
   await dlg.locator('[name="application"][value="a3"]').check();
   await expect(dlg).toContainText("Kein Katalog zur Auswahl");
   await dlg.locator('[name="withConstants"]').uncheck();
+  await dlg.locator('[name="withWorkers"]').uncheck();
   await dlg.locator("[data-ok]").click();
   await expect(result(page)).toHaveText("/api/v1/applications/packages?application=a3");
   expect(await page.evaluate(() => window.__previews)).toEqual([]);
@@ -490,4 +515,63 @@ test("a set naming a folder that is not a package directly under it is refused b
     await expect(result(page)).toContainText("Nichts wurde importiert");
     expect(await page.evaluate(() => window.__calls)).toEqual([]);
   }
+});
+
+const workerPackage = tarGz([
+  ["atlas.json", JSON.stringify({ formatVersion: 1, key: "k", name: "K", processes: [{ id: "p", name: "P", path: "processes/p.bpmn" }] })],
+  ["processes/p.bpmn", "<definitions/>"],
+  ["worker.json", JSON.stringify({ formatVersion: 1, workers: [
+    { name: "Postausgang", kind: "mail", provider: "smtp", endpoint: "dev.example:25", credentialsRef: "post" },
+    { name: "Tickets", kind: "jira", endpoint: "https://jira.dev.example", credentialsRef: "jira" },
+    { name: "Fremd", kind: "mail", provider: "preview", sender: "a@b.ch" },
+  ] })],
+]);
+
+test("a package's workers are planned with the application, asked in the same dialog, and written first", async ({ page }) => {
+  const routes = {
+    "POST /api/v1/configured-workers/import?dryRun=true": { status: 200, data: { dryRun: true, artifacts: [
+      { ref: "worker:Postausgang", name: "Postausgang", status: "new", outcome: "created" },
+      { ref: "worker:Tickets", name: "Tickets", status: "changed", outcome: "undecided" },
+      { ref: "worker:Fremd", name: "Fremd", status: "changed", outcome: "kept", detail: "configured here as Worker Type jira; an import does not change a Worker's type" },
+    ], missingCredentials: ["Postausgang"] } },
+    "POST /api/v1/applications/source?dryRun=true": { status: 200, data: { applicationId: "a1", name: "K", artifacts: [] } },
+    "POST /api/v1/configured-workers/import?overwrite=worker%3ATickets": { status: 200, data: {
+      artifacts: [], created: ["Postausgang"], updated: ["Tickets"], missingCredentials: ["Postausgang"] } },
+    "POST /api/v1/applications/source?overwrite=worker%3ATickets": { status: 200, data: { applicationId: "a1", name: "K", artifacts: [] } },
+  };
+  page.evaluate(([b, r]) => window.__importPackage(b, r), [workerPackage, routes]);
+  const choices = page.locator(".import-choices");
+  await expect(choices).toBeVisible();
+  // The worker of another type is kept whatever is chosen, so it is not offered.
+  await expect(choices.locator('.import-pick[value="worker:Fremd"]')).toHaveCount(0);
+  await choices.locator('.import-pick[value="worker:Tickets"]').check();
+  expect((await page.evaluate(() => window.__calls)).filter((c) => !c.key.includes("dryRun"))).toEqual([]);
+  await choices.locator("[data-ok]").click();
+  await expect(result(page)).toHaveText("done: Worker: 1 angelegt, 1 aktualisiert");
+
+  const calls = await page.evaluate(() => window.__calls);
+  expect(calls.map((c) => c.key)).toEqual([
+    "POST /api/v1/configured-workers/import?dryRun=true",
+    "POST /api/v1/applications/source?dryRun=true",
+    "POST /api/v1/configured-workers/import?overwrite=worker%3ATickets",
+    "POST /api/v1/applications/source?overwrite=worker%3ATickets",
+  ]);
+  // worker.json goes as it came, and stays out of nothing: the server ignores it in the tree.
+  expect(calls[0].body.workers.map((w) => w.name)).toEqual(["Postausgang", "Tickets", "Fremd"]);
+  const out = await page.evaluate(() => window.__out);
+  expect(out.warnings.join(" | ")).toContain("Fremd: configured here as Worker Type jira");
+  expect(out.warnings.join(" | ")).toContain("ausgeschaltet angelegt: Postausgang");
+  expect(out.warnings.join(" | ")).toContain("kein Secret: Postausgang");
+  expect(page.__errors).toEqual([]);
+});
+
+test("a set whose folder carries its own workers is refused before anything is asked", async ({ page }) => {
+  const bad = tarGz([
+    ["atlas-packages.json", setIndex("eins")],
+    ["eins/atlas.json", JSON.stringify({ formatVersion: 1, key: "eins", name: "Eins", processes: [] })],
+    ["eins/worker.json", JSON.stringify({ formatVersion: 1, workers: [] })],
+  ]);
+  page.evaluate(([b]) => window.__importPackage(b, {}), [bad]);
+  await expect(result(page)).toContainText("trägt eine eigene worker.json");
+  expect(await page.evaluate(() => window.__calls)).toEqual([]);
 });

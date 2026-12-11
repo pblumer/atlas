@@ -131,6 +131,14 @@ func DetectImportFormat(document []byte) (string, bool) {
 // refused there — a refusal names a rule, and a person importing somebody else's
 // diagram needs to know which of *their* elements it was about.
 func ParseImport(format string, document []byte) (ImportResult, error) {
+	return parseImport(format, document, false)
+}
+
+// parseImport is ParseImport, and with allowEmpty a model without classes is taken
+// as it is. A person importing a diagram that yields no classes has imported nothing
+// and is told so; a bundle naming a model somebody filed and has not drawn yet carries
+// the application as it stands (ADR-0528).
+func parseImport(format string, document []byte, allowEmpty bool) (ImportResult, error) {
 	notes := &noteList{}
 	format = strings.ToLower(strings.TrimSpace(format))
 	if format == "" {
@@ -159,7 +167,7 @@ func ParseImport(format string, document []byte) (ImportResult, error) {
 	}
 
 	model := sanitizeImport(parsed, notes)
-	if len(model.Classes) == 0 {
+	if len(model.Classes) == 0 && !allowEmpty {
 		return ImportResult{}, errors.New("this document contains no classes atlas could read")
 	}
 	layoutImported(&model, notes)

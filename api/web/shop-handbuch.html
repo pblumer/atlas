@@ -923,13 +923,42 @@ atlas import --server https://atlas-int.example.com satz</pre>
     brings in the rest. The Console does the same: <b>Export applications…</b> on the Modeler's home writes the set as
     one file, and <b>Import application…</b> takes it.</p>
   <p data-l="de">Zum Schluss listet der Befehl, was das Ziel braucht und kein Paket mitbringt: die Server-Konstanten
-    und Applikations-Konstanten, die die Prozesse lesen, und die Worker, die sie nennen, jeweils mit den Prozessen, die
-    sie brauchen. Eine Konstante, deren Wert in <code>konstanten.json</code> steht, fehlt in der Liste. Dieselbe Liste
-    steht unter <code>needs</code> in <code>atlas.json</code>.</p>
+    und Applikations-Konstanten, die die Prozesse lesen, und die Worker, die sie nennen und die das Paket nicht trägt,
+    jeweils mit den Prozessen, die sie brauchen. Eine Konstante, deren Wert in <code>konstanten.json</code> steht,
+    fehlt in der Liste. Dieselbe Liste steht unter <code>needs</code> in <code>atlas.json</code>.</p>
   <p data-l="en">Finally the command lists what the target needs and no package brings: the server constants and
-    application constants the processes read and the workers they name, each with the processes that need it. A
-    constant whose value is in <code>konstanten.json</code> is left out. The same list is under <code>needs</code> in
-    <code>atlas.json</code>.</p>
+    application constants the processes read, and the workers they name that the package does not carry, each with
+    the processes that need it. A constant whose value is in <code>konstanten.json</code> is left out. The same list
+    is under <code>needs</code> in <code>atlas.json</code>.</p>
+  <h3 data-l="de" id="export-workers">Worker reisen mit, ihre Secrets nicht</h3><h3 data-l="en">Workers travel, their secrets do not</h3>
+  <p data-l="de">Nennt ein Prozess einen Worker, der auf dem Quellserver konfiguriert ist, schreibt
+    <code>atlas export</code> ihn in <code>worker.json</code>, bei einem Paketsatz einmal an der Wurzel. Mit kommt, was
+    den Worker ausmacht: Worker Type, Endpoint, Provider, Absender, Modell, Postfach, Scanner, freigegebene Tools und
+    der <b>Name</b> des Vault-Eintrags mit seinem Secret. Das Secret selbst kommt nie mit, ebenso wenig, wem der Worker
+    gehört, mit wem er geteilt ist und ob er eingeschaltet ist.</p>
+  <p data-l="en">When a process names a worker configured on the source server, <code>atlas export</code> writes it to
+    <code>worker.json</code>, once at the root of a package set. What travels is what makes up the worker: Worker Type,
+    endpoint, provider, sender, model, mailbox, scanner, permitted tools, and the <b>name</b> of the vault entry
+    holding its secret. The secret itself never travels, and neither does who owns the worker, whom it is shared with
+    or whether it is switched on.</p>
+  <p data-l="de"><code>atlas import</code> legt einen Worker, den das Ziel nicht hat, <b>ausgeschaltet</b> an. Prüfe
+    danach Endpoint und Secret, denn der Endpoint ist der des Quellservers, und schalte ihn unter <b>Workers</b> ein.
+    Fehlt das Secret auf dem Ziel, nennt der Import den Worker; lege das Secret im Vault unter dem Namen ab, den der
+    Worker nennt. Einen Worker, den das Ziel schon hat, behandelt der Import wie eine Konstante: Ist er noch so, wie der
+    letzte Import ihn brachte, wird er aktualisiert; hat ihn jemand auf dem Ziel geändert, bleibt er; haben sich beide
+    Seiten geändert, entscheidest du mit <code>--overwrite worker:NAME</code> oder <code>--keep worker:NAME</code>.
+    Einen Worker eines anderen Worker Type desselben Namens ändert der Import nie. Die Console tut dasselbe: Im Export-
+    Dialog ist <b>Worker einbeziehen</b> angekreuzt, sobald die Prozesse einen konfigurierten Worker nennen, und der
+    Import fragt im selben Dialog wie für die übrigen Artefakte.</p>
+  <p data-l="en"><code>atlas import</code> creates a worker the target lacks <b>switched off</b>. Check its endpoint and
+    secret afterwards, because the endpoint is the source server's, and switch it on under <b>Workers</b>. When the
+    target holds no secret for it, the import names the worker; store the secret in the vault under the name the
+    worker gives. A worker the target already has is treated like a constant: one still as the last import brought it
+    is updated, one somebody changed on the target is kept, and one both sides changed is decided with
+    <code>--overwrite worker:NAME</code> or <code>--keep worker:NAME</code>. The import never changes a worker of the
+    same name and another Worker Type. The Console does the same: <b>Include workers</b> is ticked in the export
+    dialog whenever the processes name a configured worker, and the import asks in the same dialog as for the other
+    artifacts.</p>
   <p data-l="de"><b>Ohne Terminal.</b> In der Console schreibt <i>Export application…</i> (im Menü <b>⋯</b> der
     Applikation) dasselbe Paket als Archiv. Der Dialog fragt, ob die Konstanten-Werte mitkommen, und bietet die
     Kataloge an, die du pflegst; die, deren Produkte an Prozesse dieser Applikation gebunden sind, sind
