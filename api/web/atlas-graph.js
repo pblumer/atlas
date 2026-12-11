@@ -147,7 +147,8 @@ export async function mountAtlasGraph(root, { api, features = {}, now = () => pe
     root.innerHTML = `<div class="card empty no-fold ag-off" id="ag-off">
       <h1>Atlas Graph</h1>
       <p>The knowledge engine is switched off on this server. Atlas Graph draws what the engine knows,
-      so it needs the server started with <code>--knowledge</code>.</p>
+      so it needs the engine, which runs by default unless the server is started with <code>--knowledge=false</code>
+      or <code>--auth=false</code>.</p>
       <p class="muted">Until then the <a href="#/panorama/starmap">Starmap</a> shows the derived landscape.</p>
     </div>`;
     return;

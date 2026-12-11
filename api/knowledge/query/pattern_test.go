@@ -1336,3 +1336,62 @@ func TestARelationshipPerElement(t *testing.T) {
 		}
 	})
 }
+
+// TestActivities: an activity answers its element type, every other node null; the
+// answer's nodes carry it; the estate view leaves activities out unless asked for by
+// kind, and then scopes them by their application.
+func TestActivities(t *testing.T) {
+	o := estate()
+	review, send := "activity:orders/Approve/review", "activity:orders/Approve/send"
+	o.nodes = append(o.nodes,
+		graphmodel.Node{ID: graphmodel.MustParse(review), State: graphmodel.Resolved, Label: "Review", ElementType: "userTask"},
+		graphmodel.Node{ID: graphmodel.MustParse(send), State: graphmodel.Resolved, Label: "Send", ElementType: "serviceTask"})
+	o.edge(proc1, "contains", review)
+	o.edge(proc1, "contains", send)
+	o.edge(send, "uses", worker)
+	_, pin := pinOf(t, o, nil)
+
+	b := &pq{}
+	p, c, a := b.slot("p", SlotNode), b.slot("c", SlotRel), b.slot("a", SlotNode)
+	b.q.Clauses = []PatternClause{{Chains: []Chain{chain([]NodeStep{node(p, "process"), node(a, "activity")}, rel(c, graphmodel.Out, "contains"))},
+		Where: []Expr{Op{Op: "=", L: PropOf{Slot: a, Key: "elementType"}, R: Const{Value: "userTask"}}}}}
+	q := b.returns(b.col("p", ListOf{Items: []Expr{PropOf{Slot: p, Key: "elementType"}, PropOf{Slot: a, Key: "name"}, PropOf{Slot: a, Key: "application"}}}),
+		b.col("a", SlotRef{Slot: a}))
+	got := match(t, hiding(), unbounded, pin, q)
+	if len(got.Rows) != 1 || fmt.Sprint(got.Rows[0][0]) != "[<nil> Review orders]" {
+		t.Fatalf("rows %v", got.Rows)
+	}
+	if n := got.Rows[0][1].(ProjectedNode); n.ElementType != "userTask" || n.Kind != "activity" || n.Layer != "derived" {
+		t.Fatalf("the activity is %+v", n)
+	}
+	for _, n := range got.Graph.Nodes {
+		if (n.Kind == "activity") != (n.ElementType != "") {
+			t.Fatalf("graph node %+v", n)
+		}
+	}
+
+	t.Run("the estate view leaves activities out", func(t *testing.T) {
+		a := project(t, hiding(), o, nil, Projection{})
+		for _, n := range a.Nodes {
+			if n.Kind == "activity" {
+				t.Fatalf("the default projection draws %s", n.ID)
+			}
+		}
+	})
+	t.Run("asked for by kind, it draws them, scoped by application", func(t *testing.T) {
+		a := project(t, hiding(), o, nil, Projection{Kinds: []string{"process", "activity", "worker"}, Applications: []string{"orders"}})
+		var acts []string
+		for _, n := range a.Nodes {
+			if n.Kind == "activity" {
+				acts = append(acts, n.ID+" "+n.ElementType)
+			}
+		}
+		slices.Sort(acts)
+		if want := []string{review + " userTask", send + " serviceTask"}; !slices.Equal(acts, want) {
+			t.Fatalf("activities %v, want %v", acts, want)
+		}
+		if a := project(t, hiding(), o, nil, Projection{Kinds: []string{"activity"}, Applications: []string{"billing"}}); len(a.Nodes) != 0 {
+			t.Fatalf("another application's projection draws %v", a.Nodes)
+		}
+	})
+}

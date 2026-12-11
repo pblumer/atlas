@@ -23,6 +23,58 @@ _Changed_ / _Removed_ for each version.
   constant, under the ref `worker:NAME`. A Worker of the same name and another Worker Type is
   never changed. New routes: `GET /api/v1/configured-workers/export` and
   `POST /api/v1/configured-workers/import`; the package routes take `?workers=true`.
+
+### Fixed
+- **An information model without classes travels with its application.** A model somebody
+  had filed but not drawn yet was written into a package, and the import then refused the whole
+  package. A package may now carry such a model; importing a diagram that holds no classes is
+  still refused.
+
+## [0.34.0] — 2026-12-10
+
+**The knowledge graph is on, and it answers questions.** The knowledge engine now runs by default on
+a server with authentication (ADR-0598), and Atlas Graph Query, a read-only Cypher subset, asks it
+from Panorama, over `POST /api/v1/knowledge/cypher` and through the MCP tool
+`atlas_knowledge_cypher`. Every task, subprocess and call activity is a node of its own, and a call
+or use names the element behind it (ADR-0595, ADR-0597). In the engine, a non-interrupting
+conditional event fires each time its condition becomes true again (ADR-0583), a deploy refuses
+three event forms that atlas used to run differently from what they state (ADR-0585), a parallel
+ad-hoc subprocess completes exactly once, and resolving an incident for a value that was too large
+raises it again. The wikiwikibangbang Worker can move a Confluence space into the wiki, step by
+step.
+
+0.34.0 replaces 0.33.0 in place: a log and a state written by 0.33.0 are read unchanged. Five
+things differ for whoever runs it:
+
+- **The knowledge engine starts on its own.** A server with authentication creates
+  `<data-dir>/knowledge/` on its first start after the upgrade and builds the index in the
+  background. Start it with `--knowledge=false` or `ATLAS_KNOWLEDGE=false` to keep it off. A
+  server with `--auth=false` keeps it off as before.
+- **A model that deployed before may be refused on its next deploy.** An event with more than one
+  event definition or `parallelMultiple="true"`, a receive task with `instantiate="true"` and an
+  event with `eventDefinitionRef` are refused (`event.multiple-definitions`,
+  `receive-task.instantiate`, `event.definition-ref`). A definition already stored reloads and
+  runs as before, and its finding is logged as `deployment.reloaded_with_problems`.
+- **Running instances can behave differently.** A non-interrupting conditional boundary event or
+  event subprocess fires again after its condition was false and becomes true; a parallel ad-hoc
+  subprocess whose completion condition becomes true starts no further inner activity; resolving
+  an incident for a value past `ATLAS_LIMIT_VARIABLE` or `ATLAS_LIMIT_COLLECTION` raises it again
+  instead of moving the element on.
+- **Editing a Jira Worker checks its URL.** A Worker already saved keeps running; one whose URL is
+  not the Jira site itself is refused the next time it is edited.
+- **Rolling back to 0.33.0 can fire a conditional event once more.** 0.33.0 does not know the
+  `ConditionLatched` record that 0.34.0 writes, and skips it on replay. A non-interrupting
+  conditional event that already fired under 0.34.0 is still armed there and can fire once more
+  at a later write that finds its condition true.
+
+### Added
+- **The knowledge graph has a node for every task, subprocess and call activity.**
+  Each activity of a process's current version is a node of kind `activity`, which its
+  process `contains`, with its BPMN type in `elementType` (`userTask`, `serviceTask`,
+  `subProcess`, …). An activity that calls or uses something has that relationship
+  itself, beside its process. So Atlas Graph Query can list the user tasks of a process,
+  or the tasks that use a worker. Events and gateways are not nodes, and the estate view
+  leaves activities out.
 - **A process can move a Confluence space into wikiwikibangbang, step by step.** The
   wikiwikibangbang Worker can now steer one of the wiki's own import connectors, such as an
   Atlassian import per Confluence space. It can preview a run as a dry run, run it, read
@@ -54,6 +106,11 @@ _Changed_ / _Removed_ for each version.
   `atlas_knowledge_cypher`.
 
 ### Changed
+- **The knowledge engine is on by default.** A server now runs it, with Atlas Graph, Atlas
+  Graph Query and the knowledge MCP tools, unless it is started with `--knowledge=false` or
+  `ATLAS_KNOWLEDGE=false`. It needs authentication, so with `--auth=false` it stays off, and
+  asking for it there with `--knowledge` still does not start. On the first start after the
+  upgrade the server creates `<data-dir>/knowledge/` and builds the index in the background.
 - **A Jira Worker's endpoint is checked when you save it.** Creating or editing a Jira Worker
   now refuses a URL that is not the Jira site itself, and says why: a board, issue or dashboard
   page copied from the browser, the `/rest/api/...` path the Worker adds itself, credentials or a
@@ -61,38 +118,6 @@ _Changed_ / _Removed_ for each version.
   a Data Center site keeps its context path, such as `/jira`. The URL is stored without a
   trailing slash. Before, such a URL was accepted and the first job failed with a 404 or 401.
   Workers already saved keep running; the rule applies the next time one is edited.
-
-### Fixed
-- **An information model without classes travels with its application.** A model somebody
-  had filed but not drawn yet was written into a package, and the import then refused the whole
-  package. A package may now carry such a model; importing a diagram that holds no classes is
-  still refused.
-- **Resolving an incident for a value that was too large raises it again.** When a write is
-  refused because the value is past `ATLAS_LIMIT_VARIABLE` or `ATLAS_LIMIT_COLLECTION`,
-  resolving the incident cannot write the value again (issue #1123). Until now resolving
-  removed the incident and left the element standing without one. For a user task it created
-  the task without its refused input, or asked a task that was already answered a second time,
-  and for a call activity it started the called process again. Now the same incident is raised
-  again on the same element, its message saying that resolving cannot write the value, and
-  nothing in the instance moves. The element leaves by an interrupting event or when the
-  instance is canceled.
-- **A failed request shows the text of an answer the server did not write.** When a proxy, a
-  gateway or a firewall in front of Atlas answered in the server's place, the Console showed the
-  bare status — `HTTP 404` under "Not imported" — and dropped the page that says who answered.
-  The message is now the status followed by that answer's text, read as plain text and cut at
-  300 characters, on every screen that reports a failed request. A refused catalogue import
-  adds that the answer is not in this server's own format, so the file was probably never read.
-- **A parallel ad-hoc subprocess whose completion condition becomes true completes once and
-  starts no further inner activity.** When the condition became true with the completion of the
-  last activity still running, the container completed twice and the element after it was
-  reached by two tokens. When the activity that made the condition true had a sequence flow to
-  another activity inside the container, that activity still ran before the container
-  completed. Both now follow clause 13.3.5 ("completes without executing further inner
-  Activities"): the inner successor is dropped, running activities are cancelled unless
-  `cancelRemainingInstances` is false, and the container completes exactly once (ADR-0138,
-  amendment of 2026-12-07). Register row ACT-13 is classified as implemented, package-tested.
-
-### Changed
 - **A data association to or from a data store says why it is refused.** atlas does not read
   from or write to a data store while a process runs; it keeps the store as a name for the
   application's information model. Such an association was already refused at deploy, but the
@@ -127,6 +152,32 @@ _Changed_ / _Removed_ for each version.
   `deployment.reloaded_with_problems`. Register rows ACT-22, EVT-07, EVT-13, EVT-20, EVT-30 and
   EVT-41 stay unsupported and now carry CON2 negative fixtures
   ([ADR-0585](docs/adr/0585-refuse-unread-event-forms.md)).
+
+### Fixed
+- **Resolving an incident for a value that was too large raises it again.** When a write is
+  refused because the value is past `ATLAS_LIMIT_VARIABLE` or `ATLAS_LIMIT_COLLECTION`,
+  resolving the incident cannot write the value again (issue #1123). Until now resolving
+  removed the incident and left the element standing without one. For a user task it created
+  the task without its refused input, or asked a task that was already answered a second time,
+  and for a call activity it started the called process again. Now the same incident is raised
+  again on the same element, its message saying that resolving cannot write the value, and
+  nothing in the instance moves. The element leaves by an interrupting event or when the
+  instance is canceled.
+- **A failed request shows the text of an answer the server did not write.** When a proxy, a
+  gateway or a firewall in front of Atlas answered in the server's place, the Console showed the
+  bare status — `HTTP 404` under "Not imported" — and dropped the page that says who answered.
+  The message is now the status followed by that answer's text, read as plain text and cut at
+  300 characters, on every screen that reports a failed request. A refused catalogue import
+  adds that the answer is not in this server's own format, so the file was probably never read.
+- **A parallel ad-hoc subprocess whose completion condition becomes true completes once and
+  starts no further inner activity.** When the condition became true with the completion of the
+  last activity still running, the container completed twice and the element after it was
+  reached by two tokens. When the activity that made the condition true had a sequence flow to
+  another activity inside the container, that activity still ran before the container
+  completed. Both now follow clause 13.3.5 ("completes without executing further inner
+  Activities"): the inner successor is dropped, running activities are cancelled unless
+  `cancelRemainingInstances` is false, and the container completes exactly once (ADR-0138,
+  amendment of 2026-12-07). Register row ACT-13 is classified as implemented, package-tested.
 
 ## [0.33.0] — 2026-12-07
 
@@ -20233,7 +20284,8 @@ Not for production use.
 - Recovery replays the log from genesis; log compaction / snapshotting is not
   yet implemented (Milestone 4).
 
-[Unreleased]: https://github.com/pblumer/atlas/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/pblumer/atlas/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/pblumer/atlas/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/pblumer/atlas/compare/v0.32.1...v0.33.0
 [0.32.1]: https://github.com/pblumer/atlas/compare/v0.32.0...v0.32.1
 [0.32.0]: https://github.com/pblumer/atlas/compare/v0.31.0...v0.32.0

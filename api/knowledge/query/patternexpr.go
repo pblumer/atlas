@@ -305,6 +305,11 @@ func (m *matcher) nodeProp(n index.Ref, key string) any {
 		return state.String()
 	case "layer":
 		return string(layers[id.Kind()])
+	case "elementType":
+		if t := m.pin.ElementType(n); t != "" {
+			return t
+		}
+		return nil
 	}
 	if app, ok := applicationOf(id); ok {
 		return app

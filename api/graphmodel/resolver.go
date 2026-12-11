@@ -71,6 +71,10 @@ type Node struct {
 	ID    ID
 	State State
 	Label string // the owner's display name, if any
+	// ElementType is an activity's BPMN element type as the XML spells it
+	// ("userTask", "subProcess"); empty for every other kind
+	// (ADR-0597).
+	ElementType string
 }
 
 // Edge is one edge between two nodes, in the layer of its kind. Provenance is the

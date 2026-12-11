@@ -174,6 +174,9 @@ func (p *Pin) Node(r Ref) (graphmodel.ID, graphmodel.State) {
 	return n.id, n.state
 }
 
+// ElementType is an activity's BPMN element type, or "" for every other node.
+func (p *Pin) ElementType(r Ref) string { return p.snap.types[p.node(r).typ] }
+
 // Label returns the name r's owner reported for it, or "" when it reported none. A
 // node the delta added has none until the next rebuild.
 func (p *Pin) Label(r Ref) string { return p.node(r).label }

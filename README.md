@@ -31,8 +31,8 @@ and replay any instance step by step — with no database, no message broker, an
 Atlas is a single self-contained binary — engine, HTTP API, and the whole web UI in one file. Grab it from the [releases](https://github.com/pblumer/atlas/releases), verify it against `SHA256SUMS`, and run it:
 
 ```bash
-tar -xzf atlas_0.33.0_linux_amd64.tar.gz
-./atlas_0.33.0_linux_amd64/atlas serve --data-dir ./atlas-data
+tar -xzf atlas_0.34.0_linux_amd64.tar.gz
+./atlas_0.34.0_linux_amd64/atlas serve --data-dir ./atlas-data
 # open http://127.0.0.1:8080/ and sign in
 ```
 
@@ -129,7 +129,7 @@ Coverage has **two distinct scopes**: the [curated conformance suite](conformanc
 atlas mcp --server http://localhost:8080          # --token, or ATLAS_TOKEN, when the server requires a login
 ```
 
-Atlas ships a [Model Context Protocol](https://modelcontextprotocol.io) adapter over its own HTTP API ([ADR-0016](docs/adr/0016-mcp-server-over-http-api.md)): 235 tools covering projects and drafts, BPMN and DMN deployment, instance lifecycle, task claiming and completion, incident resolution, runtime inspection, the business-architecture registry that says what a process is *for*, the self-service shop's product catalogue, and the shop itself — ordering, following and changing orders and deciding approvals as the person the agent is connected as, unless the server was started with `--mcp-shop=false` ([ADR-0550](docs/adr/0550-mcp-shop-customer-side.md)), and, on a server started with `--knowledge`, reading the knowledge graph and proposing statements to it for a person to verify ([ADR-0587](docs/adr/0587-knowledge-engine-security.md), [the knowledge engine](docs/knowledge-engine.md)). An agent can author a process, deploy it, start it, work its user tasks and read back the timeline — through exactly the surface a human uses. The Modeler also carries an in-canvas AI copilot ([ADR-0032](docs/adr/0032-modeler-ai-copilot.md)), and processes can call an agent as a task ([ADR-0117](docs/adr/0117-ai-agent-task.md)).
+Atlas ships a [Model Context Protocol](https://modelcontextprotocol.io) adapter over its own HTTP API ([ADR-0016](docs/adr/0016-mcp-server-over-http-api.md)): 235 tools covering projects and drafts, BPMN and DMN deployment, instance lifecycle, task claiming and completion, incident resolution, runtime inspection, the business-architecture registry that says what a process is *for*, the self-service shop's product catalogue, and the shop itself — ordering, following and changing orders and deciding approvals as the person the agent is connected as, unless the server was started with `--mcp-shop=false` ([ADR-0550](docs/adr/0550-mcp-shop-customer-side.md)), and, unless the server was started with `--knowledge=false`, reading the knowledge graph and proposing statements to it for a person to verify ([ADR-0587](docs/adr/0587-knowledge-engine-security.md), [the knowledge engine](docs/knowledge-engine.md)). An agent can author a process, deploy it, start it, work its user tasks and read back the timeline — through exactly the surface a human uses. The Modeler also carries an in-canvas AI copilot ([ADR-0032](docs/adr/0032-modeler-ai-copilot.md)), and processes can call an agent as a task ([ADR-0117](docs/adr/0117-ai-agent-task.md)).
 
 ## Running it for real
 

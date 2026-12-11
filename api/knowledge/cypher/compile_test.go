@@ -148,7 +148,7 @@ func TestCompileRefusesByName(t *testing.T) {
 	}{
 		{"MATCH (n:robot) RETURN n", nil, ErrInvalid, "node kind robot is not declared; the kinds are application, process"},
 		{"MATCH ()-[:likes]->() RETURN 1", nil, ErrInvalid, "relationship kind likes is not declared; the kinds are contains"},
-		{"MATCH (n) RETURN n.color", nil, ErrInvalid, "a node has no property color; it has id, kind, name, state, layer, application, and observed live, completed, severity"},
+		{"MATCH (n) RETURN n.color", nil, ErrInvalid, "a node has no property color; it has id, kind, name, state, layer, application, elementType, and observed live, completed, severity"},
 		{"MATCH (n) RETURN n.live", nil, ErrInvalid, "live is an observed property; ask for the observed numbers"},
 		{"MATCH ()-[r]->() RETURN r.taken", nil, ErrInvalid, "taken is an observed property"},
 		{"MATCH (n) RETURN n.taken", nil, ErrInvalid, "a node has no property taken"},

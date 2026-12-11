@@ -13,11 +13,11 @@ It is the first slice of the AKE programme ([ADR-0590](adr/0590-knowledge-engine
 - [ADR-0588](adr/0588-knowledge-store-formats.md): storage
 - [ADR-0589](adr/0589-knowledge-query-model.md): queries
 
-## Turning it on
+## Turning it on and off
 
-Start the server with `--knowledge`, or set `ATLAS_KNOWLEDGE=true`.
-- **It needs authentication.** `--knowledge --auth=false` does not start, because every answer depends on who asks.
-- **What it adds:** the store in `<data-dir>/knowledge/`, the routes under `/api/v1/knowledge/` and the MCP tools. Without the flag none of these exist.
+It is on by default. Start the server with `--knowledge=false`, or set `ATLAS_KNOWLEDGE=false`, to run without it.
+- **It needs authentication.** With `--auth=false` it stays off, because every answer depends on who asks. Asking for it then, with `--knowledge` or `ATLAS_KNOWLEDGE=true`, does not start.
+- **What it adds:** the store in `<data-dir>/knowledge/`, the routes under `/api/v1/knowledge/` and the MCP tools. Switched off, none of these exist; a store left from before stays in place.
 - **At start** the index is built in the background. Until it is ready, the routes answer `503 knowledge_index_building`.
 
 Then an administrator creates a group named **`knowledge-verifiers`** and adds the people who verify statements. Proposals wait for them.

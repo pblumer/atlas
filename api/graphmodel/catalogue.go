@@ -79,12 +79,19 @@ type EdgeKind struct {
 	From, To    []string // the subject kinds and the object kinds it may join
 	Cardinality EdgeMultiplicity
 	Source      string // where an edge of this kind is read from
+	// pairs, when set, are the only (from, to) pairs the kind joins, where From × To
+	// would admit more: an application contains processes and classes, a process
+	// contains activities, and nothing else contains anything.
+	pairs [][2]string
 }
 
 // Allows reports whether an edge of this kind may run from a node of kind from to a
 // node of kind to. A write of any other pair is refused (semantic model §3, the
 // charter's negative case "forbidden edge").
 func (e EdgeKind) Allows(from, to string) bool {
+	if e.pairs != nil {
+		return slices.Contains(e.pairs, [2]string{from, to})
+	}
 	return slices.Contains(e.From, from) && slices.Contains(e.To, to)
 }
 
@@ -100,6 +107,7 @@ var kinds = []Kind{
 	{"valuestream", Modeled, T1, "valuestream:<key>", "capability register (ADR-0305)", Estate, "the register's rule: any signed-in identity (ADR-0308)", shapeOne},
 	{"stage", Modeled, T1, "stage:<valueStreamKey>/<stageKey>", "the value stream's stages", Estate, "as its value stream", shapeTwo},
 	{"class", Modeled, T1, "class:<appKey>/<classId>", "information model of the application (ADR-0230)", Estate, "as its application", shapeTwo},
+	{"activity", Derived, T1, "activity:<appKey>/<processId>/<elementId>", "the compiled definition of the process's current version: its tasks, subprocesses and call activities (ADR-0597)", Estate, "as its application", shapeThree},
 	{"policy", Asserted, T1, "policy:<uuid>", "native store; minted at first write", Estate, "its container's sharing scope (ADR-0587 §4)", shapeUUID},
 	{"source", Asserted, T1, "source:<sourceType>/<sourceKey>", "native store; declared when a source is registered", Estate, "its container's sharing scope (ADR-0587 §4)", shapeTwo},
 	{"assertion", Asserted, T1, "assertion:<uuid>", "native store; minted at write", Estate, "its container, subject and object all visible (ADR-0587 §4)", shapeUUID},
@@ -108,18 +116,19 @@ var kinds = []Kind{
 // edgeKinds is the declared edge catalogue: the edges the landscape and the register
 // already hold, and the asserted edges of ADR-0420's amendment §2.
 var edgeKinds = []EdgeKind{
-	{"contains", Derived, []string{"application"}, []string{"process", "class"}, Many, "application registry, deployment registry, information model"},
-	{"version-of", Derived, []string{"definition"}, []string{"process"}, AtMostOne, "deployment registry"},
-	{"calls", Derived, []string{"process"}, []string{"process"}, Many, "compiled definitions (call activities)"},
-	{"uses", Derived, []string{"process"}, []string{"worker", "decision"}, Many, "compiled definitions (job types, business rule tasks)"},
-	{"realizes", Modeled, []string{"process", "worker"}, []string{"capability"}, Many, "capability realizations (record or bundle)"},
-	{"requires", Modeled, []string{"capability"}, []string{"capability"}, Many, "capability requires"},
-	{"has-stage", Modeled, []string{"valuestream"}, []string{"stage"}, Many, "value stream stages"},
-	{"needs", Modeled, []string{"stage"}, []string{"capability"}, Many, "stage capabilities"},
-	{"governs", Asserted, []string{"policy"}, []string{"capability", "process"}, Many, "native store"},
-	{"derived-from", Asserted, []string{"policy", "assertion"}, []string{"source"}, AtMostOne, "native store"},
-	{"about", Asserted, []string{"assertion"}, []string{"assertion", "policy", "capability", "process"}, AtMostOne, "native store"},
-	{"supersedes", Asserted, []string{"assertion"}, []string{"assertion"}, Many, "native store"},
+	{"contains", Derived, []string{"application", "process"}, []string{"process", "class", "activity"}, Many, "application registry, deployment registry, information model, compiled definitions (activities)",
+		[][2]string{{"application", "process"}, {"application", "class"}, {"process", "activity"}}},
+	{"version-of", Derived, []string{"definition"}, []string{"process"}, AtMostOne, "deployment registry", nil},
+	{"calls", Derived, []string{"process", "activity"}, []string{"process"}, Many, "compiled definitions (call activities)", nil},
+	{"uses", Derived, []string{"process", "activity"}, []string{"worker", "decision"}, Many, "compiled definitions (job types, business rule tasks)", nil},
+	{"realizes", Modeled, []string{"process", "worker"}, []string{"capability"}, Many, "capability realizations (record or bundle)", nil},
+	{"requires", Modeled, []string{"capability"}, []string{"capability"}, Many, "capability requires", nil},
+	{"has-stage", Modeled, []string{"valuestream"}, []string{"stage"}, Many, "value stream stages", nil},
+	{"needs", Modeled, []string{"stage"}, []string{"capability"}, Many, "stage capabilities", nil},
+	{"governs", Asserted, []string{"policy"}, []string{"capability", "process"}, Many, "native store", nil},
+	{"derived-from", Asserted, []string{"policy", "assertion"}, []string{"source"}, AtMostOne, "native store", nil},
+	{"about", Asserted, []string{"assertion"}, []string{"assertion", "policy", "capability", "process"}, AtMostOne, "native store", nil},
+	{"supersedes", Asserted, []string{"assertion"}, []string{"assertion"}, Many, "native store", nil},
 }
 
 // Kinds returns the declared node kinds, in declaration order. The slice is a copy.

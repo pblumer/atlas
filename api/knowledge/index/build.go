@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"math"
 	"slices"
 	"time"
 
@@ -50,7 +51,8 @@ func Build(ctx context.Context, sources []Source, assertions Assertions, builtAt
 
 type pending struct {
 	state graphmodel.State
-	named bool // only named by an edge so far
+	named bool   // only named by an edge so far
+	typ   string // an activity's element type
 }
 
 type pendingEdge struct {
@@ -73,7 +75,7 @@ func (b *builder) node(n graphmodel.Node) error {
 	if _, ok := graphmodel.KindOf(n.ID.Kind()); !ok {
 		return fmt.Errorf("%w: %v", ErrMalformedNode, n.ID)
 	}
-	b.nodes[n.ID] = &pending{state: n.State}
+	b.nodes[n.ID] = &pending{state: n.State, typ: n.ElementType}
 	if n.Label != "" {
 		b.labels[n.ID] = n.Label
 	}
@@ -136,8 +138,19 @@ func (b *builder) finish(builtAt time.Time) *Snapshot {
 	slices.SortFunc(ids, func(x, y keyed) int { return cmp.Compare(x.key, y.key) })
 	nodes := make([]nodeRec, len(ids))
 	ref := make(map[graphmodel.ID]Ref, len(ids))
+	// The element types are a handful of words, kept once; a node refers to one by
+	// number, in the order of the nodes, so two builds of one estate are equal.
+	types := []string{""}
+	typeOf := map[string]uint16{"": 0}
 	for i, k := range ids {
-		nodes[i] = nodeRec{id: k.id, state: b.nodes[k.id].state, label: b.labels[k.id]}
+		p := b.nodes[k.id]
+		n, ok := typeOf[p.typ]
+		if !ok && len(types) <= math.MaxUint16 {
+			n = uint16(len(types))
+			typeOf[p.typ] = n
+			types = append(types, p.typ)
+		}
+		nodes[i] = nodeRec{id: k.id, state: p.state, label: b.labels[k.id], typ: n}
 		ref[k.id] = Ref(i)
 	}
 	// Sites are numbered in the order of their first edge, which is the owners' scan
@@ -158,7 +171,7 @@ func (b *builder) finish(builtAt time.Time) *Snapshot {
 		}
 		edges[i] = edgeRec{from: ref[e.from], to: ref[e.to], kind: e.kind, attrs: e.attrs, assertion: e.assertion, site: n}
 	}
-	return newSnapshot(nodes, sortEdges(edges, len(nodes), sites), sites, b.labels, b.skipped, builtAt)
+	return newSnapshot(nodes, types, sortEdges(edges, len(nodes), sites), sites, b.labels, b.skipped, builtAt)
 }
 
 // sortEdges orders edges by (from, kind, to, assertion, element) and drops exact

@@ -220,6 +220,7 @@ Chosen: **option 3.**
 ## Links
 
 - [ake10-first-slice.md](../architecture/knowledge-engine/ake10-first-slice.md), issue #1846
+- amended by ADR-0598 (the flag is on by default; with `--auth=false` it stays off unless asked for)
 - ADR-0584, ADR-0586, ADR-0587, ADR-0588, ADR-0589; the ADR-0403 and ADR-0420 amendments
 - Per-area services: ADR-0147. Protected system project: ADR-0122. User-task candidates:
   ADR-0045. Erasure: ADR-0314. Disk reserve: ADR-0481. Single binary: ADR-0011.

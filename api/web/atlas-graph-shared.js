@@ -15,6 +15,7 @@ export const KIND = {
   worker: { label: "Worker", plural: "Workers", layer: "derived", shape: "circle" },
   decision: { label: "Decision", plural: "Decisions", layer: "derived", shape: "diamond" },
   definition: { label: "Definition", plural: "Definitions", layer: "derived", shape: "rect" },
+  activity: { label: "Activity", plural: "Activities", layer: "derived", shape: "rect" },
   capability: { label: "Capability", plural: "Capabilities", layer: "modeled", shape: "rect" },
   valuestream: { label: "Value stream", plural: "Value streams", layer: "modeled", shape: "rect" },
   stage: { label: "Stage", plural: "Stages", layer: "modeled", shape: "rect" },
