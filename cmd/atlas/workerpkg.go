@@ -14,7 +14,7 @@ import (
 )
 
 // A package carries the configured Workers its processes name, in worker.json
-// (ADR-draft-package-carries-workers): what a Worker is configured as, and the name
+// (ADR-0599): what a Worker is configured as, and the name
 // of the vault entry its credential is in — never the secret. The import creates a
 // Worker the target lacks switched off, and decides one the target holds otherwise as
 // it decides every other artifact, under the ref worker:NAME.

@@ -54,7 +54,7 @@ type packagePreview struct {
 // handleExportApplicationPackage serves GET /api/v1/applications/{id}/package: the
 // application's source tree, ?constants=true with its constants, and every
 // ?catalog= named as katalog.json with fragen.json and antworten.json, ?workers=true
-// the Workers its processes name as worker.json (ADR-draft-package-carries-workers) — the package
+// the Workers its processes name as worker.json (ADR-0599) — the package
 // `atlas export` writes, as one gzip tar. ?preview=true answers what it would hold
 // instead.
 //

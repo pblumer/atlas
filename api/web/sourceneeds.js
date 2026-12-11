@@ -124,7 +124,7 @@ export function openSourceDownload({ id, info, preview }) {
   const catalogs = (info && info.catalogs) || [];
   const app = encodeURIComponent(id);
   // The workers the processes name and this server configures: those a package can
-  // carry (ADR-draft-package-carries-workers).
+  // carry (ADR-0599).
   const workers = needs.filter((n) => n.kind === "worker" && n.state && n.state !== "missing").length;
   const carriedNote = (n, carried) => {
     if (n.kind === "application-constant") {

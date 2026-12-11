@@ -256,7 +256,7 @@ function steps(call) {
     return out;
   };
   // planWorkers asks how the Workers worker.json carries compare with this server's
-  // (ADR-draft-package-carries-workers). A Worker configured here as another Worker
+  // (ADR-0599). A Worker configured here as another Worker
   // Type is kept whatever is decided, so it is not offered as a choice; it is said.
   const planWorkers = async (raw) => {
     if (!raw) return null;

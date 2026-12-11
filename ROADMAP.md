@@ -2784,7 +2784,7 @@ shipped approval and fulfilment models are in `api/systemprocesses/`.
 - ✅ **A package carries its Workers, without their secrets.** `worker.json` holds the configured
   Workers the processes name; the import creates a missing one switched off, names the secrets
   the target still has to store, and decides an existing one like a constant
-  (ADR-draft-package-carries-workers).
+  (ADR-0599).
 - ✅ **A target remembers what a package's names mean.** A name chosen once on import — in the
   Console or with `atlas import --set` — is kept in the target's table of names, shown and
   corrected on the catalogue list, and answers the same question on every later import

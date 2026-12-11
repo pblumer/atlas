@@ -9,7 +9,7 @@ import (
 )
 
 // A package carries the configured Workers its processes name
-// (ADR-draft-package-carries-workers): what is configuration travels, the secret never does, a Worker
+// (ADR-0599): what is configuration travels, the secret never does, a Worker
 // the target lacks is created switched off, and one the target holds otherwise is
 // replaced only when the caller says so.
 

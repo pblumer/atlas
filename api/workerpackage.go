@@ -16,7 +16,7 @@ import (
 )
 
 // A package carries the configured Workers its processes name
-// (ADR-draft-package-carries-workers, amending ADR-0467's "the names travel, the
+// (ADR-0599, amending ADR-0467's "the names travel, the
 // values do not"). What a Worker is configured as travels: its Worker Type, endpoint,
 // provider, sender, model, mailbox, scanner, the tools it permits and the *name* of
 // the vault entry it reads its credential from. What is this installation's does not:

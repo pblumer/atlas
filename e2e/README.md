@@ -926,7 +926,7 @@ it down afterwards. Use `npx playwright test --headed` to watch it, or
   nothing when a dialog is cancelled, and refuses an index naming a folder outside the set.
 
   Workers travel without their secrets
-  ([ADR-draft-package-carries-workers](../docs/adr/draft-package-carries-workers.md)): the
+  ([ADR-0599](../docs/adr/0599-package-carries-workers.md)): the
   export dialog offers the configured workers the processes name, ticked, which makes the
   download a package with `?workers=true`, and offers nothing when none is configured here; the
   import plans `worker.json` first, asks about a changed worker in the application's own dialog,

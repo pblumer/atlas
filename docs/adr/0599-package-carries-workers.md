@@ -1,4 +1,4 @@
-# ADR-DRAFT: A package carries the Workers its processes name, without their secrets
+# ADR-0599: A package carries the Workers its processes name, without their secrets
 
 - **Status:** Accepted
 - **Implementation:** Landed
