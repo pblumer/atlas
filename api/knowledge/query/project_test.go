@@ -241,7 +241,7 @@ func TestProjectionClustersAboveTheBudget(t *testing.T) {
 
 // TestAClusteredProjectionNamesWhatLinksApplications: a clustered answer counts each
 // cluster's nodes by kind, and names every node of no application that a drawn edge
-// joins to an application, with the applications it joins (ADR-draft-atlas-graph-estate-map §1).
+// joins to an application, with the applications it joins (ADR-0600 §1).
 func TestAClusteredProjectionNamesWhatLinksApplications(t *testing.T) {
 	o, _ := bigEstate(2, 199, 0)
 	o.node("decision:limit", "Limit")

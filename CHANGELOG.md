@@ -26,7 +26,7 @@ _Changed_ / _Removed_ for each version.
 
 ### Changed
 
-- **Atlas Graph draws a large estate as a map of applications.** Above 400 nodes the view no longer draws a grid of bubbles. It draws the applications that hang together, through calls or through a worker, decision, capability or policy that at most six of them share, as groups of cards with the lines between them. Applications with no such line are listed below the map, and nodes shared more widely are listed beside it. A switch shows the same applications as a list that sorts by every column, groups by capability and, with Observed, shows live instances and incidents. The clustered projection answer gains each cluster's nodes by kind, `linked` with the nodes of no application and the applications they join, and with `"observed": true` the numbers of each application (ADR-draft-atlas-graph-estate-map).
+- **Atlas Graph draws a large estate as a map of applications.** Above 400 nodes the view no longer draws a grid of bubbles. It draws the applications that hang together, through calls or through a worker, decision, capability or policy that at most six of them share, as groups of cards with the lines between them. Applications with no such line are listed below the map, and nodes shared more widely are listed beside it. A switch shows the same applications as a list that sorts by every column, groups by capability and, with Observed, shows live instances and incidents. The clustered projection answer gains each cluster's nodes by kind, `linked` with the nodes of no application and the applications they join, and with `"observed": true` the numbers of each application (ADR-0600).
 
 ### Fixed
 - **An information model without classes travels with its application.** A model somebody

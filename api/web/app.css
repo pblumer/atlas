@@ -8988,7 +8988,7 @@ details.dep-versions li { margin: 2px 0; white-space: nowrap; }
 .ag-edge.ag-lit { opacity: 1; stroke-width: 2.2; }
 .ag-node.ag-selected .ag-shape { stroke-width: 3; }
 /* The clustered estate as a map of applications and a list
-   (ADR-draft-atlas-graph-estate-map). */
+   (ADR-0600). */
 .ag-estate-tools { flex: none; display: flex; gap: 10px; align-items: center; padding: 6px 12px; border-bottom: 1px solid var(--border); }
 .ag-estate-tools[hidden], .ag-list[hidden], .ag-lone[hidden] { display: none; }
 .ag-estate-tools input[type="search"] { margin-left: auto; width: 220px; padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: 6px; font: inherit; font-size: 13px; background: var(--surface); color: var(--text); }

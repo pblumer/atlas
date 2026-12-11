@@ -9,7 +9,7 @@
 // application is a region with its nodes on a grid, the nodes of no application are
 // grouped by kind, and the same answer lands in the same place every time. Above the
 // server's 400-node budget the answer arrives as clusters, drawn as a map of
-// applications or a list (atlas-graph-estate.js, ADR-draft-atlas-graph-estate-map);
+// applications or a list (atlas-graph-estate.js, ADR-0600);
 // above 400 clusters the server refuses, and the view asks which applications to
 // draw instead.
 

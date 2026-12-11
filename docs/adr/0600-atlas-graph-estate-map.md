@@ -1,4 +1,4 @@
-# ADR-DRAFT: The clustered estate as a map of applications and a list
+# ADR-0600: The clustered estate as a map of applications and a list
 
 - **Status:** Accepted (2026-12-11, by the programme owner, choosing the map with the list as a switch)
 - **Implementation:** Landed

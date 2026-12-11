@@ -28,7 +28,7 @@ import (
 // Above ProjectionBudget visible nodes it answers clusters instead: one per
 // application, and one per kind for the nodes of no application, each with its nodes
 // by kind, the visible edges between them counted, and the nodes of no application
-// named with the applications their edges join (ADR-draft-atlas-graph-estate-map
+// named with the applications their edges join (ADR-0600
 // §1). A projection that cannot fit even so is refused with
 // ErrProjectionTooLarge.
 
@@ -74,7 +74,7 @@ type ProjectionAnswer struct {
 	ClusterEdges []ClusterEdge `json:"clusterEdges"`
 	// Linked names, in a clustered answer, every visible node of no application
 	// that a drawn edge joins to an application cluster, with those clusters
-	// (ADR-draft-atlas-graph-estate-map §1).
+	// (ADR-0600 §1).
 	Linked []LinkedNode `json:"linked"`
 	// IndexBuiltAt is when the snapshot the projection read was built.
 	IndexBuiltAt time.Time `json:"indexBuiltAt"`

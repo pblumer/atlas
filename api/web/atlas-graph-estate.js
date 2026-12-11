@@ -1,4 +1,4 @@
-// The clustered estate of Atlas Graph (ADR-draft-atlas-graph-estate-map). Above the
+// The clustered estate of Atlas Graph (ADR-0600). Above the
 // projection's 400-node budget the server answers clusters; this module draws them as
 // a map of applications, or as a list to switch to.
 //

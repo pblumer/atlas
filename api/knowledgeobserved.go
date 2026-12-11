@@ -32,7 +32,7 @@ type knowledgeObserved struct {
 	// Edges are the traversal counts of the answer's calls and uses edges.
 	Edges []observedEdge `json:"edges"`
 	// Clusters are, in a clustered projection, the numbers of each application
-	// cluster summed over its visible processes (ADR-draft-atlas-graph-estate-map §1).
+	// cluster summed over its visible processes (ADR-0600 §1).
 	// A cluster none of whose processes has numbers is left out.
 	Clusters map[string]observedCluster `json:"clusters,omitempty"`
 }
