@@ -301,8 +301,25 @@ func (s *Server) readOwnedFacts() (ownedFacts, error) {
 	for _, w := range workers {
 		f.workers = append(f.workers, factNamed{w.Name, w.Name})
 	}
+	// A task may name a decision by its FEEL identifier rather than the label it is
+	// published under (ADR-0385); its use is drawn against the label, the one node
+	// the decision has, as the starmap draws it.
+	published := map[string]string{}
 	for _, d := range s.dmnRegistry.DeployedDecisions() {
 		f.decisions = append(f.decisions, factNamed{d.ID, d.Name})
+		for _, alias := range d.Aliases {
+			published[alias] = d.ID
+		}
+	}
+	for _, d := range f.decisions {
+		published[d.id] = d.id // a label is never read as another decision's identifier
+	}
+	for i := range f.processes {
+		for j, u := range f.processes[i].decisions {
+			if label, ok := published[u.name]; ok {
+				f.processes[i].decisions[j].name = label
+			}
+		}
 	}
 	caps, err := s.capabilityRecords.LoadAll()
 	if err != nil {

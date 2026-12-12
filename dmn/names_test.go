@@ -258,3 +258,63 @@ func TestADecisionWithNoLabelIsPublishedUnderItsIdentifier(t *testing.T) {
 		t.Errorf("y = %#v, want the number 42", out["y"])
 	}
 }
+
+// plainXML is the common model, a decision whose identifier is its label, beside
+// one whose identifier is not.
+const plainXML = `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="plain" name="plain" namespace="http://atlas/dmn">
+  <inputData id="in_n" name="n"><variable name="n" typeRef="number"/></inputData>
+  <decision id="d_double" name="Double">
+    <variable name="Double" typeRef="number"/>
+    <informationRequirement id="ir_d"><requiredInput href="#in_n"/></informationRequirement>
+    <literalExpression id="le_d"><text>n * 2</text></literalExpression>
+  </decision>
+  <decision id="d_triple" name="Triple">
+    <variable name="triple" typeRef="number"/>
+    <informationRequirement id="ir_t"><requiredInput href="#in_n"/></informationRequirement>
+    <literalExpression id="le_t"><text>n * 3</text></literalExpression>
+  </decision>
+</definitions>`
+
+// TestADeployedDecisionNamesTheIdentifierItAlsoAnswersTo: the registry lists a
+// decision once, under its label, and says which other name a business rule task
+// may call it by — so a reader that matches tasks to deployed decisions (the
+// starmap, the knowledge graph, the decisions overview) finds a task that names the
+// identifier, as the engine does, instead of reporting it unprovided.
+func TestADeployedDecisionNamesTheIdentifierItAlsoAnswersTo(t *testing.T) {
+	r := NewRegistry()
+	if err := r.DeployDecision(11, []byte(labelledXML)); err != nil {
+		t.Fatalf("deploy: %v", err)
+	}
+	if err := r.DeployDecision(12, []byte(chainXML)); err != nil {
+		t.Fatalf("deploy: %v", err)
+	}
+	if err := r.DeployDecision(13, []byte(plainXML)); err != nil {
+		t.Fatalf("deploy: %v", err)
+	}
+	got := map[string][]string{}
+	for _, d := range r.DeployedDecisions() {
+		got[d.ID] = d.Aliases
+	}
+	want := map[string][]string{
+		"Kunden-Risiko": {"risiko"},
+		"Decision A":    {"alpha"},
+		"Decision B":    {"beta"},
+		"Triple":        {"triple"},
+	}
+	for id, aliases := range want {
+		if len(got[id]) != len(aliases) || got[id][0] != aliases[0] {
+			t.Errorf("%s: Aliases = %v, want %v", id, got[id], aliases)
+		}
+	}
+	for _, alias := range []string{"risiko", "alpha", "beta", "triple"} {
+		if _, listed := got[alias]; listed {
+			t.Errorf("the identifier %q is listed as a decision of its own: %v", alias, got)
+		}
+	}
+	// A decision whose label is its identifier answers to nothing else, even beside
+	// one that does.
+	if aliases, listed := got["Double"]; !listed || len(aliases) != 0 {
+		t.Errorf("Double: listed %v, Aliases = %v, want listed with none", listed, aliases)
+	}
+}

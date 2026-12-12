@@ -5155,6 +5155,16 @@ tr[hidden] { display: none; }
 .sp-tgt { font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; cursor: pointer; }
 .sp-tgt:hover { border-color: var(--accent); color: var(--accent-text); }
 .sp-tgt.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+/* What a row is — a process, a deployed decision, or an application's DMN rule —
+   leads it, since one name can be all three. */
+.sp-kind { flex: 0 0 auto; width: 62px; text-align: center; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; border-radius: 5px; padding: 2px 0; color: var(--muted); border: 1px solid var(--border); }
+.sp-kind.deployed, .sp-kind.draft { color: var(--accent-text); background: var(--accent-soft); border-color: transparent; }
+.sp-kind.decision { color: var(--text); background: color-mix(in srgb, var(--warn) 18%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 40%, var(--surface)); }
+.sp-kind.dmn { color: var(--text); background: color-mix(in srgb, #6b3fd4 12%, var(--surface)); border-color: color-mix(in srgb, #6b3fd4 30%, var(--surface)); }
+.sp-id.sp-app { font-family: inherit; }
+.sp-go { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--muted); }
+.sp-item.on .sp-go { color: var(--accent-text); }
+.sp-more { padding: 8px 12px 4px; font-size: 12px; color: var(--muted); }
 .sp-foot { display: flex; gap: 16px; padding: 8px 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; }
 .sp-foot kbd { font: 600 11px system-ui; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; margin-right: 2px; }
 

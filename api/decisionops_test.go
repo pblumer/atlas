@@ -41,9 +41,10 @@ func brtBPMN(processID, decisionID string) string {
 // deployedDecision mirrors the handleDeployedDecisions response row, for decoding
 // in these tests.
 type deployedDecision struct {
-	DecisionID  string `json:"decisionId"`
-	Local       bool   `json:"local"`
-	Evaluations int    `json:"evaluations"`
+	DecisionID  string   `json:"decisionId"`
+	Local       bool     `json:"local"`
+	Aliases     []string `json:"aliases"`
+	Evaluations int      `json:"evaluations"`
 	Processes   []struct {
 		ProcessID string `json:"processId"`
 		Name      string `json:"name"`
@@ -182,6 +183,46 @@ func TestDeployedDecisionsRollup(t *testing.T) {
 	}
 	if rows[1].DecisionID != "Menu" || rows[1].Evaluations != 0 {
 		t.Fatalf("rows[1] = %+v, want Menu with 0 evaluations", rows[1])
+	}
+}
+
+// riskDMNModel is a decision whose label ("Kunden-Risiko") is not its FEEL
+// identifier ("risiko"), the shape a task may call by either name (ADR-0385).
+const riskDMNModel = `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="riskdefs" name="risk" namespace="http://atlas/dmn">
+  <decision id="d_risk" name="Kunden-Risiko"><variable name="risiko" typeRef="string"/><literalExpression id="rle"><text>"hoch"</text></literalExpression></decision>
+</definitions>`
+
+// TestDeployedDecisionsFoldsTheIdentifierIntoTheDecision: a process calling a
+// decision by its identifier uses the same decision the label names, so the
+// overview shows one row under the label, carrying that process and its
+// evaluations, and no second row for the identifier.
+func TestDeployedDecisionsFoldsTheIdentifierIntoTheDecision(t *testing.T) {
+	srv, dir := newValidateServer(t)
+	x := deployTestHarness{t, srv.Handler()}
+	if err := os.WriteFile(filepath.Join(dir, "dmn-models", "risk.dmn"), []byte(riskDMNModel), 0o644); err != nil {
+		t.Fatalf("write risk model: %v", err)
+	}
+	if code, b := x.do(http.MethodPost, "/api/v1/dmnrefs", `{"name":"Risk","modelRef":"risk"}`); code != http.StatusOK {
+		t.Fatalf("add risk ref: %d %s", code, b)
+	}
+	key := deployProc(t, x, brtBPMN("alpha", "risiko"))
+	if code, b := x.do(http.MethodPost, fmt.Sprintf("/api/v1/processes/%d/instances", key), "{}"); code != http.StatusOK {
+		t.Fatalf("create instance status=%d body=%s", code, b)
+	}
+
+	rows := listDeployed(t, x)
+	if len(rows) != 1 || rows[0].DecisionID != "Kunden-Risiko" {
+		t.Fatalf("rows = %+v, want the one row Kunden-Risiko", rows)
+	}
+	if len(rows[0].Processes) != 1 || rows[0].Processes[0].Key != key {
+		t.Errorf("processes = %+v, want alpha (key %d)", rows[0].Processes, key)
+	}
+	if rows[0].Evaluations != 1 || !rows[0].Local {
+		t.Errorf("row = %+v, want local with 1 evaluation", rows[0])
+	}
+	if len(rows[0].Aliases) != 1 || rows[0].Aliases[0] != "risiko" {
+		t.Errorf("aliases = %v, want [risiko], the name the process searched for uses", rows[0].Aliases)
 	}
 }
 

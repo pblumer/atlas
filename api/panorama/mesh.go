@@ -236,8 +236,12 @@ type Worker struct {
 // one of these: it arrives as a [WorkerUse] instead, which is where its dependency
 // actually points.
 type Decision struct {
-	ID      string
-	Name    string
+	ID   string
+	Name string
+	// Aliases are the other names a business rule task may call the decision by —
+	// its FEEL identifier where that is not its label (ADR-0385). A task naming one
+	// reaches this decision, as it does in the engine.
+	Aliases []string
 	CanView bool
 }
 
@@ -1058,6 +1062,14 @@ func DeriveGraph(land Landscape, opts Options) Graph {
 			workers[w.ID] = w
 		}
 		decisions := map[string]Decision{}
+		for _, d := range land.Decisions {
+			for _, alias := range d.Aliases {
+				decisions[alias] = d
+			}
+		}
+		// Labels last: a label is the name Atlas publishes a decision under, so where
+		// one string is a label and also some other decision's identifier, the label
+		// wins.
 		for _, d := range land.Decisions {
 			decisions[d.ID] = d
 		}

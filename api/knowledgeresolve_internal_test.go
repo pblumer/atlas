@@ -428,3 +428,54 @@ func TestActivitiesOfAModelWithEveryKind(t *testing.T) {
 		t.Fatalf("activities = %q, want %q", got, want)
 	}
 }
+
+// TestOwnedResolverResolvesADecisionCalledByItsIdentifier: a business rule task may
+// name a decision by its FEEL identifier rather than its label (ADR-0385), and the
+// engine runs it either way. The knowledge graph draws that use against the deployed
+// decision, under the label it is published by, not against an id nothing defines.
+func TestOwnedResolverResolvesADecisionCalledByItsIdentifier(t *testing.T) {
+	srv := knowledgeAuthFixture(t)
+	seedDeployment(t, srv, 101, 1, "p-orders", "Risk", `<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:zeebe="http://camunda.org/schema/zeebe/1.0">
+  <process id="Process_Risk" isExecutable="true">
+    <startEvent id="s"/>
+    <businessRuleTask id="d"><extensionElements><zeebe:calledDecision decisionId="risiko" resultVariable="r"/></extensionElements></businessRuleTask>
+    <endEvent id="e"/>
+    <sequenceFlow id="f1" sourceRef="s" targetRef="d"/>
+    <sequenceFlow id="f2" sourceRef="d" targetRef="e"/>
+  </process>
+</definitions>`)
+	var err error
+	srv.do(func() {
+		err = srv.dmnRegistry.DeployDecision(901, []byte(`<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="leaf" name="leaf" namespace="http://atlas/dmn">
+  <inputData id="in_k" name="alter"><variable name="alter" typeRef="number"/></inputData>
+  <decision id="d_k" name="Kunden-Risiko">
+    <variable name="risiko" typeRef="number"/>
+    <informationRequirement id="ir_k"><requiredInput href="#in_k"/></informationRequirement>
+    <literalExpression id="le_k"><text>alter * 2</text></literalExpression>
+  </decision>
+</definitions>`))
+	})
+	if err != nil {
+		t.Fatalf("deploy decision: %v", err)
+	}
+
+	got := scanOwned(t, srv)
+	if n, ok := got.nodes["decision:Kunden-Risiko"]; !ok || n.Label != "Kunden-Risiko" {
+		t.Errorf("decision node = %+v, %v", n, ok)
+	}
+	for _, want := range []string{
+		"process:orders/Process_Risk uses decision:Kunden-Risiko (derived) [d businessRuleTask]",
+		"activity:orders/Process_Risk/d uses decision:Kunden-Risiko (derived) [d businessRuleTask]",
+	} {
+		if !slices.Contains(got.edges, want) {
+			t.Errorf("missing edge %q in %v", want, got.edges)
+		}
+	}
+	for _, e := range got.edges {
+		if strings.Contains(e, "decision:risiko") {
+			t.Errorf("an edge still names the identifier: %s", e)
+		}
+	}
+}

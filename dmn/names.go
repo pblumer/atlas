@@ -78,6 +78,27 @@ func addressableDecisions(defs *tdmn.Definitions) []string {
 	return out
 }
 
+// aliasesOf returns the identifier the decision published under label also
+// answers to, where it has one of its own — what [addressableDecisions] adds to the
+// index for that decision, named against it rather than pooled with every other
+// decision's. It reads the graph [decisionNames] reads, so the two cannot disagree.
+func aliasesOf(defs *tdmn.Definitions, label string) []string {
+	_, aliases := decisionNames(defs)
+	if len(aliases) == 0 {
+		return nil
+	}
+	known := make(map[string]bool, len(aliases))
+	for _, a := range aliases {
+		known[a] = true
+	}
+	for _, n := range defs.Graph().Nodes {
+		if n.Type == "decision" && n.Name == label && n.VarName != "" && n.VarName != label && known[n.VarName] {
+			return []string{n.VarName}
+		}
+	}
+	return nil
+}
+
 // aliasedInputs fills in the FEEL identifier of every input the model names
 // differently from the identifier it binds, where the caller supplied the label
 // instead — the same accommodation decisions get, on the input side.
