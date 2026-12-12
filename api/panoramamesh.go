@@ -236,7 +236,7 @@ func (s *Server) readStructure(withDrafts bool, now time.Time) (*meshFacts, erro
 	// that here is better than leaving a reader to wonder which filter was forgotten.
 	for _, d := range s.dmnRegistry.DeployedDecisions() {
 		facts.decisions = append(facts.decisions, panorama.Decision{
-			ID: d.ID, Name: d.Name, CanView: true,
+			ID: d.ID, Name: d.Name, Aliases: d.Aliases, CanView: true,
 		})
 	}
 

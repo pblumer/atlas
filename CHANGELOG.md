@@ -25,6 +25,10 @@ _Changed_ / _Removed_ for each version.
   `POST /api/v1/configured-workers/import`; the package routes take `?workers=true`.
 
 ### Changed
+- **The search finds decisions.** Ctrl/⌘-K now lists deployed decisions and the DMN rules
+  of the applications beside processes and drafts, each marked with what it is. A
+  decision is found by its label and by the identifier processes call it by, and opens
+  in Operations; a rule is named with its application and opens in the Modeler.
 
 - **The starmap draws a landscape of up to 3000 nodes.** Above 400 nodes it used to
   collapse to applications and draw no edges. It now draws every node on a canvas, laid out
@@ -35,6 +39,13 @@ _Changed_ / _Removed_ for each version.
 - **Atlas Graph draws a large estate as a map of applications.** Above 400 nodes the view no longer draws a grid of bubbles. It draws the applications that hang together, through calls or through a worker, decision, capability or policy that at most six of them share, as groups of cards with the lines between them. Applications with no such line are listed below the map, and nodes shared more widely are listed beside it. A switch shows the same applications as a list that sorts by every column, groups by capability and, with Observed, shows live instances and incidents. The clustered projection answer gains each cluster's nodes by kind, `linked` with the nodes of no application and the applications they join, and with `"observed": true` the numbers of each application (ADR-0600).
 
 ### Fixed
+- **A decision called by its identifier is the deployed decision, not a missing one.**
+  A DMN decision has a label and a FEEL identifier, and a business rule task may name
+  either. The engine runs both, but the starmap and Atlas Graph knew decisions by label
+  only, so every process naming the identifier pointed at an "unresolved — nothing here
+  provides it" placeholder, and the decisions overview listed the identifier as a decision
+  of its own beside the label. Each is now one decision under its label, with all its
+  processes and evaluations.
 - **Open in Starmap finds an application on a large estate.** Over its size budget the
   starmap collapses to applications, and those nodes lacked the key Atlas Graph names an
   application by, so the link from there said the starmap did not show it. The collapsed

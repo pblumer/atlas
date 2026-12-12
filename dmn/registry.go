@@ -513,6 +513,12 @@ type DeployedDecision struct {
 	// Service marks a decision service — the published interface over part of a
 	// model rather than one decision in it. A task calls either the same way.
 	Service bool
+	// Aliases are the other names a business rule task may call this decision by:
+	// its FEEL identifier, where that differs from the label ID carries (ADR-0385).
+	// The engine resolves either; a reader that matches tasks against this list has
+	// to accept both, or it reports a decision the engine runs as one nothing
+	// provides.
+	Aliases []string
 }
 
 // DeployedDecisions describes every decision provided by the newest deployed model
@@ -583,14 +589,18 @@ func describeIn(reg registered, id string) (DeployedDecision, bool) {
 		if di.ID != id {
 			continue
 		}
-		return DeployedDecision{
+		d := DeployedDecision{
 			ID:      di.ID,
 			Name:    di.Name,
 			Model:   reg.defs.ModelName(),
 			Inputs:  di.Inputs,
 			Output:  di.Output,
 			Service: di.Service,
-		}, true
+		}
+		if !di.Service {
+			d.Aliases = aliasesOf(reg.defs, di.ID)
+		}
+		return d, true
 	}
 	return DeployedDecision{}, false
 }

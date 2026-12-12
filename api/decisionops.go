@@ -18,8 +18,12 @@ import (
 // whose business rule tasks call it (latest version per process id); Evaluations
 // and LastEvaluatedAt summarize its retained evaluation history (ADR-0066).
 type deployedDecisionView struct {
-	DecisionID      string               `json:"decisionId"`
-	Local           bool                 `json:"local"`
+	DecisionID string `json:"decisionId"`
+	Local      bool   `json:"local"`
+	// Aliases are the other names a business rule task may call the decision by —
+	// its FEEL identifier where that is not its label (ADR-0385) — so a reader
+	// searching for the name a process uses finds this row.
+	Aliases         []string             `json:"aliases,omitempty"`
 	Processes       []decisionProcessRef `json:"processes"`
 	Evaluations     int                  `json:"evaluations"`
 	LastEvaluatedAt int64                `json:"lastEvaluatedAt"`
@@ -69,7 +73,15 @@ func (a *decisionAgg) note(d *deployment) {
 // the same loop. Rows are ordered by usage then id so the busiest decisions lead.
 func (s *Server) handleDeployedDecisions(w http.ResponseWriter, _ *http.Request) {
 	byDecision := map[string]*decisionAgg{}
+	// published maps the FEEL identifier a task may call a decision by to the label
+	// the decision is published under (ADR-0385): both name one decision, which gets
+	// one row. Filled on the loop, before anything is folded.
+	published := map[string]string{}
+	aliases := map[string][]string{}
 	get := func(id string) *decisionAgg {
+		if label, ok := published[id]; ok {
+			id = label
+		}
 		a := byDecision[id]
 		if a == nil {
 			a = &decisionAgg{procs: map[string]decisionProcessRef{}}
@@ -80,6 +92,16 @@ func (s *Server) handleDeployedDecisions(w http.ResponseWriter, _ *http.Request)
 
 	var scanErr error
 	s.do(func() {
+		deployed := s.dmnRegistry.DeployedDecisions()
+		for _, d := range deployed {
+			for _, alias := range d.Aliases {
+				published[alias] = d.ID
+			}
+			aliases[d.ID] = d.Aliases
+		}
+		for _, d := range deployed {
+			delete(published, d.ID) // a label is never read as another decision's identifier
+		}
 		// Decisions deployed in their own right
 		// (ADR-0319). These are listed whether
 		// or not any process calls them: an application may publish decisions and no
@@ -142,6 +164,7 @@ func (s *Server) handleDeployedDecisions(w http.ResponseWriter, _ *http.Request)
 		out = append(out, deployedDecisionView{
 			DecisionID:      id,
 			Local:           a.local,
+			Aliases:         aliases[id],
 			Processes:       procs,
 			Evaluations:     a.evals,
 			LastEvaluatedAt: a.lastAt,

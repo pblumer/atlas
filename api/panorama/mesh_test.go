@@ -527,6 +527,47 @@ func TestDeriveGraphDrawsDecisionDependencies(t *testing.T) {
 	}
 }
 
+// TestDeriveGraphResolvesADecisionCalledByItsIdentifier: a DMN decision has a
+// label and a FEEL identifier, and a business rule task may name either
+// (ADR-0385). A task naming the identifier reaches the decision the label
+// publishes — one node, the deployed one — not an "unresolved" placeholder that
+// says nothing provides what the engine is evaluating.
+func TestDeriveGraphResolvesADecisionCalledByItsIdentifier(t *testing.T) {
+	byLabel := proc(1, "invoice", "Invoice", "a1")
+	byLabel.Decisions = []DecisionUse{{DecisionID: "Software-Richtlinie (GF-008)"}}
+	byIdentifier := proc(2, "dunning", "Dunning", "a1")
+	byIdentifier.Decisions = []DecisionUse{{DecisionID: "SwSoftwareRichtlinie"}}
+	hidden := proc(3, "payroll", "Payroll", "a1")
+	hidden.Decisions = []DecisionUse{{DecisionID: "band"}}
+
+	g := DeriveGraph(Landscape{
+		Applications: []Application{app("a1", "Billing")},
+		Processes:    []Process{byLabel, byIdentifier, hidden},
+		Decisions: []Decision{
+			{ID: "Software-Richtlinie (GF-008)", Name: "Software-Richtlinie (GF-008)", Aliases: []string{"SwSoftwareRichtlinie"}, CanView: true},
+			{ID: "Payroll band", Name: "Payroll band", Aliases: []string{"band"}},
+		},
+	}, Options{})
+
+	if got := kindsOf(g); got[KindDecision] != 1 || got[KindUnresolved] != 0 || got[KindRestricted] != 1 {
+		t.Fatalf("node kinds = %v, want one decision, one placeholder and nothing unresolved", got)
+	}
+	id := "decision:Software-Richtlinie (GF-008)"
+	nodeByID(t, g, id)
+	for _, from := range []string{"process:1", "process:2"} {
+		if !hasEdge(g, from, id, EdgeUses) {
+			t.Errorf("%s does not use %s in %#v", from, id, g.Edges)
+		}
+	}
+	body, err := json.Marshal(g)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if strings.Contains(string(body), "Payroll band") {
+		t.Errorf("a restricted decision reached by its identifier leaks its name in %s", body)
+	}
+}
+
 // TestDeriveGraphDeduplicatesRepeatedDependencies: three service tasks on one
 // worker are one dependency, not three. The mesh answers "what does this depend
 // on", and repeating an edge would make a busy process look more coupled than it is.
