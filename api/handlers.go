@@ -218,6 +218,11 @@ func constantsOf(cp *compiler.CompiledProcess) []constantResp {
 // <collaboration> declares. Two or more marks the XML as a collaboration whose
 // pools deploy as sibling definitions sharing this XML (ADR-0023).
 func collaborationParticipants(body []byte) int {
+	// Most models are a single process and never name a participant; answering them
+	// without a parse keeps the draft list from decoding every model it lists.
+	if !bytes.Contains(body, []byte("participant")) {
+		return 0
+	}
 	var d struct {
 		Participants []struct{} `xml:"collaboration>participant"`
 	}
@@ -233,7 +238,7 @@ func collaborationParticipants(body []byte) int {
 // pools), in registration order. For a standalone process it returns just d.
 // Must be called on the run-loop goroutine.
 func (s *Server) poolSiblings(d *deployment) []*deployment {
-	if collaborationParticipants(d.xml) < 2 {
+	if d.pools() < 2 {
 		return []*deployment{d}
 	}
 	latest := map[string]*deployment{}
@@ -6750,11 +6755,16 @@ func draftRespOf(d draft, name func(string) string) draftResp {
 // ?projectId= query narrows the list to one project's artifacts (ADR-0034).
 func (s *Server) handleListDrafts(w http.ResponseWriter, r *http.Request) {
 	filter := r.URL.Query().Get("projectId")
+	// Read straight from disk, off the run loop: a record is replaced by an atomic
+	// rename, so a listing sees each one whole (sidecar.Store), and who may see a
+	// draft depends only on the caller and its application's record. Holding the
+	// single writer to decode every model on the server is what made the Modeler
+	// wait whenever the engine was busy.
 	var (
 		visible []draft
 		loadErr error
 	)
-	s.do(func() {
+	func() {
 		var recs []draft
 		if recs, loadErr = s.drafts.LoadAll(); loadErr != nil {
 			return
@@ -6774,7 +6784,7 @@ func (s *Server) handleListDrafts(w http.ResponseWriter, r *http.Request) {
 			}
 			visible = append(visible, d)
 		}
-	})
+	}()
 	if loadErr != nil {
 		httpapi.Error(w, http.StatusInternalServerError, "list drafts: "+loadErr.Error())
 		return
