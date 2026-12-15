@@ -196,6 +196,20 @@ type deployment struct {
 	// the sidecar. Zero and empty for a diagram nobody has adjusted.
 	diagramUpdatedAt int64
 	diagramUpdatedBy string
+	// poolCount is how many pools xml declares, read once by pools: a deployed body
+	// only ever changes its diagram (handleUpdateProcessDiagram), never its pools.
+	poolCount  int
+	poolsKnown bool
+}
+
+// pools is how many <participant> pools the deployed model declares. Counted on the
+// first call and kept, because the process list asks for every deployment on every
+// call and parsing each model again held the run loop. Run-loop goroutine only.
+func (d *deployment) pools() int {
+	if !d.poolsKnown {
+		d.poolCount, d.poolsKnown = collaborationParticipants(d.xml), true
+	}
+	return d.poolCount
 }
 
 // Server hosts the engine behind an HTTP surface. Construct it with New, mount

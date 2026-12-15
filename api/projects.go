@@ -133,18 +133,22 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 // list (ADR-0071). With auth off every project is listed (open, single-user).
 func (s *Server) handleListProjects(w http.ResponseWriter, r *http.Request) {
 	list := []projectView{}
-	var loadErr error
+	// The drafts and the rule references are only counted here, and are read off the
+	// run loop (see handleListDrafts): decoding every model on the server while
+	// holding the single writer is what made the Modeler wait.
+	drafts, loadErr := s.drafts.LoadAll()
+	if loadErr != nil {
+		httpapi.Error(w, http.StatusInternalServerError, "list projects: "+loadErr.Error())
+		return
+	}
+	refs, loadErr := s.dmnrefs.LoadAll()
+	if loadErr != nil {
+		httpapi.Error(w, http.StatusInternalServerError, "list projects: "+loadErr.Error())
+		return
+	}
 	s.do(func() {
 		var projs []project
 		if projs, loadErr = s.projects.LoadAll(); loadErr != nil {
-			return
-		}
-		var drafts []draft
-		if drafts, loadErr = s.drafts.LoadAll(); loadErr != nil {
-			return
-		}
-		var refs []dmnRef
-		if refs, loadErr = s.dmnrefs.LoadAll(); loadErr != nil {
 			return
 		}
 		counts := map[string]int{}

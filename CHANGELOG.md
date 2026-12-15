@@ -44,6 +44,12 @@ _Changed_ / _Removed_ for each version.
 - **Atlas Graph draws a large estate as a map of applications.** Above 400 nodes the view no longer draws a grid of bubbles. It draws the applications that hang together, through calls or through a worker, decision, capability or policy that at most six of them share, as groups of cards with the lines between them. Applications with no such line are listed below the map, and nodes shared more widely are listed beside it. A switch shows the same applications as a list that sorts by every column, groups by capability and, with Observed, shows live instances and incidents. The clustered projection answer gains each cluster's nodes by kind, `linked` with the nodes of no application and the applications they join, and with `"observed": true` the numbers of each application (ADR-0600).
 
 ### Fixed
+- **The Modeler's lists no longer hold the engine.** The process list parsed every
+  deployed model on every call to see whether it is a collaboration, and the draft and
+  application lists decoded every draft on the server, all on the engine's single
+  writer. A deployment now counts its pools once; a model that names no participant is
+  not parsed at all; and the draft and application lists read the drafts from disk
+  without waiting for the engine.
 - **The server no longer stalls for seconds while it rechecks product content.** The
   content recheck, which runs per source every 15 minutes and on every change in the
   wiki, read and decoded every release of every catalogue once per catalogue, on the
