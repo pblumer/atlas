@@ -443,7 +443,8 @@ func (s *Server) collectLandscape(r *http.Request) (panorama.Landscape, panorama
 			CanView:       s.canViewArtifact(r, p.projectID, p.deployedBy, projs),
 			State:         state, Reason: reason,
 			Incidents: tally.Count, OldestIncident: tally.OldestRaisedAt, Sites: tally.Sites,
-			Runtime: s.processRuntime(p.key),
+			IncidentsAt: tally.ByElement,
+			Runtime:     s.processRuntime(p.key),
 			// The window is structural and comes from the cache; the counts are status
 			// and are read per request, like every other number on this picture.
 			DeployedAt:    p.deployedAt,

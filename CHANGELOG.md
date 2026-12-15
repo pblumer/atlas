@@ -39,6 +39,10 @@ _Changed_ / _Removed_ for each version.
 - **Atlas Graph draws a large estate as a map of applications.** Above 400 nodes the view no longer draws a grid of bubbles. It draws the applications that hang together, through calls or through a worker, decision, capability or policy that at most six of them share, as groups of cards with the lines between them. Applications with no such line are listed below the map, and nodes shared more widely are listed beside it. A switch shows the same applications as a list that sorts by every column, groups by capability and, with Observed, shows live instances and incidents. The clustered projection answer gains each cluster's nodes by kind, `linked` with the nodes of no application and the applications they join, and with `"observed": true` the numbers of each application (ADR-0600).
 
 ### Fixed
+- **A deployed decision on the starmap is healthy or degraded, not unwatched.** Every
+  decision node said "Unwatched — unbound, nothing observes it", although this engine
+  evaluates each deployed decision itself. A decision is now healthy, and degraded with a
+  count where work is parked at a business rule task that calls it, as a process is.
 - **A decision called by its identifier is the deployed decision, not a missing one.**
   A DMN decision has a label and a FEEL identifier, and a business rule task may name
   either. The engine runs both, but the starmap and Atlas Graph knew decisions by label

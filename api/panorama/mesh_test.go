@@ -873,3 +873,42 @@ func TestDeriveGraphCountsDraftsAmongCollapsedChildren(t *testing.T) {
 		t.Errorf("Children = %d, want 5 — three processes and two drafts", n.Children)
 	}
 }
+
+// TestDeriveGraphObservesADecisionThisEngineEvaluates: a deployed decision is
+// evaluated by this engine, so it is healthy on knowledge, as an in-process worker
+// is. Work parked at a business rule task calling it degrades it, summed over every
+// task the caller can see, and a task that is not parked adds nothing.
+func TestDeriveGraphObservesADecisionThisEngineEvaluates(t *testing.T) {
+	calm := proc(1, "invoice", "Invoice", "a1")
+	calm.Decisions = []DecisionUse{{DecisionID: "risk", ElementIndex: 4}}
+	calm.IncidentsAt = map[int32]int{9: 5}
+	parked := proc(2, "dunning", "Dunning", "a1")
+	parked.Decisions = []DecisionUse{{DecisionID: "risk", ElementIndex: 3}, {DecisionID: "Kunden-Risiko", ElementIndex: 7}}
+	parked.IncidentsAt = map[int32]int{3: 2, 7: 1}
+	quiet := proc(3, "payroll", "Payroll", "a1")
+	quiet.Decisions = []DecisionUse{{DecisionID: "band", ElementIndex: 1}}
+
+	g := DeriveGraph(Landscape{
+		Applications: []Application{app("a1", "Billing")},
+		Processes:    []Process{calm, parked, quiet},
+		Decisions: []Decision{
+			{ID: "Kunden-Risiko", Name: "Kunden-Risiko", Aliases: []string{"risk"}, CanView: true},
+			{ID: "Band", Name: "Band", Aliases: []string{"band"}, CanView: true},
+		},
+	}, Options{})
+
+	risk := nodeByID(t, g, "decision:Kunden-Risiko")
+	if risk.State != StateDegraded || risk.Severity != SeverityAttention {
+		t.Errorf("risk state = %q/%q, want degraded/attention", risk.State, risk.Severity)
+	}
+	if !strings.Contains(risk.Reason, "3 token(s)") {
+		t.Errorf("risk reason = %q, want the three parked tokens", risk.Reason)
+	}
+	band := nodeByID(t, g, "decision:Band")
+	if band.State != StateHealthy || band.Severity != SeverityOK {
+		t.Errorf("band state = %q/%q, want healthy/ok", band.State, band.Severity)
+	}
+	if !strings.Contains(band.Reason, "evaluates") {
+		t.Errorf("band reason = %q, want it to say this engine evaluates it", band.Reason)
+	}
+}

@@ -80,6 +80,10 @@ func (s *Server) incidentsByDefinition() (map[uint64]incidentTally, bool, error)
 		if v.RaisedAt > 0 && (tally.OldestRaisedAt == 0 || v.RaisedAt < tally.OldestRaisedAt) {
 			tally.OldestRaisedAt = v.RaisedAt
 		}
+		if tally.ByElement == nil {
+			tally.ByElement = map[int32]int{}
+		}
+		tally.ByElement[v.ElementId]++
 		out[pi.ProcessDefKey] = tally
 		s.recordIncidentSite(sites, pi.ProcessDefKey, v)
 		return nil
@@ -106,6 +110,9 @@ type incidentTally struct {
 	// fell over five minutes ago or a process nobody has come back to since Friday.
 	OldestRaisedAt int64
 	Sites          []panorama.IncidentSite
+	// ByElement is the count per compiled element, every element rather than the
+	// worst few, which is what a decision is judged by (panorama.Process.IncidentsAt).
+	ByElement map[int32]int
 }
 
 // maxIncidentSites bounds how many elements one process reports. A process with

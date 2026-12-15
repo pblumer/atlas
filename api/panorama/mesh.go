@@ -277,6 +277,10 @@ type Process struct {
 	OldestIncident int64
 	// Sites are the places in this process where that work is parked.
 	Sites []IncidentSite
+	// IncidentsAt is the same count by element index, and unlike Sites it is not cut
+	// to the worst few: a decision is judged by the business rule tasks calling it,
+	// and a task left off a ranked list would read as one with nothing parked on it.
+	IncidentsAt map[int32]int
 	// DeployedAt is when this definition was deployed, in Unix seconds. It is the
 	// window every traversal count on this process's edges is counted over, because
 	// the counter is keyed by definition key and a redeploy starts a fresh one.
@@ -1075,6 +1079,9 @@ func DeriveGraph(land Landscape, opts Options) Graph {
 		}
 		usedWorkers := map[string]bool{}
 		usedDecisions := map[string]bool{}
+		// parkedAt is the work parked at the business rule tasks calling each decision,
+		// summed over the tasks this caller can see.
+		parkedAt := map[string]int{}
 
 		for _, p := range visible {
 			from := processNodeID(p.Key)
@@ -1120,6 +1127,7 @@ func DeriveGraph(land Landscape, opts Options) Graph {
 				switch {
 				case ok && target.CanView:
 					usedDecisions[target.ID] = true
+					parkedAt[target.ID] += p.IncidentsAt[ref.ElementIndex]
 					addEdge(Edge{From: from, To: decisionNodeID(target.ID), Kind: EdgeUses, Taken: n, TakenSince: since})
 				case ok:
 					addEdge(Edge{From: from, To: restrictedOrdinal(decisionNodeID(target.ID)), Kind: EdgeUses, Taken: n, TakenSince: since})
@@ -1144,9 +1152,10 @@ func DeriveGraph(land Landscape, opts Options) Graph {
 		}
 		for _, id := range sortedKeys(usedDecisions) {
 			d := decisions[id]
+			state, reason := decisionStatus(parkedAt[id])
 			g.Nodes = append(g.Nodes, Node{
 				ID: decisionNodeID(d.ID), Kind: KindDecision, Name: d.Name,
-				Provenance: ProvenanceDerived,
+				Provenance: ProvenanceDerived, State: state, Reason: reason,
 			})
 		}
 	}
