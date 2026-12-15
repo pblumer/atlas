@@ -9167,3 +9167,19 @@ button.agq-kc { cursor: pointer; }
 .agq-small { font-size: 12px; margin-top: 10px; }
 .agq-hint { margin-left: auto; }
 @media (max-width: 800px) { .ag-side { display: none; } }
+
+/* Server logs (Console → Logs): level buttons, a text filter, and WARN/ERROR lines
+   tinted so they stand out while scrolling. The tint is a second channel; the line
+   still says its level in words. */
+.log-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
+.log-levels { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.log-lvl .log-count { font-variant-numeric: tabular-nums; opacity: 0.8; margin-left: 2px; }
+.log-lvl.error[aria-pressed="true"] { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+.log-lvl.warn[aria-pressed="true"] { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.log-q { margin-left: auto; min-width: 240px; box-sizing: border-box; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 6px; font: inherit; color: var(--text); background: var(--surface); }
+.log-q:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.log-out { max-height: 62vh; overflow: auto; background: var(--bg); padding: 12px; border-radius: 8px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; margin: 0; }
+.log-line { display: block; padding: 0 4px; border-left: 3px solid transparent; }
+.log-line.warn { background: var(--warn-soft); border-left-color: var(--warn); }
+.log-line.error { background: var(--danger-soft); border-left-color: var(--danger); }
+.log-shown { margin: 6px 0 0; }
