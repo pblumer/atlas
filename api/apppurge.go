@@ -359,18 +359,12 @@ func (s *Server) releaseBindingsOnLoop(processIDs map[string]bool) (map[string][
 	}
 	seen := map[string]map[string]bool{}
 	for _, c := range cats {
-		rels, err := s.catalogStore.ReleasesOf(c.ID)
+		newest, ok, err := s.catalogStore.NewestReleaseOf(c.ID)
 		if err != nil {
 			return nil, err
 		}
-		if len(rels) == 0 {
+		if !ok {
 			continue
-		}
-		newest := rels[0]
-		for _, r := range rels[1:] {
-			if r.CreatedAt > newest.CreatedAt {
-				newest = r
-			}
 		}
 		for _, it := range newest.Items {
 			for _, op := range []string{catalog.OpProvision, catalog.OpDeprovision, catalog.OpChange} {

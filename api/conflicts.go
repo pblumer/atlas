@@ -156,17 +156,17 @@ func currentExclusions(s *Server) (map[string][]string, int, error) {
 	}
 	merged := map[string]map[string]bool{}
 	for _, c := range cats {
-		rels, err := s.catalogStore.ReleasesOf(c.ID)
+		rel, ok, err := s.catalogStore.NewestReleaseOf(c.ID)
 		if err != nil {
 			return nil, 0, err
 		}
-		if len(rels) == 0 {
+		if !ok {
 			continue
 		}
 		// The newest, and only the newest. The store orders releases newest first,
 		// and an older release's rules are what the catalogue used to say — reading
 		// them too would enforce a rule somebody has since removed.
-		for id, others := range rels[0].Excludes {
+		for id, others := range rel.Excludes {
 			if merged[id] == nil {
 				merged[id] = map[string]bool{}
 			}

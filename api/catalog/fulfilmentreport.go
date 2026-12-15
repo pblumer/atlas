@@ -260,19 +260,19 @@ func (s *Service) HandleFulfilmentReport(w http.ResponseWriter, r *http.Request)
 			if !s.mayEdit(cat, p) {
 				continue
 			}
-			rels, err := s.store.ReleasesOf(cat.ID)
+			rel, ok, err := s.store.NewestReleaseOf(cat.ID)
 			if err != nil {
 				loadErr = err
 				return
 			}
-			if len(rels) == 0 {
+			if !ok {
 				// Never published. Nothing can be ordered from it, so there is nothing
 				// here that could park — and saying so would be a finding about a
 				// catalogue somebody is still filling.
 				continue
 			}
-			releases = append(releases, rels[0].ID)
-			offered = append(offered, rels[0].Items...)
+			releases = append(releases, rel.ID)
+			offered = append(offered, rel.Items...)
 		}
 	})
 	if loadErr != nil {

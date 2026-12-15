@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -1041,6 +1042,46 @@ func TestBindingsTheRecheckCovers(t *testing.T) {
 	}
 	if other, _ := b.s.Rechecks().Targets("elsewhere"); len(other) != 0 {
 		t.Fatalf("other source = %+v", other)
+	}
+}
+
+// TestTheRecheckReadsOnlyTheNewestRelease: the recheck covers the newest release of
+// each catalogue and decodes nothing older. An older release whose items no longer
+// decode proves it: reading every release, as the recheck once did on the run loop
+// for every catalogue, fails on it.
+func TestTheRecheckReadsOnlyTheNewestRelease(t *testing.T) {
+	b := newBoundFixture(t)
+	b.linkVPN(t)
+	b.publish(t)
+	b.publish(t)
+	rels := b.releases(t)
+	if len(rels) != 2 {
+		t.Fatalf("releases = %d, want 2", len(rels))
+	}
+	older := rels[1]
+	broken := fmt.Sprintf(`{"id":%q,"catalogId":%q,"createdAt":%d,"items":"not a list"}`,
+		older.ID, older.CatalogID, older.CreatedAt)
+	if err := os.WriteFile(b.s.store.releases.FileFor(older.ID), []byte(broken), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.s.store.ReleasesOf(b.cat.ID); err == nil {
+		t.Fatal("the broken older release decodes; the test proves nothing")
+	}
+
+	refs, err := b.s.Rechecks().Referenced()
+	if err != nil || strings.Join(refs, ",") != "wiki" {
+		t.Fatalf("referenced = %v %v", refs, err)
+	}
+	targets, err := b.s.Rechecks().Targets("wiki")
+	if err != nil || len(targets) != 1 || targets[0].Item != "vpn" {
+		t.Fatalf("targets = %+v %v", targets, err)
+	}
+	newest, ok, err := b.s.store.NewestReleaseOf(b.cat.ID)
+	if err != nil || !ok || newest.ID != rels[0].ID {
+		t.Fatalf("NewestReleaseOf = %s %v %v, want %s", newest.ID, ok, err, rels[0].ID)
+	}
+	if _, ok, err := b.s.store.NewestReleaseOf("cat_none"); ok || err != nil {
+		t.Fatalf("an unknown catalogue answered a release (%v %v)", ok, err)
 	}
 }
 

@@ -163,17 +163,17 @@ func usageOf(s *Server, id string) (usageReport, bool, error) {
 	}
 	current := map[string]catalog.Release{}
 	for _, c := range cats {
-		rels, err := s.catalogStore.ReleasesOf(c.ID)
+		rel, ok, err := s.catalogStore.NewestReleaseOf(c.ID)
 		if err != nil {
 			return usageReport{}, false, err
 		}
-		if len(rels) == 0 {
+		if !ok {
 			continue
 		}
 		// The newest, and only the newest, for the reason the conflict report reads
 		// it that way: an older release is what the catalogue used to say, and a
 		// maintainer planning a change needs what it says now.
-		current[c.ID] = rels[0]
+		current[c.ID] = rel
 	}
 	rep, known := usageAcross(id, current)
 	return rep, known, nil

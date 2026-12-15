@@ -44,6 +44,14 @@ _Changed_ / _Removed_ for each version.
 - **Atlas Graph draws a large estate as a map of applications.** Above 400 nodes the view no longer draws a grid of bubbles. It draws the applications that hang together, through calls or through a worker, decision, capability or policy that at most six of them share, as groups of cards with the lines between them. Applications with no such line are listed below the map, and nodes shared more widely are listed beside it. A switch shows the same applications as a list that sorts by every column, groups by capability and, with Observed, shows live instances and incidents. The clustered projection answer gains each cluster's nodes by kind, `linked` with the nodes of no application and the applications they join, and with `"observed": true` the numbers of each application (ADR-0600).
 
 ### Fixed
+- **The server no longer stalls for seconds while it rechecks product content.** The
+  content recheck, which runs per source every 15 minutes and on every change in the
+  wiki, read and decoded every release of every catalogue once per catalogue, on the
+  engine's single writer. With a few hundred releases that held every other request,
+  such as the Modeler's lists, for several seconds. It now reads only the newest
+  release of each catalogue, as the shop already does, and so do the conflict and
+  product-usage reports, the release architecture, the application purge, shop
+  orders placed by a process, the fulfilment report and the export.
 - **A deployed decision on the starmap is healthy or degraded, not unwatched.** Every
   decision node said "Unwatched — unbound, nothing observes it", although this engine
   evaluates each deployed decision itself. A decision is now healthy, and degraded with a
