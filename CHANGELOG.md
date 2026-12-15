@@ -25,6 +25,11 @@ _Changed_ / _Removed_ for each version.
   `POST /api/v1/configured-workers/import`; the package routes take `?workers=true`.
 
 ### Changed
+- **The server logs filter by level and by text.** Console → Logs has a button per level
+  (Error, Warn, Info, Debug) with the count of each in the tail, and a text filter. Press
+  one or more levels to see only those; warnings and errors are tinted. The filter is kept
+  in the address, so a reload or a shared link opens filtered, and Copy copies only the
+  lines shown.
 - **The search finds decisions.** Ctrl/⌘-K now lists deployed decisions and the DMN rules
   of the applications beside processes and drafts, each marked with what it is. A
   decision is found by its label and by the identifier processes call it by, and opens

@@ -2454,56 +2454,149 @@ function buildInfoHTML(i) {
     `<tr><td style="padding:2px 16px 2px 0; color:var(--muted)">${k}</td><td style="font-family:ui-monospace,monospace">${v}</td></tr>`).join("")}</table>`;
 }
 
+// LOG_LEVELS are the levels the logs page filters by, most severe first. A level
+// slog spells with an offset ("ERROR+2", "WARN-4") belongs to the level it starts
+// with, and a line that names none is "other".
+const LOG_LEVELS = [
+  { id: "error", label: "Error" },
+  { id: "warn", label: "Warn" },
+  { id: "info", label: "Info" },
+  { id: "debug", label: "Debug" },
+];
+
+// logLevelOf reads the level off one log line, in each of the shapes the server
+// writes: text (level=WARN), JSON ("level":"WARN"), and the standard logger's
+// "2026/12/15 14:57:16 WARN …" before the handler is set up.
+function logLevelOf(line) {
+  const m = /\blevel=("?)([A-Za-z]+)/.exec(line) ||
+    /"level"\s*:\s*"([A-Za-z]+)/.exec(line) ||
+    /^\d{4}\/\d\d\/\d\d \d\d:\d\d:\d\d(?:\.\d+)? ([A-Z]+)\b/.exec(line);
+  const word = m ? (m[2] || m[1]).toLowerCase() : "";
+  if (word.startsWith("err")) return "error";
+  if (word.startsWith("warn")) return "warn";
+  if (word.startsWith("info")) return "info";
+  if (word.startsWith("debug")) return "debug";
+  return "other";
+}
+
+// logFilterFromHash reads the filter a logs address carries
+// (#/console/logs?level=warn,error&q=auth), so a filtered view survives a reload
+// and can be sent to somebody.
+function logFilterFromHash(hash) {
+  const at = (hash || "").indexOf("?");
+  const q = new URLSearchParams(at < 0 ? "" : hash.slice(at + 1));
+  const known = new Set([...LOG_LEVELS.map((l) => l.id), "other"]);
+  const levels = new Set((q.get("level") || "").split(",").filter((l) => known.has(l)));
+  return { levels, text: q.get("q") || "" };
+}
+
 // viewConsoleLogs shows the recent server-log tail (GET /api/v1/logs) so an
 // operator can diagnose from the browser without shell access — e.g. to read the
 // script-worker startup lines. It auto-refreshes; the interval is cleared on route
-// change via __atlasCleanup.
+// change via __atlasCleanup. The level buttons and the text filter narrow what is
+// shown in the browser; the server sends the whole tail either way.
 async function viewConsoleLogs() {
   const gen = navGen;
+  const filter = logFilterFromHash(location.hash);
   view.innerHTML = `
     <div class="card">
       <div class="between">
         <h1>Server logs</h1>
         <div class="row" style="gap:12px; align-items:center">
           <label class="field inline" style="margin:0"><input type="checkbox" id="log-follow" checked> Auto-refresh</label>
-          <button class="btn neutral" id="log-copy" title="Copy the whole visible log to the clipboard">Copy</button>
+          <button class="btn neutral" id="log-copy" title="Copy the lines shown to the clipboard">Copy</button>
           <button class="btn neutral" id="log-refresh" title="Reload the latest log lines now">Refresh</button>
         </div>
       </div>
       <p class="muted">The most recent server log lines (an in-memory tail). Look here for the
       script-worker startup lines, e.g. <code>powershell script worker enabled (pwsh found on PATH)</code>
       or a <code>WARNING: … not found on PATH</code>. With authentication enabled this is admin-only.</p>
-      <pre id="log-out" style="max-height:62vh; overflow:auto; background:var(--bg); padding:12px; border-radius:8px; font-size:12px; line-height:1.5; white-space:pre-wrap; margin:0">loading…</pre>
+      <div class="log-filter" role="group" aria-label="Filter the log">
+        <span class="muted">Level</span>
+        <span class="log-levels" id="log-levels"></span>
+        <input type="search" id="log-q" class="log-q" placeholder="Filter text…" aria-label="Filter text" value="${esc(filter.text)}">
+      </div>
+      <pre id="log-out" class="log-out">loading…</pre>
+      <p class="muted small log-shown" id="log-shown" aria-live="polite"></p>
     </div>`;
   const out = document.getElementById("log-out");
   const follow = document.getElementById("log-follow");
+  const levelsEl = document.getElementById("log-levels");
+  const shown = document.getElementById("log-shown");
+  const qInput = document.getElementById("log-q");
+  let all = []; // { text, level } for every line of the last read
+  let visible = [];
+  let loaded = false;
+
+  const remember = () => {
+    const q = new URLSearchParams();
+    if (filter.levels.size) q.set("level", [...filter.levels].join(","));
+    if (filter.text) q.set("q", filter.text);
+    const query = q.toString().replace(/%2C/g, ",");
+    try { history.replaceState(null, "", "#/console/logs" + (query ? "?" + query : "")); } catch { /* address stays */ }
+  };
+  const render = () => {
+    const counts = {};
+    for (const l of all) counts[l.level] = (counts[l.level] || 0) + 1;
+    const levels = counts.other ? [...LOG_LEVELS, { id: "other", label: "Other" }] : LOG_LEVELS;
+    levelsEl.innerHTML = levels.map((l) =>
+      `<button type="button" class="btn neutral toggle log-lvl ${l.id}" data-level="${l.id}" aria-pressed="${filter.levels.has(l.id)}"` +
+      ` title="Show ${l.label.toLowerCase()} lines">${l.label} <span class="log-count">${counts[l.id] || 0}</span></button>`).join("");
+    const needle = filter.text.toLowerCase();
+    visible = all.filter((l) => (!filter.levels.size || filter.levels.has(l.level)) &&
+      (!needle || l.text.toLowerCase().includes(needle)));
+    const atBottom = out.scrollHeight - out.scrollTop - out.clientHeight < 40;
+    if (!loaded) return;
+    if (!all.length) out.textContent = "(no log lines captured yet)";
+    else if (!visible.length) out.innerHTML = `<span class="muted">No line matches the filter.</span>`;
+    else out.innerHTML = visible.map((l) => `<span class="log-line ${l.level}">${esc(l.text)}</span>`).join("");
+    if (atBottom) out.scrollTop = out.scrollHeight;
+    const n = (x) => String(x);
+    shown.textContent = !all.length ? "" : visible.length === all.length
+      ? `${n(all.length)} line${all.length === 1 ? "" : "s"}`
+      : `Showing ${n(visible.length)} of ${n(all.length)} lines · Copy copies only the lines shown`;
+  };
   const load = async () => {
     try {
       const r = await api("GET", "/api/v1/logs");
-      const lines = (r && r.lines) || [];
-      const atBottom = out.scrollHeight - out.scrollTop - out.clientHeight < 40;
-      out.textContent = lines.length ? lines.join("\n") : "(no log lines captured yet)";
-      if (atBottom) out.scrollTop = out.scrollHeight;
+      all = ((r && r.lines) || []).map((text) => ({ text, level: logLevelOf(text) }));
+      loaded = true;
+      render();
     } catch (e) {
       out.textContent = "Failed to load logs: " + (e && e.message || e);
     }
   };
+  render();
   await load();
   // Navigated away while the first load was in flight: don't install a poll that
   // now writes into a detached node, and don't overwrite the new view's cleanup.
   if (superseded(gen)) return;
+  levelsEl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-level]");
+    if (!b) return;
+    const id = b.dataset.level;
+    if (filter.levels.has(id)) filter.levels.delete(id);
+    else filter.levels.add(id);
+    remember();
+    render();
+  });
+  qInput.addEventListener("input", () => {
+    filter.text = qInput.value;
+    remember();
+    render();
+  });
   document.getElementById("log-refresh").addEventListener("click", load);
   // Copying beats selecting here: the tail repaints every two seconds, so a
-  // hand-made selection is gone before it can be dragged to the end. The whole
-  // visible tail goes at once, which is also what someone pasting into an issue or
-  // a chat actually wants.
+  // hand-made selection is gone before it can be dragged to the end. The lines
+  // shown go at once — filtered, if a filter is set — which is also what someone
+  // pasting into an issue or a chat actually wants.
   document.getElementById("log-copy").addEventListener("click", async () => {
-    const text = out.textContent || "";
+    const text = visible.map((l) => l.text).join("\n");
     if (!text.trim()) {
       toast("Nothing to copy yet", "err");
       return;
     }
-    const lines = text.split("\n").length;
+    const lines = visible.length;
     if (await copyText(text)) {
       toast(`Copied ${lines} log line${lines === 1 ? "" : "s"}`);
     } else {
