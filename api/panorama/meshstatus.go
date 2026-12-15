@@ -252,7 +252,7 @@ func applyStatus(g *Graph, partial bool) {
 }
 
 // decisionStatus says what this engine knows about one deployed decision
-// (ADR-draft-starmap-decision-state). It evaluates the decision itself, so there is
+// (ADR-0602). It evaluates the decision itself, so there is
 // nothing outside this process to ask: the decision is healthy on knowledge, as a
 // worker the engine serves in-process is. Work parked at a business rule task calling
 // it degrades it, from the same evidence a process is judged by.

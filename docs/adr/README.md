@@ -689,6 +689,7 @@ paths, the `connector="…"` BPMN attribute, `atlas worker --connector`, the
 | [0599](0599-package-carries-workers.md) | A package carries the Workers its processes name, without their secrets | Accepted | Landed |
 | [0600](0600-atlas-graph-estate-map.md) | The clustered estate as a map of applications and a list | Accepted (2026-12-11, by the programme owner, choosing the map with the list as a switch) | Landed |
 | [0601](0601-starmap-canvas.md) | The starmap draws a large landscape on a canvas | Accepted (2026-12-11, by the programme owner, approving the mockup and the starmap as the first view) | Landed |
+| [0602](0602-starmap-decision-state.md) | The starmap observes the decisions this engine evaluates | Accepted (2026-12-15, by the programme owner, answering "should deployed decisions read healthy instead of unbound" with yes) | Landed |
 
 ## The two states of a record
 

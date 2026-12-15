@@ -1,4 +1,4 @@
-# ADR-DRAFT: The starmap observes the decisions this engine evaluates
+# ADR-0602: The starmap observes the decisions this engine evaluates
 
 - **Status:** Accepted (2026-12-15, by the programme owner, answering "should deployed decisions read healthy instead of unbound" with yes)
 - **Implementation:** Landed
