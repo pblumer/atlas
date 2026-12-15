@@ -80,14 +80,14 @@ func (s *Server) businessPart(b *archsketch.Business, shipped map[string]bool) *
 		names[c.ID] = catalogWords(c.Texts, c.Languages, c.ID)
 	}
 	for _, c := range catalogs {
-		rels, err := s.catalogStore.ReleasesOf(c.ID)
+		rel, ok, err := s.catalogStore.NewestReleaseOf(c.ID)
 		if err != nil {
 			return nil
 		}
-		if len(rels) == 0 {
+		if !ok {
 			continue
 		}
-		for _, it := range rels[0].Items {
+		for _, it := range rel.Items {
 			if p, ok := releaseProduct(it, shipped); ok {
 				p.CatalogName = names[p.CatalogID]
 				p.Name = catalogWords(it.Texts, c.Languages, it.ID)

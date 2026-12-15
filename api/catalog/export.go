@@ -130,11 +130,11 @@ func (s *Service) ExportDocument(p *httpapi.Principal, id string, processes bool
 // built would otherwise be refused there for what is unfinished here.
 func (s *Service) Released(id string) (bool, error) {
 	var (
-		releases []Release
-		err      error
+		published bool
+		err       error
 	)
-	s.loop.Do(func() { releases, err = s.store.ReleasesOf(id) })
-	return len(releases) > 0, err
+	s.loop.Do(func() { _, published, err = s.store.NewestReleaseOf(id) })
+	return published, err
 }
 
 // ExportChoice is a catalogue a person may export, as the application package's

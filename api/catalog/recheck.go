@@ -149,14 +149,16 @@ func (s *Service) bindings() (map[string][]*ContentSource, error) {
 		return nil, err
 	}
 	for _, c := range cats {
-		rels, err := s.store.ReleasesOf(c.ID)
+		// The newest alone: decoding every release of every catalogue on each recheck
+		// held the run loop for seconds once the releases ran into the hundreds.
+		rel, ok, err := s.store.NewestReleaseOf(c.ID)
 		if err != nil {
 			return nil, err
 		}
-		if len(rels) == 0 {
+		if !ok {
 			continue
 		}
-		for _, it := range rels[0].Items {
+		for _, it := range rel.Items {
 			add(it.ID, it.ContentSource)
 		}
 	}

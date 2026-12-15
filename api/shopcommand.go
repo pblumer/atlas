@@ -287,11 +287,11 @@ func (s *Server) commandedBy(releaseID, product, app string) (bool, error) {
 	if err != nil || !ok {
 		return false, err
 	}
-	rels, err := s.catalogStore.ReleasesOf(rel.CatalogID)
-	if err != nil || len(rels) == 0 {
+	newest, published, err := s.catalogStore.NewestReleaseOf(rel.CatalogID)
+	if err != nil || !published {
 		return false, err
 	}
-	for _, it := range rels[0].Items {
+	for _, it := range newest.Items {
 		if it.ID == product {
 			return slices.Contains(it.CommandedBy, app), nil
 		}
@@ -373,18 +373,19 @@ func (s *Server) shopOrder(j job.Job, ei *model.ElementInstanceValue, detail *co
 		return job.Completion{}, fmt.Errorf("shop order: %w", err)
 	}
 	var (
-		rels   []catalog.Release
-		relErr error
+		rel       catalog.Release
+		published bool
+		relErr    error
 	)
-	s.do(func() { rels, relErr = s.catalogStore.ReleasesOf(detail.ShopCatalog) })
+	s.do(func() { rel, published, relErr = s.catalogStore.NewestReleaseOf(detail.ShopCatalog) })
 	if relErr != nil {
 		return job.Completion{}, fmt.Errorf("shop order: read catalogue %q: %w", detail.ShopCatalog, relErr)
 	}
-	if len(rels) == 0 {
+	if !published {
 		return job.Completion{}, s.shopOrderRefusal(ei, detail, fmt.Sprintf("catalogue %q has no published release", detail.ShopCatalog))
 	}
 	out, _, err := s.orders.PlaceForApplication(order.ApplicationOrder{
-		App: app, CommandID: shopCommandID(j.Key), Release: rels[0],
+		App: app, CommandID: shopCommandID(j.Key), Release: rel,
 		Items: []string{detail.ShopProduct}, Recipient: recipient, Config: config,
 	})
 	if err != nil {

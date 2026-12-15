@@ -81,6 +81,17 @@ func (s *Store) NewestReleasesOf(catalogID string, n int) ([]Release, error) {
 	return out, nil
 }
 
+// NewestReleaseOf is the newest release of one catalogue, decoding no other — what
+// the shop, the recheck and every report on what a catalogue says now read. ok is
+// false for a catalogue never published.
+func (s *Store) NewestReleaseOf(catalogID string) (rel Release, ok bool, err error) {
+	rels, err := s.NewestReleasesOf(catalogID, 1)
+	if err != nil || len(rels) == 0 {
+		return Release{}, false, err
+	}
+	return rels[0], true, nil
+}
+
 // releaseHeads brings the index up to date with the release directory and returns
 // a copy of every head in it.
 func (s *Store) releaseHeads() ([]releaseHead, error) {
