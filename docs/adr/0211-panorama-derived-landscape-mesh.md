@@ -1969,6 +1969,8 @@ OpenAPI — per ADR-0189's slice rule.
 
 ## Links
 
+- amended by [ADR-draft-starmap-decision-state](draft-starmap-decision-state.md) — §4: a
+  deployed decision is healthy on knowledge, and degraded by work parked where it is called
 - amended by [ADR-0601](0601-starmap-canvas.md) — §7: a landscape over
   400 nodes is drawn on a canvas laid out by Barnes-Hut, and the budget is 3000
 - extends [ADR-0189](0189-panorama-architecture-modeling-and-live-overlays.md) —

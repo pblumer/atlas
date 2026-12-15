@@ -1,5 +1,7 @@
 package panorama
 
+import "fmt"
+
 // Severity on the landscape mesh (ADR-0211 §4, P2.5c).
 //
 // The seven observation states of ADR-0189 §6 remain the model and the contract.
@@ -247,4 +249,17 @@ func applyStatus(g *Graph, partial bool) {
 			g.Status.Unknown++
 		}
 	}
+}
+
+// decisionStatus says what this engine knows about one deployed decision
+// (ADR-draft-starmap-decision-state). It evaluates the decision itself, so there is
+// nothing outside this process to ask: the decision is healthy on knowledge, as a
+// worker the engine serves in-process is. Work parked at a business rule task calling
+// it degrades it, from the same evidence a process is judged by.
+func decisionStatus(parked int) (state, reason string) {
+	if parked == 0 {
+		return StateHealthy, "This engine evaluates it, and no business rule task calling it is parked."
+	}
+	return StateDegraded, fmt.Sprintf(
+		"%d token(s) are parked behind an unresolved incident at a business rule task calling it.", parked)
 }
